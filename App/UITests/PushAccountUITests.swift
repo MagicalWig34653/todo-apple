@@ -162,6 +162,7 @@ final class PushAccountUITests: XCTestCase {
             ("push.cat.reminders", { Self.category($0, "reminders") }),
             ("push.cat.questions", { Self.category($0, "agent_questions") }),
             ("push.cat.reviews", { Self.category($0, "agent_reviews") }),
+            ("push.cat.assignments", { Self.category($0, "assignments") }),
             ("push.cat.comments", { Self.category($0, "comments") }),
             ("push.cat.confirmations", { Self.category($0, "confirmations") }),
             ("push.cat.dailyBrief", { Self.category($0, "daily_brief") }),
