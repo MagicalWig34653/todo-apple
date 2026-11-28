@@ -5,9 +5,14 @@ import TodoCore
 /// Holds every request until it is cancelled.
 final class SilentAppProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var started: (@Sendable () -> Void)?
+    /// Set: every request fails with it at once (a real network problem).
+    nonisolated(unsafe) static var failure: URLError?
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func startLoading() { Self.started?() }
+    override func startLoading() {
+        if let failure = Self.failure { client?.urlProtocol(self, didFailWithError: failure) }
+        Self.started?()
+    }
     override func stopLoading() {}
 }
 
@@ -24,7 +29,7 @@ final class CancelledLoadTests: XCTestCase {
         app.serverURL = "https://cancelled.invalid"
     }
 
-    override func tearDown() async throws { SilentAppProtocol.started = nil }
+    override func tearDown() async throws { SilentAppProtocol.started = nil; SilentAppProtocol.failure = nil }
 
     /// Starts `work`, cancels its task as soon as the first request is on the way and waits for the end.
     private func cancelWhileLoading(_ work: @escaping @MainActor () async -> Void) async {
@@ -42,6 +47,7 @@ final class CancelledLoadTests: XCTestCase {
         await cancelWhileLoading { await model.load(self.app) }
         XCTAssertNil(model.errorKey)
         XCTAssertFalse(model.failed)
+        XCTAssertFalse(model.loading, "the loading indicator ends")
         XCTAssertNil(app.noticeKey)
     }
 
@@ -52,6 +58,7 @@ final class CancelledLoadTests: XCTestCase {
         await cancelWhileLoading { await model.load(self.app) }
         XCTAssertNil(model.errorKey)
         XCTAssertFalse(model.failed)
+        XCTAssertFalse(model.loading, "the loading indicator ends")
     }
 
     func testCommandCenter() async {
@@ -59,12 +66,14 @@ final class CancelledLoadTests: XCTestCase {
         await cancelWhileLoading { await model.refresh(self.app) }
         XCTAssertNil(model.errorKey)
         XCTAssertFalse(model.loadFailed)
+        XCTAssertFalse(model.loading, "the loading indicator ends")
     }
 
     func testOverviewNow() async {
         let model = OverviewNowModel()
         await cancelWhileLoading { await model.refresh(self.app) }
         XCTAssertFalse(model.loadFailed)
+        XCTAssertFalse(model.loading, "the loading indicator ends")
         XCTAssertNil(app.noticeKey)
     }
 
@@ -131,6 +140,29 @@ final class CancelledLoadTests: XCTestCase {
     func testLoginScreenCapabilities() async {
         await cancelWhileLoading { await self.app.refreshCapabilities() }
         XCTAssertNil(app.errorKey)
+    }
+
+    /// Counter-check: a real network problem is still reported, and the loading indicator ends with it.
+    func testRealNetworkFailureIsStillReportedAndEndsLoading() async {
+        SilentAppProtocol.failure = URLError(.notConnectedToInternet)
+        let feed = FeedModel()
+        await feed.load(app)
+        XCTAssertEqual(feed.errorKey, "error.network")
+        XCTAssertTrue(feed.failed)
+        XCTAssertFalse(feed.loading)
+        let center = CommandCenterModel(projectID: nil)
+        await center.refresh(app)
+        XCTAssertEqual(center.errorKey, "error.network")
+        XCTAssertTrue(center.loadFailed)
+        XCTAssertFalse(center.loading)
+        let now = OverviewNowModel()
+        await now.refresh(app)
+        XCTAssertTrue(now.loadFailed)
+        XCTAssertFalse(now.loading)
+        let chat = ConversationModel(taskID: UUID(), thread: .task)
+        await chat.load(app)
+        XCTAssertTrue(chat.failed)
+        XCTAssertTrue(chat.loaded)
     }
 
     func testSignIn() async {

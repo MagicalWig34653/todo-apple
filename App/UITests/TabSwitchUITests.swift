@@ -27,22 +27,15 @@ final class TabSwitchUITests: XCTestCase {
 
     private func switchTabs(look: String) throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
-        let app = XCUIApplication()
-        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
-        app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
-        app.launchEnvironment["TODO_DEBUG_SELECT"] = "today"
-        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
-                               "-appearance.colorScheme", look == "dunkel" ? "dark" : "light"]
-        app.launch()
+        let app = launch(look: look)
         let tab = { (name: String) in app.tabBars.buttons[name] }
-        XCTAssertTrue(tab("Für dich").waitForExistence(timeout: 30), "signed in, tab bar")
+        tab("Planen").tap()
 
-        // "Für dich": the feed has never been loaded, its request is held while the person moves on.
+        // "Für dich" was already loaded at launch (the app starts on that tab); its reload on appear is held while the
+        // person moves on. The first load of the feed is covered by `CancelledLoadTests.testFeed`.
         try control(["feed": ["delay": 8]])
-        shot(app, "1-feed-vorher-\(look)")
         tab("Für dich").tap()
         Thread.sleep(forTimeInterval: 2)
-        shot(app, "2-feed-waehrend-\(look)")
         tab("Projekte").tap()
         expectNoAlert(app, "after leaving Für dich", picture: "x-feed-verlassen-\(look)")
         tab("Für dich").tap()
@@ -50,7 +43,6 @@ final class TabSwitchUITests: XCTestCase {
         try control([:])
         Thread.sleep(forTimeInterval: 10)
         expectNoAlert(app, "Für dich after the answer", picture: "x-feed-geladen-\(look)")
-        shot(app, "3-feed-nachher-\(look)")
 
         // The Steuerzentrale, pushed from "Für dich", the same way.
         try control(["command-center": ["delay": 8]])
@@ -67,7 +59,37 @@ final class TabSwitchUITests: XCTestCase {
         try control([:])
         Thread.sleep(forTimeInterval: 10)
         expectNoAlert(app, "Steuerzentrale after the answer", picture: "x-zentrale-geladen-\(look)")
+        XCTAssertEqual(app.activityIndicators.count, 0, "the spinner is gone after the cancelled and the repeated load")
         shot(app, "6-zentrale-nachher-\(look)")
+    }
+
+    /// Counter-check: a real server error is still reported, and the spinner ends with it.
+    func testRealServerErrorIsStillReportedAndEndsTheSpinner() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
+        let app = launch(look: "hell")
+        try control(["command-center": ["delay": 6, "status": 500]])
+        app.buttons["forYou.commandCenter"].tap()
+        XCTAssertTrue(app.activityIndicators.firstMatch.waitForExistence(timeout: 5), "spinner while the request is on the way")
+        shot(app, "7-fehler-waehrend-hell")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20), "the error is reported")
+        shot(app, "8-fehler-meldung-hell")
+        app.alerts.buttons.firstMatch.tap()
+        XCTAssertTrue(app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10), "spinner gone after the error")
+        shot(app, "9-fehler-nachher-hell")
+    }
+
+    private func launch(look: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+        app.launchEnvironment["TODO_DEBUG_SELECT"] = "today"
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
+                               "-appearance.colorScheme", look == "dunkel" ? "dark" : "light"]
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Für dich"].waitForExistence(timeout: 30), "signed in, tab bar")
+        app.tabBars.buttons["Für dich"].tap()
+        XCTAssertTrue(app.buttons["forYou.commandCenter"].waitForExistence(timeout: 30), "agent overview")
+        return app
     }
 
     private func expectNoAlert(_ app: XCUIApplication, _ moment: String, picture: String) {
