@@ -30,8 +30,8 @@ def prepare(origin, token, pushes_path, expected_path):
     pushes = [
         ("reminder", payload("reminder", "TODO_REMINDER", **ids), f"project({pid})", task["title"]),
         ("comment", payload("comment", "TODO_COMMENT", subjectID=subject, **ids), f"project({pid})", task["title"]),
-        ("question", payload("question", "TODO_QUESTION", subjectID=subject, **ids), f"projectCommandCenter({pid})", task["title"]),
-        ("review", payload("review", "TODO_REVIEW", subjectID=subject, **ids), f"projectCommandCenter({pid})", task["title"]),
+        ("question", payload("question", "TODO_QUESTION", subjectID=subject, **ids), f"project({pid})", task["title"]),
+        ("review", payload("review", "TODO_REVIEW", subjectID=subject, **ids), f"project({pid})", task["title"]),
         ("action_request", payload("action_request", "TODO_CONFIRMATION", subjectID=request_id.upper()), "feed", ""),
         ("daily_brief", payload("daily_brief", "TODO_DAILY_BRIEF"), "commandCenter", ""),
     ]

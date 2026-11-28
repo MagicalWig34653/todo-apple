@@ -39,8 +39,9 @@ final class PushDeepLinkUITests: XCTestCase {
 
     func testReminderOpensTheTaskInItsProject() throws { try coldAndWarm(.reminder) }
     func testCommentOpensTheTaskInItsProject() throws { try coldAndWarm(.comment) }
-    func testQuestionOpensTheProjectCommandCenterWithTheTask() throws { try coldAndWarm(.question) }
-    func testReviewOpensTheProjectCommandCenterWithTheTask() throws { try coldAndWarm(.review) }
+    // Since card E9300901 a question or review opens its card directly (its outline: AssignmentUITests).
+    func testQuestionOpensTheCardInItsProject() throws { try coldAndWarm(.question) }
+    func testReviewOpensTheCardInItsProject() throws { try coldAndWarm(.review) }
     func testDailyBriefOpensTheCommandCenterWithoutATask() throws { try coldAndWarm(.dailyBrief) }
     func testActionRequestOpensForYouWithTheRequestCard() throws { try coldAndWarm(.actionRequest) }
 
@@ -152,15 +153,9 @@ final class PushDeepLinkUITests: XCTestCase {
                 app.buttons["Fertig"].firstMatch.tap()
                 XCTAssertTrue(title.waitForNonExistence(timeout: 10), "\(kind): detail closed", file: file, line: line)
             }
-            if kind == .reminder || kind == .comment {
-                let header = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", target.projectName)).firstMatch
-                XCTAssertTrue(header.waitForExistence(timeout: 15), "\(kind): project page of \(target.projectName)", file: file, line: line)
-                XCTAssertFalse(app.buttons["cc.scope.project"].exists, "\(kind): not the command center", file: file, line: line)
-            } else {
-                let scope = app.buttons["cc.scope.project"]
-                XCTAssertTrue(scope.waitForExistence(timeout: 15), "\(kind): command center of the project", file: file, line: line)
-                XCTAssertTrue(scope.label.contains(target.projectName), "\(kind): scope is \(scope.label)", file: file, line: line)
-            }
+            let header = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", target.projectName)).firstMatch
+            XCTAssertTrue(header.waitForExistence(timeout: 15), "\(kind): project page of \(target.projectName)", file: file, line: line)
+            XCTAssertFalse(app.buttons["cc.scope.project"].exists, "\(kind): not the command center", file: file, line: line)
             if !isPad || app.launchArguments.contains(Self.largeText) { settleAndShoot(name.map { $0 + "-ziel" }) }
         case .dailyBrief:
             let scope = app.staticTexts["cc.scope.account"]

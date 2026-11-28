@@ -168,6 +168,12 @@ final class AssignmentUITests: XCTestCase {
                 app.terminate()
             }
         }
+        // A question answered meanwhile (test4): the card opens and says so, without an outline.
+        let answered = try item("question")
+        let app = launch(seed.anna, push: payload("question", answered))
+        XCTAssertTrue(element(app, "card.closed").waitForExistence(timeout: 45), "says that the question is no longer open")
+        XCTAssertFalse(element(app, "card.focus.question").exists)
+        shoot("10-push-erledigt")
     }
 
     // MARK: Loading and failure

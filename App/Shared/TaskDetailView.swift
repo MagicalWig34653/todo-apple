@@ -51,12 +51,15 @@ final class TaskDetailModel {
         chat = ConversationModel(taskID: task.id, thread: .task)
     }
 
-    func loadSubtasks(_ app: AppModel) async {
-        guard let client = app.client, let context = try? await client.taskContext(task.id) else { return }
+    /// Reads the card's agent context again; false if there was no answer (offline), the last reading then stays.
+    @discardableResult
+    func loadSubtasks(_ app: AppModel) async -> Bool {
+        guard let client = app.client, let context = try? await client.taskContext(task.id) else { return false }
         subtasks = context.subtasks
         if self.context != context { self.context = context }
         if criteria != context.criteria, !criteriaBusy { criteria = context.criteria }
         app.restoreReviewUndo(from: context.review)
+        return true
     }
 
     // MARK: Acceptance criteria
@@ -454,8 +457,8 @@ struct TaskDetailView: View {
     @State private var newSubtask = ""
     @State private var pickingDate = false
     @State private var showActivity = false
-    /// Question or review brought up by a push or "Für mich" (outline).
-    @State private var focused: UUID?
+    /// The push asked for a question or review that is answered, withdrawn or replaced meanwhile.
+    @State private var focusClosed = false
     /// Width of the icon column of property rows; reminder chips and the new-label field align to it.
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 26
 
@@ -506,33 +509,32 @@ struct TaskDetailView: View {
     var body: some View {
         ScrollViewReader { proxy in
             detail
-                // Cold (opened by the tap) and warm (this card already open): read the card again, then show the target.
-                .task(id: app.cardFocus) {
-                    guard let request = app.cardFocus, request.taskID == model.task.id else { return }
-                    await model.loadSubtasks(app)
-                    guard !Task.isCancelled else { return }
-                    showFocus(request, proxy)
+                // Cold (opened by the tap) and warm (this card already open): read the card again, then say if it is gone.
+                .task(id: focusRequest) {
+                    focusClosed = false
+                    guard focusRequest != nil else { return }
+                    // Offline there is no fresh reading: nothing to claim.
+                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focused == nil }
+                }
+                .task(id: focused) {
+                    guard let focused else { return }
+                    try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
+                    if !Task.isCancelled { withAnimation { proxy.scrollTo(AgentContextCard.anchor(focused), anchor: .top) } }
                 }
         }
     }
 
-    private func showFocus(_ request: AppModel.CardFocusRequest, _ proxy: ScrollViewProxy) {
-        // Offline: keep the request, the next appearance reads the card again.
-        guard let context = model.context else { return }
-        let target: UUID? = switch request.focus {
+    /// Kept in the app model until the card is closed, so a rebuild of this view (tab change under the sheet, text size)
+    /// does not lose the target.
+    private var focusRequest: AppModel.CardFocusRequest? { app.cardFocus.flatMap { $0.taskID == model.task.id ? $0 : nil } }
+
+    /// Question or review a push or "Für mich" asked for (outlined).
+    private var focused: UUID? {
+        guard let request = focusRequest, let context = model.context else { return nil }
+        return switch request.focus {
         case .question(let id): context.questions.first { $0.isOpen && (id == nil || $0.id == id) }?.id
         case .review(let id): context.review.flatMap { id == nil || $0.id == id ? $0.id : nil }
         }
-        if let target {
-            focused = target
-            Task {
-                try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
-                withAnimation { proxy.scrollTo(AgentContextCard.anchor(target), anchor: .top) }
-            }
-        } else {
-            app.noticeKey = "push.card.closed"
-        }
-        app.cardFocus = nil
     }
 
     /// Open questions and a pending review can be answered here whatever the project mode.
@@ -544,6 +546,13 @@ struct TaskDetailView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
                 header
+                if focusClosed {
+                    Label("push.card.closed", systemImage: "checkmark.circle")
+                        .font(.subheadline).foregroundStyle(Color.textSecondary)
+                        .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
+                        .cardSurface()
+                        .accessibilityIdentifier("card.closed")
+                }
                 // Classic projects keep the short detail, except for a review with variants (the default for new projects is
                 // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
                 if let context = model.context, AgentContextCard.hasContent(context),
@@ -632,7 +641,10 @@ struct TaskDetailView: View {
         .onDisappear {
             saveText()
             // Closed (or another task opened) rather than rebuilt for a text size change: the open task is gone from the path.
-            if app.path.last?.id != model.task.id { app.detailDrafts[model.task.id] = nil }
+            if app.path.last?.id != model.task.id {
+                app.detailDrafts[model.task.id] = nil
+                if app.cardFocus?.taskID == model.task.id { app.cardFocus = nil }
+            }
         }
     }
 

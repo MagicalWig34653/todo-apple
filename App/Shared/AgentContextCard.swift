@@ -73,6 +73,7 @@ struct AgentContextCard: View {
                                        askedAt: q.createdAt, busy: busy) { onAnswer(q, $0) }
                     ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID, assigneeID: q.assigneeID,
                                        assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: onHandOver)
+                        .padding(.horizontal, Space.s)
                 }
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
@@ -85,6 +86,7 @@ struct AgentContextCard: View {
                                            busy: busy, onDecision: onDecide, onChoose: onChoose)
                         ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID, assigneeID: review.reviewerID,
                                            assigneeName: review.assigneeName, runner: review.agentJobID != nil, onChanged: onHandOver)
+                            .padding(.horizontal, Space.s)
                     } else {
                         reviewResult(review)
                     }

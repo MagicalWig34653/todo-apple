@@ -88,7 +88,7 @@ final class AppModel {
     /// Confirmation request a tapped push notification wants to bring up in "Für dich"; the feed scrolls to its card and
     /// clears this once the request was found, or after a refresh without it (`FeedView.resolveConfirmationFocus`).
     var confirmationFocus: UUID?
-    /// The question or review a tapped push wants to see on its card; the card clears it once it is on screen.
+    /// The question or review a tapped push wants to see on its card; cleared when that card is closed.
     struct CardFocusRequest: Equatable { let taskID: UUID; let focus: CardFocus }
     var cardFocus: CardFocusRequest?
     /// Roles and assignable people per project; a new one per session.
