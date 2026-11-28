@@ -81,6 +81,10 @@ public struct FeedNeedsYou: Codable, Sendable, Equatable, Hashable, Identifiable
     public let actor: FeedActor?
     public let createdAt: Date?
     public let actions: [FeedAction]
+    /// False when somebody else is responsible (feed.yaml 1.3.0); nil on older servers.
+    public var concernsMe: Bool?
+    public var assigneeID: UUID?
+    public var assigneeName: String?
 }
 
 public struct FeedPage: Codable, Sendable, Equatable {

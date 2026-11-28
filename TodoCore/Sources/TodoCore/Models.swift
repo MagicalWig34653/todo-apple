@@ -120,10 +120,15 @@ public struct TodoTask: Codable, Sendable, Equatable, Hashable, Identifiable {
     /// Creation and last change as reported by the server; nil on servers before card 330C57F8.
     public var createdAt: Date?
     public var updatedAt: Date?
+    /// Responsible person (backend ADR 0043); set only over the assignee routes, never by saving the card.
+    public var assigneeID: UUID?
+    /// Display name the server sends to everybody who may read the card (not in the sync feed or in task lists).
+    public var assigneeName: String?
 
     public init(
         id: UUID, projectID: UUID, title: String, description: String = "", status: String = "open", version: Int = 1,
-        columnID: UUID? = nil, boardPosition: Int = 0, createdAt: Date? = nil, updatedAt: Date? = nil
+        columnID: UUID? = nil, boardPosition: Int = 0, createdAt: Date? = nil, updatedAt: Date? = nil,
+        assigneeID: UUID? = nil, assigneeName: String? = nil
     ) {
         self.id = id
         self.projectID = projectID
@@ -135,6 +140,8 @@ public struct TodoTask: Codable, Sendable, Equatable, Hashable, Identifiable {
         self.boardPosition = boardPosition
         self.createdAt = createdAt
         self.updatedAt = updatedAt
+        self.assigneeID = assigneeID
+        self.assigneeName = assigneeName
     }
 
     private enum CodingKeys: String, CodingKey { case id, projectID, title, description, status, version, columnID, boardPosition, createdAt, updatedAt }

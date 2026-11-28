@@ -250,6 +250,14 @@ public enum PushLink: Equatable, Sendable {
     /// "Für dich" (the feed with the confirmation cards). `requestID` is the confirmation request to bring up; nil or an
     /// id the feed does not list any more shows just "Für dich".
     case forYou(requestID: UUID?)
+    /// A card with one of its questions or its review brought up.
+    case card(taskID: UUID, projectID: UUID?, focus: CardFocus)
+}
+
+/// What to bring up on an opened card; nil = the open question or pending review, whichever the id (older server) names.
+public enum CardFocus: Equatable, Hashable, Sendable {
+    case question(UUID?)
+    case review(UUID?)
 }
 
 /// The top-level `userInfo` fields the server sends plus `aps.category`, `aps.badge`, `aps.thread-id`.
@@ -269,7 +277,7 @@ extension PushLink {
         switch self {
         case .task(_, let projectID), .commandCenter(_, let projectID): projectID
         case .project(let id): id
-        case .forYou: nil
+        case .forYou, .card: nil
         }
     }
 
@@ -284,6 +292,8 @@ public struct PushPayload: Equatable, Sendable {
         case reminder, question, review, comment, test
         /// Agent confirmation request: `subjectID` is the request, no task or project.
         case actionRequest = "action_request"
+        /// A card was assigned to this account (push.yaml 1.4.0).
+        case assignment
         /// Daily brief: no identifiers.
         case dailyBrief = "daily_brief"
     }
@@ -325,7 +335,7 @@ public struct PushPayload: Equatable, Sendable {
         case .question, .review, .dailyBrief:
             if taskID != nil || projectID != nil { return .commandCenter(taskID: taskID, projectID: projectID) }
             return .commandCenter(taskID: nil, projectID: nil)
-        case .test, nil:
+        case .assignment, .test, nil:
             return nil
         }
     }
@@ -339,6 +349,7 @@ public enum PushIdentifiers {
     public static let comment = "TODO_COMMENT"
     public static let confirmation = "TODO_CONFIRMATION"
     public static let dailyBrief = "TODO_DAILY_BRIEF"
+    public static let assignment = "TODO_ASSIGNMENT"
     public static let actionDone = "TODO_DONE"
     public static let actionSnooze = "TODO_SNOOZE"
     public static let actionAnswer = "TODO_ANSWER"

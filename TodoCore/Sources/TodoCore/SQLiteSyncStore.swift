@@ -140,6 +140,11 @@ public final class SQLiteSyncStore: SyncStore, @unchecked Sendable {
         do { return try Self.decoder.decode(T.self, from: data) } catch { throw SyncStoreError.corrupt(String(describing: error)) }
     }
 
+    /// Test hook: pretends the file was written by an app with an older cache layout.
+    func testOnlySetSchema(_ version: String) throws {
+        try lock.withLock { try run("UPDATE meta SET value = ? WHERE key = 'schema'", [.text(version)]) }
+    }
+
     private func upsert(_ table: String, _ id: String, _ json: Data) throws {
         try run(
             "INSERT INTO \(table) (id, json) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json",

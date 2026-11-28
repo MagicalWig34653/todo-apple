@@ -367,6 +367,9 @@ public struct Question: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let createdAt: Date?
     public let agentQuestionID: UUID?
     public let version: Int
+    /// Person stored on the question and their name (assignments.yaml 1.1.0).
+    public var assigneeID: UUID?
+    public var assigneeName: String?
 
     public var isOpen: Bool { state == "open" }
     /// Name to show for the asker: label of the agent, else the person's name.
@@ -398,12 +401,14 @@ public struct Review: Codable, Sendable, Equatable, Identifiable, Hashable, Revi
     public let variants: [ReviewVariant]
     /// The variant picked on acceptance; nil otherwise (and again after an undo).
     public let chosenVariantID: String?
+    /// Display name of the named reviewer (assignments.yaml 1.1.0).
+    public var assigneeName: String?
 
     public var isPending: Bool { state == "pending" }
 
     private enum CodingKeys: String, CodingKey {
         case id, taskID, taskTitle, projectID, projectName, state, requestedByType, requestedByID, requestedByLabel, reviewerID, summary
-        case decidedBy, decidedAt, decisionNote, agentJobID, createdAt, version, undoUntil, variants, chosenVariantID
+        case decidedBy, decidedAt, decisionNote, agentJobID, createdAt, version, undoUntil, variants, chosenVariantID, assigneeName
     }
 
     public init(from decoder: any Decoder) throws {
