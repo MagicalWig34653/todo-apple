@@ -144,7 +144,7 @@ public struct TodoTask: Codable, Sendable, Equatable, Hashable, Identifiable {
         self.assigneeName = assigneeName
     }
 
-    private enum CodingKeys: String, CodingKey { case id, projectID, title, description, status, version, columnID, boardPosition, createdAt, updatedAt }
+    private enum CodingKeys: String, CodingKey { case id, projectID, title, description, status, version, columnID, boardPosition, createdAt, updatedAt, assigneeID, assigneeName }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -158,6 +158,8 @@ public struct TodoTask: Codable, Sendable, Equatable, Hashable, Identifiable {
         boardPosition = try c.decodeIfPresent(Int.self, forKey: .boardPosition) ?? 0
         createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt)
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt)
+        assigneeID = try c.decodeIfPresent(UUID.self, forKey: .assigneeID)
+        assigneeName = try c.decodeIfPresent(String.self, forKey: .assigneeName)
     }
 
     public var isDone: Bool { status == TaskStatus.done.rawValue }

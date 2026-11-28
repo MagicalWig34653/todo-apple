@@ -433,6 +433,7 @@ public struct Review: Codable, Sendable, Equatable, Identifiable, Hashable, Revi
         undoUntil = (try? c.decodeIfPresent(Date.self, forKey: .undoUntil)) ?? nil
         variants = LenientVariants.decode(from: c, forKey: .variants)
         chosenVariantID = (try? c.decodeIfPresent(String.self, forKey: .chosenVariantID)) ?? nil
+        assigneeName = (try? c.decodeIfPresent(String.self, forKey: .assigneeName)) ?? nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -447,7 +448,7 @@ public struct Review: Codable, Sendable, Equatable, Identifiable, Hashable, Revi
         try c.encodeIfPresent(agentJobID, forKey: .agentJobID); try c.encodeIfPresent(createdAt, forKey: .createdAt)
         try c.encode(version, forKey: .version); try c.encodeIfPresent(undoUntil, forKey: .undoUntil)
         if !variants.isEmpty { try c.encode(variants, forKey: .variants) }
-        try c.encodeIfPresent(chosenVariantID, forKey: .chosenVariantID)
+        try c.encodeIfPresent(chosenVariantID, forKey: .chosenVariantID); try c.encodeIfPresent(assigneeName, forKey: .assigneeName)
     }
 }
 

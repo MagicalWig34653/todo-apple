@@ -187,7 +187,8 @@ public actor SyncEngine {
                     tasks[m.id] = TodoTask(
                         id: t.id, projectID: m.projectID ?? t.projectID, title: m.title ?? t.title,
                         description: m.description ?? t.description, status: m.status ?? t.status, version: t.version,
-                        columnID: t.columnID, boardPosition: t.boardPosition)
+                        columnID: t.columnID, boardPosition: t.boardPosition, createdAt: t.createdAt, updatedAt: t.updatedAt,
+                        assigneeID: t.assigneeID, assigneeName: t.assigneeName)
                 }
             case .taskDelete:
                 tasks[m.id] = nil
@@ -292,7 +293,8 @@ public actor SyncEngine {
         for (i, o) in others.enumerated() {
             tasks[o.id] = TodoTask(
                 id: o.id, projectID: o.projectID, title: o.title, description: o.description,
-                status: o.id == id ? status : o.status, version: o.version, columnID: target?.id, boardPosition: i)
+                status: o.id == id ? status : o.status, version: o.version, columnID: target?.id, boardPosition: i,
+                createdAt: o.createdAt, updatedAt: o.updatedAt, assigneeID: o.assigneeID, assigneeName: o.assigneeName)
         }
     }
 

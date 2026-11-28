@@ -34,8 +34,9 @@ public final class SQLiteSyncStore: SyncStore, @unchecked Sendable {
         // Caches written before columns/project details (schema 2) or planning and labels (schema 3, additive tables
         // above) were part of the feed lack them: restart the feed at c0 once. The full pull replaces the cached
         // entities, the offline queue is kept.
-        if try text("SELECT value FROM meta WHERE key = 'schema'") != "3" {
-            try exec("DELETE FROM meta WHERE key = 'cursor'; INSERT INTO meta (key, value) VALUES ('schema', '3') ON CONFLICT(key) DO UPDATE SET value = excluded.value;")
+        // Schema 4: cards carry their responsible person (`assigneeID`); an older cache never stored it.
+        if try text("SELECT value FROM meta WHERE key = 'schema'") != "4" {
+            try exec("DELETE FROM meta WHERE key = 'cursor'; INSERT INTO meta (key, value) VALUES ('schema', '4') ON CONFLICT(key) DO UPDATE SET value = excluded.value;")
         }
     }
 

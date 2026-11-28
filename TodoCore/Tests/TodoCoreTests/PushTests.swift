@@ -218,8 +218,9 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(r.category, "TODO_REMINDER")
         XCTAssertEqual(r.link, .task(taskID: tid, projectID: pid))
         XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", task: tid, project: pid, subject: sid)).link, .task(taskID: tid, projectID: pid))
-        XCTAssertEqual(PushPayload(userInfo: info(kind: "question", task: tid, project: pid, subject: sid)).link, .commandCenter(taskID: tid, projectID: pid))
-        XCTAssertEqual(PushPayload(userInfo: info(kind: "review", task: tid)).link, .commandCenter(taskID: tid, projectID: nil))
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "question", task: tid, project: pid, subject: sid)).link,
+                       .card(taskID: tid, projectID: pid, focus: .question(sid)))
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "review", task: tid)).link, .card(taskID: tid, projectID: nil, focus: .review(nil)))
         XCTAssertEqual(PushPayload(userInfo: info(kind: "review")).link, .commandCenter(taskID: nil, projectID: nil))
         XCTAssertEqual(PushPayload(userInfo: info(kind: "reminder", project: pid)).link, .project(pid))
         XCTAssertNil(PushPayload(userInfo: info(kind: "test")).link)
@@ -278,7 +279,7 @@ final class PushTests: XCTestCase {
     }
 
     func testOtherKindsKeepTheirDestinations() {
-        XCTAssertEqual(PushPayload(userInfo: info(kind: "question", task: tid, project: pid)).link, .commandCenter(taskID: tid, projectID: pid))
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "question", task: tid, project: pid)).link, .card(taskID: tid, projectID: pid, focus: .question(nil)))
         XCTAssertEqual(PushPayload(userInfo: info(kind: "review", subject: sid)).link, .commandCenter(taskID: nil, projectID: nil))
         XCTAssertEqual(PushPayload(userInfo: info(kind: "daily_brief")).link, .commandCenter(taskID: nil, projectID: nil))
         XCTAssertEqual(PushPayload(userInfo: info(kind: "daily_brief", subject: sid)).link, .commandCenter(taskID: nil, projectID: nil))
@@ -306,7 +307,7 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.systemDefault, payload: reminder), .open(.task(taskID: tid, projectID: pid)))
         XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.systemDismiss, payload: reminder), .none)
         let q = PushPayload(userInfo: info(kind: "question", task: tid, project: pid))
-        XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.actionAnswer, payload: q), .open(.commandCenter(taskID: tid, projectID: pid)))
+        XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.actionAnswer, payload: q), .open(.card(taskID: tid, projectID: pid, focus: .question(nil))))
         // Done/snooze are only valid for reminders.
         XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.actionDone, payload: q), .none)
         XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.systemDefault, payload: PushPayload(userInfo: info(kind: "test"))), .none)

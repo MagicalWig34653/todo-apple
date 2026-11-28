@@ -275,9 +275,9 @@ extension PushLink {
     /// The project the destination lives in; nil for destinations that exist for every account.
     public var requiredProjectID: UUID? {
         switch self {
-        case .task(_, let projectID), .commandCenter(_, let projectID): projectID
+        case .task(_, let projectID), .commandCenter(_, let projectID), .card(_, let projectID, _): projectID
         case .project(let id): id
-        case .forYou, .card: nil
+        case .forYou: nil
         }
     }
 
@@ -332,10 +332,16 @@ public struct PushPayload: Equatable, Sendable {
             return projectID.map(PushLink.project)
         case .actionRequest:
             return .forYou(requestID: subjectID)
-        case .question, .review, .dailyBrief:
+        case .assignment:
+            if let taskID { return .task(taskID: taskID, projectID: projectID) }
+            return projectID.map(PushLink.project)
+        case .question, .review:
+            if let taskID { return .card(taskID: taskID, projectID: projectID, focus: kind == .question ? .question(subjectID) : .review(subjectID)) }
+            return .commandCenter(taskID: nil, projectID: projectID)
+        case .dailyBrief:
             if taskID != nil || projectID != nil { return .commandCenter(taskID: taskID, projectID: projectID) }
             return .commandCenter(taskID: nil, projectID: nil)
-        case .assignment, .test, nil:
+        case .test, nil:
             return nil
         }
     }
@@ -404,6 +410,7 @@ public enum PushGrouping {
         case PushIdentifiers.comment: "push.summary.comments"
         case PushIdentifiers.confirmation: "push.summary.confirmations"
         case PushIdentifiers.dailyBrief: "push.summary.dailyBrief"
+        case PushIdentifiers.assignment: "push.summary.assignments"
         default: nil
         }
     }
