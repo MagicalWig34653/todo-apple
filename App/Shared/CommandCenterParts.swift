@@ -405,6 +405,8 @@ struct ReviewDecisionView: View {
     var taskTitle: String?
     /// Offered variants (card 1D9C8B0C); non-empty: "Annehmen" is replaced by one "Wählen" per variant.
     var variants: [ReviewVariant] = []
+    /// False when the review names somebody else (backend `not_the_reviewer`): summary only, no decision controls.
+    var mayDecide = true
     let busy: Bool
     let onDecision: (ReviewDecision, String?) -> Void
     var onChoose: (String) -> Void = { _ in }
@@ -428,7 +430,9 @@ struct ReviewDecisionView: View {
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 }
             }
-            if asking {
+            if !mayDecide {
+                EmptyView()
+            } else if asking {
                 TextField(accessible: "cc.review.notePlaceholder", text: $note, axis: .vertical)
                     .textFieldStyle(.roundedBorder).lineLimit(2...6)
                 AdaptiveStack(spacing: Space.s) {

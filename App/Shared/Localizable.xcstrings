@@ -2,6 +2,186 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "forMe.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für mich"
+          }
+        }
+      }
+    },
+    "forMe.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts wartet auf dich"
+          }
+        }
+      }
+    },
+    "forMe.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Für mich“ konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "forMe.stale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht aktualisiert: Server nicht erreichbar."
+          }
+        }
+      }
+    },
+    "forMe.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "forMe.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Für mich“ wird geladen"
+          }
+        }
+      }
+    },
+    "forMe.truncated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht alle Einträge werden angezeigt."
+          }
+        }
+      }
+    },
+    "forMe.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte öffnen"
+          }
+        }
+      }
+    },
+    "assign.field": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuständig"
+          }
+        }
+      }
+    },
+    "assign.nobody": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niemand"
+          }
+        }
+      }
+    },
+    "assign.otherPerson": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eine andere Person"
+          }
+        }
+      }
+    },
+    "assign.for %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %@"
+          }
+        }
+      }
+    },
+    "assign.decides %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entscheidet: %@"
+          }
+        }
+      }
+    },
+    "assign.handover": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitergeben"
+          }
+        }
+      }
+    },
+    "assign.error.invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Person kann hier nicht zuständig sein."
+          }
+        }
+      }
+    },
+    "assign.error.notReviewer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Review entscheidet eine andere Person."
+          }
+        }
+      }
+    },
+    "push.summary.assignments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%u weitere Zuweisungen"
+          }
+        }
+      }
+    },
+    "push.card.closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Rückfrage oder Review ist nicht mehr offen."
+          }
+        }
+      }
+    },
     "lage.label": {
       "localizations": {
         "de": {

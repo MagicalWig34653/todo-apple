@@ -91,6 +91,8 @@ final class AppModel {
     /// The question or review a tapped push wants to see on its card; the card clears it once it is on screen.
     struct CardFocusRequest: Equatable { let taskID: UUID; let focus: CardFocus }
     var cardFocus: CardFocusRequest?
+    /// Roles and assignable people per project; a new one per session.
+    var directory = AssigneeDirectory()
     /// True once this session has loaded its lists (sync or REST, even if that failed offline); a pending push link whose
     /// project is not known yet waits for it.
     @ObservationIgnored var initialDataLoaded = false
@@ -422,7 +424,7 @@ final class AppModel {
         cachedUser = nil
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; teams = []; teamInvitations = []; commandSummary = nil; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []
-        path = []; detailDrafts = [:]; confirmationFocus = nil; noticeKey = nil; agendaLoaded = false
+        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut
@@ -965,15 +967,20 @@ final class AppModel {
 
     /// Applies a server-confirmed task (for example after a detail edit) to the local lists.
     func apply(_ updated: TodoTask) {
+        if engine != nil, !usesREST { Task { await accept(updated) } }
+        else if let i = tasks.firstIndex(where: { $0.id == updated.id }) { tasks[i] = updated }
+    }
+
+    /// Like `apply`, but returns once the local store holds the new version (the next edit is based on it).
+    func accept(_ updated: TodoTask) async {
         if let engine, !usesREST {
             // Queued edits stay on top of the confirmed state, so republish from the engine instead of overwriting.
             let generation = sessionGeneration
-            Task {
-                guard (try? await engine.acceptServer(task: updated)) != nil else { return }
-                let snap = await engine.snapshot()
-                guard generation == sessionGeneration, self.engine === engine else { return }
-                publish(snap); await syncNow()
-            }
+            guard (try? await engine.acceptServer(task: updated)) != nil else { return }
+            let snap = await engine.snapshot()
+            guard generation == sessionGeneration, self.engine === engine else { return }
+            publish(snap)
+            Task { await syncNow() }
         } else if let i = tasks.firstIndex(where: { $0.id == updated.id }) { tasks[i] = updated }
     }
 
@@ -1028,6 +1035,8 @@ final class AppModel {
 
     static func key(for error: Error) -> String {
         switch error as? APIError {
+        case .invalidInput(let reason) where reason == "invalid_assignee": "assign.error.invalid"
+        case .forbidden(let reason) where reason == "not_the_reviewer": "assign.error.notReviewer"
         case .unauthorized: "error.loginFailed"
         case .forbidden: "error.forbidden"
         case .passwordLoginDisabled: "error.passwordDisabled"

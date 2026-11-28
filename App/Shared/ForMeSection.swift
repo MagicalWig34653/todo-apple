@@ -1,0 +1,136 @@
+import SwiftUI
+import TodoCore
+
+/// "Für mich", the first section of "Für dich" (card E9300901): questions, reviews and cards assigned to this account,
+/// answerable here, with loading, empty and failure state.
+struct ForMeSection: View {
+    @Environment(AppModel.self) private var app
+    let model: ForMeModel
+    /// After a handover: reload this section and the feed below.
+    let changed: () async -> Void
+
+    var body: some View {
+        if model.phase != .hidden {
+            VStack(alignment: .leading, spacing: Space.s) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    Text("forMe.title").font(Font.sectionTitle).foregroundStyle(Color.textSecondary)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("forMe.title")
+                    if let count = model.data?.count, count > 0 { CountBadge(count: count) }
+                }
+                switch model.phase {
+                case .loading:
+                    SkeletonRows(count: 2)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(Text("forMe.loading"))
+                        .accessibilityIdentifier("forMe.loading")
+                case .failed: failure
+                case .empty:
+                    Label("forMe.empty", systemImage: "checkmark.circle")
+                        .font(.subheadline).foregroundStyle(Color.textSecondary)
+                        .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
+                        .cardSurface()
+                        .accessibilityIdentifier("forMe.empty")
+                case .content: if let data = model.data { entries(data) }
+                case .hidden: EmptyView()
+                }
+            }
+        }
+    }
+
+    private var failure: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Label("forMe.failed", systemImage: "wifi.exclamationmark")
+                .font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("forMe.failed")
+            Button("forMe.retry") { Task { await model.load(app) } }
+                .buttonStyle(.bordered).controlSize(.large).disabled(model.loading)
+                .accessibilityIdentifier("forMe.retry")
+        }
+        .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+    }
+
+    @ViewBuilder private func entries(_ data: ForMe) -> some View {
+        if model.failed {
+            Label("forMe.stale", systemImage: "wifi.exclamationmark").font(.footnote).foregroundStyle(Color.textSecondary)
+        }
+        ForEach(data.questions) { q in
+            card(q.id) {
+                projectLine(q.projectName, q.projectID)
+                QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
+                                   taskTitle: q.taskTitle, busy: model.busy.contains(q.id)) { answer in
+                    Task { await model.answer(q, with: answer, app) }
+                }
+                footer(kind: .question, id: q.id, projectID: q.projectID, assigneeID: q.assigneeID, name: q.assigneeName, runner: q.agentQuestionID != nil) {
+                    open(q.taskID, q.projectID, q.taskTitle, .question(q.id))
+                }
+            }
+        }
+        ForEach(data.reviews) { r in
+            card(r.id) {
+                projectLine(r.projectName, r.projectID)
+                ReviewDecisionView(summary: r.summary, requestedBy: r.requestedByLabel, requestedAt: r.createdAt, taskTitle: r.taskTitle,
+                                   variants: r.variants, mayDecide: app.mayDecideReview(reviewerID: r.reviewerID, projectID: r.projectID),
+                                   busy: model.busy.contains(r.id),
+                                   onDecision: { d, note in Task { await model.decide(r, d, note: note, app) } },
+                                   onChoose: { variant in Task { await model.decide(r, .accept, note: nil, variantID: variant, app) } })
+                footer(kind: .review, id: r.id, projectID: r.projectID, assigneeID: r.reviewerID, name: r.assigneeName, runner: r.agentJobID != nil) {
+                    open(r.taskID, r.projectID, r.taskTitle, .review(r.id))
+                }
+            }
+        }
+        if !data.tasks.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(data.tasks.enumerated()), id: \.element.id) { index, task in
+                    if index > 0 { Divider().padding(.leading, TapTarget.minimum) }
+                    // The local copy carries unsent edits (a tick made offline).
+                    TaskRow(task: app.tasks.first { $0.id == task.id } ?? task)
+                        .padding(.vertical, Space.xxs).padding(.trailing, Space.s)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier("forMe.item.\(task.id.uuidString)")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
+        }
+        if data.truncated { Text("forMe.truncated").font(.caption).foregroundStyle(Color.textSecondary) }
+    }
+
+    private func card<Content: View>(_ id: UUID, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) { content() }
+            .padding(Space.s)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .cardSurface()
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("forMe.item.\(id.uuidString)")
+    }
+
+    @ViewBuilder private func projectLine(_ name: String?, _ id: UUID?) -> some View {
+        if let name, let id {
+            HStack(spacing: Space.xs) {
+                ProjectDot(id: id, size: 8)
+                Text(verbatim: name)
+            }
+            .font(.caption).foregroundStyle(Color.textSecondary).padding(.horizontal, Space.xs)
+        }
+    }
+
+    private func footer(kind: AssignmentKind, id: UUID, projectID: UUID?, assigneeID: UUID?, name: String?, runner: Bool,
+                        open: @escaping () -> Void) -> some View {
+        AdaptiveStack(spacing: Space.s) {
+            ResponsibilityLine(kind: kind, itemID: id, projectID: projectID, assigneeID: assigneeID, assigneeName: name, runner: runner,
+                               onChanged: changed)
+            Button(action: open) { Text("forMe.open").fontWeight(.semibold).foregroundStyle(Color.brand).tapTarget() }
+                .buttonStyle(.plain).font(.footnote)
+                .accessibilityIdentifier("forMe.open.\(id.uuidString)")
+        }
+        .padding(.horizontal, Space.xs)
+    }
+
+    private func open(_ taskID: UUID, _ projectID: UUID?, _ title: String?, _ focus: CardFocus) {
+        guard let projectID = projectID ?? app.tasks.first(where: { $0.id == taskID })?.projectID else { return }
+        app.cardFocus = .init(taskID: taskID, focus: focus)
+        app.path = [app.tasks.first { $0.id == taskID } ?? TodoTask(id: taskID, projectID: projectID, title: title ?? "")]
+    }
+}

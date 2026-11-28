@@ -31,8 +31,12 @@ enum NotificationCategorySetup {
         // Confirmation requests and the daily brief have no actions: a tap opens the command center.
         let confirmation = UNNotificationCategory(identifier: PushIdentifiers.confirmation, actions: [], intentIdentifiers: [], options: [])
         let dailyBrief = UNNotificationCategory(identifier: PushIdentifiers.dailyBrief, actions: [], intentIdentifiers: [], options: [])
+        let assignment = UNNotificationCategory(
+            identifier: PushIdentifiers.assignment,
+            actions: [action(PushIdentifiers.actionOpen, "push.action.open", foreground: true)],
+            intentIdentifiers: [], options: [])
         // Notifications of one project stack as a group (`thread-id`); the summary line says what the hidden ones are.
-        let categories = [reminder, question, review, comment, confirmation, dailyBrief].map(withSummary)
+        let categories = [reminder, question, review, comment, confirmation, dailyBrief, assignment].map(withSummary)
         UNUserNotificationCenter.current().setNotificationCategories(Set(categories))
     }
 

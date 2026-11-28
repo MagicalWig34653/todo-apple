@@ -12,6 +12,7 @@ struct FeedView: View {
     /// iPhone tab only; on iPad and Mac the sidebar carries the Lage-Ampel.
     var showsSystemStatus = false
     @State private var model = FeedModel()
+    @State private var forMe = ForMeModel()
     @State private var shown: FeedImage?
 
     /// Today's rows shown inline; the rest is one tap away in "Planen".
@@ -28,8 +29,10 @@ struct FeedView: View {
 
     /// With the today section below, due and overdue items would show twice; agent items (question, review, blocked) stay.
     private var needsYouItems: [FeedNeedsYou] {
-        guard showsAgentOverview else { return model.state.needsYou }
-        return model.state.needsYou.filter { $0.kind != "due" && $0.kind != "overdue" }
+        // What "Für mich" above already lists is not repeated here.
+        let needs = forMe.remaining(model.state.needsYou)
+        guard showsAgentOverview else { return needs }
+        return needs.filter { $0.kind != "due" && $0.kind != "overdue" }
     }
 
     private var todayTasks: [TodoTask] {
@@ -44,6 +47,7 @@ struct FeedView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if showsSystemStatus { SystemStatusBar() }
+                if !Self.debugPostsOnly { ForMeSection(model: forMe) { await reload() } }
                 if showsAgentOverview { AgentOverviewCard() }
                 if model.unsupported {
                     EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)
@@ -125,11 +129,12 @@ struct FeedView: View {
     }
 
     private func reload() async {
-        guard showsAgentOverview else { await model.load(app); return }
+        async let mine: Void = forMe.load(app)
+        guard showsAgentOverview else { await model.load(app); await mine; return }
         async let feed: Void = model.load(app)
         async let summary: Void = app.refreshCommandSummary()
         async let agenda: Void = app.reloadAgenda()
-        _ = await (feed, summary, agenda)
+        _ = await (mine, feed, summary, agenda)
     }
 
     private func todaySection(_ tasks: [TodoTask]) -> some View {
@@ -187,8 +192,9 @@ struct FeedView: View {
             }
             ForEach(needsYouItems) { item in
                 NeedsYouCard(item: item, needsChoice: item.reviewID.map(model.choiceReviewIDs.contains) ?? false, busy: model.busy.contains(item.id)) { action, input in
-                    Task { await model.perform(item, action, input: input, app) }
+                    Task { await model.perform(item, action, input: input, app); await forMe.load(app) }
                 } open: { openTask(item.taskID, item.projectID, item.taskTitle) }
+                    changed: { await reload() }
             }
         }
     }
@@ -331,8 +337,13 @@ private struct NeedsYouCard: View {
     let busy: Bool
     let act: (FeedAction, String?) -> Void
     let open: () -> Void
+    var changed: () async -> Void = {}
+    @Environment(AppModel.self) private var app
     @State private var text = ""
     @State private var input: FeedAction?
+
+    /// A review that names somebody else is decided by that person or the project management only.
+    private var mayDecide: Bool { item.kind != "review" || app.mayDecideReview(reviewerID: item.assigneeID, projectID: item.projectID) }
 
     /// Questions and reviews are written by agents in Markdown; task titles stay verbatim.
     private var titleText: Text {
@@ -377,7 +388,13 @@ private struct NeedsYouCard: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint(Text("feed.openTask"))
-            if !visibleActions.isEmpty || needsChoice {
+            // Only servers with responsibility say whom an entry concerns.
+            if item.concernsMe != nil, let who = responsibility {
+                ResponsibilityLine(kind: who.kind, itemID: who.id, projectID: item.projectID, assigneeID: item.assigneeID,
+                                   assigneeName: item.assigneeName, runner: item.actor?.type == "Run", onChanged: changed)
+                    .padding(.leading, 24 + Space.s)
+            }
+            if !visibleActions.isEmpty || (needsChoice && mayDecide) {
                 if item.kind == "question", item.actions.count == 1, item.actions[0].requiresInput {
                     HStack(alignment: .bottom, spacing: Space.s) {
                         TextField(accessible: "cc.question.placeholder", text: $text, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...5)
@@ -387,7 +404,7 @@ private struct NeedsYouCard: View {
                     }
                 } else {
                     FlowLayout(spacing: Space.s) {
-                        if needsChoice {
+                        if needsChoice && mayDecide {
                             Button(action: open) { Label("review.variants.openChoice", systemImage: "hand.tap.fill") }
                                 .modifier(ActionStyle(primary: true)).disabled(busy)
                         }
@@ -415,7 +432,18 @@ private struct NeedsYouCard: View {
         }
     }
 
-    private var visibleActions: [FeedAction] { needsChoice ? item.actions.filter { $0.key != "accept" } : item.actions }
+    private var visibleActions: [FeedAction] {
+        guard mayDecide else { return [] }
+        return needsChoice ? item.actions.filter { $0.key != "accept" } : item.actions
+    }
+
+    private var responsibility: (kind: AssignmentKind, id: UUID)? {
+        switch item.kind {
+        case "question": item.questionID.map { (.question, $0) }
+        case "review": item.reviewID.map { (.review, $0) }
+        default: nil
+        }
+    }
 
     private var due: String? {
         guard let d = item.dueAt else { return nil }

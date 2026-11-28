@@ -26,7 +26,8 @@ final class AssignmentUITests: XCTestCase {
 
     func test1ForMeShowsOnlyWhatIsAssigned() throws {
         let app = launch(seed.bert)
-        XCTAssertTrue(app.staticTexts["Soll der Teich tief werden?"].firstMatch.waitForExistence(timeout: 45) || element(app, "forMe.title").exists)
+        // The picture comes first (the run against the old app gives the "before" pictures).
+        _ = element(app, "forMe.item.\(id("question"))").waitForExistence(timeout: 30)
         shoot("01-fuer-dich")
         XCTAssertTrue(element(app, "forMe.title").waitForExistence(timeout: 20), "the section is there")
         XCTAssertTrue(element(app, "forMe.item.\(id("question"))").waitForExistence(timeout: 20))
@@ -38,8 +39,13 @@ final class AssignmentUITests: XCTestCase {
         // The unassigned question stays below, and nothing is listed twice.
         let unassigned = app.staticTexts["Soll der Teich tief werden?"].firstMatch
         scroll(app, to: unassigned)
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Soll Lavendel ins Beet?")).count, 0,
-                       "the assigned question is not repeated under 'Braucht dich'")
+        // A "Braucht dich" card is one button with kind and text in its label.
+        func cardsBelow(_ text: String) -> Int {
+            app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rückfrage' AND label CONTAINS %@", text)).count
+        }
+        XCTAssertGreaterThan(cardsBelow("Teich"), 0, "the unassigned question is a card below")
+        XCTAssertEqual(cardsBelow("Lavendel"), 0, "the assigned question is not repeated under 'Braucht dich'")
+        shoot("02b-braucht-dich")
     }
 
     // MARK: Field "Zuständig"

@@ -17,6 +17,7 @@ final class TaskDetailModel {
     /// Agent work on this card (claim, progress, questions, review, criteria, builds); nil until loaded or offline.
     var context: TaskContext?
     var agentBusy = false
+    var assigning = false
     var loaded = false
     /// Acceptance criteria (editable here, like the PWA); kept apart from `context` so edits show at once.
     var criteria: [TaskCriterion] = []
@@ -372,7 +373,9 @@ final class TaskDetailModel {
                             title: titleEdited ? textBase.title : task.title,
                             description: descriptionEdited ? textBase.description : task.description,
                             status: textBase.status, version: textBase.version,
-                            columnID: textBase.columnID, boardPosition: textBase.boardPosition)
+                            columnID: textBase.columnID, boardPosition: textBase.boardPosition,
+                            createdAt: textBase.createdAt, updatedAt: textBase.updatedAt,
+                            assigneeID: textBase.assigneeID, assigneeName: textBase.assigneeName)
         return (titleEdited ? title : task.title, descriptionEdited ? description : task.description)
     }
 
@@ -386,6 +389,35 @@ final class TaskDetailModel {
         let update = textUpdate(title: title, description: description)
         guard !title.isEmpty, update.title != nil || update.description != nil else { return }
         if let updated = await app.updateTask(textBase, update) { task = updated; textBase = updated }
+    }
+
+    // MARK: Responsibility ("Zuständig", card E9300901)
+
+    /// The responsible person as the newest reading of the card has it; the name only comes with REST answers.
+    var responsible: (id: UUID?, name: String?) {
+        let read = context?.task
+        let newest = read.flatMap { $0.version >= task.version ? $0 : nil } ?? task
+        return (newest.assigneeID, newest.assigneeName ?? (read?.assigneeID == newest.assigneeID ? read?.assigneeName : nil))
+    }
+
+    /// Runs only over the assignee route. Unsent edits go first: assigning raises the version on the server.
+    func assign(to person: UUID?, title: String, description: String, _ app: AppModel) async {
+        guard let client = app.client, !assigning, person != responsible.id else { return }
+        assigning = true; defer { assigning = false }
+        await saveText(title: title, description: description, app)
+        for attempt in 0..<4 {
+            if attempt > 0 { try? await Task.sleep(for: .milliseconds(500)) }
+            await app.syncNow()
+            if app.pendingChanges == 0 { break }
+        }
+        do {
+            let updated = try await client.setTaskAssignee(task.id, to: person)
+            await app.accept(updated)
+            task = updated; textBase = updated
+            Haptics.success()
+        } catch { await app.handle(error) }
+        await loadSubtasks(app)
+        await app.refreshCommandSummary()
     }
 
     func setStatus(_ status: TaskStatus, _ app: AppModel) async {
@@ -422,6 +454,8 @@ struct TaskDetailView: View {
     @State private var newSubtask = ""
     @State private var pickingDate = false
     @State private var showActivity = false
+    /// Question or review brought up by a push or "Für mich" (outline).
+    @State private var focused: UUID?
     /// Width of the icon column of property rows; reminder chips and the new-label field align to it.
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 26
 
@@ -470,16 +504,56 @@ struct TaskDetailView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            detail
+                // Cold (opened by the tap) and warm (this card already open): read the card again, then show the target.
+                .task(id: app.cardFocus) {
+                    guard let request = app.cardFocus, request.taskID == model.task.id else { return }
+                    await model.loadSubtasks(app)
+                    guard !Task.isCancelled else { return }
+                    showFocus(request, proxy)
+                }
+        }
+    }
+
+    private func showFocus(_ request: AppModel.CardFocusRequest, _ proxy: ScrollViewProxy) {
+        // Offline: keep the request, the next appearance reads the card again.
+        guard let context = model.context else { return }
+        let target: UUID? = switch request.focus {
+        case .question(let id): context.questions.first { $0.isOpen && (id == nil || $0.id == id) }?.id
+        case .review(let id): context.review.flatMap { id == nil || $0.id == id ? $0.id : nil }
+        }
+        if let target {
+            focused = target
+            Task {
+                try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
+                withAnimation { proxy.scrollTo(AgentContextCard.anchor(target), anchor: .top) }
+            }
+        } else {
+            app.noticeKey = "push.card.closed"
+        }
+        app.cardFocus = nil
+    }
+
+    /// Open questions and a pending review can be answered here whatever the project mode.
+    private func needsAnAnswer(_ context: TaskContext) -> Bool {
+        context.questions.contains(where: \.isOpen) || context.review?.isPending == true
+    }
+
+    private var detail: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
                 header
                 // Classic projects keep the short detail, except for a review with variants (the default for new projects is
                 // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
-                if let context = model.context, AgentContextCard.hasContent(context), management || context.review.map({ !$0.variants.isEmpty }) == true {
+                if let context = model.context, AgentContextCard.hasContent(context),
+                   management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || focused != nil {
                     AgentContextCard(context: context, busy: model.agentBusy,
                                      onAnswer: { q, text in Task { await model.answer(q, with: text, app) } },
                                      onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
-                                     onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } })
+                                     onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } },
+                                     focused: focused,
+                                     onHandOver: { await model.loadSubtasks(app) })
                 }
                 if model.pipelineDetail(management: management) != .none, let pipeline = model.pipeline {
                     PipelineCard(pipeline: pipeline, busy: model.pipelineBusy, execution: executionState(pipeline),
@@ -626,6 +700,10 @@ struct TaskDetailView: View {
 
     private var propertiesCard: some View {
         VStack(spacing: 0) {
+            if app.directory.supported {
+                assigneeRow
+                divider
+            }
             dueRow
             if pickingDate { datePickerRow }
             divider
@@ -672,6 +750,40 @@ struct TaskDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, stacked ? Space.s : 0)
         .contentShape(Rectangle())
+    }
+
+    /// "Zuständig": the person or "Niemand"; a choice for whoever may edit the project, text for everybody else.
+    private var assigneeRow: some View {
+        let current = model.responsible
+        let projectID = model.task.projectID
+        let name = current.id.map { app.directory.label($0, serverName: current.name, projectID: projectID, me: app.user) }
+            ?? String(localized: "assign.nobody")
+        return propertyRow("person.fill", .tileTeal, "assign.field") {
+            if app.directory.mayAssign(projectID) {
+                Menu {
+                    Button { assign(nil) } label: { checked("assign.nobody", current.id == nil) }
+                    ForEach(app.directory.people(projectID).candidates(for: .task)) { person in
+                        Button { assign(person.userID) } label: {
+                            if person.userID == current.id { Label { Text(verbatim: person.displayName) } icon: { Image(systemName: "checkmark") } }
+                            else { Text(verbatim: person.displayName) }
+                        }
+                    }
+                } label: { Text(verbatim: name).fontWeight(current.id == nil ? .regular : .medium) }
+                .disabled(model.assigning)
+                .accessibilityIdentifier("assign.field")
+            } else {
+                Text(verbatim: name).accessibilityIdentifier("assign.field")
+            }
+        }
+        .task(id: projectID) { await app.directory.load(projectID, app) }
+    }
+
+    @ViewBuilder private func checked(_ key: LocalizedStringKey, _ on: Bool) -> some View {
+        if on { Label(key, systemImage: "checkmark") } else { Text(key) }
+    }
+
+    private func assign(_ person: UUID?) {
+        Task { await model.assign(to: person, title: title, description: text, app) }
     }
 
     private var dueRow: some View {

@@ -36,12 +36,20 @@ struct MarkdownText: View {
 /// decided review with its chat, acceptance criteria and build screenshots. Hidden when the card has no agent activity,
 /// so plain to-dos keep their short detail.
 struct AgentContextCard: View {
+    @Environment(AppModel.self) private var app
     let context: TaskContext
     let busy: Bool
     let onAnswer: (Question, String) -> Void
     let onDecide: (ReviewDecision, String?) -> Void
     /// Chosen variant of a review with variants (accepts the review with it).
     var onChoose: (String) -> Void = { _ in }
+    /// Question or review a push or "Für mich" asked for: outlined.
+    var focused: UUID?
+    /// After "Weitergeben".
+    var onHandOver: () async -> Void = {}
+
+    /// Scroll target of a question or review on the card.
+    static func anchor(_ id: UUID) -> String { "focus-\(id.uuidString)" }
 
     static func hasContent(_ c: TaskContext) -> Bool {
         c.workflow.claimedLabel != nil || c.workflow.blockedReason?.isEmpty == false || !c.progressNotes.isEmpty
@@ -60,16 +68,26 @@ struct AgentContextCard: View {
             }
             if context.progress.source != "none" { progress }
             ForEach(openQuestions) { q in
-                QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking,
-                                   askedAt: q.createdAt, busy: busy) { onAnswer(q, $0) }
+                focusTarget(q.id, "question") {
+                    QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking,
+                                       askedAt: q.createdAt, busy: busy) { onAnswer(q, $0) }
+                    ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID, assigneeID: q.assigneeID,
+                                       assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: onHandOver)
+                }
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
             if let review = context.review {
-                if review.isPending {
-                    ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
-                                       variants: review.variants, busy: busy, onDecision: onDecide, onChoose: onChoose)
-                } else {
-                    reviewResult(review)
+                focusTarget(review.id, "review") {
+                    if review.isPending {
+                        ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
+                                           variants: review.variants,
+                                           mayDecide: app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID),
+                                           busy: busy, onDecision: onDecide, onChoose: onChoose)
+                        ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID, assigneeID: review.reviewerID,
+                                           assigneeName: review.assigneeName, runner: review.agentJobID != nil, onChanged: onHandOver)
+                    } else {
+                        reviewResult(review)
+                    }
                 }
                 ThreadConversation(taskID: context.task.id, thread: .review(review.id), title: "chat.title.review").id(review.id)
             }
@@ -79,6 +97,14 @@ struct AgentContextCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .accessibilityElement(children: .contain)
+    }
+
+    private func focusTarget<Content: View>(_ id: UUID, _ kind: String, @ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) { content() }
+            .overlay { if focused == id { RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.brand, lineWidth: 2) } }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(focused == id ? "card.focus.\(kind)" : "card.\(kind).\(id.uuidString)")
+            .id(Self.anchor(id))
     }
 
     private var header: some View {
@@ -178,6 +204,7 @@ private struct AgentCardPreview: View {
             .pageMargins()
         }
         .background(Color.canvas)
+        .environment(AppModel())
     }
 }
 
