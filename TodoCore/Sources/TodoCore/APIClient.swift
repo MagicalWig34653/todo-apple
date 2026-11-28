@@ -237,12 +237,14 @@ public struct APIClient: Sendable {
     }
 
     /// The one place that talks to the network: checks the session before sending and again when the answer is back.
+    /// A cancelled request (a screen's `.task` ends on a tab switch) throws `CancellationError`: URLSession reports it as
+    /// `URLError(.cancelled)`, which would otherwise read as "the server is not reachable".
     func transfer(_ request: URLRequest) async throws -> (Data, URLResponse) {
         guard isCurrent() else { throw CancellationError() }
         let result: (Data, URLResponse)
         do { result = try await session.data(for: request) }
         catch {
-            guard isCurrent() else { throw CancellationError() }
+            guard isCurrent(), !Task.isCancelled, (error as? URLError)?.code != .cancelled else { throw CancellationError() }
             throw error
         }
         guard isCurrent() else { throw CancellationError() }

@@ -103,6 +103,31 @@ final class CancelledLoadTests: XCTestCase {
         XCTAssertNil(model.errorKey)
     }
 
+    /// Pull to refresh, then another tab: the sync is cancelled. Neither "offline" nor a spinner that never ends.
+    func testSyncCancelledByLeavingTheScreen() async throws {
+        app.engine = try SyncEngine(client: XCTUnwrap(app.client), store: InMemorySyncStore())
+        await cancelWhileLoading { await self.app.syncNow() }
+        XCTAssertEqual(app.syncStatus, .idle)
+        XCTAssertNil(app.noticeKey)
+    }
+
+    /// The queued change stays queued; nothing is wrong with the local store.
+    func testCancelledOutboxSend() async throws {
+        let outbox = PlanningOutbox(store: InMemoryOutboxStore())
+        try await outbox.setPlanning(taskID: UUID(), PlanningData(priority: 3))
+        app.outbox = outbox
+        await cancelWhileLoading { await self.app.flushOutbox() }
+        XCTAssertNil(app.noticeKey)
+        let pending = await outbox.snapshot().pending
+        XCTAssertEqual(pending, 1)
+    }
+
+    /// A recovery code that is cancelled on the way shows no failure.
+    func testRecovery() async {
+        await cancelWhileLoading { await self.app.recover(code: "ABCD-EFGH-IJKL-MNOP", passkeyName: "") }
+        XCTAssertNil(app.errorKey)
+    }
+
     func testLoginScreenCapabilities() async {
         await cancelWhileLoading { await self.app.refreshCapabilities() }
         XCTAssertNil(app.errorKey)

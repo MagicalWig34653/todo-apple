@@ -68,6 +68,7 @@ final class SettingsHubModel {
         guard let client = app.client else { return }
         let base = preferences ?? AccountPreferences()
         do { preferences = try await client.savePreferences(base.withColorScheme(scheme)) }
+        catch is CancellationError {}
         catch { errorKey = "settings.error.save" }
     }
 
@@ -122,7 +123,8 @@ final class SettingsHubModel {
         catch let error as APIError {
             await load(app)  // the lists may be stale (removed connection, deleted group)
             return SelectionSaveRules.errorKey(for: error) ?? AppModel.key(for: error)
-        } catch { return AppModel.key(for: error) }
+        } catch is CancellationError { return nil }
+        catch { return AppModel.key(for: error) }
         await load(app)
         return nil
     }
@@ -131,6 +133,7 @@ final class SettingsHubModel {
         guard let client = app.client, !busy else { return }
         busy = true; defer { busy = false }
         do { pairing = try await client.pairRunner(label: label) }
+        catch is CancellationError {}
         catch { errorKey = AppModel.key(for: error) }
     }
 }

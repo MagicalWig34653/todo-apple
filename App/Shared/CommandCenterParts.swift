@@ -252,6 +252,7 @@ struct RemoteImage: View {
                     ImageCache.cache.setObject(decoded, forKey: key)
                     image = decoded
                 } else { failed = true; onFailure?() }
+            } catch is CancellationError {  // scrolled away: loads again when it appears
             } catch { failed = true; onFailure?() }
         }
     }

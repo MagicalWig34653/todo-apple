@@ -34,6 +34,7 @@ final class FeedModel {
             if result.state == .executed { Haptics.success() }
         } catch APIError.conflict { errorKey = "feed.error.alreadyHandled"
         } catch APIError.server(410, _) { errorKey = "confirm.done.expired"
+        } catch is CancellationError {
         } catch { errorKey = AppModel.key(for: error) }
         if confirm { await app.reload() }
     }
@@ -59,6 +60,8 @@ final class FeedModel {
             unsupported = true
         } catch APIError.unauthorized {
             await app.handle(APIError.unauthorized(reason: nil))
+        } catch is CancellationError {
+            // The screen went away (tab switch); it loads again when it appears.
         } catch {
             failed = true
             if !state.loaded { errorKey = AppModel.key(for: error) }
@@ -69,6 +72,7 @@ final class FeedModel {
         guard let client = app.client, let cursor = state.nextCursor, !loadingMore, !loading else { return }
         loadingMore = true; defer { loadingMore = false }
         do { state.append(try await client.feed(cursor: cursor, limit: 30)) }
+        catch is CancellationError {}
         catch { failed = true }
     }
 
@@ -83,6 +87,7 @@ final class FeedModel {
         } catch APIError.conflict { errorKey = "feed.error.alreadyHandled"
         } catch let error where ReviewVariantError(error) == .variantRequired { errorKey = "review.variants.error.required"
         } catch APIError.forbidden { errorKey = "error.forbidden"
+        } catch is CancellationError {
         } catch { errorKey = AppModel.key(for: error) }
         busy.remove(item.id)
         await load(app)

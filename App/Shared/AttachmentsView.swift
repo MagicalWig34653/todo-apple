@@ -48,6 +48,7 @@ final class AttachmentsModel {
     static func clearPreviewCache() { try? FileManager.default.removeItem(at: previewDirectory) }
 
     private func fail(_ error: Error, _ app: AppModel) async {
+        if error is CancellationError { return }
         switch error as? APIError {
         case .unauthorized: await app.handle(error)
         case .invalidInput, .server(status: 413, _), .server(status: 415, _): errorKey = "attachment.error.invalid"

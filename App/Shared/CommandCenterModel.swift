@@ -84,6 +84,8 @@ final class CommandCenterModel {
             unsupported = true
         } catch APIError.unauthorized {
             await app.handle(APIError.unauthorized(reason: nil))
+        } catch is CancellationError {
+            // The screen went away (tab switch); it loads again when it appears.
         } catch {
             loadFailed = true
             if data == nil { errorKey = AppModel.key(for: error) }
@@ -110,6 +112,7 @@ final class CommandCenterModel {
             errorKey = "cc.error.invalidOption"
         } catch APIError.forbidden {
             errorKey = "cc.error.forbiddenAnswer"
+        } catch is CancellationError {
         } catch {
             errorKey = AppModel.key(for: error)
         }
@@ -130,6 +133,7 @@ final class CommandCenterModel {
             errorKey = "cc.error.forbiddenReview"
         } catch let error where ReviewVariantError(error) != nil {
             errorKey = AppModel.key(for: ReviewVariantError(error)!)
+        } catch is CancellationError {
         } catch {
             errorKey = AppModel.key(for: error)
         }
@@ -148,6 +152,7 @@ final class CommandCenterModel {
             errorKey = "cc.error.columnsExist"
         } catch APIError.forbidden {
             errorKey = "error.forbidden"
+        } catch is CancellationError {
         } catch {
             errorKey = AppModel.key(for: error)
         }

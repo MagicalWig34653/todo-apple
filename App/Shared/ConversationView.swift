@@ -39,6 +39,8 @@ final class ConversationModel {
             failed = false
         } catch APIError.transport {
             failed = true
+        } catch is CancellationError {
+            return  // not loaded: the next appearance loads again
         } catch {
             failed = true
             await app.handle(error)

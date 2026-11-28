@@ -462,6 +462,7 @@ struct AgentBriefView: View {
             let brief = try await client.agentBrief(projectID: projectID)
             text = brief.text; original = brief.text; version = brief.version
             loaded = true; conflict = false; errorKey = nil
+        } catch is CancellationError {
         } catch {
             errorKey = AppModel.key(for: error)
         }
@@ -479,6 +480,7 @@ struct AgentBriefView: View {
             conflict = true; errorKey = "cc.brief.conflict"
         } catch APIError.forbidden {
             errorKey = "cc.brief.forbidden"
+        } catch is CancellationError {
         } catch {
             errorKey = AppModel.key(for: error)
         }

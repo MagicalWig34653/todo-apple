@@ -439,6 +439,7 @@ struct ProjectGroupsOfProjectSheet: View {
                         Task {
                             guard let client = app.client else { return }
                             do { _ = try await client.setGroupsOfProject(project.id, groupIDs: Array(chosen)); dismiss() }
+                            catch is CancellationError {}
                             catch { errorKey = AppModel.key(for: error) }
                         }
                     }
@@ -453,7 +454,8 @@ struct ProjectGroupsOfProjectSheet: View {
                     async let mine = client.groupsOfProject(project.id)
                     (groups, initial) = (try await g, Set(try await mine))
                     chosen = initial
-                } catch { errorKey = AppModel.key(for: error) }
+                } catch is CancellationError { return }
+                catch { errorKey = AppModel.key(for: error) }
                 loaded = true
             }
             .alert(LocalizedStringKey(errorKey ?? ""), isPresented: Binding(get: { errorKey != nil }, set: { if !$0 { errorKey = nil } })) { Button("ok") {} }

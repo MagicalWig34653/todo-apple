@@ -45,6 +45,9 @@ final class VoicePlayer: NSObject, AVAudioPlayerDelegate {
             guard player.play() else { throw VoiceRecorderError.cannotStart }
             self.player = player
             isLoading = false; isPlaying = true
+        } catch is CancellationError {
+            isLoading = false; isPlaying = false
+            activeID = nil
         } catch {
             isLoading = false; isPlaying = false; failed = true
             activeID = nil

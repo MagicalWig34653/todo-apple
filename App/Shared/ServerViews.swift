@@ -16,6 +16,7 @@ final class ProjectCommentsModel {
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
         do { let new = try await client.projectComments(projectID); if new != comments { comments = new }; offline = false }
         catch APIError.transport { offline = true }
+        catch is CancellationError { return }
         catch { await app.handle(error) }
         loaded = true
     }
@@ -128,6 +129,7 @@ final class ActivityModel {
             // else: the user paged further; a live refresh keeps the longer list.
             offline = false
         } catch APIError.transport { offline = true }
+        catch is CancellationError { return }
         catch { await app.handle(error) }
         loaded = true
     }
@@ -216,6 +218,7 @@ final class AgentsModel {
             catch APIError.forbidden { forbidden = true }
             offline = false
         } catch APIError.transport { offline = true }
+        catch is CancellationError { return }
         catch { await app.handle(error) }
         loaded = true
     }

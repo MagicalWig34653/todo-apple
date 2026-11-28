@@ -73,6 +73,8 @@ final class OverviewNowModel {
             }
         } catch APIError.unauthorized {
             await app.handle(APIError.unauthorized(reason: nil))
+        } catch is CancellationError {
+            // The screen went away (tab switch): no hint.
         } catch {
             // A background refresh keeps the last known state; the screen shows a hint.
             loadFailed = true

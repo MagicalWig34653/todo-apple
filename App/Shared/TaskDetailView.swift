@@ -203,6 +203,7 @@ final class TaskDetailModel {
     }
 
     private func refused(_ error: any Error, _ app: AppModel) async {
+        if error is CancellationError { return }
         guard let refusal = PipelineExecutionError(error) else {
             if case APIError.unauthorized = error { await app.handle(error) }
             executionFeedback = .failed

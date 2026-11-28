@@ -62,6 +62,7 @@ final class BoardModel {
         } catch APIError.notFound {
             unsupported = true
             board = Self.localBoard(projectID, app.tasks)
+        } catch is CancellationError {
         } catch {
             loadFailed = true
             if board == nil { board = Self.localBoard(projectID, app.tasks) }

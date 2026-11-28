@@ -236,7 +236,7 @@ final class AppModel {
                 await openSession(cached, signingIn: false)
             } else {
                 phase = .signedOut
-                errorKey = "error.network"
+                errorKey = error is CancellationError ? nil : "error.network"
             }
         }
     }
@@ -251,6 +251,8 @@ final class AppModel {
             let result = try await client.capabilities()
             guard generation == sessionGeneration else { return }
             capabilities = result
+        } catch is CancellationError {
+            // The login screen went away while asking.
         } catch {
             guard generation == sessionGeneration else { return }
             capabilities = nil; errorKey = "error.network"
@@ -269,6 +271,7 @@ final class AppModel {
             guard generation == sessionGeneration else { return }
             if let token = try loginTokens.load() { try tokenStoreForServer(url).save(token) }
             await openSession(result)
+        } catch is CancellationError {
         } catch {
             guard generation == sessionGeneration else { return }
             errorKey = Self.key(for: error); errorDetail = Self.detail(for: error)
@@ -315,6 +318,7 @@ final class AppModel {
                     guard generation == sessionGeneration else { return }
                     recoveryToken = redeemed
                 }
+                catch is CancellationError { throw CancellationError() }
                 catch { throw RecoveryStepError.redeem(error) }
             }
             guard let bearer = recoveryToken?.token else { return }
@@ -339,6 +343,7 @@ final class AppModel {
         } catch RecoveryStepError.expired {
             guard generation == sessionGeneration else { return }
             errorKey = "error.recovery.expired"
+        } catch is CancellationError {
         } catch {
             guard generation == sessionGeneration else { return }
             errorKey = Self.key(for: error); errorDetail = Self.detail(for: error)
@@ -502,6 +507,7 @@ final class AppModel {
         guard let engine, !usesREST else { return }
         let generation = sessionGeneration
         func isCurrent() -> Bool { generation == sessionGeneration && self.engine === engine }
+        let previous = syncStatus
         syncStatus = .syncing
         do {
             await migrateOutboxToEngine()
@@ -537,8 +543,11 @@ final class AppModel {
         } catch APIError.unauthorized {
             guard isCurrent() else { return }
             await logout(preservingLocalData: true); errorKey = "error.sessionExpired"
+        } catch is CancellationError {
+            // The screen that asked went away (pull to refresh, then another tab): neither offline nor still busy.
+            if isCurrent() { syncStatus = previous == .syncing ? .idle : previous }
         } catch {
-            guard isCurrent(), !(error is CancellationError) else { return }
+            guard isCurrent() else { return }
             // No usable feed (older server, decoding or store problem): use REST for everything.
             syncLoop?.cancel(); syncLoop = nil
             usesREST = true; syncStatus = .idle; pendingChanges = 0; conflict = nil
@@ -725,6 +734,8 @@ final class AppModel {
         } catch APIError.unauthorized {
             guard generation == sessionGeneration else { return }
             await logout(preservingLocalData: true); errorKey = "error.sessionExpired"
+        } catch is CancellationError {
+            // Cancelled on the way: the change stays queued.
         } catch {
             guard generation == sessionGeneration else { return }
             noticeKey = "error.localSave"

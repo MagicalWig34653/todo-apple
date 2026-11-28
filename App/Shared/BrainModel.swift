@@ -145,6 +145,8 @@ final class BrainModel {
             failed = false
         } catch APIError.unauthorized {
             await app.handle(APIError.unauthorized(reason: nil))
+        } catch is CancellationError {
+            // The screen went away; it loads again when it appears.
         } catch {
             failed = true
             if !thread.loaded { errorKey = AppModel.key(for: error) }
@@ -160,6 +162,7 @@ final class BrainModel {
             failed = false
         } catch APIError.unauthorized {
             await app.handle(APIError.unauthorized(reason: nil))
+        } catch is CancellationError {
         } catch { failed = true }
     }
 
@@ -174,6 +177,7 @@ final class BrainModel {
         guard let client = app.client, let cursor = thread.olderCursor, !loadingOlder else { return }
         loadingOlder = true; defer { loadingOlder = false }
         do { thread.append(olderPage: try await client.brainMessages(limit: 50, cursor: cursor)) }
+        catch is CancellationError {}
         catch { failed = true }
     }
 
@@ -336,7 +340,8 @@ final class BrainModel {
 
     /// Texts for the server's reasons (contracts/voice.yaml); everything else falls back to the generic ones.
     static func errorKey(for error: Error) -> String {
-        switch error as? APIError {
+        if error is CancellationError { return "brain.error.offline" }  // not sent: the item offers a retry
+        return switch error as? APIError {
         case .server(429, let reason) where reason == "too_many_open_voice_jobs": "brain.error.openJobs"
         case .server(429, let reason) where reason == "too_many_voice_attachments": "brain.error.openJobs"
         case .server(429, _): "brain.error.rate"

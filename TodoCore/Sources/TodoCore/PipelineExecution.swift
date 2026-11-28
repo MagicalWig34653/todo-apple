@@ -249,6 +249,7 @@ public struct PipelineStartAttempt: Sendable {
     /// nil = answered. Only without an answer the start may have happened; a refusal ends the attempt.
     public mutating func finished(with error: (any Error)?) {
         guard let error else { pending = nil; return }
+        if error is CancellationError { return }  // cancelled on the way: no answer either
         switch error as? APIError {
         case .transport?: return
         case .server(let status, _)? where status >= 500: return
