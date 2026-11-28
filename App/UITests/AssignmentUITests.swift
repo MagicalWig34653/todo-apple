@@ -1,0 +1,284 @@
+import XCTest
+
+/// Responsibility end to end (card E9300901, backend ADR 0043): two accounts against a real local backend. Run through
+/// `scripts/ui-tests-assignments.sh` (backend, seed, proxy, simulator). The tests build on each other and run in the
+/// order of their names. Pictures go to `TODO_TOUR_OUT` as `<name>-<look>.png`.
+final class AssignmentUITests: XCTestCase {
+    private struct Account: Decodable { let userID: String; let token: String }
+    private struct Item: Decodable { let taskID: String; let title: String; let itemID: String? }
+    private struct Seed: Decodable { let anna, bert: Account; let projectID: String; let items: [String: Item] }
+
+    private var seed: Seed!
+    private var proxy = "", backend = "", out: String?, dark = false
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        let env = ProcessInfo.processInfo.environment
+        guard let json = env["TODO_ASSIGN_JSON"], let proxy = env["TODO_ASSIGN_PROXY"], let backend = env["TODO_ASSIGN_BACKEND"] else {
+            throw XCTSkip("TODO_ASSIGN_* not set (run through scripts/ui-tests-assignments.sh)")
+        }
+        seed = try JSONDecoder().decode(Seed.self, from: Data(json.utf8))
+        self.proxy = proxy; self.backend = backend
+        out = env["TODO_TOUR_OUT"]; dark = env["TODO_PROOF_LOOK"] == "dunkel"
+    }
+
+    // MARK: "Für mich"
+
+    func test1ForMeShowsOnlyWhatIsAssigned() throws {
+        let app = launch(seed.bert)
+        XCTAssertTrue(app.staticTexts["Soll der Teich tief werden?"].firstMatch.waitForExistence(timeout: 45) || element(app, "forMe.title").exists)
+        shoot("01-fuer-dich")
+        XCTAssertTrue(element(app, "forMe.title").waitForExistence(timeout: 20), "the section is there")
+        XCTAssertTrue(element(app, "forMe.item.\(id("question"))").waitForExistence(timeout: 20))
+        scroll(app, to: element(app, "forMe.item.\(id("review"))"))
+        scroll(app, to: element(app, "forMe.item.\(try item("task").taskID.uppercased())"))
+        shoot("02-fuer-mich-unten")
+        XCTAssertFalse(element(app, "forMe.item.\(id("open"))").exists, "nothing unassigned")
+        XCTAssertFalse(element(app, "forMe.item.\(id("annaReview"))").exists, "nothing of somebody else")
+        // The unassigned question stays below, and nothing is listed twice.
+        let unassigned = app.staticTexts["Soll der Teich tief werden?"].firstMatch
+        scroll(app, to: unassigned)
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label == %@", "Soll Lavendel ins Beet?")).count, 0,
+                       "the assigned question is not repeated under 'Braucht dich'")
+    }
+
+    // MARK: Field "Zuständig"
+
+    func test2ResponsibleFieldAssignsAndSavingKeepsIt() throws {
+        let card = try item("task")
+        let app = launch(seed.bert, select: "task:\(card.title)")
+        let title = element(app, "task.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 45))
+        Thread.sleep(forTimeInterval: 2)
+        shoot("03-karte")
+        let field = element(app, "assign.field")
+        scroll(app, to: field)
+        wait(field, NSPredicate(format: "label CONTAINS 'Bert' OR value CONTAINS 'Bert'"), "shows the responsible person")
+        // Saving the card must not drop the person (the app only sends what changed).
+        type(app, " heute", into: title)
+        app.buttons["Fertig"].firstMatch.tap()
+        try waitForServer("title saved") { try self.card(card.taskID, self.seed.bert)["title"] as? String == "Rosen schneiden heute" }
+        XCTAssertEqual(try assignee(of: card.taskID), seed.bert.userID.uppercased(), "still Bert after saving")
+        app.terminate()
+
+        let again = launch(seed.bert, select: "task:Rosen schneiden heute")
+        let field2 = element(again, "assign.field")
+        XCTAssertTrue(element(again, "task.title").waitForExistence(timeout: 45))
+        scroll(again, to: field2)
+        field2.tap()
+        let anna = again.buttons["Anna"].firstMatch
+        XCTAssertTrue(anna.waitForExistence(timeout: 10), "assignable people are offered")
+        XCTAssertTrue(again.buttons["Niemand"].exists)
+        shoot("04-zustaendig-auswahl")
+        anna.tap()
+        try waitForServer("assigned to Anna") { try self.assignee(of: card.taskID) == self.seed.anna.userID.uppercased() }
+        wait(field2, NSPredicate(format: "label CONTAINS 'Anna' OR value CONTAINS 'Anna'"), "shows the new person")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("05-zustaendig-danach")
+        // Editing right after assigning (new version) saves without a conflict and keeps the person.
+        let title2 = element(again, "task.title")
+        scroll(again, to: title2, up: false)
+        type(again, " früh", into: title2)
+        again.buttons["Fertig"].firstMatch.tap()
+        try waitForServer("title saved after assigning") { (try self.card(card.taskID, self.seed.bert)["title"] as? String)?.hasSuffix("früh") == true }
+        XCTAssertEqual(try assignee(of: card.taskID), seed.anna.userID.uppercased())
+    }
+
+    // MARK: "Weitergeben"
+
+    func test3HandoverEmptiesForMe() throws {
+        let app = launch(seed.bert)
+        for (key, kind) in [("question", "questions"), ("review", "reviews")] {
+            let handover = element(app, "assign.handover.\(id(key))")
+            scroll(app, to: handover)
+            handover.tap()
+            let anna = app.buttons["Anna"].firstMatch
+            XCTAssertTrue(anna.waitForExistence(timeout: 10), "\(key): people offered")
+            if key == "question" { shoot("06-weitergeben") }
+            anna.tap()
+            try waitForServer("\(key) handed over") {
+                let mine = try self.forMe(self.seed.anna)
+                return (mine[kind] as? [[String: Any]])?.contains { ($0["id"] as? String)?.uppercased() == self.id(key) } == true
+            }
+            XCTAssertTrue(element(app, "forMe.item.\(id(key))").waitForNonExistence(timeout: 20), "\(key) left 'Für mich'")
+        }
+        let empty = element(app, "forMe.empty")
+        scroll(app, to: empty, up: false)
+        XCTAssertTrue(app.staticTexts["Nichts wartet auf dich"].exists)
+        shoot("07-leer")
+    }
+
+    func test4TheOtherPersonAnswersAndDecidesFromForMe() throws {
+        let app = launch(seed.anna)
+        let question = element(app, "forMe.item.\(id("question"))")
+        XCTAssertTrue(element(app, "forMe.title").waitForExistence(timeout: 45))
+        scroll(app, to: question)
+        shoot("08-anna-fuer-mich")
+        question.buttons["Ja"].firstMatch.tap()
+        XCTAssertTrue(question.waitForNonExistence(timeout: 20))
+        let review = element(app, "forMe.item.\(id("review"))")
+        scroll(app, to: review)
+        let accept = review.buttons["Annehmen"].firstMatch
+        scroll(app, to: accept)
+        accept.tap()
+        XCTAssertTrue(review.waitForNonExistence(timeout: 20))
+        let mine = try forMe(seed.anna)
+        XCTAssertFalse((mine["questions"] as? [[String: Any]])?.contains { ($0["id"] as? String)?.uppercased() == id("question") } == true)
+        XCTAssertFalse((mine["reviews"] as? [[String: Any]])?.contains { ($0["id"] as? String)?.uppercased() == id("review") } == true)
+    }
+
+    func test5ANamedReviewOfSomebodyElseCannotBeDecided() throws {
+        let card = try item("annaReview")
+        let app = launch(seed.bert, select: "task:\(card.title)")
+        XCTAssertTrue(element(app, "task.title").waitForExistence(timeout: 45))
+        let line = app.staticTexts["Entscheidet: Anna"].firstMatch
+        XCTAssertTrue(line.waitForExistence(timeout: 30))
+        scroll(app, to: line)
+        shoot("09-entscheidet")
+        XCTAssertFalse(app.buttons["Annehmen"].exists)
+        XCTAssertFalse(element(app, "assign.handover.\(id("annaReview"))").exists, "only that person or the management hand it over")
+    }
+
+    // MARK: Push
+
+    func test6PushTapOpensQuestionReviewAndAssignedCard() throws {
+        for (key, kind, focus) in [("pushQuestion", "question", "card.focus.question"), ("pushReview", "review", "card.focus.review"),
+                                   ("pushTask", "assignment", "")] {
+            let target = try item(key)
+            // Cold: during launch. Warm: with the app already on another screen.
+            for warm in [false, true] {
+                let app = launch(seed.anna, select: warm ? "search" : nil, push: payload(kind, target), delay: warm ? 10 : 0)
+                if warm { XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30)) }
+                let title = element(app, "task.title")
+                XCTAssertTrue(title.waitForExistence(timeout: 45), "\(kind) \(warm): the card is open")
+                wait(title, NSPredicate(format: "value == %@", target.title), "\(kind): title of the pushed card")
+                if !focus.isEmpty {
+                    let shown = element(app, focus)
+                    XCTAssertTrue(shown.waitForExistence(timeout: 20), "\(kind): brought up")
+                    wait(shown, NSPredicate(format: "isHittable == true"), "\(kind): on screen")
+                }
+                Thread.sleep(forTimeInterval: 1.5)
+                if !warm { shoot("10-push-\(kind)") }
+                app.terminate()
+            }
+        }
+    }
+
+    // MARK: Loading and failure
+
+    func test7LoadingAndFailureAreShownAndRetryLoads() throws {
+        try control(["for-me": ["delay": 25]])
+        addTeardownBlock { [self] in try control([:]) }
+        let app = launch(seed.anna)
+        XCTAssertTrue(element(app, "forMe.loading").waitForExistence(timeout: 20), "loading state")
+        shoot("11-laedt")
+        app.terminate()
+        try control(["for-me": ["status": 500]])
+        let failing = launch(seed.anna)
+        XCTAssertTrue(element(failing, "forMe.failed").waitForExistence(timeout: 30), "failure state")
+        shoot("12-fehler")
+        try control([:])
+        element(failing, "forMe.retry").tap()
+        XCTAssertTrue(element(failing, "forMe.item.\(try item("pushTask").taskID.uppercased())").waitForExistence(timeout: 30)
+                      || element(failing, "forMe.item.\(id("pushQuestion"))").exists, "retry loads")
+    }
+
+    // MARK: Helpers
+
+    private func item(_ key: String) throws -> Item { try XCTUnwrap(seed.items[key], key) }
+    private func id(_ key: String) -> String { seed.items[key]?.itemID?.uppercased() ?? "?" }
+
+    private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    private func launch(_ account: Account, select: String? = nil, push: String? = nil, delay: Int = 0) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = account.token
+        if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
+        if let push {
+            app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = push
+            app.launchEnvironment["TODO_DEBUG_DELIVER_DELAY"] = "\(delay)"
+            app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
+        }
+        app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light",
+                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+        app.launch()
+        return app
+    }
+
+    /// Same shape as `PushMessage.payload()` in the backend.
+    private func payload(_ kind: String, _ target: Item) -> String {
+        let project = seed.projectID.uppercased()
+        let subject = target.itemID.map { ",\"subjectID\":\"\($0.uppercased())\"" } ?? ""
+        return "{\"aps\":{\"alert\":{\"body\":\"Etwas wartet.\",\"title\":\"Todolino\"},\"category\":\"TODO_\(kind.uppercased())\",\"mutable-content\":1,\"thread-id\":\"\(project)\"},"
+            + "\"kind\":\"\(kind)\",\"projectID\":\"\(project)\"\(subject),\"taskID\":\"\(target.taskID.uppercased())\"}"
+    }
+
+    private func scroll(_ app: XCUIApplication, to element: XCUIElement, up: Bool = true) {
+        _ = element.waitForExistence(timeout: 8)
+        let window = app.windows.firstMatch
+        for _ in 0..<14 {
+            if element.exists && element.isHittable { return }
+            let from = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.7 : 0.35))
+            let to = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.35 : 0.7))
+            from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "reachable by scrolling: \(element)")
+    }
+
+    private func type(_ app: XCUIApplication, _ text: String, into field: XCUIElement) {
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        field.typeText(text)
+    }
+
+    private func wait(_ element: XCUIElement, _ predicate: NSPredicate, _ message: String) {
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: 20)
+        XCTAssertEqual(result, .completed, "\(message), saw \(element.label) / \(String(describing: element.value))")
+    }
+
+    private func shoot(_ name: String) {
+        guard let out else { return }
+        Thread.sleep(forTimeInterval: 0.8)
+        try? XCUIScreen.main.screenshot().pngRepresentation
+            .write(to: URL(fileURLWithPath: "\(out)/\(name)-\(dark ? "dunkel" : "hell").png"))
+    }
+
+    // MARK: Backend (from the test process)
+
+    private func send(_ url: String, token: String?, body: Data? = nil) throws -> Any {
+        var request = URLRequest(url: URL(string: url)!)
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body { request.httpMethod = "POST"; request.httpBody = body }
+        final class Box: @unchecked Sendable { var data: Data? }
+        let box = Box()
+        let done = expectation(description: url)
+        URLSession.shared.dataTask(with: request) { data, _, _ in box.data = data; done.fulfill() }.resume()
+        wait(for: [done], timeout: 20)
+        return try XCTUnwrap(box.data.flatMap { try? JSONSerialization.jsonObject(with: $0) }, "answer of \(url)")
+    }
+
+    private func card(_ taskID: String, _ account: Account) throws -> [String: Any] {
+        let context = try XCTUnwrap(send("\(backend)/v1/tasks/\(taskID.lowercased())/context", token: account.token) as? [String: Any])
+        return try XCTUnwrap(context["task"] as? [String: Any])
+    }
+
+    private func assignee(of taskID: String) throws -> String? { (try card(taskID, seed.bert)["assigneeID"] as? String)?.uppercased() }
+
+    private func forMe(_ account: Account) throws -> [String: Any] {
+        try XCTUnwrap(send("\(backend)/v1/for-me", token: account.token) as? [String: Any])
+    }
+
+    private func waitForServer(_ what: String, _ check: () throws -> Bool) throws {
+        for _ in 0..<30 {
+            if try check() { return }
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTFail("server state: \(what)")
+    }
+
+    private func control(_ rules: [String: Any]) throws {
+        _ = try send(proxy + "/__control", token: nil, body: JSONSerialization.data(withJSONObject: rules))
+    }
+}

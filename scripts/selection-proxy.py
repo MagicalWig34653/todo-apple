@@ -9,7 +9,7 @@ failed and cancelled states can be seen and asserted.
 
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
-                  push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center)
+                  push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me)
                   A rule may hold a request ({"hold": true}) until the next /__control.
   GET  /__log     [{"rule": "preview", "status": 200, "forwarded": true}, ...] answered slow requests, oldest first
 
@@ -25,7 +25,8 @@ listen, backend = int(sys.argv[1]), int(sys.argv[2])
 RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/settings/brain-mandate"): "save",
          ("POST", "/v1/push/devices"): "push-register", ("GET", "/v1/me/push-prefs"): "push-prefs-get",
          ("POST", "/v1/me/push-prefs"): "push-prefs-set", ("POST", "/v1/auth/logout"): "logout", ("GET", "/v1/sync/wait"): "live", ("GET", "/v1/sync/head"): "live-head",
-         ("GET", "/v1/feed"): "feed", ("GET", "/v1/command-center"): "command-center"}
+         ("GET", "/v1/feed"): "feed", ("GET", "/v1/command-center"): "command-center",
+         ("GET", "/v1/for-me"): "for-me"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []
 
