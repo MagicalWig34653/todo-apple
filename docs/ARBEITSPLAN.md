@@ -13,7 +13,7 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 
 ## 28.11.2026 Karte A8BCD1F3: Fehlalarm beim Tab-Wechsel
 - [x] Ursache belegt, Tests rot, Fix `8174ed8`, TodoCore/macOS/iPhone-UI gruen, auf origin/main (`080680f`).
-- [ ] TestFlight 0.1.1 (29) ueber das Upload-Tor, "Was testen" setzen und lesen.
+- [x] TestFlight 0.1.1 (29) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
 - [ ] Lino: Geraetetest ueber Mobilfunk (Schritte im "Was testen"-Text).
 
 ## TestFlight 0.1.1 (28) 28.11.2026 (Karte 28832496)

@@ -214,3 +214,11 @@ Push-Korrekturen (Tap beim Kaltstart, Chatfeld bei grosser Schrift) und Konto-/S
 - Beide: interne Gruppe "intern" enthaelt den Build (alle Builds), `internalBuildState IN_BETA_TESTING`; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (1579 Zeichen); Distribution-Log: `aps-environment` production im Export (Archiv development), `get-task-allow` 0 (iOS), Signatur "Apple Distribution", eine bekannte harmlose ERROR-Zeile (Resume-Datei).
 - Stolperstein: ASC antwortete zeitweise mit "context deadline exceeded"; `ASC_TIMEOUT=120s` setzen, `asc builds wait` bricht nach 5 solchen Fehlern ab (eigene Abfrage per `asc builds list --platform IOS`).
 - Extern: `externalBuildState READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht (Beta-Beschreibung, Feedback-E-Mail, Pruefungskontakt traegt Lino ein). Kein App-Store-Release. Nicht geprueft: Geraetetest (Lino, `docs/PUSH.md`), Mac-Oberflaeche mit Eingaben.
+
+## Upload Stand 080680f (2026-11-28, iOS und macOS, Version 0.1.1 (29), Karte A8BCD1F3)
+Fehlalarm "Server nicht erreichbar" beim Tab-Wechsel. Nummer 29 in `080680f` reserviert (vorher per `asc builds list` frei, hoechste 28, direkt vor dem Upload erneut geprueft); beide Archive aus `080680f` (danach auf main nur Test und Doku). Nachweise `runtime/nachweise/todolino-apple-29.json` und `-mac-29.json`, Freigabe des Brains 28.11. 20:19 (`upload-tor.py gueltig` beide Exit 0), Export mit `destination=upload` ausschliesslich ueber `tools/testflight-upload.sh`.
+- iOS: "Upload succeeded" 20:22, EXPORT SUCCEEDED, Build-ID `4943dda5-6029-49fe-8707-c2de37e54637`, `VALID` (20:33).
+- macOS: "Upload succeeded" 20:23, EXPORT SUCCEEDED, Build-ID `b1db9b54-c19c-4f2c-b2c8-f6fc853f9cc6`, `VALID`.
+- Beide: nur interne Gruppe "intern", `IN_BETA_TESTING`; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, gelesen und gleich der Datei (1174 Zeichen); effektive Export-Rechte `aps-environment` production, iOS `get-task-allow` 0; je Distribution-Log die bekannte harmlose ERROR-Zeile (Resume-Datei).
+- Extern: `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht (Beta-Beschreibung, Feedback-E-Mail, Pruefungskontakt traegt Lino ein). Kein App-Store-Release. Nicht geprueft: Geraetetest, Live-Server.
+
