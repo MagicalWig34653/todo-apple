@@ -237,3 +237,10 @@ Zustaendigkeit ("Fuer mich", "Zustaendig", "Weitergeben", Push oeffnet die Karte
 - Beide: interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (813 Zeichen); Distribution-Log: `aps-environment` production im Export (Archiv development), eine bekannte harmlose ERROR-Zeile (Resume-Datei).
 - Kein App-Store-Release. Nicht geprueft: Geraetetest (Lino).
 
+## Upload Stand 03096c7 (2026-11-29, iOS und macOS, Version 0.1.1 (32), Karte 8D1C2B07)
+Gleicher Abstand ueber und unter "Weitergeben", kein Umbruch im Wort in der Angabenzeile. Nummer 32 mit `scripts/build-number.sh next` in `ce4bbee` reserviert (vorher per `asc builds list` frei, hoechste 31, direkt vor dem Upload erneut geprueft); beide Archive aus `03096c7` (erste Archive aus `ce4bbee` verworfen, nie hochgeladen: Umbruchfehler im `FlowLayout`). Nachweise `runtime/nachweise/todolino-apple-32.json` und `todolino-apple-mac-32.json`, Freigabe des Brains 29.11. 15:46, Export mit `destination=upload` ausschliesslich ueber `tools/testflight-upload.sh`.
+- iOS: "Upload succeeded" 15:48, EXPORT SUCCEEDED, Build-ID `7c596061-ef37-42f7-98b3-8ff8669d6762`, `VALID` (15:53).
+- macOS: "Upload succeeded" 15:50, EXPORT SUCCEEDED, Build-ID `efe0f6cc-808f-47fc-9796-8fe0cc9d76f6`, `VALID` (15:59).
+- Beide: interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (1268 Zeichen); Distribution-Log: `aps-environment` production im Export (Archiv development), iOS `get-task-allow` 0, je eine bekannte harmlose ERROR-Zeile (Resume-Datei).
+- Kein App-Store-Release. Nicht geprueft: Geraetetest (Lino), iPad.
+
