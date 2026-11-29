@@ -8,6 +8,8 @@ Gebaut (Plan `PLAN-ZUSTAENDIGKEIT-TEIL-2.md` Abschnitt iOS 1-4, `assignments.yam
 - Agenten-Karte auch in klassischen Projekten, wenn Rueckfrage oder Review offen ist.
 - Aeltere Server (404): alles ausgeblendet. Der Server mit Zustaendigkeit ist noch nicht eingespielt.
 Tests: rot `b991ca8` (24 Fehlschlaege), `94508f3` (AssignmentUITests 7/7 rot hell und dunkel), `d87ce95` (Schalter). Gruen: TodoCore 556/43 uebersprungen/0, macOS 58/58, AssignmentUITests mit zwei Konten gegen lokalen Server (`scripts/ui-tests-assignments.sh`) hell 7/7 und dunkel 7/7 (`9b1382f`), alle Push-UI-Klassen 31 gruen/1 uebersprungen/0 rot. Bilder: `docs/screenshots/zustaendigkeit-E9300901/`.
+Nachtrag Upload-Tor (`e6af359`, `c817812`, nur Tests/Proxy): Abbruch, "nichts Neues", "veraltet" und Kreis beim Weitergeben (Erfolg und 500) belegt; macOS 62/62, AssignmentUITests hell/dunkel 9/9; Regression TodoUITests+TabSwitchUITests 30: 22 gruen, 8 uebersprungen (iPad), 0 rot. TestFlight 0.1.1 (30) iOS und macOS VALID, intern, 29.11. 02:00 (docs/TESTFLIGHT.md).
+Offen/Beobachtung: Die Zeile "Fuer <Name> / Weitergeben" steht unter "Braucht dich" ueber den Antwortknoepfen (wie PWA), in "Fuer mich" und auf der Karte darunter (PWA: immer darueber); die 44-pt-Tippflaeche erzeugt sichtbare Luecken.
 Nicht gebaut (nicht im iOS-Plan): Zustaendig in der Schnellerfassung, Filter "Meine", Namenskuerzel, Kommentar-Erwaehnung, Review-Folge. Nicht gelaufen: iPad- und Mac-UI fuer die neuen Ziele, Geraetetest, Live-Server.
 Stolpersteine: macOS-Testhost haengt, wenn der Start auf einen Schluesselbund-Dialog wartet (`TEST_RUNNER_TODO_DEBUG_SERVER`/`_TOKEN` setzen); ein Fokus nur im View-Zustand geht verloren, wenn die Karte beim Tab-Wechsel neu aufgebaut wird.
 

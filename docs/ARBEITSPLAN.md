@@ -13,7 +13,8 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 
 ## 29.11.2026 Karte E9300901: Zustaendigkeit (iOS)
 - [x] "Fuer mich", "Zustaendig", "Weitergeben", Push oeffnet Karte, Schalter "Zuweisungen"; Tests rot/gruen; auf origin/main (`67ec6a5`).
-- [ ] TestFlight 0.1.1 (30) ueber das Upload-Tor.
+- [x] TestFlight 0.1.1 (30) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
+- [ ] Zeile "Weitergeben" in "Fuer mich"/Karte wie PWA ueber die Antwortknoepfe setzen, Abstaende pruefen (naechster Build).
 - [ ] Lino: Server mit Zustaendigkeit einspielen, dann Geraetetest ("Was testen" c-f).
 - [ ] iPad- und Mac-UI-Lauf fuer die neuen Push-Ziele.
 
