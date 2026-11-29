@@ -6313,6 +6313,46 @@
         }
       }
     },
+    "settings.deployTargets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interne Deploy-Ziele"
+          }
+        }
+      }
+    },
+    "settings.deployTargets.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine internen Ziele freigegeben."
+          }
+        }
+      }
+    },
+    "settings.deployTargets.fixed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server fest eingestellt (DEPLOY_PRIVATE_TARGETS)."
+          }
+        }
+      }
+    },
+    "settings.deployTargets.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Server-Administratoren dürfen diese internen Server als Deploy-Ziel verwenden. Ändern in der Web-App: Einstellungen → Verwaltung → Sicherheit & interne Ziele."
+          }
+        }
+      }
+    },
     "settings.error.save": {
       "localizations": {
         "de": {

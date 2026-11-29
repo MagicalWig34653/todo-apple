@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 29.11.2026 Interne Deploy-Ziele anzeigen (Karte 209CC3F7, Erwartung f-b51ce706)
+Einstellungen zeigen Server-Administratoren die freigegebenen internen Deploy-Ziele (`security.deployPrivateTargets`, Hauptrepo ADR 0039 Nachtrag), nur lesend; aendern in der Web-App. Andere Konten und aeltere Server: kein Abschnitt. `DeployAllowList.swift` (TodoCore), `DeployAllowListSection.swift`.
+Tests: rot vor der Umsetzung (UI hell und dunkel ohne Abschnitt); gruen: `DeployAllowListUITests` 2/2 (iPhone-Simulator gegen lokalen Server mit der Aenderung), TodoCore 559 Tests, 42 uebersprungen, 0 Fehler, macOS-Build. Bilder hell/dunkel angesehen: `docs/screenshots/deploy-ziele/`.
+Nicht gelaufen: iPad, Geraetetest, volle UI-Suite. Kein TestFlight-Build; die Anzeige kommt mit dem naechsten Build und wirkt erst nach dem Server-Deploy.
+
 ## Nachtrag 29.11.2026 Abstand um "Weitergeben" und Wortumbruch bei grosser Schrift (Karte 8D1C2B07, Erwartung f-f52d7a72)
 Gegen origin/main bestaetigt. Ursachen: "Fuer <Name>" hatte feste 44 pt, "Weitergeben" wuchs mit der Schrift (oben buendig im `FlowLayout`, darunter viel mehr Luft); die Angabenzeile war ein `HStack`, der die Texte in schmale Spalten drueckte.
 Umsetzung (`72f7a38`, `03096c7`): Namensgruppe nutzt `.tapTarget()`; `BetweenTextAndControls` gleicht die Unterlaenge aus (3 pt skaliert iOS, 2 pt macOS); Angabenzeile als `FlowLayout`. Dabei eigener Folgefehler beim Bildsichten gefunden (Stand `ce4bbee`, nie hochgeladen): `FlowLayout` bekam seine Breite gerundet zurueck, brach beim Platzieren um und "blockiert die Arbeit" lief in "Fuer <Name>"; Fix 0,5 pt Spielraum in `placeSubviews`, Test `FlowLayoutTests`.

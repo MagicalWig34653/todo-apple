@@ -23,6 +23,8 @@ final class SettingsHubModel {
     /// Card 80738AEA: own project groups and brain mandates (one per connection).
     var groups: [ProjectGroup] = []
     var mandates: [BrainMandate] = []
+    /// Card 209CC3F7: released internal deploy targets; nil for everybody who is no administrator.
+    var deployAllowList: DeployAllowList?
     /// Open sheets of the groups sections (`ProjectGroupsSheets` on the host).
     var editingGroup: GroupTarget?
     var editingSelection: SelectionTarget?
@@ -35,7 +37,7 @@ final class SettingsHubModel {
     @ObservationIgnored private var account: String?
 
     private func forget() {
-        passkeys = []; sessions = []; connections = []; groups = []; mandates = []
+        passkeys = []; sessions = []; connections = []; groups = []; mandates = []; deployAllowList = nil
         editingGroup = nil; editingSelection = nil; preferences = nil; pairing = nil; loaded = false; errorKey = nil
     }
 
@@ -59,6 +61,9 @@ final class SettingsHubModel {
         self.groups = groups ?? []
         self.mandates = mandates ?? []
         if let prefs { preferences = prefs; if prefs.revision > 0 { app.colorScheme = prefs.appearance.scheme } }
+        let allowList: DeployAllowList? = app.user?.isAdmin == true ? try? await client.deployAllowList() : nil
+        guard generation == app.sessionGeneration else { return }
+        deployAllowList = allowList
         loaded = true
     }
 
@@ -254,5 +259,7 @@ struct SettingsHubSections: View {
         .alert(LocalizedStringKey(model.errorKey ?? ""), isPresented: Binding(get: { model.errorKey != nil }, set: { if !$0 { model.errorKey = nil } })) {
             Button("ok") {}
         }
+
+        if let list = model.deployAllowList { DeployAllowListSection(list: list) }
     }
 }
