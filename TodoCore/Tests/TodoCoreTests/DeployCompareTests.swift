@@ -22,7 +22,7 @@ final class DeployCompareTests: XCTestCase {
     }
 
     func testListsTheTargetsOfAProject() async throws {
-        reply(#"[{"id":"\#(target.uuidString)","projectID":"\#(project.uuidString)","name":"Kubus Test","stage":"test","protocol":"sftp","host":"203.0.113.10","port":22,"basePath":"site","username":"deploy","authMethod":"password","hostKey":{"confirmed":true},"later":1}]"#)
+        reply(#"{"items":[{"id":"\#(target.uuidString)","projectID":"\#(project.uuidString)","name":"Kubus Test","stage":"test","protocol":"sftp","host":"203.0.113.10","port":22,"basePath":"site","username":"deploy","authMethod":"password","hostKey":{"confirmed":true},"later":1}]}"#)
         let targets = try await client.deployTargets(projectID: project)
         XCTAssertEqual(MockURLProtocol.seen.last?.httpMethod, "GET")
         XCTAssertEqual(MockURLProtocol.seen.last?.url?.path, "/v1/projects/\(project.uuidString)/deploy-targets")
