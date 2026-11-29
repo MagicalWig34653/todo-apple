@@ -12,20 +12,44 @@ public struct DeployTargetInfo: Decodable, Equatable, Sendable, Identifiable {
     public let basePath: String
     public let username: String
 
-    public var protocolLabel: String { "" }
-    public var endpoint: String { "" }
+    public var protocolLabel: String { `protocol`.uppercased() }
+    /// `user@host:port/base/path`, as the web app shows it.
+    public var endpoint: String {
+        let path = String(basePath.drop { $0 == "/" })
+        return "\(username)@\(host):\(port)" + (path.isEmpty ? "" : "/\(path)")
+    }
 }
 
-public struct DeployGitHubInfo: Equatable, Sendable {
+/// Repositories and branches the compare of one target can choose from.
+public struct DeployGitHubInfo: Decodable, Equatable, Sendable {
     public let ok: Bool
     public let code: String?
     public let repositories: [String]
     public let repository: String?
     public let defaultBranch: String?
     public let branches: [String]
+    /// There are more branches than listed.
     public let more: Bool
+
+    public init(ok: Bool, code: String?, repositories: [String], repository: String?, defaultBranch: String?, branches: [String], more: Bool) {
+        self.ok = ok; self.code = code; self.repositories = repositories; self.repository = repository
+        self.defaultBranch = defaultBranch; self.branches = branches; self.more = more
+    }
+
+    private enum CodingKeys: String, CodingKey { case ok, code, repositories, repository, defaultBranch, branches, more }
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decode(Bool.self, forKey: .ok)
+        code = try c.decodeIfPresent(String.self, forKey: .code)
+        repositories = try c.decodeIfPresent([String].self, forKey: .repositories) ?? []
+        repository = try c.decodeIfPresent(String.self, forKey: .repository)
+        defaultBranch = try c.decodeIfPresent(String.self, forKey: .defaultBranch)
+        branches = try c.decodeIfPresent([String].self, forKey: .branches) ?? []
+        more = try c.decodeIfPresent(Bool.self, forKey: .more) ?? false
+    }
 }
 
+/// The repository state the server read from GitHub.
 public struct DeploySource: Decodable, Equatable, Sendable {
     public let repository: String
     public let ref: String
@@ -37,8 +61,9 @@ public struct DeploySource: Decodable, Equatable, Sendable {
         self.repository = repository; self.ref = ref; self.commit = commit; self.defaultBranch = defaultBranch; self.onDefaultBranch = onDefaultBranch
     }
 
-    public var shortCommit: String { "" }
-    public var isCommitChoice: Bool { false }
+    public var shortCommit: String { String(commit.prefix(7)) }
+    /// The state was chosen by commit id, not by branch name.
+    public var isCommitChoice: Bool { commit.hasPrefix(ref.lowercased()) }
 }
 
 public enum DeployFileStatus: String, CaseIterable, Sendable {
@@ -46,6 +71,9 @@ public enum DeployFileStatus: String, CaseIterable, Sendable {
 }
 
 public struct DeployCompareFile: Decodable, Equatable, Sendable {
+    /// A status of a newer server counts as not checked.
+    public var kind: DeployFileStatus { DeployFileStatus(rawValue: status) ?? .unverified }
+
     public let path: String
     public let serverPath: String
     public let status: String
@@ -69,21 +97,75 @@ public struct DeployCompareResult: Decodable, Equatable, Sendable {
     public let files: [DeployCompareFile]?
     public let source: DeploySource?
 
-    public func groups(onlyDifferences: Bool) -> [DeployFileGroup] { [] }
+    /// Files by status, differences first; empty groups are left out.
+    public func groups(onlyDifferences: Bool) -> [DeployFileGroup] {
+        let byStatus = Dictionary(grouping: files ?? [], by: \.kind)
+        return DeployFileStatus.allCases.compactMap { status in
+            guard !(onlyDifferences && status == .same), let files = byStatus[status] else { return nil }
+            return DeployFileGroup(status: status, files: files.sorted { $0.serverPath < $1.serverPath })
+        }
+    }
 }
 
 public enum DeployCompareChoice {
-    public static func ref(branch: String, typed: String) -> String { "" }
+    /// A typed commit (or a branch that is not listed) wins over the chosen branch.
+    public static func ref(branch: String, typed: String) -> String {
+        let typed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        return typed.isEmpty ? branch : typed
+    }
 }
 
+/// Why a compare did not happen, as a key of the app's string catalog.
 public enum DeployProblem {
-    public static let textKeys: [String] = []
-    public static func textKey(code: String?) -> String { "" }
-    public static func textKey(_ error: any Error) -> String { "" }
+    private static let codes = [
+        "deploy_github_not_configured", "deploy_github_config_invalid", "deploy_github_repository_not_allowed", "deploy_github_repository_required",
+        "deploy_github_branch_missing", "deploy_github_commit_missing", "deploy_github_commit_foreign", "deploy_github_ref_invalid",
+        "deploy_github_repository_too_large", "deploy_github_assignment_revoked", "deploy_github_installation_removed",
+        "deploy_github_installation_suspended", "deploy_github_repository_removed", "deploy_github_repository_changed",
+        "deploy_github_repository_access_lost", "deploy_github_auth_failed", "deploy_github_forbidden", "deploy_github_not_found",
+        "deploy_github_unavailable", "deploy_github_failed", "deploy_host_key_unconfirmed", "deploy_host_key_mismatch", "deploy_auth_failed",
+        "deploy_unreachable", "deploy_base_path_missing", "deploy_tls_untrusted", "deploy_transport_unavailable", "deploy_secret_unreadable",
+        "deploy_target_blocked", "deploy_target_not_allowed", "deploy_planning_busy", "deploy_failed",
+    ]
+    public static let textKeys = codes.map { "deploy.error.\($0)" }
+
+    public static func textKey(code: String?) -> String {
+        guard let code, codes.contains(code) else { return "deploy.error.generic" }
+        return "deploy.error.\(code)"
+    }
+
+    public static func textKey(_ error: any Error) -> String {
+        switch error as? APIError {
+        // The server does not tell a missing object from a missing right.
+        case .notFound, .forbidden: return "deploy.error.notFound"
+        case .transport: return "deploy.error.offline"
+        case .invalidInput(let reason), .conflict(let reason), .server(_, let reason): return textKey(code: reason)
+        default: return "deploy.error.generic"
+        }
+    }
 }
+
+private struct DeployCompareBody: Encodable { let repository: String; let ref: String }
 
 extension APIClient {
-    public func deployTargets(projectID: UUID) async throws -> [DeployTargetInfo] { [] }
-    public func deployGitHub(targetID: UUID, repository: String? = nil) async throws -> DeployGitHubInfo { throw APIError.invalidResponse }
-    public func compareDeployTarget(id: UUID, repository: String, ref: String) async throws -> DeployCompareResult { throw APIError.invalidResponse }
+    /// Needs the right to read the project.
+    public func deployTargets(projectID: UUID) async throws -> [DeployTargetInfo] {
+        try await send("GET", "v1/projects/\(projectID.uuidString)/deploy-targets")
+    }
+
+    /// For the choice before a compare; the server asks GitHub, not the target. Needs the right to edit.
+    public func deployGitHub(targetID: UUID, repository: String? = nil) async throws -> DeployGitHubInfo {
+        try await send("GET", "v1/deploy-targets/\(targetID.uuidString)/github", query: repository.map { [URLQueryItem(name: "repository", value: $0)] } ?? [])
+    }
+
+    /// The server reads the repository state from GitHub and compares it with the target; read only, nothing is uploaded.
+    public func compareDeployTarget(id: UUID, repository: String, ref: String) async throws -> DeployCompareResult {
+        var request = try makeRequest("POST", "v1/deploy-targets/\(id.uuidString)/compare", query: [],
+                                      body: DeployCompareBody(repository: repository, ref: ref), auth: true)
+        // GitHub is read and the whole server listed before the answer comes.
+        request.timeoutInterval = 180
+        let (data, _) = try await performWithStatus(request)
+        do { return try Self.decoder.decode(DeployCompareResult.self, from: data) }
+        catch { throw APIError.decoding(String(describing: error)) }
+    }
 }
