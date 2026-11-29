@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 29.11.2026 "Weitergeben" ueber den Antwortknoepfen (Karte 5541A382, Erwartung f-8a4c87d2)
+Wie PWA (`QuestionAnswer.svelte`, `ReviewDecision.svelte`): In "Fuer mich" und auf der Karte (iOS und macOS) steht "Fuer <Name> / Weitergeben" im Kasten der Rueckfrage bzw. des Reviews zwischen Text und Antwortknoepfen; "Karte oeffnen" steht in "Fuer mich" allein darunter. "Braucht dich" und die Steuerzentrale unveraendert. Umsetzung: `QuestionAnswerView`/`ReviewDecisionView` nehmen optional `responsibility`. Abstaende wie unter "Braucht dich" (44-pt-Tippflaeche, kein negatives Padding).
+Tests: rot `c3d4e3c` (macOS `HandoverOrderTests` 2/2 rot; iPhone `AssignmentUITests/test1bHandoverSitsBetweenTextAndAnswerControls` hell und dunkel je 8/8 Faelle rot). Gruen: AssignmentUITests hell 10/10 und dunkel 10/10, macOS 64/64, TodoCore 556/43 uebersprungen/0. Bilder (angesehen) `docs/screenshots/weitergeben-reihenfolge-5541A382/`; vollstaendig in `~/Development/orchestrator/runtime/nachweise/todolino-apple-31/` (`rot`, `gruen`, `rot-mac`, `gruen-mac`).
+Hinweise: macOS-Unit-Tests mit `TEST_RUNNER_TODO_DEBUG_SERVER=https://a.invalid` und `TEST_RUNNER_TODO_DEBUG_TOKEN=test` starten (andere Hosts lassen `AccountSwitchTests` abstuerzen). SwiftUI liefert im Test die Bedienungshilfen-Elemente erst mit `AXEnhancedUserInterface` und `orderBack`. In den Mac-Bildern ist "Annehmen" blass, weil das Testfenster nicht aktiv ist (vorher und nachher gleich).
+Beobachtung (schon vorher): Bei grosser Schrift bricht die Zeile "Name / gestellt vor / blockiert die Arbeit" in "Fuer mich" in schmale Spalten um.
+
 ## Nachtrag 29.11.2026 Zustaendigkeit in iOS/macOS (Karte E9300901, Erwartung f-304ec284)
 Gebaut (Plan `PLAN-ZUSTAENDIGKEIT-TEIL-2.md` Abschnitt iOS 1-4, `assignments.yaml` 1.1.0, `push.yaml` 1.4.0):
 - "Fuer mich" ganz oben in "Fuer dich" (`GET /v1/for-me`, Lade-, Leer- und Fehlerzustand); Eintraege stehen nicht ein zweites Mal unter "Braucht dich".

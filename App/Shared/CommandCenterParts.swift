@@ -341,6 +341,8 @@ struct QuestionAnswerView: View {
     let blocking: Bool
     let askedAt: Date?
     var taskTitle: String?
+    /// "Für <Name> · Weitergeben", between the question and its answer controls like the PWA.
+    var responsibility: ResponsibilityLine?
     let busy: Bool
     let onAnswer: (String) -> Void
     @State private var text = ""
@@ -360,6 +362,7 @@ struct QuestionAnswerView: View {
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 }
             }
+            responsibility
             if options.isEmpty {
                 HStack(alignment: .bottom, spacing: Space.s) {
                     TextField(accessible: "cc.question.placeholder", text: $text, axis: .vertical)
@@ -407,6 +410,8 @@ struct ReviewDecisionView: View {
     var variants: [ReviewVariant] = []
     /// False when the review names somebody else (backend `not_the_reviewer`): summary only, no decision controls.
     var mayDecide = true
+    /// "Für <Name> · Weitergeben", between the summary and the decision controls like the PWA.
+    var responsibility: ResponsibilityLine?
     let busy: Bool
     let onDecision: (ReviewDecision, String?) -> Void
     var onChoose: (String) -> Void = { _ in }
@@ -430,6 +435,7 @@ struct ReviewDecisionView: View {
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 }
             }
+            responsibility
             if !mayDecide {
                 EmptyView()
             } else if asking {

@@ -59,12 +59,13 @@ struct ForMeSection: View {
             card(q.id) {
                 projectLine(q.projectName, q.projectID)
                 QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
-                                   taskTitle: q.taskTitle, busy: model.busy.contains(q.id)) { answer in
+                                   taskTitle: q.taskTitle,
+                                   responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: q.projectID, assigneeID: q.assigneeID,
+                                                                      assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: changed),
+                                   busy: model.busy.contains(q.id)) { answer in
                     Task { await model.answer(q, with: answer, app) }
                 }
-                footer(kind: .question, id: q.id, projectID: q.projectID, assigneeID: q.assigneeID, name: q.assigneeName, runner: q.agentQuestionID != nil) {
-                    open(q.taskID, q.projectID, q.taskTitle, .question(q.id))
-                }
+                openButton(q.id) { open(q.taskID, q.projectID, q.taskTitle, .question(q.id)) }
             }
         }
         ForEach(data.reviews) { r in
@@ -72,12 +73,12 @@ struct ForMeSection: View {
                 projectLine(r.projectName, r.projectID)
                 ReviewDecisionView(summary: r.summary, requestedBy: r.requestedByLabel, requestedAt: r.createdAt, taskTitle: r.taskTitle,
                                    variants: r.variants, mayDecide: app.mayDecideReview(reviewerID: r.reviewerID, projectID: r.projectID),
+                                   responsibility: ResponsibilityLine(kind: .review, itemID: r.id, projectID: r.projectID, assigneeID: r.reviewerID,
+                                                                      assigneeName: r.assigneeName, runner: r.agentJobID != nil, onChanged: changed),
                                    busy: model.busy.contains(r.id),
                                    onDecision: { d, note in Task { await model.decide(r, d, note: note, app) } },
                                    onChoose: { variant in Task { await model.decide(r, .accept, note: nil, variantID: variant, app) } })
-                footer(kind: .review, id: r.id, projectID: r.projectID, assigneeID: r.reviewerID, name: r.assigneeName, runner: r.agentJobID != nil) {
-                    open(r.taskID, r.projectID, r.taskTitle, .review(r.id))
-                }
+                openButton(r.id) { open(r.taskID, r.projectID, r.taskTitle, .review(r.id)) }
             }
         }
         if !data.tasks.isEmpty {
@@ -116,16 +117,11 @@ struct ForMeSection: View {
         }
     }
 
-    private func footer(kind: AssignmentKind, id: UUID, projectID: UUID?, assigneeID: UUID?, name: String?, runner: Bool,
-                        open: @escaping () -> Void) -> some View {
-        AdaptiveStack(spacing: Space.s) {
-            ResponsibilityLine(kind: kind, itemID: id, projectID: projectID, assigneeID: assigneeID, assigneeName: name, runner: runner,
-                               onChanged: changed)
-            Button(action: open) { Text("forMe.open").fontWeight(.semibold).foregroundStyle(Color.brand).tapTarget() }
-                .buttonStyle(.plain).font(.footnote)
-                .accessibilityIdentifier("forMe.open.\(id.uuidString)")
-        }
-        .padding(.horizontal, Space.xs)
+    private func openButton(_ id: UUID, open: @escaping () -> Void) -> some View {
+        Button(action: open) { Text("forMe.open").fontWeight(.semibold).foregroundStyle(Color.brand).tapTarget() }
+            .buttonStyle(.plain).font(.footnote)
+            .padding(.horizontal, Space.xs)
+            .accessibilityIdentifier("forMe.open.\(id.uuidString)")
     }
 
     private func open(_ taskID: UUID, _ projectID: UUID?, _ title: String?, _ focus: CardFocus) {

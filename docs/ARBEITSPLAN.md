@@ -11,10 +11,15 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 29.11.2026 Karte 5541A382: "Weitergeben" ueber den Antwortknoepfen
+- [x] Tests rot `c3d4e3c` (macOS und iPhone), Umbau, gruen; Bilder hell/dunkel, Standard/gross angesehen (STATUS).
+- [ ] TestFlight 0.1.1 (31) iOS und macOS ueber das Upload-Tor.
+- [ ] Lino: Geraetetest ("Was testen" 1-5), sobald der Server die Zustaendigkeit hat.
+
 ## 29.11.2026 Karte E9300901: Zustaendigkeit (iOS)
 - [x] "Fuer mich", "Zustaendig", "Weitergeben", Push oeffnet Karte, Schalter "Zuweisungen"; Tests rot/gruen; auf origin/main (`67ec6a5`).
 - [x] TestFlight 0.1.1 (30) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
-- [ ] Zeile "Weitergeben" in "Fuer mich"/Karte wie PWA ueber die Antwortknoepfe setzen, Abstaende pruefen (naechster Build).
+- [x] Zeile "Weitergeben" in "Fuer mich"/Karte wie PWA ueber die Antwortknoepfe (Karte 5541A382, unten).
 - [ ] Lino: Server mit Zustaendigkeit einspielen, dann Geraetetest ("Was testen" c-f).
 - [ ] iPad- und Mac-UI-Lauf fuer die neuen Push-Ziele.
 

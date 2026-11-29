@@ -69,11 +69,11 @@ struct AgentContextCard: View {
             if context.progress.source != "none" { progress }
             ForEach(openQuestions) { q in
                 focusTarget(q.id, "question") {
-                    QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking,
-                                       askedAt: q.createdAt, busy: busy) { onAnswer(q, $0) }
-                    ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID, assigneeID: q.assigneeID,
-                                       assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: onHandOver)
-                        .padding(.horizontal, Space.s)
+                    QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
+                                       responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID,
+                                                                          assigneeID: q.assigneeID, assigneeName: q.assigneeName,
+                                                                          runner: q.agentQuestionID != nil, onChanged: onHandOver),
+                                       busy: busy) { onAnswer(q, $0) }
                 }
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
@@ -83,10 +83,10 @@ struct AgentContextCard: View {
                         ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
                                            variants: review.variants,
                                            mayDecide: app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID),
+                                           responsibility: ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID,
+                                                                              assigneeID: review.reviewerID, assigneeName: review.assigneeName,
+                                                                              runner: review.agentJobID != nil, onChanged: onHandOver),
                                            busy: busy, onDecision: onDecide, onChoose: onChoose)
-                        ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID, assigneeID: review.reviewerID,
-                                           assigneeName: review.assigneeName, runner: review.agentJobID != nil, onChanged: onHandOver)
-                            .padding(.horizontal, Space.s)
                     } else {
                         reviewResult(review)
                     }
