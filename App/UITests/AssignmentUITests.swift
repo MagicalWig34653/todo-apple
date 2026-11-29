@@ -48,6 +48,41 @@ final class AssignmentUITests: XCTestCase {
         shoot("02b-braucht-dich")
     }
 
+    // MARK: Order (card 5541A382)
+
+    /// "Weitergeben" sits between the text and the answer controls, in "Für mich" and on the card, like the PWA.
+    /// Reads only; pictures at the standard and a large text size.
+    func test1bHandoverSitsBetweenTextAndAnswerControls() throws {
+        continueAfterFailure = true
+        let cases = [("question", "Soll Lavendel ins Beet?", "Ja"), ("review", "Der Zaun ist gestrichen.", "Annehmen")]
+        for (size, large) in [("standard", false), ("gross", true)] {
+            for (key, text, control) in cases {
+                let card = try item(key)
+                for onCard in [false, true] {
+                    let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
+                    let box = element(app, onCard ? "card.\(key).\(id(key))" : "forMe.item.\(id(key))")
+                    XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
+                    let handover = element(app, "assign.handover.\(id(key))")
+                    scroll(app, to: handover)
+                    // Brought to the upper half, so that the picture shows text, line and controls.
+                    for _ in 0..<8 where handover.frame.midY > app.windows.firstMatch.frame.height * (large ? 0.55 : 0.5) {
+                        drag(app, from: 0.65, to: 0.5)
+                    }
+                    Thread.sleep(forTimeInterval: 1.5)
+                    let place = onCard ? "karte" : "fuer-mich"
+                    shoot("20-\(place)-\(key)-\(size)")
+                    let prompt = box.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+                    let answer = box.buttons[control].firstMatch
+                    XCTAssertTrue(prompt.exists && answer.exists, "\(place) \(key) \(size): text and control exist")
+                    XCTAssertGreaterThanOrEqual(handover.frame.minY, prompt.frame.maxY - 1, "\(place) \(key) \(size): below the text")
+                    XCTAssertLessThanOrEqual(handover.frame.maxY, answer.frame.minY + 1, "\(place) \(key) \(size): above '\(control)'")
+                    XCTAssertGreaterThanOrEqual(handover.frame.height, 44 - 0.5, "\(place) \(key) \(size): tap target")
+                    app.terminate()
+                }
+            }
+        }
+    }
+
     // MARK: Field "Zuständig"
 
     func test2ResponsibleFieldAssignsAndSavingKeepsIt() throws {
@@ -278,7 +313,7 @@ final class AssignmentUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func launch(_ account: Account, select: String? = nil, push: String? = nil, delay: Int = 0) -> XCUIApplication {
+    private func launch(_ account: Account, select: String? = nil, push: String? = nil, delay: Int = 0, large: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = account.token
@@ -289,7 +324,7 @@ final class AssignmentUITests: XCTestCase {
             app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
         }
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light",
-                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"]
+                                "-UIPreferredContentSizeCategoryName", large ? "UICTContentSizeCategoryAccessibilityXL" : "UICTContentSizeCategoryL"]
         app.launch()
         return app
     }
@@ -312,6 +347,13 @@ final class AssignmentUITests: XCTestCase {
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
         }
         XCTAssertTrue(element.exists && element.isHittable, "reachable by scrolling: \(element)")
+    }
+
+    private func drag(_ app: XCUIApplication, from: CGFloat, to: CGFloat) {
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: from))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: to)),
+                   withVelocity: .slow, thenHoldForDuration: 0.1)
     }
 
     private func pullToRefresh(_ app: XCUIApplication) {
