@@ -75,6 +75,8 @@ struct NotificationSettingsSections: View {
                 .accessibilityIdentifier("push.cat.questions")
             Toggle("push.cat.reviews", isOn: binding(.agentReviews))
                 .accessibilityIdentifier("push.cat.reviews")
+            Toggle("push.cat.assignments", isOn: binding(.assignments))
+                .accessibilityIdentifier("push.cat.assignments")
             Toggle("push.cat.comments", isOn: binding(.comments))
                 .accessibilityIdentifier("push.cat.comments")
             if push.prefs?.supportsBriefSettings == true {
