@@ -143,7 +143,9 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let result = arrange(width: bounds.width, subviews: subviews)
+        // The bounds are the width reported above after pixel rounding, which can be a hair short: without this slack the
+        // last item moves to a row that is not part of the height and runs into what follows.
+        let result = arrange(width: bounds.width + 0.5, subviews: subviews)
         for (i, origin) in result.origins.enumerated() {
             subviews[i].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y),
                               proposal: ProposedViewSize(result.sizes[i]))
