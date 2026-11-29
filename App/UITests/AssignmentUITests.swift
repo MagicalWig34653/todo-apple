@@ -237,6 +237,8 @@ final class AssignmentUITests: XCTestCase {
         shoot("14-weitergeben-laeuft")
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 20), "the refusal is told")
+        Thread.sleep(forTimeInterval: 1)
+        shoot("14a-weitergeben-meldung")
         alert.buttons.firstMatch.tap()
         XCTAssertTrue(spinner.waitForNonExistence(timeout: 20), "spinner ends after a refusal")
         XCTAssertTrue(entry.exists)
