@@ -9,7 +9,7 @@ failed and cancelled states can be seen and asserted.
 
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
-                  push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me)
+                  push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign)
                   A rule may hold a request ({"hold": true}) until the next /__control.
   GET  /__log     [{"rule": "preview", "status": 200, "forwarded": true}, ...] answered slow requests, oldest first
 
@@ -36,6 +36,8 @@ def rule_name(method, path):
         return "push-revoke"
     if method == "POST" and "/pipeline/" in path:
         return next((name for end, name in PIPELINE if path.endswith(end)), None)
+    if method == "PUT" and path.endswith("/assignee"):
+        return "assign"
     if method == "PUT" and path.startswith("/v1/me/favorites/"):
         return "favorite"
     return RULES.get((method, path))

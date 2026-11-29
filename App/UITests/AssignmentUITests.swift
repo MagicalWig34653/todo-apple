@@ -191,8 +191,80 @@ final class AssignmentUITests: XCTestCase {
         shoot("12-fehler")
         try control([:])
         element(failing, "forMe.retry").tap()
-        XCTAssertTrue(element(failing, "forMe.item.\(try item("pushTask").taskID.uppercased())").waitForExistence(timeout: 30)
-                      || element(failing, "forMe.item.\(id("pushQuestion"))").exists, "retry loads")
+        XCTAssertTrue(element(failing, "forMe.item.\(id("pushQuestion"))").waitForExistence(timeout: 30), "retry loads")
+        XCTAssertTrue(element(failing, "forMe.failed").waitForNonExistence(timeout: 20), "the failure is gone")
+        XCTAssertFalse(element(failing, "forMe.loading").exists)
+    }
+
+    func test8AStaleForMeSaysSoAndRecovers() throws {
+        addTeardownBlock { [self] in try control([:]) }
+        let app = launch(seed.anna)
+        let entry = element(app, "forMe.item.\(id("pushQuestion"))")
+        XCTAssertTrue(entry.waitForExistence(timeout: 45))
+        let stale = app.staticTexts["Nicht aktualisiert: Server nicht erreichbar."]
+        XCTAssertFalse(stale.exists)
+        shoot("16-aktuell")
+        try control(["for-me": ["status": 500]])
+        pullToRefresh(app)
+        XCTAssertTrue(stale.waitForExistence(timeout: 20), "says that the entries were not refreshed")
+        XCTAssertTrue(entry.exists, "and keeps them")
+        Thread.sleep(forTimeInterval: 2)
+        shoot("17-veraltet")
+        try control([:])
+        pullToRefresh(app)
+        XCTAssertTrue(stale.waitForNonExistence(timeout: 20), "gone after the next success")
+        XCTAssertTrue(entry.exists)
+        Thread.sleep(forTimeInterval: 2)
+        shoot("18-wieder-aktuell")
+    }
+
+    // MARK: Spinner of "Weitergeben"
+
+    func test9HandoverSpinnerEndsAfterRefusalAndSuccess() throws {
+        addTeardownBlock { [self] in try control([:]) }
+        let app = launch(seed.anna)
+        let key = "pushQuestion"
+        let entry = element(app, "forMe.item.\(id(key))")
+        let handover = element(app, "assign.handover.\(id(key))")
+        scroll(app, to: handover)
+        let spinner = entry.activityIndicators.firstMatch
+        XCTAssertFalse(spinner.exists)
+        shoot("13-weitergeben-vorher")
+        // Refused (500 after a delay): the spinner shows and ends, the entry stays with its person.
+        try control(["assign": ["delay": 8, "status": 500]])
+        choose(app, handover, "Bert")
+        XCTAssertTrue(spinner.waitForExistence(timeout: 6), "spinner while sending")
+        shoot("14-weitergeben-laeuft")
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 20), "the refusal is told")
+        alert.buttons.firstMatch.tap()
+        XCTAssertTrue(spinner.waitForNonExistence(timeout: 20), "spinner ends after a refusal")
+        XCTAssertTrue(entry.exists)
+        XCTAssertTrue(handover.isEnabled)
+        XCTAssertTrue(try assigned(seed.anna, "questions", key), "still Anna's")
+        shoot("14b-weitergeben-abgelehnt")
+        // Success: the spinner shows and ends, the entry leaves "Für mich".
+        try control(["assign": ["delay": 8]])
+        scroll(app, to: handover)
+        choose(app, handover, "Bert")
+        XCTAssertTrue(spinner.waitForExistence(timeout: 6), "spinner while sending")
+        try waitForServer("handed to Bert") { try self.assigned(self.seed.bert, "questions", key) }
+        XCTAssertTrue(entry.waitForNonExistence(timeout: 20))
+        XCTAssertEqual(app.activityIndicators.count, 0, "no spinner left")
+        shoot("15-weitergeben-danach")
+        app.terminate()
+        // On the card the line stays: the spinner ends and the new person is shown.
+        let review = try item("pushReview")
+        try control(["assign": ["delay": 6]])
+        let card = launch(seed.anna, select: "task:\(review.title)")
+        XCTAssertTrue(element(card, "task.title").waitForExistence(timeout: 45))
+        let onCard = element(card, "assign.handover.\(id("pushReview"))")
+        scroll(card, to: onCard)
+        choose(card, onCard, "Bert")
+        XCTAssertTrue(card.activityIndicators.firstMatch.waitForExistence(timeout: 5), "spinner on the card")
+        let line = element(card, "assign.line.\(id("pushReview"))")
+        wait(line, NSPredicate(format: "label CONTAINS 'Bert'"), "the new person")
+        XCTAssertTrue(card.activityIndicators.firstMatch.waitForNonExistence(timeout: 20), "spinner ends on the card")
     }
 
     // MARK: Helpers
@@ -238,6 +310,25 @@ final class AssignmentUITests: XCTestCase {
             from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.1)
         }
         XCTAssertTrue(element.exists && element.isHittable, "reachable by scrolling: \(element)")
+    }
+
+    private func pullToRefresh(_ app: XCUIApplication) {
+        let window = app.windows.firstMatch
+        // Back to the top first, then pull.
+        for _ in 0..<3 { window.swipeDown(velocity: .fast) }
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+    }
+
+    private func choose(_ app: XCUIApplication, _ menu: XCUIElement, _ name: String) {
+        menu.tap()
+        let person = app.buttons[name].firstMatch
+        XCTAssertTrue(person.waitForExistence(timeout: 10), "\(name) offered")
+        person.tap()
+    }
+
+    private func assigned(_ account: Account, _ kind: String, _ key: String) throws -> Bool {
+        (try forMe(account)[kind] as? [[String: Any]])?.contains { ($0["id"] as? String)?.uppercased() == id(key) } == true
     }
 
     private func type(_ app: XCUIApplication, _ text: String, into field: XCUIElement) {

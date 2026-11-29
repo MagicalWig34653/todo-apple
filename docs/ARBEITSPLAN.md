@@ -11,6 +11,12 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 29.11.2026 Karte E9300901: Zustaendigkeit (iOS)
+- [x] "Fuer mich", "Zustaendig", "Weitergeben", Push oeffnet Karte, Schalter "Zuweisungen"; Tests rot/gruen; auf origin/main (`67ec6a5`).
+- [ ] TestFlight 0.1.1 (30) ueber das Upload-Tor.
+- [ ] Lino: Server mit Zustaendigkeit einspielen, dann Geraetetest ("Was testen" c-f).
+- [ ] iPad- und Mac-UI-Lauf fuer die neuen Push-Ziele.
+
 ## 28.11.2026 Karte A8BCD1F3: Fehlalarm beim Tab-Wechsel
 - [x] Ursache belegt, Tests rot, Fix `8174ed8`, TodoCore/macOS/iPhone-UI gruen, auf origin/main (`080680f`).
 - [x] TestFlight 0.1.1 (29) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).

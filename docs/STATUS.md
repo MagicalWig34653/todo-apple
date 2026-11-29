@@ -1,5 +1,16 @@
 # Apple – Status
 
+## Nachtrag 29.11.2026 Zustaendigkeit in iOS/macOS (Karte E9300901, Erwartung f-304ec284)
+Gebaut (Plan `PLAN-ZUSTAENDIGKEIT-TEIL-2.md` Abschnitt iOS 1-4, `assignments.yaml` 1.1.0, `push.yaml` 1.4.0):
+- "Fuer mich" ganz oben in "Fuer dich" (`GET /v1/for-me`, Lade-, Leer- und Fehlerzustand); Eintraege stehen nicht ein zweites Mal unter "Braucht dich".
+- Feld "Zustaendig" auf der Karte (speichert erst Titel/Beschreibung, dann `PUT .../assignee`), "Weitergeben" bei Rueckfrage und Review; Rechte gespiegelt, ein benanntes Review entscheidet nur die Person oder die Projektverwaltung. `assigneeID`/`assigneeName` im Cache (Schema 4, aelterer Cache laedt neu); sie gehen nie ueber den Sync-Weg zurueck.
+- Push-Tipp auf Rueckfrage/Review oeffnet die Karte mit Markierung, Hinweis bei erledigter; Kind `assignment` oeffnet die Karte; Schalter "Zuweisungen" (Standard aus).
+- Agenten-Karte auch in klassischen Projekten, wenn Rueckfrage oder Review offen ist.
+- Aeltere Server (404): alles ausgeblendet. Der Server mit Zustaendigkeit ist noch nicht eingespielt.
+Tests: rot `b991ca8` (24 Fehlschlaege), `94508f3` (AssignmentUITests 7/7 rot hell und dunkel), `d87ce95` (Schalter). Gruen: TodoCore 556/43 uebersprungen/0, macOS 58/58, AssignmentUITests mit zwei Konten gegen lokalen Server (`scripts/ui-tests-assignments.sh`) hell 7/7 und dunkel 7/7 (`9b1382f`), alle Push-UI-Klassen 31 gruen/1 uebersprungen/0 rot. Bilder: `docs/screenshots/zustaendigkeit-E9300901/`.
+Nicht gebaut (nicht im iOS-Plan): Zustaendig in der Schnellerfassung, Filter "Meine", Namenskuerzel, Kommentar-Erwaehnung, Review-Folge. Nicht gelaufen: iPad- und Mac-UI fuer die neuen Ziele, Geraetetest, Live-Server.
+Stolpersteine: macOS-Testhost haengt, wenn der Start auf einen Schluesselbund-Dialog wartet (`TEST_RUNNER_TODO_DEBUG_SERVER`/`_TOKEN` setzen); ein Fokus nur im View-Zustand geht verloren, wenn die Karte beim Tab-Wechsel neu aufgebaut wird.
+
 ## Nachtrag 28.11.2026 Fehlalarm "Server nicht erreichbar" beim Tab-Wechsel behoben (Karte A8BCD1F3, Erwartung f-50b78305)
 Ursache (belegt): SwiftUI bricht beim Verlassen eines Bildschirms dessen `.task` ab, URLSession meldet `URLError(.cancelled)`, `APIClient.performWithStatus` machte daraus `APIError.transport` und damit `error.network` (reproduziert an der Steuerzentrale, TestFlight-Rueckmeldung AO2XbkZruJ5WvZgo0Es703c).
 Fix `8174ed8`: `APIClient.transfer` wirft bei `URLError.cancelled` oder abgebrochener Task `CancellationError`. Regel fuer neue Aufrufer: vor jedem allgemeinen `catch`, das eine Meldung oder einen Fehlerzustand setzt, `catch is CancellationError` (ohne Meldung; beim Laden `loaded` nicht setzen). Angepasst: Fuer dich, Brain, Steuerzentrale, Jetzt, Board, Chat, Projektkommentare/Verlauf/Agenten, Anhaenge, Projektgruppen, Einstellungen, Agent-Brief, Anmeldung/Wiederherstellung, Outbox, Pipeline-Aktionen (Start behaelt seine ID), Sprach-Wiedergabe, Sync (alter Status statt "offline"/Dauer-Spinner).
