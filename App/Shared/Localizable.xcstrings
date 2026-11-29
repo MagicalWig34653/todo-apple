@@ -11058,6 +11058,716 @@
           }
         }
       }
+    },
+    "deploy.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deploy-Abgleich"
+          }
+        }
+      }
+    },
+    "deploy.close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "deploy.targets": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deploy-Ziele"
+          }
+        }
+      }
+    },
+    "deploy.targets.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Deploy-Ziele."
+          }
+        }
+      }
+    },
+    "deploy.targets.emptyHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziele werden in der Web-App angelegt: Projekt → Deploy-Ziele."
+          }
+        }
+      }
+    },
+    "deploy.stage.test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test"
+          }
+        }
+      }
+    },
+    "deploy.stage.prod": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prod"
+          }
+        }
+      }
+    },
+    "deploy.readonly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Ansicht: Dieser Abgleich lädt nichts hoch, holt nichts und ändert nichts auf dem Server."
+          }
+        }
+      }
+    },
+    "deploy.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todolino liest den Stand direkt aus GitHub (nur lesend). Von diesem Gerät wird nichts hochgeladen."
+          }
+        }
+      }
+    },
+    "deploy.repository": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository"
+          }
+        }
+      }
+    },
+    "deploy.branch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch"
+          }
+        }
+      }
+    },
+    "deploy.defaultBranch %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (Standard)"
+          }
+        }
+      }
+    },
+    "deploy.ref": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit oder Branch (optional)"
+          }
+        }
+      }
+    },
+    "deploy.refHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leer lassen für den neuesten Stand des Branches. Hier geht auch ein Branch, der nicht in der Liste steht."
+          }
+        }
+      }
+    },
+    "deploy.start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgleichen"
+          }
+        }
+      }
+    },
+    "deploy.again": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut abgleichen"
+          }
+        }
+      }
+    },
+    "deploy.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "deploy.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage GitHub …"
+          }
+        }
+      }
+    },
+    "deploy.comparing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lese GitHub und vergleiche mit dem Server …"
+          }
+        }
+      }
+    },
+    "deploy.source.branch %@ %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verglichen mit %1$@, Branch %2$@, Commit %3$@"
+          }
+        }
+      }
+    },
+    "deploy.source.commit %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verglichen mit %1$@, Commit %2$@"
+          }
+        }
+      }
+    },
+    "deploy.result": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis"
+          }
+        }
+      }
+    },
+    "deploy.onlyDiff": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur Unterschiede"
+          }
+        }
+      }
+    },
+    "deploy.noDiff": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Unterschiede."
+          }
+        }
+      }
+    },
+    "deploy.size.repo %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repo %lld B"
+          }
+        }
+      }
+    },
+    "deploy.size.server %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server %lld B"
+          }
+        }
+      }
+    },
+    "deploy.status.changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geändert"
+          }
+        }
+      }
+    },
+    "deploy.status.new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "neu"
+          }
+        }
+      }
+    },
+    "deploy.status.serverOnly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nur Server"
+          }
+        }
+      }
+    },
+    "deploy.status.unverified": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht geprüft"
+          }
+        }
+      }
+    },
+    "deploy.status.same": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gleich"
+          }
+        }
+      }
+    },
+    "deploy.count.changed %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld geändert"
+          }
+        }
+      }
+    },
+    "deploy.count.new %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld neu"
+          }
+        }
+      }
+    },
+    "deploy.count.serverOnly %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nur Server"
+          }
+        }
+      }
+    },
+    "deploy.count.unverified %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nicht geprüft"
+          }
+        }
+      }
+    },
+    "deploy.count.same %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gleich"
+          }
+        }
+      }
+    },
+    "deploy.error.generic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Bitte erneut versuchen."
+          }
+        }
+      }
+    },
+    "deploy.error.notFound": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Ziel oder Projekt gibt es nicht mehr, oder dir fehlt das Recht zum Bearbeiten."
+          }
+        }
+      }
+    },
+    "deploy.error.offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server ist gerade nicht erreichbar."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_not_configured": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Server ist die GitHub-App noch nicht eingerichtet. Das macht der Betreiber des Servers."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_config_invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einrichtung der GitHub-App auf diesem Server ist fehlerhaft. Das muss der Betreiber prüfen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_repository_not_allowed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für dieses Projekt ist kein passendes Repository freigegeben. Wer das Projekt verwaltet, kann eines unter Deploy-Ziele → GitHub zuordnen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_repository_required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehrere Repositorys sind freigegeben. Bitte eines wählen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_branch_missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Branch gibt es im Repository nicht (gelöscht oder falsch geschrieben)."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_commit_missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Commit gibt es im Repository nicht."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_commit_foreign": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Commit liegt auf keinem Branch dieses Repositorys."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_ref_invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist kein gültiger Branch-Name oder Commit."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_repository_too_large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Repository hat zu viele Dateien für den Abgleich (höchstens 50 000)."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_assignment_revoked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Person, die das Repository zugeordnet hat, darf das Projekt nicht mehr verwalten. Bitte neu zuordnen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_installation_removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die GitHub-Installation zu diesem Repository wurde entfernt. Bitte neu verbinden und zuordnen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_installation_suspended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die GitHub-Installation zu diesem Repository ist bei GitHub ausgesetzt."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_repository_removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Repository ist in der GitHub-Installation nicht mehr ausgewählt."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_repository_changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter diesem Namen liegt jetzt ein anderes Repository. Bitte neu zuordnen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_repository_access_lost": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die zuordnende Person darf bei GitHub nicht mehr in dieses Repository schreiben. Bitte neu zuordnen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_auth_failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die GitHub-App des Servers konnte sich nicht anmelden. Das muss der Betreiber prüfen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_forbidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub lehnt die Anfrage ab (Recht oder Limit). Bitte später erneut versuchen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_not_found": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub findet das Repository nicht, oder die App darf es nicht lesen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub ist gerade nicht erreichbar."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub hat unerwartet geantwortet. Bitte erneut versuchen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_host_key_unconfirmed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Host-Schlüssel ist noch nicht bestätigt. Bitte das Ziel in der Web-App testen und den Fingerabdruck bestätigen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_host_key_mismatch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server meldet einen anderen Host-Schlüssel als bestätigt. Todolino hat sich nicht angemeldet."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_auth_failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmeldung abgelehnt: Benutzer, Passwort oder Schlüssel stimmen nicht."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_unreachable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server ist nicht erreichbar."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_base_path_missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Basispfad gibt es auf dem Server nicht."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_tls_untrusted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dem TLS-Zertifikat des Servers wird nicht vertraut."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_transport_unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Todolino-Server fehlt das Übertragungswerkzeug (rclone)."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_secret_unreadable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gespeicherten Zugangsdaten sind nicht mehr lesbar. Bitte neu eingeben."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_target_blocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Adresse ist als Ziel immer gesperrt (der Todolino-Server selbst, Loopback, 169.254.x.x, Metadaten oder reservierte Bereiche), oder der Name lässt sich nicht auflösen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_target_not_allowed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interne Adresse: Nur ein Server-Administrator darf sie verwenden, und nur wenn sie unter Einstellungen → Verwaltung → Sicherheit & interne Ziele bei „Interne Deploy-Ziele“ freigegeben ist. Hat ein anderes Konto das Ziel zuletzt gespeichert, muss ein Administrator es neu speichern."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_planning_busy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade werden andere Pläne gelesen. Bitte gleich noch einmal."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Vorgang ist fehlgeschlagen."
+          }
+        }
+      }
     }
   }
 }
