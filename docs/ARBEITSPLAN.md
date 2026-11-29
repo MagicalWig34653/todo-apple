@@ -14,7 +14,8 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 ## 29.11.2026 Karte 8D1C2B07: Abstand um "Weitergeben", Wortumbruch bei grosser Schrift
 - [x] Tests rot `3985f38`, Fix `72f7a38`; Folgefehler im `FlowLayout` rot `f3f1454`, Fix `03096c7`; macOS 65/65, AssignmentUITests hell/dunkel 12/12; Bilder angesehen (STATUS).
 - [x] TestFlight 0.1.1 (32) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
-- [ ] Volle iPhone-UI-Suite auf `03096c7`.
+- [x] Volle iPhone-UI-Suite auf `03096c7`: 129, 81 gruen, 47 uebersprungen, 1 rot, im Nachlauf gruen (STATUS).
+- [ ] Offen (schon bei Build 31): `testRecurrenceScreenshotsLightAndDark` findet gelegentlich den Wochentag bei grosser Schrift nicht; Ursache klaeren.
 - [ ] Lino: Geraetetest ("Was testen" 1-4), sobald der Server die Zustaendigkeit hat.
 - [ ] Offene Grenze (spaeter, eigener Auftrag): groesste Schriftstufe trennt Titel, Text und Knoepfe mit Trennstrich.
 
