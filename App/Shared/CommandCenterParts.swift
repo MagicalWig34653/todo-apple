@@ -354,7 +354,8 @@ struct QuestionAnswerView: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     if let taskTitle { Text(verbatim: taskTitle).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1) }
                     MarkdownText(prompt).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: Space.s) {
+                    // Wraps as a whole: side by side the texts were squeezed into columns and broke inside words.
+                    FlowLayout(spacing: Space.s) {
                         if let asker { Text(verbatim: asker) }
                         AuditTimeText(date: askedAt, label: "time.asked", identifier: "audit.asked")
                         if blocking { Text("cc.question.blocking").foregroundStyle(Color.priority(2)) }
@@ -362,7 +363,7 @@ struct QuestionAnswerView: View {
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 }
             }
-            responsibility
+            responsibility?.modifier(BetweenTextAndControls())
             if options.isEmpty {
                 HStack(alignment: .bottom, spacing: Space.s) {
                     TextField(accessible: "cc.question.placeholder", text: $text, axis: .vertical)
@@ -428,14 +429,14 @@ struct ReviewDecisionView: View {
                     Text("cc.review.title").font(.subheadline.weight(.semibold))
                     if !variants.isEmpty { ChoiceNeededBadge() }
                     MarkdownText(summary).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-                    HStack(spacing: Space.s) {
+                    FlowLayout(spacing: Space.s) {
                         if let requestedBy { Text(verbatim: requestedBy) }
                         AuditTimeText(date: requestedAt, label: "time.requested", identifier: "audit.requested")
                     }
                     .font(.caption).foregroundStyle(Color.textSecondary)
                 }
             }
-            responsibility
+            responsibility?.modifier(BetweenTextAndControls())
             if !mayDecide {
                 EmptyView()
             } else if asking {

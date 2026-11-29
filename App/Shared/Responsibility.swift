@@ -93,7 +93,8 @@ struct ResponsibilityLine: View {
         FlowLayout(spacing: Space.s) {
             if directory.supported, let name {
                 Group { if others { Text("assign.decides \(name)").fontWeight(.semibold) } else { Text("assign.for \(name)").foregroundStyle(Color.textSecondary) } }
-                    .frame(minHeight: TapTarget.minimum)
+                    // The same height as "Weitergeben" (it grows with the text size), so both words stay on one line.
+                    .tapTarget()
                     .accessibilityIdentifier("assign.line.\(itemID.uuidString)")
             }
             if allowed {
@@ -109,7 +110,7 @@ struct ResponsibilityLine: View {
                 .disabled(busy)
                 .accessibilityIdentifier("assign.handover.\(itemID.uuidString)")
             }
-            if busy { ProgressView().controlSize(.small).frame(minHeight: TapTarget.minimum) }
+            if busy { ProgressView().controlSize(.small).tapTarget() }
         }
         .font(.footnote)
         .task(id: projectID) { await directory.load(projectID, app) }
@@ -125,4 +126,17 @@ struct ResponsibilityLine: View {
             busy = false
         }
     }
+}
+
+/// Equal visible gaps around the line between the text of a question or review and its answer controls (card
+/// 8D1C2B07): the text above reaches down to its baseline only after the room for descenders, so that much is added below.
+struct BetweenTextAndControls: ViewModifier {
+    /// A font measure, not a layout spacing: what the caption font keeps below its baseline.
+    #if os(iOS)
+    @ScaledMetric(relativeTo: .caption) private var descender: CGFloat = 3
+    #else
+    private let descender: CGFloat = 2
+    #endif
+
+    func body(content: Content) -> some View { content.padding(.bottom, descender) }
 }
