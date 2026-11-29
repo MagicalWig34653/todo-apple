@@ -27,7 +27,7 @@ targets:
     type: bundle.unit-test
     platform: macOS
     deploymentTarget: "14.0"
-    sources: [App/Tests]
+    sources: [App/Tests, App/UITests/InkGaps.swift]
     dependencies: [{ target: Todo-macOS }, { package: TodoCore }]
     settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: de.linolaske.todo.reviewtests } }
   Todo-macOS:

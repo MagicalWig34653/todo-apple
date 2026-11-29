@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Responsibility end to end (card E9300901, backend ADR 0043): two accounts against a real local backend. Run through
@@ -81,6 +82,69 @@ final class AssignmentUITests: XCTestCase {
                 }
             }
         }
+    }
+
+    /// Card 8D1C2B07: the visible gap above the line "Für <Name> · Weitergeben" equals the gap below it (to "Ja" or
+    /// "Annehmen"), in "Für mich" and on the card. Reads only; pictures at the standard and a large text size.
+    func test1cHandoverHasTheSameGapAboveAndBelow() throws {
+        continueAfterFailure = true
+        for (size, large) in [("standard", false), ("gross", true)] {
+            for (key, control) in [("question", "Ja"), ("review", "Annehmen")] {
+                let card = try item(key)
+                for onCard in [false, true] {
+                    let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
+                    let box = element(app, onCard ? "card.\(key).\(id(key))" : "forMe.item.\(id(key))")
+                    XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
+                    let handover = element(app, "assign.handover.\(id(key))")
+                    bring(app, handover, below: large ? 0.55 : 0.5)
+                    let place = onCard ? "karte" : "fuer-mich"
+                    shoot("30-\(place)-\(key)-\(size)")
+                    let line = element(app, "assign.line.\(id(key))").frame, button = box.buttons[control].firstMatch.frame
+                    let menu = handover.frame
+                    let picture = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+                    let scale = CGFloat(picture.width) / app.windows.firstMatch.frame.width
+                    let gaps = try XCTUnwrap(inkGaps(in: picture, scale: scale, columns: line.minX...menu.maxX,
+                                                     textColumns: line.minX...(app.windows.firstMatch.frame.width - line.minX), background: line.minX - 6,
+                                                     row: min(line.minY, menu.minY)...max(line.maxY, menu.maxY), controlTop: button.minY),
+                                             "\(place) \(key) \(size): ink found")
+                    print("GAP \(place) \(key) \(size): above \(gaps.above) below \(gaps.below)")
+                    XCTAssertEqual(gaps.above, gaps.below, accuracy: 1.5, "\(place) \(key) \(size): gap above \(gaps.above), below \(gaps.below)")
+                    app.terminate()
+                }
+            }
+        }
+    }
+
+    /// Card 8D1C2B07: at large text sizes no word of the details line in "Für mich" is broken: every text is at least as
+    /// wide as its longest word.
+    func test1dNoWordBreaksInForMeAtLargeText() throws {
+        continueAfterFailure = true
+        for (size, category) in [("gross", UIContentSizeCategory.accessibilityExtraLarge), ("groesste", .accessibilityExtraExtraExtraLarge)] {
+            let app = launch(seed.bert, category: category)
+            let caption = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: UITraitCollection(preferredContentSizeCategory: category))
+            for (key, words) in [("question", ["gestellt", "blockiert"]), ("review", ["angefragt"])] {
+                let box = element(app, "forMe.item.\(id(key))")
+                XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
+                for word in words {
+                    let text = box.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS %@", word)).firstMatch
+                    bring(app, text, below: 0.5)
+                    shoot("31-fuer-mich-\(key)-\(word)-\(size)")
+                    let needed = (word as NSString).size(withAttributes: [.font: caption]).width
+                    print("WORD \(size) \(word): text \(text.frame.width), word \(needed)")
+                    XCTAssertGreaterThanOrEqual(text.frame.width, needed - 1, "\(size): '\(word)' is broken, text \(text.frame.width) pt, word \(needed) pt")
+                }
+            }
+            app.terminate()
+        }
+    }
+
+    /// Scrolls until the element is reachable and in the upper part of the screen, then lets the picture settle.
+    private func bring(_ app: XCUIApplication, _ element: XCUIElement, below limit: CGFloat) {
+        scroll(app, to: element)
+        for _ in 0..<8 where element.frame.midY > app.windows.firstMatch.frame.height * limit {
+            drag(app, from: 0.65, to: 0.5)
+        }
+        Thread.sleep(forTimeInterval: 1.5)
     }
 
     // MARK: Field "Zuständig"
@@ -313,7 +377,8 @@ final class AssignmentUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func launch(_ account: Account, select: String? = nil, push: String? = nil, delay: Int = 0, large: Bool = false) -> XCUIApplication {
+    private func launch(_ account: Account, select: String? = nil, push: String? = nil, delay: Int = 0, large: Bool = false,
+                        category: UIContentSizeCategory? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = account.token
@@ -324,7 +389,7 @@ final class AssignmentUITests: XCTestCase {
             app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
         }
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light",
-                                "-UIPreferredContentSizeCategoryName", large ? "UICTContentSizeCategoryAccessibilityXL" : "UICTContentSizeCategoryL"]
+                                "-UIPreferredContentSizeCategoryName", (category ?? (large ? .accessibilityExtraLarge : .large)).rawValue]
         app.launch()
         return app
     }

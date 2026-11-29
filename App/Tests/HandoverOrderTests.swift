@@ -3,6 +3,7 @@ import XCTest
 import TodoCore
 @testable import TodoApp
 
+/// Card 8D1C2B07: the visible gap above that line equals the gap below it.
 /// Card 5541A382: in "Für mich" and on the card, "Weitergeben" sits between the text of a question or review and its
 /// answer controls (like the PWA's `QuestionAnswer.svelte` and `ReviewDecision.svelte`). The real SwiftUI views are laid
 /// out in a window off screen; the positions come from the accessibility tree. Pictures are attached to the result.
@@ -34,10 +35,10 @@ final class HandoverOrderTests: XCTestCase {
     override func tearDown() async throws { ForMeProtocol.handler = nil }
 
     private var question: String {
-        #"{"id":"\#(qid)","taskID":"\#(tid)","projectID":"\#(pid)","askedByType":"Person","prompt":"Soll Lavendel ins Beet?","options":["Ja","Nein"],"blocking":false,"state":"open","version":1,"assigneeID":"\#(me)","assigneeName":"Bert"}"#
+        #"{"id":"\#(qid)","taskID":"\#(tid)","projectID":"\#(pid)","askedByType":"Person","askedByLabel":"Anna","createdAt":"2026-11-29T00:00:00Z","prompt":"Soll Lavendel ins Beet?","options":["Ja","Nein"],"blocking":false,"state":"open","version":1,"assigneeID":"\#(me)","assigneeName":"Bert"}"#
     }
     private var review: String {
-        #"{"id":"\#(rid)","taskID":"\#(tid)","projectID":"\#(pid)","requestedByType":"Person","summary":"Der Zaun ist gestrichen.","state":"pending","version":1,"reviewerID":"\#(me)","assigneeName":"Bert","variants":[]}"#
+        #"{"id":"\#(rid)","taskID":"\#(tid)","projectID":"\#(pid)","requestedByType":"Person","requestedByLabel":"Anna","createdAt":"2026-11-29T00:00:00Z","summary":"Der Zaun ist gestrichen.","state":"pending","version":1,"reviewerID":"\#(me)","assigneeName":"Bert","variants":[]}"#
     }
 
     func testForMePutsHandoverBetweenTextAndAnswerControls() async throws {
@@ -82,7 +83,7 @@ final class HandoverOrderTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(300))
             host.layoutSubtreeIfNeeded()
             elements = Self.elements(host)
-            attach(host, "\(name)-\(dark ? "dunkel" : "hell")")
+            let rep = try attach(host, "\(name)-\(dark ? "dunkel" : "hell")")
 
             let accept = String(localized: "cc.review.accept")
             for (id, text, control) in [(qid, "Soll Lavendel ins Beet?", "Ja"), (rid, "Der Zaun ist gestrichen.", accept)] {
@@ -92,6 +93,16 @@ final class HandoverOrderTests: XCTestCase {
                 // AppKit screen coordinates grow upwards.
                 XCTAssertLessThanOrEqual(handover.frame.maxY, prompt.frame.minY + 1, "\(name) \(text): Weitergeben below the text \(handover.frame) \(prompt.frame)")
                 XCTAssertGreaterThanOrEqual(handover.frame.minY, answer.frame.maxY - 1, "\(name) \(text): Weitergeben above \(control) \(handover.frame) \(answer.frame)")
+                let line = try find(elements, "line of \(text)") { $0.identifier == "assign.line.\(id.uuidString)" }
+                // The same frames inside the picture, y downwards.
+                func inPicture(_ f: NSRect) -> CGRect { CGRect(x: f.minX - window.frame.minX, y: window.frame.maxY - f.maxY, width: f.width, height: f.height) }
+                let person = inPicture(line.frame), menu = inPicture(handover.frame), button = inPicture(answer.frame)
+                let image = try XCTUnwrap(rep.cgImage)
+                let gaps = try XCTUnwrap(inkGaps(in: image, scale: CGFloat(image.width) / host.bounds.width, columns: person.minX...menu.maxX,
+                                                 textColumns: person.minX...(host.bounds.width - person.minX), background: person.minX - 6, row: min(person.minY, menu.minY)...max(person.maxY, menu.maxY),
+                                                 controlTop: button.minY), "\(name) \(text): ink found")
+                print("GAP mac \(name) \(text) \(dark ? "dunkel" : "hell"): above \(gaps.above) below \(gaps.below)")
+                XCTAssertEqual(gaps.above, gaps.below, accuracy: 1.5, "\(name) \(text): gap above \(gaps.above), below \(gaps.below)")
             }
             window.close()
         }
@@ -119,14 +130,15 @@ final class HandoverOrderTests: XCTestCase {
         return found
     }
 
-    private func attach(_ view: NSView, _ name: String) {
-        guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return XCTFail("no picture") }
+    private func attach(_ view: NSView, _ name: String) throws -> NSBitmapImageRep {
+        let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds), "no picture")
         view.cacheDisplay(in: view.bounds, to: rep)
-        guard let png = rep.representation(using: .png, properties: [:]) else { return XCTFail("no picture") }
+        let png = try XCTUnwrap(rep.representation(using: .png, properties: [:]), "no picture")
         let attachment = XCTAttachment(data: png, uniformTypeIdentifier: "public.png")
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+        return rep
     }
 
     private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
