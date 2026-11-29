@@ -1,5 +1,13 @@
 # Apple – Status
 
+## Nachtrag 29.11.2026 Abstand um "Weitergeben" und Wortumbruch bei grosser Schrift (Karte 8D1C2B07, Erwartung f-f52d7a72)
+Gegen origin/main bestaetigt. Ursachen: "Fuer <Name>" hatte feste 44 pt, "Weitergeben" wuchs mit der Schrift (oben buendig im `FlowLayout`, darunter viel mehr Luft); die Angabenzeile war ein `HStack`, der die Texte in schmale Spalten drueckte.
+Umsetzung (`72f7a38`, `03096c7`): Namensgruppe nutzt `.tapTarget()`; `BetweenTextAndControls` gleicht die Unterlaenge aus (3 pt skaliert iOS, 2 pt macOS); Angabenzeile als `FlowLayout`. Dabei eigener Folgefehler beim Bildsichten gefunden (Stand `ce4bbee`, nie hochgeladen): `FlowLayout` bekam seine Breite gerundet zurueck, brach beim Platzieren um und "blockiert die Arbeit" lief in "Fuer <Name>"; Fix 0,5 pt Spielraum in `placeSubviews`, Test `FlowLayoutTests`.
+"Gleich" heisst sichtbarer Abstand von Grundlinie zu naechstem Inhalt (`App/UITests/InkGaps.swift`, Toleranz 1,5 pt).
+Tests: rot `3985f38` (iPhone Abstand hell/dunkel je 8/8, Wortumbruch, macOS 8/8) und `f3f1454` (FlowLayout). Gruen auf `03096c7`: AssignmentUITests hell 12/12 und dunkel 12/12, macOS 65/65; TodoCore 556/43 uebersprungen/0 (vor `03096c7`, TodoCore unveraendert). Bilder (vorher/nachher, angesehen) `docs/screenshots/weitergeben-abstand-8D1C2B07/`; vollstaendig `~/Development/orchestrator/runtime/nachweise/todolino-apple-32/`.
+Grenzen: kein Geraetetest, kein iPad-Lauf; Zustaendigkeit braucht einen Server, der sie kennt. Keine GitHub-Workflows, daher kein CI.
+Beobachtung (nicht geaendert): bei der groessten Schrift trennen Frage- und Knopftexte weiter mit Trennstrich ("Anneh-men").
+
 ## Nachtrag 29.11.2026 "Weitergeben" ueber den Antwortknoepfen (Karte 5541A382, Erwartung f-8a4c87d2)
 Wie PWA (`QuestionAnswer.svelte`, `ReviewDecision.svelte`): In "Fuer mich" und auf der Karte (iOS und macOS) steht "Fuer <Name> / Weitergeben" im Kasten der Rueckfrage bzw. des Reviews zwischen Text und Antwortknoepfen; "Karte oeffnen" steht in "Fuer mich" allein darunter. "Braucht dich" und die Steuerzentrale unveraendert. Umsetzung: `QuestionAnswerView`/`ReviewDecisionView` nehmen optional `responsibility`. Abstaende wie unter "Braucht dich" (44-pt-Tippflaeche, kein negatives Padding).
 Tests: rot `c3d4e3c` (macOS `HandoverOrderTests` 2/2 rot; iPhone `AssignmentUITests/test1bHandoverSitsBetweenTextAndAnswerControls` hell und dunkel je 8/8 Faelle rot). Gruen: AssignmentUITests hell 10/10 und dunkel 10/10, macOS 64/64, TodoCore 556/43 uebersprungen/0. Bilder (angesehen) `docs/screenshots/weitergeben-reihenfolge-5541A382/`; vollstaendig in `~/Development/orchestrator/runtime/nachweise/todolino-apple-31/` (`rot`, `gruen`, `rot-mac`, `gruen-mac`).

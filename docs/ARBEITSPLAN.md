@@ -11,11 +11,17 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 29.11.2026 Karte 8D1C2B07: Abstand um "Weitergeben", Wortumbruch bei grosser Schrift
+- [x] Tests rot `3985f38`, Fix `72f7a38`; Folgefehler im `FlowLayout` rot `f3f1454`, Fix `03096c7`; macOS 65/65, AssignmentUITests hell/dunkel 12/12; Bilder angesehen (STATUS).
+- [ ] TestFlight 0.1.1 (32) iOS und macOS ueber das Upload-Tor.
+- [ ] Volle iPhone-UI-Suite auf `03096c7`.
+- [ ] Lino: Geraetetest ("Was testen" 1-4), sobald der Server die Zustaendigkeit hat.
+
 ## 29.11.2026 Karte 5541A382: "Weitergeben" ueber den Antwortknoepfen
 - [x] Tests rot `c3d4e3c` (macOS und iPhone), Umbau, gruen; Bilder hell/dunkel, Standard/gross angesehen (STATUS).
 - [x] TestFlight 0.1.1 (31) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
-- [ ] Naechster Build (Brain, nicht blockierend): grosse Schrift in "Fuer mich" bricht "gestellt"/"blockiert" mitten im Wort um (schon vorher).
-- [ ] Naechster Build (Brain, nicht blockierend): Abstand unter "Weitergeben" (zu "Ja/Nein" bzw. "Annehmen") sichtbar groesser als darueber.
+- [x] Naechster Build (Brain, nicht blockierend): grosse Schrift in "Fuer mich" bricht "gestellt"/"blockiert" mitten im Wort um (schon vorher). Erledigt: Karte 8D1C2B07 (oben).
+- [x] Naechster Build (Brain, nicht blockierend): Abstand unter "Weitergeben" (zu "Ja/Nein" bzw. "Annehmen") sichtbar groesser als darueber. Erledigt: Karte 8D1C2B07 (oben).
 - [ ] Lino: Geraetetest ("Was testen" 1-5), sobald der Server die Zustaendigkeit hat.
 
 ## 29.11.2026 Karte E9300901: Zustaendigkeit (iOS)
