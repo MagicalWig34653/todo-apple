@@ -150,7 +150,9 @@ private struct DeployCompareBody: Encodable { let repository: String; let ref: S
 extension APIClient {
     /// Needs the right to read the project.
     public func deployTargets(projectID: UUID) async throws -> [DeployTargetInfo] {
-        try await send("GET", "v1/projects/\(projectID.uuidString)/deploy-targets")
+        struct List: Decodable { let items: [DeployTargetInfo] }
+        let list: List = try await send("GET", "v1/projects/\(projectID.uuidString)/deploy-targets")
+        return list.items
     }
 
     /// For the choice before a compare; the server asks GitHub, not the target. Needs the right to edit.
