@@ -229,3 +229,11 @@ Zustaendigkeit ("Fuer mich", "Zustaendig", "Weitergeben", Push oeffnet die Karte
 - Beide: nur interne Gruppe "intern", `IN_BETA_TESTING`; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, gelesen und gleich der Datei (1875 Zeichen); effektive Export-Rechte `aps-environment` production; je Distribution-Log die bekannte harmlose ERROR-Zeile (Resume-Datei).
 - Stolperstein: App Store Connect entfernt "<" aus "Was testen"; Platzhalter in spitzen Klammern vermeiden und den gelesenen Text mit der Datei vergleichen.
 - Extern: `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht. Kein App-Store-Release. Nicht geprueft: Geraetetest, Live-Server (Zustaendigkeit dort noch nicht eingespielt).
+
+## Upload Stand 28f9ad7 (2026-11-29, iOS und macOS, Version 0.1.1 (31), Karte 5541A382)
+"Weitergeben" in "Fuer mich" und auf der Karte ueber den Antwortknoepfen. Nummer 31 mit `scripts/build-number.sh next` in 28f9ad7 reserviert (vorher per `asc builds list` frei, direkt vor dem Upload erneut geprueft), Archive aus 28f9ad7 (App-Code = 284177d, `TODO_ARCHIVE_ONLY=1 TODO_BUILD_NUMBER=31`). Nachweise `runtime/nachweise/todolino-apple-31.json` und `todolino-apple-mac-31.json`, Freigabe des Brains 29.11. 05:58 (`upload-tor.py pruefen` Exit 0), Export mit `destination=upload` ausschliesslich ueber `tools/testflight-upload.sh`.
+- iOS: "Upload succeeded" 05:59, EXPORT SUCCEEDED, Build-ID `825af439-0949-4986-b1e4-2fe5c5313c6b`, `VALID`.
+- macOS: "Upload succeeded" 06:04, EXPORT SUCCEEDED, Build-ID `ce7b9dd2-f768-4f8f-92ee-796656c889f5`, `VALID`.
+- Beide: interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (813 Zeichen); Distribution-Log: `aps-environment` production im Export (Archiv development), eine bekannte harmlose ERROR-Zeile (Resume-Datei).
+- Kein App-Store-Release. Nicht geprueft: Geraetetest (Lino).
+

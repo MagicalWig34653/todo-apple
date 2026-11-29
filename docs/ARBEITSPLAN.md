@@ -13,7 +13,9 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 
 ## 29.11.2026 Karte 5541A382: "Weitergeben" ueber den Antwortknoepfen
 - [x] Tests rot `c3d4e3c` (macOS und iPhone), Umbau, gruen; Bilder hell/dunkel, Standard/gross angesehen (STATUS).
-- [ ] TestFlight 0.1.1 (31) iOS und macOS ueber das Upload-Tor.
+- [x] TestFlight 0.1.1 (31) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
+- [ ] Naechster Build (Brain, nicht blockierend): grosse Schrift in "Fuer mich" bricht "gestellt"/"blockiert" mitten im Wort um (schon vorher).
+- [ ] Naechster Build (Brain, nicht blockierend): Abstand unter "Weitergeben" (zu "Ja/Nein" bzw. "Annehmen") sichtbar groesser als darueber.
 - [ ] Lino: Geraetetest ("Was testen" 1-5), sobald der Server die Zustaendigkeit hat.
 
 ## 29.11.2026 Karte E9300901: Zustaendigkeit (iOS)
