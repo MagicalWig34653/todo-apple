@@ -214,9 +214,18 @@ final class DeployCompareUITests: XCTestCase {
         let attachment = XCTAttachment(screenshot: picture)
         attachment.name = "sync-breit-\(scheme)"; attachment.lifetime = .keepAlways; add(attachment)
         if let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] {
-            try picture.pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/sync-breit-\(scheme).png"))
+            try upright(picture).write(to: URL(fileURLWithPath: "\(out)/sync-breit-\(scheme).png"))
         }
         app.terminate()
+    }
+
+    /// The landscape screenshot carries its turn only as image orientation, which `pngRepresentation` drops: draw it once so
+    /// the saved picture reads as seen.
+    private func upright(_ picture: XCUIScreenshot) throws -> Data {
+        let image = picture.image
+        let format = UIGraphicsImageRendererFormat(); format.scale = image.scale
+        let png = UIGraphicsImageRenderer(size: image.size, format: format).image { _ in image.draw(at: .zero) }.pngData()
+        return try XCTUnwrap(png)
     }
 
     /// One file skipped, one deleted on the server, the new one uploaded: the plan shows exactly that, "Jetzt hochladen" runs it.
@@ -407,6 +416,7 @@ final class DeployCompareUITests: XCTestCase {
         let sync = app.buttons["deploy.sync"]
         scrollUp(app, to: sync)
         XCTAssertTrue(sync.isEnabled, "production over SFTP is writable")
+        try shot(app, "prod-auswahl", scheme)
         sync.tap()
         let summary = app.staticTexts["deploy.plan.summary"]
         XCTAssertTrue(summary.waitForExistence(timeout: 120), "plan")

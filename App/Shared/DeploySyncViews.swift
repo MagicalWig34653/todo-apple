@@ -452,13 +452,18 @@ struct DeployPlanView: View {
             }
             actions
         }
-        .alert("deploy.plan.confirmTitle", isPresented: $confirming) {
-            Button(LocalizedStringKey(plan.prodConfirmKey), role: .destructive) { Task { await run(confirmed: true) } }
-                .accessibilityIdentifier("deploy.plan.confirm.yes")
-            Button("deploy.plan.confirmNo", role: .cancel) {}
-                .accessibilityIdentifier("deploy.plan.confirm.no")
-        } message: {
-            Text("deploy.plan.confirmText \(plan.targetName) \(endpoint)")
+        // The app tint is the brand red: without a neutral tint "Abbrechen" would look as dangerous as the confirm button.
+        .background {
+            Color.clear
+                .alert("deploy.plan.confirmTitle", isPresented: $confirming) {
+                    Button(LocalizedStringKey(plan.prodConfirmKey), role: .destructive) { Task { await run(confirmed: true) } }
+                        .accessibilityIdentifier("deploy.plan.confirm.yes")
+                    Button("deploy.plan.confirmNo", role: .cancel) {}
+                        .accessibilityIdentifier("deploy.plan.confirm.no")
+                } message: {
+                    Text("deploy.plan.confirmText \(plan.targetName) \(endpoint)")
+                }
+                .tint(Color.primary)
         }
         .navigationTitle("deploy.plan.title")
         #if os(iOS)
