@@ -80,28 +80,12 @@ struct SidebarList: View {
                     }
                 } header: { Text("favorites.title") }
             }
-            Section(isExpanded: $projectsExpanded) {
-                OutlineGroup(model.tree, children: \.children) { node in
-                    link(.project(node.id)) { projectLabel(node.project, count: counts[node.id] ?? 0) }
-                        .contextMenu { projectMenu(node.project) }
-                        .draggable(BoardDrag(kind: .project, id: node.id))
-                        .modifier(ProjectDropTarget(project: node.project))
-                }
-                .onDrop(of: [.json], isTargeted: nil) { _ in false }
-                if !model.tree.isEmpty {
-                    RootDropZone()
-                }
-                if model.tree.isEmpty {
-                    Text("projects.none").font(.subheadline).foregroundStyle(Color.textSecondary)
-                }
-            } header: {
-                HStack {
-                    Text("projects.mine")
-                    Spacer()
-                    Button { actions.addProject(nil) } label: { Image(systemName: "plus").tapTarget() }
-                        .buttonStyle(.plain).foregroundStyle(Color.textSecondary)
-                        .accessibilityLabel(Text("project.add"))
-                }
+            // In the iPhone tab the own projects are the content: a collapsible section only hid them there (card
+            // 3694F5FE: any tap on the heading closed it, and the chevron beside the plus did not open it again).
+            if projectsOnly {
+                Section { projectRows(counts) } header: { projectsHeader }
+            } else {
+                Section(isExpanded: $projectsExpanded) { projectRows(counts) } header: { projectsHeader }
             }
             if !model.teams.isEmpty {
                 Section(isExpanded: $teamsExpanded) {
@@ -121,6 +105,32 @@ struct SidebarList: View {
         .task { if !projectsOnly { await model.systemStatus.poll(model) } }
         .task { await model.reloadTeams(); await model.refreshCommandSummary() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.refreshCommandSummary() } } }
+    }
+
+    @ViewBuilder private func projectRows(_ counts: [UUID: Int]) -> some View {
+        OutlineGroup(model.tree, children: \.children) { node in
+            link(.project(node.id)) { projectLabel(node.project, count: counts[node.id] ?? 0) }
+                .contextMenu { projectMenu(node.project) }
+                .draggable(BoardDrag(kind: .project, id: node.id))
+                .modifier(ProjectDropTarget(project: node.project))
+        }
+        .onDrop(of: [.json], isTargeted: nil) { _ in false }
+        if !model.tree.isEmpty {
+            RootDropZone()
+        }
+        if model.tree.isEmpty {
+            Text("projects.none").font(.subheadline).foregroundStyle(Color.textSecondary)
+        }
+    }
+
+    private var projectsHeader: some View {
+        HStack {
+            Text("projects.mine")
+            Spacer()
+            Button { actions.addProject(nil) } label: { Image(systemName: "plus").tapTarget() }
+                .buttonStyle(.plain).foregroundStyle(Color.textSecondary)
+                .accessibilityLabel(Text("project.add"))
+        }
     }
 
     private func projectLabel(_ p: Project, count: Int) -> some View {
@@ -533,6 +543,7 @@ private struct SidebarPreviewHost<Content: View>: View {
 #Preview("Projekte light") { sidebarScreen(ProjectsHome()).preferredColorScheme(.light) }
 #Preview("Projekte dark") { sidebarScreen(ProjectsHome()).preferredColorScheme(.dark) }
 #Preview("Projekte accessibility5") { sidebarScreen(ProjectsHome()).dynamicTypeSize(.accessibility5) }
+#Preview("Projekte klein", traits: .fixedLayout(width: 320, height: 568)) { sidebarScreen(ProjectsHome()) }
 #Preview("Etiketten light") { sidebarScreen(LabelsView()).preferredColorScheme(.light) }
 #Preview("Etiketten dark") { sidebarScreen(LabelsView()).preferredColorScheme(.dark) }
 #Preview("Etiketten accessibility5") { sidebarScreen(LabelsView()).dynamicTypeSize(.accessibility5) }

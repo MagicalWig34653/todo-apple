@@ -33,12 +33,12 @@ final class ProjectsTabUITests: XCTestCase {
             switchTabs()
             XCTAssertTrue(stays(), "\(look): visible after switching tabs")
 
-            // Where the system puts the disclosure chevron: the trailing end of the heading row.
+            // Where the system put the disclosure chevron: the trailing end of the heading row. Without the chevron the plus
+            // button reaches there, so the new project form may open; the projects have to stay either way.
             app.coordinate(withNormalizedOffset: .zero)
                 .withOffset(CGVector(dx: app.windows.firstMatch.frame.width - 36, dy: heading.frame.midY)).tap()
-            let opened = form.waitForExistence(timeout: 2)
+            _ = form.waitForExistence(timeout: 2)
             shot(look, "3-nach-tipp-rand")
-            XCTAssertFalse(opened, "\(look): a tap at the end of the heading row does not open the new project form")
             closeForm()
             XCTAssertTrue(stays(), "\(look): visible after a tap at the end of the heading row")
 
