@@ -52,6 +52,14 @@ final class DeploySyncTests: XCTestCase {
         XCTAssertEqual(try file("a", "same").actions, [])
     }
 
+    /// Contract 1.9.0 `held`: never uploaded or deleted, so nothing is offered (the server refuses such a choice).
+    func testAHeldFileOffersNothing() throws {
+        let held = try APIClient.decoder.decode([DeployCompareFile].self, from: Data(#"[{"path":".env","serverPath":".env","status":"changed","held":"secret_name"},{"path":"","serverPath":"x.todolino.tmp","status":"serverOnly","held":"blocked_path"}]"#.utf8))
+        XCTAssertEqual(held.map(\.actions), [[], []])
+        XCTAssertEqual(held.map(\.defaultAction), [.skip, .skip])
+        XCTAssertTrue(DeploySelection(files: held, chosen: [".env": .upload, "x.todolino.tmp": .delete]).isEmpty)
+    }
+
     func testTheSelectionBecomesOnlyAndDeletes() throws {
         let files = [try file("about.php", "changed"), try file("kontakt.php", "new"), try file("designer.html", "serverOnly"),
                      try file("inc/x.php", "serverOnly"), try file("index.php", "same"), try file("css/app.css", "changed")]
