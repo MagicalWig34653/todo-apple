@@ -200,6 +200,8 @@ final class DeployCompareMacTests: XCTestCase {
         let file = try XCTUnwrap(element(host, "deploy.file") as? NSAccessibilityElementProtocol).accessibilityFrame()
         let action = try XCTUnwrap(element(host, "deploy.action.about.php") as? NSAccessibilityElementProtocol).accessibilityFrame()
         XCTAssertGreaterThanOrEqual(action.minX, file.maxX, "action beside the repository side")
+        // A file the server lacks says so once, not "Server nicht auf dem Server".
+        XCTAssertTrue(texts(host).contains { $0.contains("kontakt.php, Repo kontakt.php, 14 B, nicht auf dem Server") }, "\(texts(host))")
         try shot(host, "mac-breit", dark)
     }
 
