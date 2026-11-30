@@ -18,7 +18,7 @@ struct DeployTargetsSheet: View {
                     if targets.isEmpty {
                         Section {
                             Text("deploy.targets.empty")
-                        } footer: { Text("deploy.targets.emptyHint").foregroundStyle(Color.textSecondary) }
+                        } footer: { DeployFooter("deploy.targets.emptyHint") }
                     } else {
                         Section("deploy.targets") {
                             ForEach(targets) { target in
@@ -49,6 +49,16 @@ struct DeployTargetsSheet: View {
         do { targets = try await client.deployTargets(projectID: project.id) }
         catch is CancellationError {}
         catch { errorKey = DeployProblem.textKey(error) }
+    }
+}
+
+/// Explanation below a section. A `List` on the Mac would cut it off after one line.
+private struct DeployFooter: View {
+    let key: LocalizedStringKey
+    init(_ key: LocalizedStringKey) { self.key = key }
+
+    var body: some View {
+        Text(key).foregroundStyle(Color.textSecondary).lineLimit(nil).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -107,7 +117,7 @@ struct DeployCompareView: View {
                 Label {
                     Text("deploy.readonly").fixedSize(horizontal: false, vertical: true)
                 } icon: { Image(systemName: "eye").foregroundStyle(Color.textSecondary) }
-            } footer: { Text("deploy.hint").foregroundStyle(Color.textSecondary) }
+            } footer: { DeployFooter("deploy.hint") }
             if let repositories = info?.repositories, !repositories.isEmpty { choice(repositories) }
             actions
             if let result, result.ok { results(result) }
@@ -147,7 +157,7 @@ struct DeployCompareView: View {
                 .onSubmit { Task { await compare() } }
                 .disabled(comparing)
                 .accessibilityIdentifier("deploy.ref")
-        } footer: { Text("deploy.refHint").foregroundStyle(Color.textSecondary) }
+        } footer: { DeployFooter("deploy.refHint") }
     }
 
     @ViewBuilder private var actions: some View {
