@@ -94,6 +94,9 @@ final class DeployCompareTests: XCTestCase {
                      "deploy_read_denied", "deploy_write_denied",
                      // Card 2A06456E: a refused pattern.
                      "deploy_rules_invalid",
+                     // Card EABB035C: fetching as a pull request.
+                     "deploy_pull_nothing", "deploy_pull_invalid", "deploy_manifest_invalid", "deploy_branch_forbidden", "deploy_github_repository_public",
+                     "deploy_github_base_unknown", "deploy_github_branch_exists", "deploy_github_pr_failed",
                      // Card EABB035C: choice, plan, run and diff.
                      "deploy_selection_invalid", "deploy_diff_unavailable", "deploy_diff_too_large", "deploy_diff_secret",
                      "deploy_stage_not_supported", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",

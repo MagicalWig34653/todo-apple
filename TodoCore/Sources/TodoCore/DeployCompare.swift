@@ -99,9 +99,12 @@ public struct DeploySource: Decodable, Equatable, Sendable {
     public let commit: String
     public let defaultBranch: String
     public let onDefaultBranch: Bool
+    /// Date of the commit (contract 1.9.0), when GitHub sent one.
+    public let committedAt: Date?
 
-    public init(repository: String, ref: String, commit: String, defaultBranch: String, onDefaultBranch: Bool) {
+    public init(repository: String, ref: String, commit: String, defaultBranch: String, onDefaultBranch: Bool, committedAt: Date? = nil) {
         self.repository = repository; self.ref = ref; self.commit = commit; self.defaultBranch = defaultBranch; self.onDefaultBranch = onDefaultBranch
+        self.committedAt = committedAt
     }
 
     public var shortCommit: String { String(commit.prefix(7)) }
@@ -109,7 +112,7 @@ public struct DeploySource: Decodable, Equatable, Sendable {
     public var isCommitChoice: Bool { commit.hasPrefix(ref.lowercased()) }
 }
 
-public enum DeployFileStatus: String, CaseIterable, Sendable {
+public enum DeployFileStatus: String, Sendable {
     case changed, new, serverOnly, unverified, same
 }
 
@@ -132,26 +135,12 @@ public struct DeployCompareSummary: Decodable, Equatable, Sendable {
     public let same, new, changed, serverOnly, unverified: Int
 }
 
-public struct DeployFileGroup: Equatable, Sendable {
-    public let status: DeployFileStatus
-    public let files: [DeployCompareFile]
-}
-
 public struct DeployCompareResult: Decodable, Equatable, Sendable {
     public let ok: Bool
     public let code: String?
     public let summary: DeployCompareSummary?
     public let files: [DeployCompareFile]?
     public let source: DeploySource?
-
-    /// Files by status, differences first; empty groups are left out.
-    public func groups(onlyDifferences: Bool) -> [DeployFileGroup] {
-        let byStatus = Dictionary(grouping: files ?? [], by: \.kind)
-        return DeployFileStatus.allCases.compactMap { status in
-            guard !(onlyDifferences && status == .same), let files = byStatus[status] else { return nil }
-            return DeployFileGroup(status: status, files: files.sorted { $0.serverPath < $1.serverPath })
-        }
-    }
 }
 
 public enum DeployCompareChoice {
@@ -177,6 +166,9 @@ public enum DeployProblem {
         "deploy_read_denied", "deploy_write_denied",
         // Card 2A06456E: a pattern or mapping the server refuses.
         "deploy_rules_invalid",
+        // Card EABB035C: fetching as a pull request.
+        "deploy_pull_nothing", "deploy_pull_invalid", "deploy_manifest_invalid", "deploy_branch_forbidden", "deploy_github_repository_public",
+        "deploy_github_base_unknown", "deploy_github_branch_exists", "deploy_github_pr_failed",
         // Card EABB035C: choice, plan, run and diff.
         "deploy_selection_invalid", "deploy_diff_unavailable", "deploy_diff_too_large", "deploy_diff_secret",
         "deploy_stage_not_supported", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",

@@ -4,16 +4,27 @@ import Foundation
 
 /// What happens to one file of the compare.
 public enum DeployFileAction: String, Sendable, CaseIterable {
-    case upload, delete, skip
+    case upload, fetch, delete, skip
 }
 
 extension DeployCompareFile {
+    public var name: String { serverPath.split(separator: "/").last.map(String.init) ?? serverPath }
+    /// How a fetch names the file: the repository path, else the server path (a file only on the server may have none).
+    public var fetchPath: String { path.isEmpty ? serverPath : path }
+
+    /// The choice that counts: the one made when this file offers it, else the default.
+    public func action(in chosen: [String: DeployFileAction]) -> DeployFileAction {
+        chosen[serverPath].flatMap { actions.contains($0) ? $0 : nil } ?? defaultAction
+    }
+
     /// The choices of this file; an equal or held file has none.
     public var actions: [DeployFileAction] {
         guard held == nil else { return [] }
         return switch kind {
-        case .new, .changed, .unverified: [.upload, .skip]
-        case .serverOnly: [.delete, .skip]
+        case .new: [.upload, .skip]
+        case .changed: [.upload, .fetch, .skip]
+        case .unverified: [.skip, .upload]
+        case .serverOnly: [.skip, .delete, .fetch]
         case .same: []
         }
     }
@@ -24,30 +35,35 @@ extension DeployCompareFile {
     }
 }
 
-/// The chosen files as the server takes them: `only` uploads, `deletes` removes files that are only on the server.
+/// The chosen files as the server takes them: `only` uploads, `deletes` removes files that are only on the server, `fetch`
+/// brings server files into the repository as a pull request.
 public struct DeploySelection: Equatable, Sendable {
     public let only: [String]
     public let deletes: [String]
+    public let fetch: [String]
 
-    public init(only: [String], deletes: [String]) { self.only = only; self.deletes = deletes }
+    public init(only: [String], deletes: [String], fetch: [String] = []) { self.only = only; self.deletes = deletes; self.fetch = fetch }
 
     /// `chosen` by server path; files without a choice keep their default, choices a file does not offer are ignored.
     public init(files: [DeployCompareFile], chosen: [String: DeployFileAction]) {
-        var only: [String] = [], deletes: [String] = []
+        var only: [String] = [], deletes: [String] = [], fetch: [String] = []
         for file in files {
-            let action = chosen[file.serverPath].flatMap { file.actions.contains($0) ? $0 : nil } ?? file.defaultAction
-            switch action {
-            case .upload where !file.actions.isEmpty: only.append(file.serverPath)
+            switch file.action(in: chosen) {
+            case .upload: only.append(file.serverPath)
             case .delete: deletes.append(file.serverPath)
-            default: break
+            case .fetch: fetch.append(file.fetchPath)
+            case .skip: break
             }
         }
         self.only = only.sorted()
         self.deletes = deletes.sorted()
+        self.fetch = fetch.sorted()
     }
 
-    /// The server refuses a plan without anything chosen (deploy_selection_invalid).
-    public var isEmpty: Bool { only.isEmpty && deletes.isEmpty }
+    /// Something to plan on the server.
+    public var changesServer: Bool { !only.isEmpty || !deletes.isEmpty }
+    /// Nothing chosen at all (the server refuses an empty plan, deploy_selection_invalid).
+    public var isEmpty: Bool { !changesServer && fetch.isEmpty }
 }
 
 public struct DeployPlanSummary: Decodable, Equatable, Sendable {
@@ -243,6 +259,33 @@ private struct DeployDiffBody: Encodable {
 }
 
 private struct DeployApproveBody: Encodable { let overrideDrift: Bool }
+private struct DeployPullBody: Encodable { let paths: [String]; let repository: String? }
+
+/// Answer of the pull request for fetched files.
+public struct DeployPullRequestResult: Decodable, Equatable, Sendable {
+    public struct Link: Decodable, Equatable, Sendable {
+        public let number: Int
+        public let url: URL
+    }
+
+    public let ok: Bool
+    public let code: String?
+    public let pullRequest: Link?
+    /// Repository paths that did not fit into this pull request.
+    public let remaining: [String]?
+    public let remainingTotal: Int?
+    /// Files the server held back (secrets, excluded, too large).
+    public let findingsTotal: Int?
+}
+
+/// What "Ausgewählte synchronisieren" did.
+public struct DeploySyncOutcome: Equatable, Sendable {
+    public var pullRequest: DeployPullRequestResult?
+    /// Server paths that are in the pull request; the view sets them to skip.
+    public var fetched: [String] = []
+    public var plan: DeployPlan?
+    public var errorKey: String?
+}
 
 extension APIClient {
     /// One file from GitHub against the server, read only. Needs the right to edit.
@@ -257,6 +300,37 @@ extension APIClient {
         try await slowPost("v1/deploy-targets/\(targetID.uuidString)/plans",
                            body: DeployPlanBody(repository: repository, ref: ref, only: selection?.only,
                                                 deletes: selection.flatMap { $0.deletes.isEmpty ? nil : $0.deletes }), timeout: 180)
+    }
+
+    /// Server files as one pull request on GitHub; nothing changes on the server. Needs the right to edit.
+    public func openDeployPullRequest(targetID: UUID, paths: [String], repository: String?) async throws -> DeployPullRequestResult {
+        try await slowPost("v1/deploy-targets/\(targetID.uuidString)/pull-request", body: DeployPullBody(paths: paths, repository: repository), timeout: 180)
+    }
+
+    /// Fetched files first (a pull request), then one plan for uploads and deletions. A refused pull request plans nothing.
+    public func syncDeploy(targetID: UUID, repository: String?, ref: String?, files: [DeployCompareFile],
+                           chosen: [String: DeployFileAction]) async -> DeploySyncOutcome {
+        let selection = DeploySelection(files: files, chosen: chosen)
+        var outcome = DeploySyncOutcome()
+        do {
+            if !selection.fetch.isEmpty {
+                let answer = try await openDeployPullRequest(targetID: targetID, paths: selection.fetch, repository: repository)
+                guard answer.ok else {
+                    outcome.errorKey = DeployProblem.textKey(code: answer.code)
+                    return outcome
+                }
+                outcome.pullRequest = answer
+                let left = Set(answer.remaining ?? [])
+                outcome.fetched = files.filter { $0.action(in: chosen) == .fetch && !left.contains($0.fetchPath) }.map(\.serverPath)
+            }
+            if selection.changesServer {
+                let answer = try await planDeploy(targetID: targetID, repository: repository, ref: ref, selection: selection)
+                if answer.ok, let plan = answer.plan { outcome.plan = plan }
+                else { outcome.errorKey = DeployProblem.textKey(code: answer.code) }
+            }
+        } catch is CancellationError {
+        } catch { outcome.errorKey = DeployProblem.textKey(error) }
+        return outcome
     }
 
     /// Asks for approval. Needs the right to edit.
