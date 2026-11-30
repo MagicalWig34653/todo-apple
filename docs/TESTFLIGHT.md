@@ -244,3 +244,10 @@ Gleicher Abstand ueber und unter "Weitergeben", kein Umbruch im Wort in der Anga
 - Beide: interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (1268 Zeichen); Distribution-Log: `aps-environment` production im Export (Archiv development), iOS `get-task-allow` 0, je eine bekannte harmlose ERROR-Zeile (Resume-Datei).
 - Kein App-Store-Release. Nicht geprueft: Geraetetest (Lino), iPad.
 
+## Upload Stand 3adde7a (2026-11-30, iOS und macOS, Version 0.1.1 (33), Karten A291CAB7 und 209CC3F7)
+Deploy-Abgleich gegen GitHub (nur lesend) und Anzeige „Interne Deploy-Ziele“. Nummer 33 mit `scripts/build-number.sh next` in `dfb266c` reserviert (vorher per `asc builds list` frei, hoechste 32, direkt vor dem Upload erneut geprueft); beide Archive aus `3adde7a` (erste Archive aus `dfb266c` verworfen, nie hochgeladen: Erklaertexte auf dem Mac abgeschnitten). Nachweise `runtime/nachweise/todolino-apple-33.json` und `todolino-apple-mac-33.json`, Freigabe des Brains 30.11., Export mit `destination=upload` ausschliesslich ueber `tools/testflight-upload.sh`.
+- iOS: "Upload succeeded" 02:25, EXPORT SUCCEEDED, Build-ID `51a50890-f1c0-4224-bafd-789aad191afb`, `VALID` (02:27).
+- macOS: "Upload succeeded" 02:27, EXPORT SUCCEEDED, Build-ID `9e250585-6250-43d5-9046-a454f3b3e4e9`, `VALID` (02:29).
+- Beide: interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (1658 Zeichen); Distribution-Log: `aps-environment` production im Export (Archiv development), je eine bekannte harmlose ERROR-Zeile (Resume-Datei).
+- Kein App-Store-Release. Nicht geprueft: Geraetetest, iPad, echtes github.com. Wirkt erst nach dem Server-Deploy und mit eingerichteter GitHub-App.
+
