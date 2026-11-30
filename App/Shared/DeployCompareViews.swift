@@ -139,7 +139,6 @@ struct DeployCompareView: View {
             .disabled(comparing || !ready || !typed.trimmingCharacters(in: .whitespaces).isEmpty)
             .accessibilityIdentifier("deploy.branch")
             TextField(accessible: "deploy.ref", text: $typed)
-                .font(typed.isEmpty ? .body : .body.monospaced())
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)

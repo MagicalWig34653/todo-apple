@@ -2,20 +2,26 @@ import XCTest
 
 /// Deploy compare against GitHub (backend ADR 0041/0042 addendum, card A291CAB7): the real app compares a real SFTP target with
 /// a repository the server reads itself, light and dark. No folder is chosen and nothing is uploaded. The test prepares its own
-/// project, target and GitHub connection over HTTP. Run it with scripts/deploy-ui-e2e.sh (real server, SFTP container, GitHub
-/// stand-in); without those variables it is skipped.
+/// project, target and GitHub connection over HTTP. The app talks to the server through scripts/selection-proxy.py, which delays
+/// the three deploy requests so that every loading indicator is seen before, while and after. Run it with
+/// scripts/deploy-ui-e2e.sh (real server, SFTP container, GitHub stand-in); without those variables it is skipped.
 final class DeployCompareUITests: XCTestCase {
-    private var server = "", token = "", github = "", sftpPort = 0
+    private var server = "", token = "", github = "", proxy = "", sftpPort = 0
     private var projectName = "", projectID = ""
 
     override func setUpWithError() throws {
         let env = ProcessInfo.processInfo.environment
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"],
-              let github = env["TODO_UITEST_GITHUB_URL"], let port = env["TODO_UITEST_SFTP_PORT"].flatMap(Int.init)
+              let github = env["TODO_UITEST_GITHUB_URL"], let port = env["TODO_UITEST_SFTP_PORT"].flatMap(Int.init),
+              let proxy = env["TODO_UITEST_DELAY_PROXY"]
         else { throw XCTSkip("deploy servers not set (scripts/deploy-ui-e2e.sh)") }
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
-        self.server = server; self.token = token; self.github = github; sftpPort = port
+        self.server = server; self.token = token; self.github = github; self.proxy = proxy; sftpPort = port
         continueAfterFailure = false
+    }
+
+    override func tearDownWithError() throws {
+        if !proxy.isEmpty { try delay([:]) }
     }
 
     func testCompareAgainstGitHubLight() throws { try check(scheme: "light") }
@@ -34,27 +40,40 @@ final class DeployCompareUITests: XCTestCase {
         let more = app.navigationBars.buttons["Mehr"]
         XCTAssertTrue(more.waitForExistence(timeout: 20), "project menu")
         more.tap()
-        app.buttons["Deploy-Abgleich"].tap()
+        let entry = app.buttons["Deploy-Abgleich"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "menu entry")
+        try shot(app, "deploy-ziele-vorher", scheme)
+        try delay(["deploy-targets": 6])
+        entry.tap()
+        try shotWhileLoading(app, "deploy-ziele-waehrend", scheme)
         let target = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Webseite Test'")).firstMatch
-        XCTAssertTrue(target.waitForExistence(timeout: 20), "target list")
+        XCTAssertTrue(target.waitForExistence(timeout: 30), "target list")
+        assertNothingLoads(app)
         try shot(app, "deploy-ziele", scheme)
+        try delay(["deploy-github": 6])
         target.tap()
+        try shotWhileLoading(app, "deploy-laden-waehrend", scheme)
 
         // Nothing mapped yet: the reason is said in words, with a way to try again.
         let error = app.descendants(matching: .any).matching(identifier: "deploy.error").firstMatch
         XCTAssertTrue(error.waitForExistence(timeout: 60), "no repository mapped")
+        assertNothingLoads(app)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'kein passendes Repository'")).firstMatch.exists)
         try shot(app, "deploy-nicht-zugeordnet", scheme)
         try mapRepository()
+        try delay([:])
         app.buttons["deploy.retry"].tap()
 
         let start = app.buttons["deploy.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 60), "branches loaded")
         XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'main (Standard)' OR value CONTAINS 'main (Standard)'")).firstMatch.exists)
         try shot(app, "deploy-auswahl", scheme)
+        try delay(["deploy-compare": 6])
         start.tap()
+        try shotWhileLoading(app, "deploy-vergleich-waehrend", scheme)
         let source = app.staticTexts["deploy.source"]
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare result")
+        assertNothingLoads(app)
         XCTAssertTrue(source.label.hasPrefix("Verglichen mit alice/site, Branch main, Commit "), source.label)
         reveal(app, app.staticTexts["about.php"].firstMatch, path: "site/about.php")
         try shot(app, "deploy-ergebnis", scheme)
@@ -63,11 +82,17 @@ final class DeployCompareUITests: XCTestCase {
         let field = app.textFields["deploy.ref"]
         scrollUp(app, to: field)
         field.tap()
-        field.typeText("gibt/es-nicht\n")
+        field.typeText("gibt/es-nicht")
+        try shot(app, "deploy-fehler-vorher", scheme)
+        try delay(["deploy-compare": 6])
+        field.typeText("\n")
+        try shotWhileLoading(app, "deploy-fehler-waehrend", scheme)
         let missing = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Diesen Branch gibt es im Repository nicht'")).firstMatch
         XCTAssertTrue(missing.waitForExistence(timeout: 60), "missing branch is named")
         XCTAssertFalse(source.exists, "no result for a missing branch")
+        assertNothingLoads(app)
         try shot(app, "deploy-fehler-branch", scheme)
+        try delay([:])
 
         // Another branch from the list.
         field.tap()
@@ -84,6 +109,28 @@ final class DeployCompareUITests: XCTestCase {
         reveal(app, app.staticTexts["aktion.php"].firstMatch, path: "site/aktion.php")
         try shot(app, "deploy-branch", scheme)
         app.terminate()
+    }
+
+    /// The spinner of a delayed request, photographed while it runs.
+    private func shotWhileLoading(_ app: XCUIApplication, _ name: String, _ scheme: String) throws {
+        XCTAssertTrue(app.activityIndicators.firstMatch.waitForExistence(timeout: 4), "loading indicator \(name)")
+        try shot(app, name, scheme)
+    }
+
+    private func assertNothingLoads(_ app: XCUIApplication) {
+        XCTAssertTrue(app.activityIndicators.firstMatch.waitForNonExistence(timeout: 15), "loading indicator ends")
+    }
+
+    /// Replaces the delays of the proxy (seconds per rule).
+    private func delay(_ rules: [String: Int]) throws {
+        var request = URLRequest(url: URL(string: "\(proxy)/__control")!)
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules.mapValues { ["delay": $0] })
+        var status = 0
+        let done = expectation(description: "proxy")
+        URLSession.shared.dataTask(with: request) { _, r, _ in status = (r as? HTTPURLResponse)?.statusCode ?? 0; done.fulfill() }.resume()
+        wait(for: [done], timeout: 20)
+        XCTAssertEqual(status, 200, "proxy rules")
     }
 
     /// Scrolls the lazy list until the row of one server path exists.
@@ -108,7 +155,7 @@ final class DeployCompareUITests: XCTestCase {
 
     private func launch(_ scheme: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", scheme, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
