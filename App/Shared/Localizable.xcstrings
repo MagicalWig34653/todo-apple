@@ -11404,7 +11404,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Erneut abgleichen"
+            "value": "Neu laden"
           }
         }
       }
@@ -11469,42 +11469,12 @@
         }
       }
     },
-    "deploy.onlyDiff": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nur Unterschiede"
-          }
-        }
-      }
-    },
     "deploy.noDiff": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Keine Unterschiede."
-          }
-        }
-      }
-    },
-    "deploy.size.repo %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repo %lld B"
-          }
-        }
-      }
-    },
-    "deploy.size.server %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server %lld B"
           }
         }
       }
@@ -11534,7 +11504,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "nur Server"
+            "value": "nur auf dem Server"
           }
         }
       }
@@ -11555,56 +11525,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "gleich"
-          }
-        }
-      }
-    },
-    "deploy.count.changed %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld geändert"
-          }
-        }
-      }
-    },
-    "deploy.count.new %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld neu"
-          }
-        }
-      }
-    },
-    "deploy.count.serverOnly %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld nur Server"
-          }
-        }
-      }
-    },
-    "deploy.count.unverified %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld nicht geprüft"
-          }
-        }
-      }
-    },
-    "deploy.count.same %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld gleich"
           }
         }
       }
@@ -12695,16 +12615,6 @@
         }
       }
     },
-    "deploy.serverDate %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Server geändert %@"
-          }
-        }
-      }
-    },
     "deploy.sync": {
       "localizations": {
         "de": {
@@ -12720,7 +12630,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lädt die gewählten Dateien hoch und löscht nur, was du zum Löschen gewählt hast. Vorher siehst du eine Vorschau."
+            "value": "Geholte Dateien kommen als Pull Request ins Repo. Hochgeladen und gelöscht wird erst nach der Vorschau; gelöscht nur, was du zum Löschen gewählt hast."
           }
         }
       }
@@ -12751,6 +12661,396 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf Test hochladen"
+          }
+        }
+      }
+    },
+    "deploy.action.fetch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Server holen"
+          }
+        }
+      }
+    },
+    "deploy.bytes %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ B"
+          }
+        }
+      }
+    },
+    "deploy.side.repo %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repo %@"
+          }
+        }
+      }
+    },
+    "deploy.side.server %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server %@"
+          }
+        }
+      }
+    },
+    "deploy.side.repo.missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht im Repo"
+          }
+        }
+      }
+    },
+    "deploy.side.server.missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht auf dem Server"
+          }
+        }
+      }
+    },
+    "deploy.head.repo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository"
+          }
+        }
+      }
+    },
+    "deploy.head.server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        }
+      }
+    },
+    "deploy.head.date %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand vom %@"
+          }
+        }
+      }
+    },
+    "deploy.compareBy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vergleichen nach"
+          }
+        }
+      }
+    },
+    "deploy.compareBy.content": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalt"
+          }
+        }
+      }
+    },
+    "deploy.compareBy.size": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe"
+          }
+        }
+      }
+    },
+    "deploy.kinds": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeigen"
+          }
+        }
+      }
+    },
+    "deploy.kind.new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nur lokal"
+          }
+        }
+      }
+    },
+    "deploy.kind.changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "verschieden"
+          }
+        }
+      }
+    },
+    "deploy.kind.same": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gleich"
+          }
+        }
+      }
+    },
+    "deploy.kind.serverOnly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nur auf dem Server"
+          }
+        }
+      }
+    },
+    "deploy.filter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien filtern"
+          }
+        }
+      }
+    },
+    "deploy.noMatch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine passenden Dateien."
+          }
+        }
+      }
+    },
+    "deploy.folder %@ %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner %1$@, Dateien: %2$lld"
+          }
+        }
+      }
+    },
+    "deploy.folder.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geöffnet"
+          }
+        }
+      }
+    },
+    "deploy.folder.closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geschlossen"
+          }
+        }
+      }
+    },
+    "deploy.folder.actions %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen für Ordner %@"
+          }
+        }
+      }
+    },
+    "deploy.selection %lld %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld hochladen · %2$lld löschen · %3$lld holen"
+          }
+        }
+      }
+    },
+    "deploy.deleteWarn %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server gelöscht wird: %@. Vorher wird gesichert; die Freigabe kommt noch."
+          }
+        }
+      }
+    },
+    "deploy.syncing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereite vor …"
+          }
+        }
+      }
+    },
+    "deploy.pr %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull Request #%@ mit den Server-Dateien geöffnet."
+          }
+        }
+      }
+    },
+    "deploy.pr.link": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull Request ansehen"
+          }
+        }
+      }
+    },
+    "deploy.pr.rest %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr in diesen Pull Request gepasst: %lld. Synchronisiere noch einmal."
+          }
+        }
+      }
+    },
+    "deploy.pr.held %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückgehalten und nicht im Pull Request: %lld"
+          }
+        }
+      }
+    },
+    "deploy.plan.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau ansehen"
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_pull_nothing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts zu holen: Diese Dateien sind im Standard-Branch schon so."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_pull_invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Auswahl lässt sich nicht holen. Bitte neu laden."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_manifest_invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateiliste ist ungültig oder zu groß."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_branch_forbidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Branchname ist nicht erlaubt."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_repository_public": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In öffentliche Repositorys wird nichts vom Server geschrieben."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_base_unknown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub kennt den Ausgangsstand nicht. Bitte neu laden."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_branch_exists": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für heute gibt es schon zu viele Branches dieses Ziels. Erledige offene Pull Requests."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_github_pr_failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateien liegen in einem neuen Branch, der Pull Request ließ sich aber nicht öffnen. Öffne ihn bei GitHub."
           }
         }
       }

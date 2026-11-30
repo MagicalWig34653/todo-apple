@@ -39,8 +39,9 @@ struct DeployTargetsSheet: View {
             .task { await load() }
         }
         #if os(macOS)
-        .frame(minWidth: 520, minHeight: 560)
+        .frame(minWidth: 760, minHeight: 560)
         #endif
+        .modifier(DeploySheetSize())
     }
 
     private func load() async {
@@ -49,6 +50,13 @@ struct DeployTargetsSheet: View {
         do { targets = try await client.deployTargets(projectID: project.id) }
         catch is CancellationError {}
         catch { errorKey = DeployProblem.textKey(error) }
+    }
+}
+
+/// A large sheet on the iPad, so repository, action and server fit beside each other.
+private struct DeploySheetSize: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, macOS 15.0, *) { content.presentationSizing(.page) } else { content }
     }
 }
 
@@ -105,7 +113,17 @@ struct DeployCompareView: View {
     @State private var comparing = false
     @State private var errorKey: String?
     @State private var result: DeployCompareResult?
-    @State private var onlyDifferences = false
+    @State private var filter = DeployFilter()
+    @State private var mode = DeployCompareMode.content
+    /// Folders the person opened or closed.
+    @State private var toggled: Set<String> = []
+    @State private var syncing = false
+    @State private var pullRequest: DeployPullRequestResult?
+    @State private var syncErrorKey: String?
+    /// A plan made beside a pull request, opened by the person.
+    @State private var waitingPlan = false
+    @State private var width: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// Only the answer to the latest question for branches counts (the repository may be switched meanwhile).
     @State private var asked = 0
     /// The target after its excludes were saved here.
@@ -119,6 +137,8 @@ struct DeployCompareView: View {
     private var shown: DeployTargetInfo { edited ?? target }
 
     private var ready: Bool { info?.ok == true && info?.repository == repository }
+    /// Repository, action and server beside each other (iPad in landscape, Mac).
+    private var wide: Bool { width >= 620 && !typeSize.isAccessibilitySize }
 
     var body: some View {
         List {
@@ -137,6 +157,7 @@ struct DeployCompareView: View {
             actions
             if let result, result.ok { results(result) }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .navigationTitle(Text(verbatim: target.name))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
@@ -146,7 +167,7 @@ struct DeployCompareView: View {
             if let plan { DeployPlanView(plan: plan, canManage: canManage) }
         }
         .navigationDestination(item: $diffFile) { file in
-            DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.ref)
+            DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.commit)
         }
         .task { await model.directory.load(target.projectID, model) }
         .task { if info == nil { await load(nil) } }
@@ -169,7 +190,7 @@ struct DeployCompareView: View {
             })) {
                 ForEach(repositories, id: \.self) { Text(verbatim: $0).tag($0) }
             }
-            .disabled(comparing || repositories.count < 2)
+            .disabled(comparing || syncing || repositories.count < 2)
             .accessibilityIdentifier("deploy.repository")
             Picker("deploy.branch", selection: $branch) {
                 ForEach(info?.branches ?? [], id: \.self) { name in
@@ -203,12 +224,12 @@ struct DeployCompareView: View {
                 Button { Task { await compare() } } label: {
                     Text(result == nil ? "deploy.start" : "deploy.again").frame(maxWidth: .infinity)
                 }
-                .disabled(comparing || loading)
+                .disabled(comparing || loading || syncing)
                 .accessibilityIdentifier("deploy.start")
-                Button { Task { await planUpload(selection: nil) } } label: {
+                Button { Task { await planUpload() } } label: {
                     Text(LocalizedStringKey(target.stage == "prod" ? "deploy.uploadAll.prod" : "deploy.uploadAll.test")).frame(maxWidth: .infinity)
                 }
-                .disabled(comparing || loading || planning || !uploadable)
+                .disabled(comparing || loading || planning || syncing || !uploadable)
                 .accessibilityIdentifier("deploy.uploadAll")
             }
             if planning {
@@ -220,52 +241,67 @@ struct DeployCompareView: View {
         } footer: { if ready { DeployFooter(uploadable ? "deploy.uploadAll.hint" : "deploy.error.deploy_stage_not_supported") } }
     }
 
+    /// Head, switches, the sync bar and the files grouped by folder.
     @ViewBuilder private func results(_ result: DeployCompareResult) -> some View {
+        // By content (the server's answer) or by size; the shown and the synchronised files are the same list.
+        let files = (result.files ?? []).compared(by: mode)
+        let selection = DeploySelection(files: files, chosen: chosen)
+        let rows = DeployTree.rows(files.filter(filter.shows), toggled: toggled)
         Section("deploy.result") {
-            if let source = result.source {
-                Group {
-                    if source.isCommitChoice { Text("deploy.source.commit \(source.repository) \(source.shortCommit)") }
-                    else { Text("deploy.source.branch \(source.repository) \(source.ref) \(source.shortCommit)") }
-                }
-                .textSelection(.enabled)
-                .accessibilityIdentifier("deploy.source")
-            }
-            Toggle("deploy.onlyDiff", isOn: $onlyDifferences).accessibilityIdentifier("deploy.onlyDiff")
-            if result.groups(onlyDifferences: onlyDifferences).isEmpty { Text("deploy.noDiff").foregroundStyle(Color.textSecondary) }
+            DeploySyncHead(source: result.source, endpoint: shown.endpoint, wide: wide)
+            DeploySyncFilterRows(mode: $mode, filter: $filter)
         }
-        let selection = DeploySelection(files: result.files ?? [], chosen: chosen)
         Section {
-            Button { Task { await planUpload(selection: selection) } } label: { Text("deploy.sync").frame(maxWidth: .infinity) }
-                .disabled(selection.isEmpty || planning || comparing || !uploadable)
-                .accessibilityIdentifier("deploy.sync")
+            DeploySyncBar(
+                selection: selection, busy: syncing,
+                // Fetching works on every target; the server uploads and deletes on test targets only.
+                disabled: selection.isEmpty || syncing || planning || comparing || (selection.changesServer && !uploadable),
+                pullRequest: pullRequest, errorKey: syncErrorKey,
+                openPlan: waitingPlan ? { showPlan = true } : nil,
+                run: { Task { await sync(result, files) } })
         } footer: { DeployFooter("deploy.sync.hint") }
-        ForEach(result.groups(onlyDifferences: onlyDifferences), id: \.status) { group in
-            Section {
-                ForEach(group.files, id: \.serverPath) { file in
+        Section {
+            if rows.isEmpty {
+                Text(files.allSatisfy { $0.kind == .same } ? "deploy.noDiff" : "deploy.noMatch").foregroundStyle(Color.textSecondary)
+            }
+            ForEach(rows) { row in
+                switch row {
+                case .folder(let folder, let depth):
+                    DeploySyncFolderRow(folder: folder, depth: depth, toggle: { toggled.formSymmetricDifference([folder.path]) },
+                                        choose: { chosen.merge($0) { _, new in new } })
+                case .file(let file, let depth):
                     DeploySyncFileRow(
                         file: file,
-                        action: Binding(get: { chosen[file.serverPath] ?? file.defaultAction }, set: { chosen[file.serverPath] = $0 }),
+                        action: Binding(get: { file.action(in: chosen) }, set: { chosen[file.serverPath] = $0 }),
+                        wide: wide, depth: depth,
                         open: { diffFile = DiffTarget(path: file.serverPath) })
                 }
-            } header: { Text(Self.countKey(group.status, group.files.count)).accessibilityIdentifier("deploy.group.\(group.status.rawValue)") }
+            }
         }
     }
 
-    private static func countKey(_ status: DeployFileStatus, _ n: Int) -> LocalizedStringKey {
-        switch status {
-        case .changed: "deploy.count.changed \(n)"
-        case .new: "deploy.count.new \(n)"
-        case .serverOnly: "deploy.count.serverOnly \(n)"
-        case .unverified: "deploy.count.unverified \(n)"
-        case .same: "deploy.count.same \(n)"
-        }
+    /// Fetched files first (a pull request, nothing on the server changes), then one plan for uploads and deletions.
+    private func sync(_ result: DeployCompareResult, _ files: [DeployCompareFile]) async {
+        guard let client = model.client, !syncing, !planning, !comparing else { return }
+        syncing = true; syncErrorKey = nil; waitingPlan = false
+        defer { syncing = false }
+        // The compared commit, so the plan is exactly what the person saw.
+        let outcome = await client.syncDeploy(targetID: target.id, repository: result.source?.repository ?? repository,
+                                              ref: result.source?.commit, files: files, chosen: chosen)
+        for path in outcome.fetched { chosen[path] = .skip }
+        if let made = outcome.pullRequest { pullRequest = made }
+        syncErrorKey = outcome.errorKey
+        guard let made = outcome.plan else { return }
+        plan = made
+        // With a pull request to show the person stays here.
+        if pullRequest == nil { showPlan = true } else { waitingPlan = true }
     }
 
     private func load(_ wanted: String?) async {
         guard let client = model.client else { return }
         asked += 1
         let mine = asked
-        loading = true; errorKey = nil; result = nil
+        loading = true; errorKey = nil; result = nil; pullRequest = nil; syncErrorKey = nil; waitingPlan = false
         do {
             let answer = try await client.deployGitHub(targetID: target.id, repository: wanted)
             guard mine == asked else { return }
@@ -286,14 +322,13 @@ struct DeployCompareView: View {
         loading = false
     }
 
-    /// Plans the upload (nothing is written); without a selection the default branch and everything that differs.
-    private func planUpload(selection: DeploySelection?) async {
-        guard let client = model.client, !planning, !comparing else { return }
-        planning = true; errorKey = nil
+    /// Plans the upload of the default branch with everything that differs (nothing is written).
+    private func planUpload() async {
+        guard let client = model.client, !planning, !comparing, !syncing else { return }
+        planning = true; errorKey = nil; waitingPlan = false
         defer { planning = false }
         do {
-            let answer = try await client.planDeploy(targetID: target.id, repository: selection == nil ? repository : result?.source?.repository ?? repository,
-                                                     ref: selection == nil ? nil : result?.source?.ref, selection: selection)
+            let answer = try await client.planDeploy(targetID: target.id, repository: repository, ref: nil, selection: nil)
             if answer.ok, let made = answer.plan { plan = made; showPlan = true }
             else { errorKey = DeployProblem.textKey(code: answer.code) }
         } catch is CancellationError {
@@ -302,7 +337,8 @@ struct DeployCompareView: View {
 
     private func compare() async {
         guard let client = model.client, ready, !comparing, !loading else { return }
-        comparing = true; errorKey = nil; result = nil; chosen = [:]
+        comparing = true; errorKey = nil; result = nil; chosen = [:]; toggled = []
+        pullRequest = nil; syncErrorKey = nil; waitingPlan = false
         defer { comparing = false }
         do {
             let answer = try await client.compareDeployTarget(id: target.id, repository: repository,

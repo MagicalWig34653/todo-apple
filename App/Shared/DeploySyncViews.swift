@@ -7,6 +7,7 @@ import TodoCore
 private func actionTitle(_ action: DeployFileAction) -> LocalizedStringKey {
     switch action {
     case .upload: "deploy.action.upload"
+    case .fetch: "deploy.action.fetch"
     case .delete: "deploy.action.delete"
     case .skip: "deploy.action.skip"
     }
@@ -15,16 +16,31 @@ private func actionTitle(_ action: DeployFileAction) -> LocalizedStringKey {
 private func actionSymbol(_ action: DeployFileAction) -> String {
     switch action {
     case .upload: "arrow.up.circle"
+    case .fetch: "arrow.down.circle"
     case .delete: "trash"
     case .skip: "minus.circle"
     }
 }
 
-/// One file of the compare: tapping the name opens the diff, the menu chooses what happens to it.
+/// Every action has its own color; the symbol and the words say the same, so color is never the only sign.
+private func actionTint(_ action: DeployFileAction) -> Color {
+    switch action {
+    case .upload: .tileGreen
+    case .fetch: .tileBlue
+    case .delete: .dueOverdue
+    case .skip: .tileGray
+    }
+}
+
+/// One file of the compare: repository, action, server. Beside each other on a wide screen, else below each other. Tapping a
+/// side opens the diff, the menu chooses what happens to the file.
 struct DeploySyncFileRow: View {
     let file: DeployCompareFile
     @Binding var action: DeployFileAction
+    let wide: Bool
+    var depth = 0
     let open: () -> Void
+    @ScaledMetric(relativeTo: .caption) private var actionWidth: CGFloat = 210
 
     private var symbol: (name: String, tint: Color) {
         switch file.kind {
@@ -46,51 +62,333 @@ struct DeploySyncFileRow: View {
         }
     }
 
+    private var repoName: String { file.path.split(separator: "/").last.map(String.init) ?? file.name }
+
+    private var repoText: String {
+        guard file.kind != .serverOnly else { return String(localized: "deploy.side.repo.missing") }
+        return [repoName, file.repoSize.map(Self.bytes)].compactMap { $0 }.joined(separator: ", ")
+    }
+
+    private var serverText: String {
+        guard file.kind != .new else { return String(localized: "deploy.side.server.missing") }
+        let date = file.serverModified?.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().hour().minute())
+        let text = [date, file.serverSize.map(Self.bytes)].compactMap { $0 }.joined(separator: ", ")
+        return text.isEmpty ? file.name : text
+    }
+
+    private static func bytes(_ n: Int) -> String { String(localized: "deploy.bytes \(String(n))") }
+
+    /// The whole row in one sentence, the path first (the name alone does not say which file of which folder).
+    private var spoken: String {
+        var parts = [file.serverPath, String(localized: "deploy.side.repo \(repoText)"), String(localized: "deploy.side.server \(serverText)")]
+        if file.held != nil { parts.append(String(localized: "deploy.held")) }
+        return parts.joined(separator: ", ")
+    }
+
     var body: some View {
-        // The choice sits below the file: beside it, long paths and "Auf dem Server löschen" do not fit an iPhone.
-        VStack(alignment: .leading, spacing: Space.xs) {
-            Button(action: open) {
-                Label {
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(verbatim: file.serverPath).font(.callout.monospaced())
-                            .foregroundStyle(file.kind == .same ? Color.textSecondary : Color.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                        if file.held != nil {
-                            Text("deploy.held").font(.rowMeta).foregroundStyle(Color.textSecondary)
-                        }
-                        if file.kind != .same, file.repoSize != nil || file.serverSize != nil || file.serverModified != nil {
-                            VStack(alignment: .leading, spacing: 0) {
-                                if let size = file.repoSize { Text("deploy.size.repo \(size)") }
-                                if let size = file.serverSize { Text("deploy.size.server \(size)") }
-                                if let date = file.serverModified { Text("deploy.serverDate \(date.formatted(date: .numeric, time: .shortened))") }
-                            }
-                            .font(.rowMeta).foregroundStyle(Color.textSecondary)
+        Group {
+            if wide {
+                HStack(spacing: Space.m) {
+                    diffButton { repoSide(caption: false) }.modifier(RowSpeech(label: spoken, status: status))
+                    choice.frame(width: actionWidth)
+                    // The same file again: VoiceOver has it all on the left.
+                    diffButton { serverSide(caption: false) }.accessibilityHidden(true)
+                }
+            } else {
+                // Below each other: long paths and "Auf dem Server löschen" do not fit beside each other on an iPhone.
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    diffButton {
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            repoSide(caption: true)
+                            serverSide(caption: true)
                         }
                     }
-                } icon: { Image(systemName: symbol.name).foregroundStyle(symbol.tint) }
-                .multilineTextAlignment(.leading)
+                    .modifier(RowSpeech(label: spoken, status: status))
+                    choice.frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+        }
+        .padding(.leading, CGFloat(depth) * Space.l)
+    }
+
+    private func diffButton(@ViewBuilder content: () -> some View) -> some View {
+        Button(action: open) {
+            content().multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .tapTarget()
+    }
+
+    private func repoSide(caption: Bool) -> some View {
+        Label {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                if file.kind == .serverOnly {
+                    Text(verbatim: file.name).font(.callout.monospaced()).foregroundStyle(Color.primary)
+                    Text("deploy.side.repo.missing").font(.rowMeta).foregroundStyle(Color.textSecondary)
+                } else {
+                    Text(verbatim: repoName).font(.callout.monospaced())
+                        .foregroundStyle(file.kind == .same ? Color.textSecondary : Color.primary)
+                    if let size = file.repoSize {
+                        meta(caption ? "deploy.side.repo \(Self.bytes(size))" : "\(Self.bytes(size))")
+                    }
+                }
+                if file.held != nil { Text("deploy.held").font(.rowMeta).foregroundStyle(Color.textSecondary) }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: { Image(systemName: symbol.name).foregroundStyle(symbol.tint) }
+    }
+
+    @ViewBuilder private func serverSide(caption: Bool) -> some View {
+        let line = meta(caption ? "deploy.side.server \(serverText)" : "\(serverText)")
+        // Below the repository side the text lines up with the file name.
+        if caption { Label { line } icon: { Image(systemName: symbol.name).hidden() } }
+        else { line.multilineTextAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing) }
+    }
+
+    private func meta(_ key: LocalizedStringKey) -> some View {
+        Text(key).font(.rowMeta).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    @ViewBuilder private var choice: some View {
+        if file.actions.isEmpty {
+            Text(status).font(.rowMeta).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+        } else {
+            Menu {
+                Picker(selection: $action) {
+                    ForEach(file.actions, id: \.self) { Label(actionTitle($0), systemImage: actionSymbol($0)).tag($0) }
+                } label: { Text("deploy.action \(file.serverPath)") }
+                .pickerStyle(.inline)
+                .labelsHidden()
+            } label: { DeployActionBadge(action: action) }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .tapTarget()
+            .accessibilityLabel(Text("deploy.action \(file.serverPath)"))
+            .accessibilityValue(Text(actionTitle(action)))
+            .accessibilityIdentifier("deploy.action.\(file.serverPath)")
+        }
+    }
+}
+
+private struct RowSpeech: ViewModifier {
+    let label: String
+    let status: LocalizedStringKey
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityLabel(Text(verbatim: label))
+            .accessibilityValue(Text(status))
+            .accessibilityHint(Text("deploy.file.openHint"))
+            .accessibilityIdentifier("deploy.file")
+    }
+}
+
+private struct DeployActionBadge: View {
+    let action: DeployFileAction
+
+    var body: some View {
+        Label {
+            // Delete reads red; the other words stay in the text color (green and blue are too light for small text).
+            Text(actionTitle(action))
+                .foregroundStyle(action == .delete ? Color.dueOverdue : action == .skip ? Color.textSecondary : Color.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: { Image(systemName: actionSymbol(action)).foregroundStyle(action == .skip ? Color.textSecondary : actionTint(action)) }
+        .font(.rowMeta.weight(.semibold))
+        .padding(.horizontal, Space.m)
+        .padding(.vertical, Space.s)
+        .background(actionTint(action).opacity(action == .skip ? 0.12 : 0.18), in: Capsule())
+        .contentShape(Capsule())
+    }
+}
+
+/// A folder of the compare: tapping it opens or closes it, the menu sets one action for every file below that offers it.
+struct DeploySyncFolderRow: View {
+    let folder: DeployFolder
+    let depth: Int
+    let toggle: () -> Void
+    let choose: ([String: DeployFileAction]) -> Void
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Button(action: toggle) {
+                HStack(spacing: Space.s) {
+                    Image(systemName: folder.isOpen ? "chevron.down" : "chevron.right").font(.rowMeta).foregroundStyle(Color.textSecondary)
+                        .scaledSquare(Space.m, relativeTo: .caption)
+                    Image(systemName: "folder").foregroundStyle(Color.textSecondary)
+                    Text(verbatim: folder.name).font(.callout.monospaced().weight(.semibold)).foregroundStyle(Color.primary)
+                        .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: "\(folder.files.count)").font(.rowMeta).foregroundStyle(Color.textSecondary)
+                }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .tapTarget()
-            .accessibilityValue(Text(status))
-            .accessibilityHint(Text("deploy.file.openHint"))
-            .accessibilityIdentifier("deploy.file")
-            if !file.actions.isEmpty {
-                Picker(selection: $action) {
-                    ForEach(file.actions, id: \.self) { Label(actionTitle($0), systemImage: actionSymbol($0)).tag($0) }
-                } label: { Text("deploy.action \(file.serverPath)") }
-                .pickerStyle(.menu)
-                .labelsHidden()
-                .tapTarget()
-                .frame(maxWidth: .infinity, alignment: .trailing)
-                // A menu picker names neither itself nor its choice to VoiceOver once its label is hidden.
-                .accessibilityLabel(Text("deploy.action \(file.serverPath)"))
-                .accessibilityValue(Text(actionTitle(action)))
-                .accessibilityIdentifier("deploy.action.\(file.serverPath)")
+            .accessibilityLabel(Text("deploy.folder \(folder.path) \(folder.files.count)"))
+            .accessibilityValue(Text(folder.isOpen ? "deploy.folder.open" : "deploy.folder.closed"))
+            .accessibilityIdentifier("deploy.folder.\(folder.path)")
+            if !folder.actions.isEmpty {
+                Menu {
+                    ForEach(folder.actions, id: \.self) { action in
+                        Button(role: action == .delete ? .destructive : nil) { choose(folder.choice(action)) } label: {
+                            Label(actionTitle(action), systemImage: actionSymbol(action))
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle").foregroundStyle(Color.textSecondary).tapTarget().contentShape(Rectangle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("deploy.folder.actions \(folder.path)"))
+                .accessibilityIdentifier("deploy.folderMenu.\(folder.path)")
             }
         }
+        .padding(.leading, CGFloat(depth) * Space.l)
+    }
+}
+
+/// What is compared: the repository state on the left, the server on the right.
+struct DeploySyncHead: View {
+    let source: DeploySource?
+    let endpoint: String
+    let wide: Bool
+
+    var body: some View {
+        let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: Space.l)) : AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+        layout {
+            if let source {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text("deploy.head.repo").font(.rowMeta.weight(.semibold))
+                    Group {
+                        if source.isCommitChoice { Text("deploy.source.commit \(source.repository) \(source.shortCommit)") }
+                        else { Text("deploy.source.branch \(source.repository) \(source.ref) \(source.shortCommit)") }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("deploy.source")
+                    if let date = source.committedAt {
+                        Text("deploy.head.date \(date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year()))")
+                            .font(.rowMeta).foregroundStyle(Color.textSecondary)
+                            .accessibilityIdentifier("deploy.source.date")
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            VStack(alignment: wide ? .trailing : .leading, spacing: Space.xxs) {
+                Text("deploy.head.server").font(.rowMeta.weight(.semibold))
+                Text(verbatim: endpoint).font(.caption.monospaced()).foregroundStyle(Color.textSecondary)
+                    .multilineTextAlignment(wide ? .trailing : .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("deploy.server")
+            }
+            .frame(maxWidth: .infinity, alignment: wide ? .trailing : .leading)
+        }
+    }
+}
+
+/// How the compare is shown: compare by content or size, which kinds, and a part of the path.
+struct DeploySyncFilterRows: View {
+    @Binding var mode: DeployCompareMode
+    @Binding var filter: DeployFilter
+
+    var body: some View {
+        AdaptiveStack(spacing: Space.s) {
+            Text("deploy.compareBy").accessibilityHidden(true)
+            Picker("deploy.compareBy", selection: $mode) {
+                Text("deploy.compareBy.content").tag(DeployCompareMode.content)
+                Text("deploy.compareBy.size").tag(DeployCompareMode.size)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .accessibilityIdentifier("deploy.compareBy")
+        }
+        FlowLayout(spacing: Space.s) {
+            ForEach(DeployShownKind.allCases, id: \.self) { kind in
+                Toggle(isOn: Binding(get: { filter.kinds.contains(kind) }, set: { on in
+                    if on { filter.kinds.insert(kind) } else { filter.kinds.remove(kind) }
+                })) {
+                    Label(Self.title(kind), systemImage: filter.kinds.contains(kind) ? "checkmark.circle.fill" : "circle")
+                        .font(.rowMeta.weight(.semibold))
+                }
+                .toggleStyle(.button)
+                .buttonStyle(.bordered)
+                .tint(Color.tileGray)
+                .foregroundStyle(filter.kinds.contains(kind) ? Color.primary : Color.textSecondary)
+                .tapTarget()
+                // A button-style toggle does not report the trait by itself.
+                .accessibilityAddTraits(filter.kinds.contains(kind) ? .isSelected : [])
+                .accessibilityIdentifier("deploy.kind.\(kind.rawValue)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("deploy.kinds"))
+        TextField(accessible: "deploy.filter", text: $filter.text)
+            .autocorrectionDisabled()
+            #if os(iOS)
+            .textInputAutocapitalization(.never)
+            .submitLabel(.done)
+            #endif
+            .accessibilityIdentifier("deploy.filter")
+    }
+
+    private static func title(_ kind: DeployShownKind) -> LocalizedStringKey {
+        switch kind {
+        case .new: "deploy.kind.new"
+        case .changed: "deploy.kind.changed"
+        case .same: "deploy.kind.same"
+        case .serverOnly: "deploy.kind.serverOnly"
+        }
+    }
+}
+
+/// What "Ausgewählte synchronisieren" will do, the button, and what came out of it.
+struct DeploySyncBar: View {
+    let selection: DeploySelection
+    let busy: Bool
+    let disabled: Bool
+    let pullRequest: DeployPullRequestResult?
+    let errorKey: String?
+    /// The plan made beside a pull request: the person stays and opens it from here.
+    let openPlan: (() -> Void)?
+    let run: () -> Void
+
+    var body: some View {
+        Text("deploy.selection \(selection.only.count) \(selection.deletes.count) \(selection.fetch.count)")
+            .accessibilityIdentifier("deploy.selection")
+        if !selection.deletes.isEmpty {
+            Text("deploy.deleteWarn \(selection.deletes.prefix(5).joined(separator: ", ") + (selection.deletes.count > 5 ? " …" : ""))")
+                .font(.rowMeta).foregroundStyle(Color.dueOverdue).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("deploy.deleteWarn")
+        }
+        Button(action: run) { Text("deploy.sync").frame(maxWidth: .infinity) }
+            .disabled(disabled)
+            .accessibilityIdentifier("deploy.sync")
+        if busy {
+            HStack(spacing: Space.s) {
+                ProgressView()
+                Text("deploy.syncing").foregroundStyle(Color.textSecondary)
+            }
+        }
+        if let made = pullRequest, let link = made.pullRequest {
+            Label {
+                Text("deploy.pr \(String(link.number))").fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("deploy.pr")
+            } icon: { Image(systemName: "arrow.triangle.pull").foregroundStyle(Color.tileBlue) }
+            Link(destination: link.url) { Label("deploy.pr.link", systemImage: "arrow.up.right.square") }
+                .accessibilityIdentifier("deploy.pr.link")
+            if let rest = made.remainingTotal, rest > 0 { note("deploy.pr.rest \(rest)") }
+            if let held = made.findingsTotal, held > 0 { note("deploy.pr.held \(held)") }
+        }
+        if let openPlan {
+            Button(action: openPlan) { Label("deploy.plan.open", systemImage: "list.bullet.rectangle") }
+                .accessibilityIdentifier("deploy.plan.open")
+        }
+        if let errorKey { DeployPlanError(key: errorKey) }
+    }
+
+    private func note(_ key: LocalizedStringKey) -> some View {
+        Text(key).font(.rowMeta).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
     }
 }
 
@@ -488,16 +786,28 @@ private struct DiffRow: View {
     NavigationStack { DeploySyncPreview() }.environment(AppModel()).preferredColorScheme(.dark)
 }
 
+#Preview("Sync, breit", traits: .fixedLayout(width: 900, height: 500)) {
+    NavigationStack { DeploySyncPreview(wide: true) }.environment(AppModel())
+}
+
 #Preview("Sync, accessibility5") {
     NavigationStack { DeploySyncPreview() }.environment(AppModel()).dynamicTypeSize(.accessibility5)
 }
 
 private struct DeploySyncPreview: View {
+    var wide = false
     private let files = (try? JSONDecoder().decode([DeployCompareFile].self, from: Data(#"[{"path":"about.php","serverPath":"about.php","status":"changed","repoSize":4,"serverSize":4},{"path":"","serverPath":"assets/entwuerfe/startseite-alt.html","status":"serverOnly","serverSize":2048}]"#.utf8))) ?? []
 
     var body: some View {
-        List(files, id: \.serverPath) { file in
-            DeploySyncFileRow(file: file, action: .constant(file.kind == .serverOnly ? .delete : .upload), open: {})
+        List {
+            DeploySyncFilterRows(mode: .constant(.content), filter: .constant(DeployFilter()))
+            ForEach(DeployTree.rows(files, toggled: [])) { row in
+                switch row {
+                case .folder(let folder, let depth): DeploySyncFolderRow(folder: folder, depth: depth, toggle: {}, choose: { _ in })
+                case .file(let file, let depth):
+                    DeploySyncFileRow(file: file, action: .constant(file.kind == .serverOnly ? .delete : .upload), wide: wide, depth: depth, open: {})
+                }
+            }
         }
     }
 }

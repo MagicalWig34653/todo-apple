@@ -31,6 +31,8 @@ final class DeployCompareMacTests: XCTestCase {
     func testTargetListDark() async throws { try await checkTargets(dark: true) }
     func testCompareLight() async throws { try await checkCompare(dark: false) }
     func testCompareDark() async throws { try await checkCompare(dark: true) }
+    func testWideLight() async throws { try await checkWide(dark: false) }
+    func testWideDark() async throws { try await checkWide(dark: true) }
     func testAllowListLight() async throws { try await checkAllowList(dark: false) }
     func testAllowListDark() async throws { try await checkAllowList(dark: true) }
 
@@ -89,6 +91,8 @@ final class DeployCompareMacTests: XCTestCase {
         DeployStub.hold("github")
         DeployStub.answer("github", #"{"error":true,"reason":"forced"}"#, status: 500)
         show(host, NavigationStack { DeployCompareView(target: info) })
+        // The target sheet widened the window to its minimum; the explanations below must wrap in a narrow one.
+        host.window?.setContentSize(NSSize(width: 480, height: 760))
         try await waitUntil("branches indicator") { self.spinning(host) }
         try shot(host, "mac-laden-waehrend", dark)
         DeployStub.release()
@@ -149,19 +153,19 @@ final class DeployCompareMacTests: XCTestCase {
         XCTAssertNil(element(host, "deploy.source"))
         try shot(host, "mac-fehler-branch", dark)
 
-        // No differences: only equal files, switch on.
+        // No differences: equal files are switched off, so the sentence shows; switching them on lists them.
         DeployStub.hold("compare")
         DeployStub.answer("compare", compare(changed: false))
         try press(host, "deploy.start")
         try await waitUntil("indicator") { self.spinning(host) }
         XCTAssertNil(element(host, "deploy.error"), "the message is gone")
         DeployStub.release()
-        try await waitUntil("result") { self.element(host, "deploy.source") != nil }
-        XCTAssertFalse(texts(host).contains("Keine Unterschiede."))
-        try shot(host, "mac-gleich-vorher", dark)
-        try press(host, "deploy.onlyDiff")
         try await waitUntil("no differences") { self.texts(host).contains("Keine Unterschiede.") }
         try shot(host, "mac-gleich-keine", dark)
+        try press(host, "deploy.kind.same")
+        try await waitUntil("equal files") { self.texts(host).contains { $0.contains("index.php") } }
+        XCTAssertFalse(texts(host).contains("Keine Unterschiede."))
+        try shot(host, "mac-gleich-an", dark)
         DeployStub.answer("compare", compare(changed: true))
         try press(host, "deploy.start")
         try await waitUntil("differences") { self.texts(host).contains { $0.contains("about.php") } }
@@ -182,6 +186,32 @@ final class DeployCompareMacTests: XCTestCase {
         try await waitUntil("choice") { self.element(host, "deploy.start") != nil }
         XCTAssertNil(element(host, "deploy.error"))
         XCTAssertFalse(spinning(host))
+    }
+
+    /// Card EABB035C: at the width of the Mac sheet the repository, the action and the server stand beside each other.
+    private func checkWide(dark: Bool) async throws {
+        let info = try decode(DeployTargetInfo.self, target)
+        DeployStub.answer("github", #"{"ok":true,"repositories":["alice/site"],"repository":"alice/site","defaultBranch":"main","branches":["main"],"more":false}"#)
+        DeployStub.answer("compare", wideCompare)
+        let host = open(NavigationStack { DeployCompareView(target: info) }, dark: dark, height: 900, width: 800)
+        try await waitUntil("choice") { self.element(host, "deploy.start") != nil }
+        try press(host, "deploy.start")
+        try await waitUntil("result") { self.element(host, "deploy.source.date") != nil }
+        let file = try XCTUnwrap(element(host, "deploy.file") as? NSAccessibilityElementProtocol).accessibilityFrame()
+        let action = try XCTUnwrap(element(host, "deploy.action.about.php") as? NSAccessibilityElementProtocol).accessibilityFrame()
+        XCTAssertGreaterThanOrEqual(action.minX, file.maxX, "action beside the repository side")
+        try shot(host, "mac-breit", dark)
+    }
+
+    private var wideCompare: String {
+        let source = #"{"repository":"alice/site","ref":"main","commit":"4f0c2a9d7b1e3c5a8d9e0f1a2b3c4d5e6f708192","committedAt":"2020-01-01T12:00:00Z","defaultBranch":"main","onDefaultBranch":true}"#
+        let files = [
+            #"{"path":"about.php","serverPath":"about.php","status":"changed","repoSize":4,"serverSize":4,"serverModified":"2026-11-20T10:15:00Z"}"#,
+            #"{"path":"kontakt.php","serverPath":"kontakt.php","status":"new","repoSize":14}"#,
+            #"{"path":"","serverPath":"inc/config.php","status":"serverOnly","serverSize":220,"serverModified":"2026-11-02T08:00:00Z"}"#,
+            #"{"path":"","serverPath":"inc/entwuerfe/startseite-alt.html","status":"serverOnly","serverSize":2048}"#,
+        ].joined(separator: ",")
+        return #"{"ok":true,"source":\#(source),"files":[\#(files)]}"#
     }
 
     private func checkAllowList(dark: Bool) async throws {
@@ -238,10 +268,10 @@ final class DeployCompareMacTests: XCTestCase {
             .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.canvas))
     }
 
-    private func open(_ view: some View, dark: Bool, height: CGFloat = 760) -> NSHostingView<AnyView> {
+    private func open(_ view: some View, dark: Bool, height: CGFloat = 760, width: CGFloat = 560) -> NSHostingView<AnyView> {
         let host = NSHostingView(rootView: rooted(view))
         host.sizingOptions = []
-        let window = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 560, height: height),
+        let window = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: width, height: height),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)

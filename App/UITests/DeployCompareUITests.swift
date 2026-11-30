@@ -137,6 +137,7 @@ final class DeployCompareUITests: XCTestCase {
         let app = try openCompared(scheme)
         XCTAssertEqual(app.staticTexts["deploy.source.date"].label, "Stand vom 01.01.2020")
         XCTAssertTrue(app.staticTexts["deploy.server"].label.contains("deploy@127.0.0.1:\(sftpPort)/site"), app.staticTexts["deploy.server"].label)
+        app.swipeUp(velocity: .slow)
         try shot(app, "sync-kopf", scheme)
         let about = fileRow(app, "about.php"), same = fileRow(app, "index.php"), serverOnly = fileRow(app, "designer.html"), new = fileRow(app, "kontakt.php")
         XCTAssertTrue(find(app, about).label.contains("Repo about.php, 4 B"), about.label)
@@ -192,7 +193,10 @@ final class DeployCompareUITests: XCTestCase {
         let warm = launch(scheme); Thread.sleep(forTimeInterval: 6); warm.terminate()
         let app = launch(scheme)
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", projectName)).firstMatch
-        for _ in 0..<14 where !(row.waitForExistence(timeout: 3) && row.isHittable) { app.swipeUp(velocity: .slow) }
+        // A swipe in the middle would scroll the detail column: drag inside the sidebar.
+        let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.8)), high = app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.3))
+        for _ in 0..<14 where !(row.waitForExistence(timeout: 3) && row.isHittable) { low.press(forDuration: 0.05, thenDragTo: high) }
+        XCTAssertTrue(row.exists, "project \(projectName) in the sidebar")
         row.tap()
         openMenu(app).tap()
         targetRow(app, "Webseite Test").tap()
@@ -203,7 +207,13 @@ final class DeployCompareUITests: XCTestCase {
         let file = find(app, fileRow(app, "kontakt.php"))
         let choice = action(app, "kontakt.php")
         XCTAssertLessThan(choice.frame.minY, file.frame.maxY, "the action sits beside the file, not below it")
-        try shot(app, "sync-breit", scheme)
+        // The whole screen: a picture of the app alone is cut off in landscape.
+        let picture = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: picture)
+        attachment.name = "sync-breit-\(scheme)"; attachment.lifetime = .keepAlways; add(attachment)
+        if let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] {
+            try picture.pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/sync-breit-\(scheme).png"))
+        }
         app.terminate()
     }
 
@@ -314,7 +324,9 @@ final class DeployCompareUITests: XCTestCase {
         try shot(app, "sync-diff", scheme)
         back(app, from: "about.php")
         // The same content with other line endings: no line differs, the endings are named.
-        find(app, kind(app, "same")).tap()
+        let sameSwitch = find(app, kind(app, "same"))
+        sameSwitch.tap()
+        XCTAssertTrue(sameSwitch.isSelected, "equal files switched on")
         openFile(app, "css/app.css")
         let eol = app.staticTexts["deploy.diff.eol"]
         XCTAssertTrue(eol.waitForExistence(timeout: 60), "line endings")
@@ -701,11 +713,16 @@ final class DeployCompareUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "deploy.kind.\(name)").firstMatch
     }
 
-    /// Scrolls the lazy list down, then up, until the element can be tapped.
+    /// Scrolls the lazy list down, then up, until the element can be tapped. A row below the navigation bar of the compare
+    /// counts as hittable, but the bar takes the tap, so it is scrolled out from under it first.
     @discardableResult private func find(_ app: XCUIApplication, _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
-        if element.waitForExistence(timeout: 2), element.isHittable { return element }
-        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
-        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeDown(velocity: .slow) }
+        let bar = app.navigationBars["Webseite Test"]
+        func underBar() -> Bool { element.exists && bar.exists && element.frame.minY < bar.frame.maxY }
+        func tappable() -> Bool { element.exists && element.isHittable && !underBar() }
+        if element.waitForExistence(timeout: 2), tappable() { return element }
+        for _ in 0..<3 where underBar() { app.swipeDown(velocity: .slow) }
+        for _ in 0..<6 where !tappable() { app.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !tappable() { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(element.exists, "\(element)", file: file, line: line)
         return element
     }
