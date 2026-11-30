@@ -75,7 +75,7 @@ private struct DeployErrorRow: View {
     var body: some View {
         Label {
             Text(LocalizedStringKey(key)).fixedSize(horizontal: false, vertical: true)
-        } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.priority(1)) }
+        } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.dueOverdue) }
         .accessibilityIdentifier("deploy.error")
         if let retry {
             Button("deploy.retry", action: retry).accessibilityIdentifier("deploy.retry")
@@ -139,7 +139,7 @@ struct DeployCompareView: View {
             .disabled(comparing || !ready || !typed.trimmingCharacters(in: .whitespaces).isEmpty)
             .accessibilityIdentifier("deploy.branch")
             TextField(accessible: "deploy.ref", text: $typed)
-                .font(.body.monospaced())
+                .font(typed.isEmpty ? .body : .body.monospaced())
                 .autocorrectionDisabled()
                 #if os(iOS)
                 .textInputAutocapitalization(.never)

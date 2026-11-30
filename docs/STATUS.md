@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 30.11.2026 Deploy-Abgleich gegen GitHub (Karte A291CAB7, Erwartung f-bb96927e)
+Projektseite „Mehr → Deploy-Abgleich“ (iOS und macOS): Deploy-Ziele des Projekts, Abgleich gegen Branch oder Commit des zugeordneten GitHub-Repositorys, nur lesend, keine Ordnerwahl; Fehler in Worten (App nicht eingerichtet, Repository nicht zugeordnet, Branch fehlt). Ziele anlegen, Holen und Hochladen bleiben in der Web-App. Server: Hauptrepo ADR 0041/0042, Nachtrag 29./30.11. `DeployCompare.swift` (TodoCore), `DeployCompareViews.swift`.
+Tests: rot `747ca98` (7 Tests, 53 Fehler) und `6d66978` (Zielliste, 1 von 7); gruen: TodoCore 566 Tests, 42 uebersprungen, 0 Fehler; `scripts/deploy-ui-e2e.sh` 2/2 (iPhone-Simulator, echter Server, SFTP-Container, nachgestelltes GitHub, hell und dunkel); macOS-Build. Bilder angesehen: `docs/screenshots/deploy-github-abgleich/`.
+Nicht gelaufen: iPad, Geraetetest, Bedienung am Mac, volle UI-Suite. Wirkt erst nach dem Server-Deploy und mit eingerichteter GitHub-App.
+
 ## Nachtrag 29.11.2026 Interne Deploy-Ziele anzeigen (Karte 209CC3F7, Erwartung f-b51ce706)
 Einstellungen zeigen Server-Administratoren die freigegebenen internen Deploy-Ziele (`security.deployPrivateTargets`, Hauptrepo ADR 0039 Nachtrag), nur lesend; aendern in der Web-App. Andere Konten und aeltere Server: kein Abschnitt. `DeployAllowList.swift` (TodoCore), `DeployAllowListSection.swift`.
 Tests: rot vor der Umsetzung (UI hell und dunkel ohne Abschnitt); gruen: `DeployAllowListUITests` 2/2 (iPhone-Simulator gegen lokalen Server mit der Aenderung), TodoCore 559 Tests, 42 uebersprungen, 0 Fehler, macOS-Build. Bilder hell/dunkel angesehen: `docs/screenshots/deploy-ziele/`.
