@@ -11769,6 +11769,26 @@
         }
       }
     },
+    "deploy.error.deploy_write_denied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Schreibrecht. Diese Anmeldung darf auf dem Server lesen, aber nicht schreiben. Rechte beim Hoster prüfen oder einen Benutzer mit Schreibrecht eintragen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_read_denied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Leserecht. Diese Anmeldung darf den Basispfad auf dem Server nicht lesen."
+          }
+        }
+      }
+    },
     "deploy.error.deploy_unreachable": {
       "localizations": {
         "de": {

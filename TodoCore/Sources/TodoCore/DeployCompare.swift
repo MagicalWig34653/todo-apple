@@ -126,6 +126,8 @@ public enum DeployProblem {
         "deploy_github_unavailable", "deploy_github_failed", "deploy_host_key_unconfirmed", "deploy_host_key_mismatch", "deploy_auth_failed",
         "deploy_unreachable", "deploy_base_path_missing", "deploy_tls_untrusted", "deploy_transport_unavailable", "deploy_secret_unreadable",
         "deploy_target_blocked", "deploy_target_not_allowed", "deploy_planning_busy", "deploy_failed",
+        // Card A6B8A6E0: a missing right on the server, not a failed login.
+        "deploy_read_denied", "deploy_write_denied",
     ]
     public static let textKeys = codes.map { "deploy.error.\($0)" }
 
