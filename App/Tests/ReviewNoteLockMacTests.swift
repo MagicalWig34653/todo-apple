@@ -107,7 +107,9 @@ final class ReviewNoteLockMacTests: XCTestCase {
     private func makeStage(_ view: some View, width: CGFloat, dark: Bool) -> Stage {
         let size = NSSize(width: width, height: 480)
         let host = NSHostingView(rootView: ScrollView { view.padding(Space.l) }.background(Color.canvas)
-            .environment(AppModel()).frame(width: size.width, height: size.height))
+            .environment(AppModel()).frame(width: size.width, height: size.height)
+            // The off-screen window is never key; draw the controls as in the front window.
+            .environment(\.controlActiveState, .key))
         let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false

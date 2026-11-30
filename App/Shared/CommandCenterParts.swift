@@ -403,7 +403,7 @@ struct QuestionAnswerView: View {
 
 // MARK: Reviews
 
-/// Pending review with summary and the two decisions.
+/// Pending review with summary and the two decisions. Text in the note field locks accepting (`ReviewNote`, card 05B87E9E).
 struct ReviewDecisionView: View {
     let summary: String
     let requestedBy: String?
@@ -418,9 +418,13 @@ struct ReviewDecisionView: View {
     let busy: Bool
     let onDecision: (ReviewDecision, String?) -> Void
     var onChoose: (String) -> Void = { _ in }
+    /// Previews only: opens the note field with this text once.
+    var seededNote = ""
     @State private var asking = false
     @State private var note = ""
     @State private var choosingID: String?
+
+    private var acceptLocked: Bool { !ReviewNote.allows(.accept, draft: note) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -444,28 +448,46 @@ struct ReviewDecisionView: View {
             } else if asking {
                 TextField(accessible: "cc.review.notePlaceholder", text: $note, axis: .vertical)
                     .textFieldStyle(.roundedBorder).lineLimit(2...6)
+                    .accessibilityLabel(Text("cc.review.notePlaceholder"))
                     .accessibilityIdentifier("review.note")
-                AdaptiveStack(spacing: Space.s) {
-                    Button("cc.review.sendChanges") { onDecision(.requestChanges, note); asking = false; note = "" }
-                        .buttonStyle(.borderedProminent).tint(Color.chipPurple).controlSize(.large)
-                        .disabled(busy || note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    Button("cancel") { asking = false }.buttonStyle(.bordered).controlSize(.large)
+                // With variants there is no "Annehmen" to explain, and the choices stay away while the field is open.
+                if variants.isEmpty && acceptLocked {
+                    Label {
+                        Text("cc.review.accept.lockedHint").fixedSize(horizontal: false, vertical: true)
+                    } icon: {
+                        Image(systemName: "lock.fill").accessibilityHidden(true)
+                    }
+                    .font(.footnote).foregroundStyle(Color.textSecondary)
+                }
+                let send = Button("cc.review.sendChanges") { sendChanges() }
+                    .buttonStyle(.borderedProminent).tint(Color.chipPurple).controlSize(.large)
+                    .disabled(busy || !ReviewNote.allows(.requestChanges, draft: note))
+                let cancel = Button("cancel") { closeNote() }.buttonStyle(.bordered).controlSize(.large)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s) {
+                        if variants.isEmpty { acceptButton.lineLimit(1).fixedSize() }
+                        send.lineLimit(1).fixedSize()
+                        cancel.lineLimit(1).fixedSize()
+                    }
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        if variants.isEmpty { acceptButton }
+                        send
+                        cancel
+                    }
                 }
             } else {
-                // Narrow board columns: side by side only when both labels fit on one line, otherwise stacked
-                // (a squeezed prominent button degrades into a circle).
-                let accept = Button { onDecision(.accept, nil) } label: { Label("cc.review.accept", systemImage: "checkmark") }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.brand).foregroundStyle(Color.onBrand).controlSize(.large).disabled(busy)
                 let changes = Button { asking = true } label: { Label("cc.review.requestChanges", systemImage: "arrow.uturn.backward") }
                     .buttonStyle(.bordered).controlSize(.large).disabled(busy)
                 if variants.isEmpty {
+                    // Narrow board columns: side by side only when both labels fit on one line, otherwise stacked
+                    // (a squeezed prominent button degrades into a circle).
                     ViewThatFits(in: .horizontal) {
-                        HStack(spacing: Space.s) { accept.lineLimit(1).fixedSize(); changes.lineLimit(1).fixedSize() }
-                        VStack(alignment: .leading, spacing: Space.s) { accept; changes }
+                        HStack(spacing: Space.s) { acceptButton.lineLimit(1).fixedSize(); changes.lineLimit(1).fixedSize() }
+                        VStack(alignment: .leading, spacing: Space.s) { acceptButton; changes }
                     }
                 } else {
                     // A review with variants is accepted only by choosing one; "Änderungen anfordern" stays (with a note).
-                    ReviewVariantsView(variants: variants, busy: busy, choosingID: choosingID) { id in choosingID = id; onChoose(id) }
+                    ReviewVariantsView(variants: variants, busy: busy, choosingID: choosingID) { choose($0) }
                     changes
                 }
             }
@@ -475,6 +497,41 @@ struct ReviewDecisionView: View {
         .background(Color.chipPurple.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .overlay(alignment: .topTrailing) { if busy && choosingID == nil { ProgressView().controlSize(.small).padding(Space.s) } }
         .onChange(of: busy) { _, running in if !running { choosingID = nil } }
+        .onAppear { if !seededNote.isEmpty { note = seededNote; asking = true } }
+    }
+
+    /// Greyed out while locked: the explicit label colour would otherwise keep the active look on the system's grey fill.
+    private var acceptButton: some View {
+        Button { accept() } label: { Label("cc.review.accept", systemImage: "checkmark") }
+            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(acceptLocked ? Color.hairline : Color.brand)
+            .foregroundStyle(acceptLocked ? Color.textSecondary : Color.onBrand).controlSize(.large)
+            .disabled(busy || acceptLocked)
+            .accessibilityHint(acceptLocked ? Text("cc.review.accept.lockedHint") : Text(verbatim: ""))
+    }
+
+    // The actions check the rule themselves, whatever triggers them.
+
+    private func accept() {
+        guard !busy, ReviewNote.allows(.accept, draft: note) else { return }
+        onDecision(.accept, nil)
+    }
+
+    private func choose(_ variantID: String) {
+        guard !busy, ReviewNote.allows(.accept, draft: note) else { return }
+        choosingID = variantID
+        onChoose(variantID)
+    }
+
+    private func sendChanges() {
+        guard !busy, ReviewNote.allows(.requestChanges, draft: note) else { return }
+        onDecision(.requestChanges, note)
+        closeNote()
+    }
+
+    /// Closing the field discards its text, so nothing invisible can decide what the buttons do.
+    private func closeNote() {
+        asking = false
+        note = ""
     }
 }
 
@@ -643,6 +700,22 @@ struct CommandCardView: View {
         .pageMargins().padding(.vertical, Space.l).background(Color.canvas)
         .dynamicTypeSize(.accessibility5)
 }
+
+private struct LockedReviewPreview: View {
+    var body: some View {
+        ScrollView {
+            ReviewDecisionView(summary: "Texte sind eingebaut und getestet.", requestedBy: "Claude", requestedAt: nil, busy: false,
+                               onDecision: { _, _ in }, seededNote: "Bitte die Datenschutzerklärung noch ergänzen.")
+                .pageMargins().padding(.vertical, Space.l)
+        }
+        .background(Color.canvas)
+        .environment(AppModel())
+    }
+}
+
+#Preview("Review mit Text, Light") { LockedReviewPreview() }
+#Preview("Review mit Text, Dark, klein") { LockedReviewPreview().frame(width: 280).preferredColorScheme(.dark) }
+#Preview("Review mit Text, accessibility5") { LockedReviewPreview().dynamicTypeSize(.accessibility5) }
 
 #Preview("Build strip, Light") {
     let json = """

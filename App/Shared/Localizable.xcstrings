@@ -1558,6 +1558,16 @@
         }
       }
     },
+    "cc.review.accept.lockedHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Text: Änderungen anfordern"
+          }
+        }
+      }
+    },
     "cc.review.notePlaceholder": {
       "localizations": {
         "de": {

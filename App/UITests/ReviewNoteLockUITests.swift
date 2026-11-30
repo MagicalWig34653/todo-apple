@@ -55,8 +55,14 @@ final class ReviewNoteLockUITests: XCTestCase {
             XCTAssertTrue(waitEnabled(button(accept), false), "\(look): text locks accept")
             XCTAssertTrue(app.staticTexts[hint].waitForExistence(timeout: 5), "\(look): the hint says why")
             XCTAssertTrue(button(send).isEnabled, "\(look): the text can be sent")
-            reveal(app.staticTexts[hint])
+            // Scrolled to the last button, field, hint and the greyed "Annehmen" are on screen together.
+            reveal(button(cancel))
             shot(look, "2-waehrend")
+            let shown = lowerEdge(app.windows.firstMatch.frame.height)
+            for element in [noteField, app.staticTexts[hint], button(accept)] {
+                XCTAssertLessThanOrEqual(element.frame.maxY, shown + 0.5, "\(look): in the picture \(element)")
+                XCTAssertGreaterThan(element.frame.minY, 80, "\(look): in the picture \(element)")
+            }
 
             // Neither a tap on the locked button nor Return (plain or with the command key) accepts.
             reveal(button(accept))
@@ -229,8 +235,9 @@ final class ReviewNoteLockUITests: XCTestCase {
     }
 
     private func clearNote() {
-        for _ in 0..<3 {
-            focusNote()
+        for attempt in 0..<3 {
+            // With the keyboard up the cursor still sits behind the text; at large text a tap could set it inside.
+            if attempt > 0 || !app.keyboards.firstMatch.exists { focusNote() }
             app.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: (noteField.value as? String ?? "").count + 2))
             if noteValue.isEmpty { return }
         }
@@ -243,39 +250,58 @@ final class ReviewNoteLockUITests: XCTestCase {
     }
 
     /// Scrolls until the element is clear of the keyboard and the bars: sideways for a board column, otherwise short drags
-    /// above the keyboard, so that the keyboard (interactive dismiss) stays and nothing is tapped. A disabled control is not
-    /// "hittable": its place on screen counts.
+    /// above the keyboard, so that the keyboard (interactive dismiss) stays and nothing is tapped. The drags start in the
+    /// card's padding beside the note field: a drag that starts on the field selects text instead of scrolling. A disabled
+    /// control is not "hittable": its place on screen counts.
     private func reveal(_ element: XCUIElement) {
         XCTAssertTrue(element.waitForExistence(timeout: 10), "exists: \(element)")
         let window = app.windows.firstMatch
-        for _ in 0..<24 {
+        for _ in 0..<30 {
             let size = window.frame.size
             let bottom = lowerEdge(size.height)
+            // The command center keeps its header and section picker above the board.
+            let picker = app.buttons["Überblick"]
+            let top = picker.exists ? picker.frame.maxY + 8 : 125
             let frame = element.frame
-            if frame.midX < 0 || frame.midX > size.width {
-                let left = frame.midX > size.width
+            let field = noteField.exists ? noteField.frame.minX : 0
+            // Without a field: the left margin, or beside the element where a centred sheet (iPad) leaves that margin outside it.
+            let margin = frame.minX.isFinite && frame.minX > size.width * 0.15 && frame.minX < size.width ? frame.minX - 6 : size.width * 0.08
+            let x = field > 8 && field < size.width ? field - 6 : margin
+            // An element that nearly fills the free area or more (large text) only has to start in it: with less slack than
+            // the shortest drag, asking for both edges would swing back and forth.
+            let tall = frame.height > bottom - top - 40
+            if !frame.minY.isFinite {
+                // Scrolled far away upwards (large text): the lazy stack reports no place for it.
+                drag(from: CGVector(dx: x / size.width, dy: (top + 20) / size.height), to: CGVector(dx: x / size.width, dy: (top + 150) / size.height))
+            } else if frame.minX < 0 || frame.maxX > size.width + 0.5 {
+                let left = frame.maxX > size.width
                 // At the height of the element: the board is only as tall as its lanes.
-                let y = min(max(frame.midY / size.height, 0.35), (bottom - 20) / size.height)
+                let y = min(max(frame.midY, top + 20), bottom - 20) / size.height
                 drag(from: CGVector(dx: left ? 0.8 : 0.2, dy: y), to: CGVector(dx: left ? 0.3 : 0.7, dy: y))
-            } else if frame.minY < 125 {
-                drag(from: CGVector(dx: 0.5, dy: 0.22), to: CGVector(dx: 0.5, dy: 0.36))
-            } else if frame.maxY > bottom {
-                drag(from: CGVector(dx: 0.5, dy: 0.40), to: CGVector(dx: 0.5, dy: 0.26))
+            } else if frame.minY < top {
+                let step = min(max(top - frame.minY, 40), 130)
+                drag(from: CGVector(dx: x / size.width, dy: (top + 20) / size.height), to: CGVector(dx: x / size.width, dy: (top + 20 + step) / size.height))
+            } else if tall ? frame.minY > top + 40 : frame.maxY > bottom {
+                let step = min(max(frame.maxY - bottom, 40), 130)
+                drag(from: CGVector(dx: x / size.width, dy: (bottom - 12) / size.height), to: CGVector(dx: x / size.width, dy: (bottom - 12 - step) / size.height))
             } else {
                 return
             }
         }
-        XCTAssertTrue(element.exists && element.isHittable, "reachable by scrolling: \(element)")
+        shot("fehler", "nicht-erreicht")
+        XCTFail("reachable by scrolling: \(element) at \(element.frame), window \(window.frame), keyboard \(app.keyboards.firstMatch.exists ? "\(app.keyboards.firstMatch.frame)" : "none")")
     }
 
     /// Where the content ends: the tab bar or the keyboard, and above that the card's pinned comment composer.
     private func lowerEdge(_ height: CGFloat) -> CGFloat {
         let keyboard = app.keyboards.firstMatch
-        let edge = keyboard.exists ? keyboard.frame.minY - 8 : height - 90
+        // The predictive bar sits above the keyboard's frame.
+        // The iPad shows the card in a centred sheet that ends well above the bottom of the window.
+        let centred = UIDevice.current.userInterfaceIdiom == .pad && app.buttons["Fertig"].exists
+        let edge = keyboard.exists ? keyboard.frame.minY - 52 : centred ? height * 0.72 : height - 90
         let composers = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Nachricht schreiben"))
             .allElementsBoundByIndex.map(\.frame)
         // Only a composer sitting right on that edge is the pinned one; the others scroll with the content.
-        // The predictive bar is not part of the keyboard's frame, hence the generous band.
         guard let pinned = composers.filter({ $0.minY < edge && $0.maxY > edge - 90 }).map(\.minY).min() else { return edge }
         return pinned - 16
     }
