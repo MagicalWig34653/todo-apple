@@ -111,6 +111,22 @@ final class RecurrenceUITests: XCTestCase {
         item.tap()
     }
 
+    /// A new text size lays the detail out again and leaves it at the top, with the repeat rows below the screen. The weekdays
+    /// sit in a lazy grid: they only exist on screen, so swiping blindly for them passes them while they are not there yet.
+    /// Waits until the menu stands still, brings it up, then the days right below it.
+    private func revealWeekdaysAfterTextSizeChange() {
+        let menu = element("task.repeat.menu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 10), "repeat row after the text size change")
+        var last = CGRect.null
+        for _ in 0..<20 where menu.frame != last {
+            last = menu.frame
+            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 0.3)
+        }
+        reveal(menu)
+        XCTAssertTrue(weekday(1).waitForExistence(timeout: 5), "weekdays below the repeat row")
+        reveal(weekday(1))
+    }
+
     private func reveal(_ e: XCUIElement) {
         for _ in 0..<8 where !(e.exists && e.frame.maxY < app.frame.maxY - 140 && e.frame.minY > 100) {
             if e.exists && e.frame.minY <= 100 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
@@ -271,7 +287,7 @@ final class RecurrenceUITests: XCTestCase {
             } else {
                 try helper("/appearance/light")
                 try helper("/size/accessibility-extra-large")
-                reveal(weekday(1))
+                revealWeekdaysAfterTextSizeChange()
                 if UIDevice.current.userInterfaceIdiom == .pad { scrollSheetToLastWeekday() }
                 try await shot("\(kind)-grosse-schrift-light")
                 for day in 1...7 { XCTAssertTrue(weekday(day).exists, "weekday \(day) at large text") }
