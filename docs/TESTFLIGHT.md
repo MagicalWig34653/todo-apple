@@ -251,3 +251,9 @@ Deploy-Abgleich gegen GitHub (nur lesend) und Anzeige „Interne Deploy-Ziele“
 - Beide: interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (1658 Zeichen); Distribution-Log: `aps-environment` production im Export (Archiv development), je eine bekannte harmlose ERROR-Zeile (Resume-Datei).
 - Kein App-Store-Release. Nicht geprueft: Geraetetest, iPad, echtes github.com. Wirkt erst nach dem Server-Deploy und mit eingerichteter GitHub-App.
 
+
+## Upload Stand 5ac83c4 (2026-11-30, nur iOS, Version 0.1.1 (34), Karte 54B1B960)
+Bild-Anhaenge am iPhone: Zoom, Verschieben, Zuruecksetzen und "In Fotos sichern" (neue Berechtigung nur zum Hinzufuegen). Nummer 34 mit `scripts/build-number.sh next` in `5ac83c4` reserviert (vorher und direkt vor dem Upload per `asc builds list` frei, hoechste 33); Archiv aus `5ac83c4` (App-Code = `15145b1`). Nachweis `runtime/nachweise/todolino-apple-34.json`, Freigabe des Brains 30.11. 08:12, Export mit `destination=upload` ausschliesslich ueber `tools/testflight-upload.sh`. Mac unveraendert, kein Mac-Upload.
+- iOS: "Upload succeeded" 08:14, EXPORT SUCCEEDED, Build-ID `423df1e4-6d78-4cf9-a6f8-1af73f70acc3`, `VALID`.
+- Interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (1350 Zeichen); Distribution-Log: `aps-environment` production und `get-task-allow` 0 im Export (Archiv development), eine bekannte harmlose ERROR-Zeile (Resume-Datei).
+- Kein App-Store-Release. Nicht geprueft: Geraetetest (Lino, "Was testen" 1-8), iPad.

@@ -11,11 +11,17 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 30.11.2026 Karte 54B1B960: Bild-Anhaenge zoomen und in Fotos sichern (iOS)
+- [x] Tests rot `784113d`, Umsetzung `f8f72f3`, Korrekturen bei grosser Schrift `15145b1`; AttachmentViewerUITests 12/12 gegen echtes Backend, hell/dunkel angesehen (STATUS).
+- [x] TestFlight 0.1.1 (34) iOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
+- [x] `testRecurrenceScreenshotsLightAndDark` (Wackler seit Build 31, hier 3/3 rot): Ursache im Test (blindes Wischen am LazyVGrid nach dem Schriftwechsel), Test robust gemacht, 3x3 gruen (STATUS).
+- [ ] Lino: Geraetetest ("Was testen" 1-8).
+
 ## 29.11.2026 Karte 8D1C2B07: Abstand um "Weitergeben", Wortumbruch bei grosser Schrift
 - [x] Tests rot `3985f38`, Fix `72f7a38`; Folgefehler im `FlowLayout` rot `f3f1454`, Fix `03096c7`; macOS 65/65, AssignmentUITests hell/dunkel 12/12; Bilder angesehen (STATUS).
 - [x] TestFlight 0.1.1 (32) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
 - [x] Volle iPhone-UI-Suite auf `03096c7`: 129, 81 gruen, 47 uebersprungen, 1 rot, im Nachlauf gruen (STATUS).
-- [ ] Offen (schon bei Build 31): `testRecurrenceScreenshotsLightAndDark` findet gelegentlich den Wochentag bei grosser Schrift nicht; Ursache klaeren.
+- [x] Offen (schon bei Build 31): `testRecurrenceScreenshotsLightAndDark` findet gelegentlich den Wochentag bei grosser Schrift nicht. Erledigt 30.11. (Karte 54B1B960, oben).
 - [ ] Lino: Geraetetest ("Was testen" 1-4), sobald der Server die Zustaendigkeit hat.
 - [ ] Offene Grenze (spaeter, eigener Auftrag): groesste Schriftstufe trennt Titel, Text und Knoepfe mit Trennstrich.
 
