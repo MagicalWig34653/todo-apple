@@ -164,7 +164,7 @@ struct DeployCompareView: View {
         .scrollDismissesKeyboard(.immediately)
         #endif
         .navigationDestination(isPresented: $showPlan) {
-            if let plan { DeployPlanView(plan: plan, canManage: canManage) }
+            if let plan { DeployPlanView(plan: plan, canManage: canManage, endpoint: shown.endpoint) }
         }
         .navigationDestination(item: $diffFile) { file in
             DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.commit)
@@ -175,8 +175,8 @@ struct DeployCompareView: View {
 
     private struct DiffTarget: Hashable { let path: String }
 
-    /// The server uploads to test targets only so far (deploy_stage_not_supported).
-    private var uploadable: Bool { target.stage == "test" }
+    /// Test targets, and production only encrypted (ADR 0045); the plan view asks for the confirmation.
+    private var uploadable: Bool { shown.writable }
 
     /// Approving needs manage; the server decides in the end.
     private var canManage: Bool { model.directory.role(target.projectID) == .manage }
@@ -238,7 +238,7 @@ struct DeployCompareView: View {
                     Text("deploy.planning").foregroundStyle(Color.textSecondary)
                 }
             }
-        } footer: { if ready { DeployFooter(uploadable ? "deploy.uploadAll.hint" : "deploy.error.deploy_stage_not_supported") } }
+        } footer: { if ready { DeployFooter(uploadable ? "deploy.uploadAll.hint" : "deploy.prod.plain") } }
     }
 
     /// Head, switches, the sync bar and the files grouped by folder.
@@ -254,7 +254,7 @@ struct DeployCompareView: View {
         Section {
             DeploySyncBar(
                 selection: selection, busy: syncing,
-                // Fetching works on every target; the server uploads and deletes on test targets only.
+                // Fetching works on every target; uploads and deletes need a writable one (no plain FTP on production).
                 disabled: selection.isEmpty || syncing || planning || comparing || (selection.changesServer && !uploadable),
                 pullRequest: pullRequest, errorKey: syncErrorKey,
                 openPlan: waitingPlan ? { showPlan = true } : nil,

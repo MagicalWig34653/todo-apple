@@ -397,15 +397,20 @@ struct DeploySyncBar: View {
 /// Preview of a plan: counts, files with the reason, blocks, and the way to run it (manage) or to ask for approval (edit).
 struct DeployPlanView: View {
     let canManage: Bool
+    /// `user@host:port/path` of the target, named in the confirmation for production.
+    let endpoint: String
     @Environment(AppModel.self) private var model
     @State private var plan: DeployPlan
     @State private var override = false
     @State private var running = false
     @State private var errorKey: String?
+    /// Production: the person confirms every run (ADR 0045).
+    @State private var confirming = false
 
-    init(plan: DeployPlan, canManage: Bool) {
+    init(plan: DeployPlan, canManage: Bool, endpoint: String = "") {
         _plan = State(initialValue: plan)
         self.canManage = canManage
+        self.endpoint = endpoint
     }
 
     private var nothing: Bool { plan.files.isEmpty && plan.blockers.isEmpty }
@@ -446,6 +451,14 @@ struct DeployPlanView: View {
                 } header: { Text("deploy.plan.files \(plan.files.count)") }
             }
             actions
+        }
+        .alert("deploy.plan.confirmTitle", isPresented: $confirming) {
+            Button(LocalizedStringKey(plan.prodConfirmKey), role: .destructive) { Task { await run(confirmed: true) } }
+                .accessibilityIdentifier("deploy.plan.confirm.yes")
+            Button("deploy.plan.confirmNo", role: .cancel) {}
+                .accessibilityIdentifier("deploy.plan.confirm.no")
+        } message: {
+            Text("deploy.plan.confirmText \(plan.targetName) \(endpoint)")
         }
         .navigationTitle("deploy.plan.title")
         #if os(iOS)
@@ -509,7 +522,9 @@ struct DeployPlanView: View {
                 Label("deploy.plan.requested", systemImage: "hourglass").fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("deploy.plan.requested")
             } else if canManage {
-                Button { Task { await run() } } label: { Text(runTitle).frame(maxWidth: .infinity) }
+                Button {
+                    if plan.isProd { confirming = true } else { Task { await run(confirmed: false) } }
+                } label: { Text(runTitle).frame(maxWidth: .infinity) }
                     .disabled(!runnable)
                     .accessibilityIdentifier("deploy.plan.run")
             } else {
@@ -524,13 +539,13 @@ struct DeployPlanView: View {
     }
 
     /// Request, then approve with the person's choice about the blocks; the answer comes after the run.
-    private func run() async {
-        guard let client = model.client, runnable, !running else { return }
+    private func run(confirmed: Bool) async {
+        guard let client = model.client, runnable, !running, !plan.isProd || confirmed else { return }
         running = true; errorKey = nil
         defer { running = false }
         do {
             if plan.state == "planned" { plan = try await client.requestDeployPlan(id: plan.id) }
-            plan = try await client.approveDeployPlan(id: plan.id, overrideDrift: plan.overridable && override)
+            plan = try await client.approveDeployPlan(id: plan.id, overrideDrift: plan.overridable && override, confirmProd: plan.isProd && confirmed)
         } catch is CancellationError {
         } catch { errorKey = DeployProblem.textKey(error) }
     }

@@ -82,6 +82,106 @@
         }
       }
     },
+    "deploy.error.deploy_prod_confirm_required": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Produktion braucht deine ausdrückliche Bestätigung. Bitte neu laden und erneut freigeben."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_prod_unencrypted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Produktion wird nur verschlüsselt beschrieben. Stelle das Ziel auf SFTP oder FTPS um."
+          }
+        }
+      }
+    },
+    "deploy.plan.confirmBoth": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, auf Prod hochladen und löschen"
+          }
+        }
+      }
+    },
+    "deploy.plan.confirmDelete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, auf Prod löschen"
+          }
+        }
+      }
+    },
+    "deploy.plan.confirmNo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "deploy.plan.confirmRollback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, auf Prod zurücknehmen"
+          }
+        }
+      }
+    },
+    "deploy.plan.confirmText %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel „%1$@“ (%2$@). Die Änderung ist sofort live."
+          }
+        }
+      }
+    },
+    "deploy.plan.confirmTitle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das ist Produktion"
+          }
+        }
+      }
+    },
+    "deploy.plan.confirmUpload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, auf Prod hochladen"
+          }
+        }
+      }
+    },
+    "deploy.prod.plain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Produktion nur verschlüsselt: Mit unverschlüsseltem FTP lädt Todolino nichts hoch. Stelle das Ziel auf SFTP oder FTPS um."
+          }
+        }
+      }
+    },
     "forMe.title": {
       "localizations": {
         "de": {

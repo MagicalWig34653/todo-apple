@@ -417,15 +417,15 @@ final class DeployCompareUITests: XCTestCase {
         let alert = app.alerts["Das ist Produktion"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "confirmation")
         XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Webseite Prod' AND label CONTAINS 'sofort live'")).firstMatch.exists)
-        XCTAssertTrue(alert.buttons["Ja, auf Prod hochladen"].exists)
+        XCTAssertTrue(alert.buttons["Ja, auf Prod hochladen"].firstMatch.exists)
         try shot(app, "prod-bestaetigen", scheme)
-        alert.buttons["Abbrechen"].tap()
+        alert.buttons["Abbrechen"].firstMatch.tap()  // the system alert lists its cancel button twice
         XCTAssertFalse(app.staticTexts["deploy.plan.result"].waitForExistence(timeout: 3), "cancelling runs nothing")
         let plans = try XCTUnwrap((try call("GET", "/v1/deploy-targets/\(id)/plans") as? [String: Any])?["items"] as? [[String: Any]])
         XCTAssertFalse(plans.contains { $0["state"] as? String == "succeeded" }, "nothing written after cancelling")
         run.tap()
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
-        alert.buttons["Ja, auf Prod hochladen"].tap()
+        alert.buttons["Ja, auf Prod hochladen"].firstMatch.tap()
         let result = app.staticTexts["deploy.plan.result"]
         XCTAssertTrue(result.waitForExistence(timeout: 180), "run")
         assertNothingLoads(app)
