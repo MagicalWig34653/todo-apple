@@ -42,6 +42,8 @@ for name, text in {"index.php": "hi\n", "css/app.css": "a{}\nb{}\n", "about.php"
     write(name, text)
 git("add", "-Af"); git("commit", "-q", "-m", "seed"); git("push", "-q", bare, "main")
 git("switch", "-q", "-c", "feature/neu"); write("aktion.php", "<?php echo 2;\n"); git("add", "-A"); git("commit", "-q", "-m", "aktion"); git("push", "-q", bare, "feature/neu")
+# Branch "wie-server": exactly the three files the SFTP server has, so a target without the server-only files shows no difference.
+git("switch", "-q", "-c", "wie-server", "main"); git("rm", "-q", "kontakt.php", ".env"); write("about.php", "alt\n"); git("add", "-A"); git("commit", "-q", "-m", "wie server"); git("push", "-q", bare, "wie-server")
 json.dump({"appID": "424242", "slug": "todolino-e2e", "clientID": "Iv23liE2ECLIENT", "clientSecret": secret, "githubURL": github,
            "publicKey": os.path.join(scratch, "app.pub"), "callback": origin + "/github/callback", "users": {"alice": 1001},
            "installations": {"111": {"account": "alice", "accountID": 1001, "type": "User", "repositories": ["alice/site"]}},

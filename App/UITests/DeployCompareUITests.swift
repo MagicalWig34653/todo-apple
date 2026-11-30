@@ -26,22 +26,17 @@ final class DeployCompareUITests: XCTestCase {
 
     func testCompareAgainstGitHubLight() throws { try check(scheme: "light") }
     func testCompareAgainstGitHubDark() throws { try check(scheme: "dark") }
+    func testTargetListErrorEmptyAndBackLight() throws { try checkTargetList(scheme: "light") }
+    func testTargetListErrorEmptyAndBackDark() throws { try checkTargetList(scheme: "dark") }
+    func testLeavingWhileLoadingLight() throws { try checkLeaving(scheme: "light") }
+    func testLeavingWhileLoadingDark() throws { try checkLeaving(scheme: "dark") }
 
     private func check(scheme: String) throws {
-        try prepare(scheme)
-        // The first launch after an install answers 401 to its first requests; absorb it.
-        let warm = launch(scheme); Thread.sleep(forTimeInterval: 6); warm.terminate()
-        let app = launch(scheme)
-        app.tabBars.buttons["Projekte"].tap()
-        let row = app.buttons.matching(NSPredicate(format: "label == %@", projectName)).firstMatch
-        for _ in 0..<10 where !(row.waitForExistence(timeout: 3) && row.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(row.exists, "project \(projectName)")
-        row.tap()
-        let more = app.navigationBars.buttons["Mehr"]
-        XCTAssertTrue(more.waitForExistence(timeout: 20), "project menu")
-        more.tap()
-        let entry = app.buttons["Deploy-Abgleich"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 10), "menu entry")
+        try prepare("Abgleich", scheme)
+        try addTarget("Gleichstand", excludes: ["designer.html", "inc/**"])
+        try addTarget("Webseite Test")
+        let app = openProject(scheme)
+        let entry = openMenu(app)
         try shot(app, "deploy-ziele-vorher", scheme)
         try delay(["deploy-targets": 6])
         entry.tap()
@@ -78,6 +73,20 @@ final class DeployCompareUITests: XCTestCase {
         reveal(app, app.staticTexts["about.php"].firstMatch, path: "site/about.php")
         try shot(app, "deploy-ergebnis", scheme)
 
+        // Nothing new: the same state again. The indicator comes and goes, the result stays what it was.
+        let again = app.buttons["deploy.start"]
+        scrollUp(app, to: again)
+        let first = source.label
+        try delay(["deploy-compare": 6])
+        again.tap()
+        try shotWhileLoading(app, "deploy-erneut-waehrend", scheme)
+        XCTAssertTrue(source.waitForExistence(timeout: 90), "second compare")
+        assertNothingLoads(app)
+        XCTAssertEqual(source.label, first, "nothing new")
+        reveal(app, app.staticTexts["about.php"].firstMatch, path: "site/about.php")
+        XCTAssertFalse(error.exists, "no error for an unchanged state")
+        try shot(app, "deploy-erneut-ergebnis", scheme)
+
         // A branch that does not exist: the reason, no result.
         let field = app.textFields["deploy.ref"]
         scrollUp(app, to: field)
@@ -108,7 +117,179 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertTrue(source.label.contains("Branch feature/neu"), source.label)
         reveal(app, app.staticTexts["aktion.php"].firstMatch, path: "site/aktion.php")
         try shot(app, "deploy-branch", scheme)
+
+        // No differences: a target without the server-only files against a branch with the server's content.
+        back(app, from: "Webseite Test")
+        targetRow(app, "Gleichstand").tap()
+        XCTAssertTrue(app.buttons["deploy.start"].waitForExistence(timeout: 60), "choice of the second target")
+        let ref = app.textFields["deploy.ref"]
+        ref.tap()
+        ref.typeText("wie-server\n")
+        XCTAssertTrue(source.waitForExistence(timeout: 90), "compare without differences")
+        assertNothingLoads(app)
+        let none = app.staticTexts["Keine Unterschiede."]
+        let toggle = app.switches["deploy.onlyDiff"]
+        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertFalse(none.exists)
+        try shot(app, "deploy-gleich-vorher", scheme)
+        // The row is one element; its inner switch is what reacts to a tap.
+        if toggle.switches.firstMatch.exists { toggle.switches.firstMatch.tap() } else { toggle.tap() }
+        XCTAssertTrue(none.waitForExistence(timeout: 10), "no differences is said")
+        try shot(app, "deploy-gleich-keine", scheme)
+        // Another branch with differences: the sentence is gone, the files are listed.
+        scrollUp(app, to: ref)
+        ref.tap()
+        ref.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "wie-server".count))
+        ref.typeText("feature/neu\n")
+        XCTAssertTrue(source.waitForExistence(timeout: 90), "compare with differences")
+        assertNothingLoads(app)
+        XCTAssertTrue(none.waitForNonExistence(timeout: 10), "the sentence is gone")
+        reveal(app, app.staticTexts["aktion.php"].firstMatch, path: "site/aktion.php")
+        try shot(app, "deploy-gleich-weg", scheme)
         app.terminate()
+    }
+
+    /// A project without targets: a failed load says so and can be retried, the empty list says so, and both disappear.
+    private func checkTargetList(scheme: String) throws {
+        try prepare("Leer", scheme)
+        let app = openProject(scheme)
+        let entry = openMenu(app)
+        try shot(app, "deploy-liste-vorher", scheme)
+        try delay(["deploy-targets": 6], status: 500)
+        entry.tap()
+        try shotWhileLoading(app, "deploy-liste-waehrend", scheme)
+        let error = app.descendants(matching: .any).matching(identifier: "deploy.error").firstMatch
+        XCTAssertTrue(error.waitForExistence(timeout: 30), "failed load is said")
+        assertNothingLoads(app)
+        try shot(app, "deploy-liste-fehler", scheme)
+
+        try delay(["deploy-targets": 6])
+        app.buttons["deploy.retry"].tap()
+        try shotWhileLoading(app, "deploy-liste-erneut-waehrend", scheme)
+        let empty = app.staticTexts["Noch keine Deploy-Ziele."]
+        XCTAssertTrue(empty.waitForExistence(timeout: 30), "empty list is said")
+        assertNothingLoads(app)
+        XCTAssertFalse(error.exists, "the error is gone")
+        try shot(app, "deploy-liste-leer", scheme)
+
+        // A target is added in the web app: the next look shows it and the sentence is gone.
+        app.buttons["Fertig"].tap()
+        try addTarget("Webseite Test")
+        let reopen = openMenu(app)
+        try shot(app, "deploy-liste-neu-vorher", scheme)
+        reopen.tap()
+        try shotWhileLoading(app, "deploy-liste-neu-waehrend", scheme)
+        XCTAssertTrue(targetRow(app, "Webseite Test").waitForExistence(timeout: 30), "target list")
+        assertNothingLoads(app)
+        XCTAssertFalse(empty.exists, "the empty sentence is gone")
+        XCTAssertFalse(error.exists)
+        try shot(app, "deploy-liste-neu", scheme)
+        app.terminate()
+    }
+
+    /// Leaving while each of the three requests is on the way: no indicator stays, no error appears, also not when the late
+    /// answer would arrive, and opening again works.
+    private func checkLeaving(scheme: String) throws {
+        try prepare("Abbruch", scheme)
+        try addTarget("Webseite Test")
+        try mapRepository()
+        let app = openProject(scheme)
+        let error = app.descendants(matching: .any).matching(identifier: "deploy.error").firstMatch
+        let start = app.buttons["deploy.start"]
+        let source = app.staticTexts["deploy.source"]
+
+        // 1. The target list: close the sheet.
+        let entry = openMenu(app)
+        try shot(app, "abbruch-ziele-vorher", scheme)
+        try delay(["deploy-targets": 8])
+        entry.tap()
+        try shotWhileLoading(app, "abbruch-ziele-waehrend", scheme)
+        app.buttons["Fertig"].tap()
+        assertNothingLoads(app)
+        assertNoLateError(app, error)
+        try shot(app, "abbruch-ziele-nachher", scheme)
+        try delay([:])
+        openMenu(app).tap()
+        let target = targetRow(app, "Webseite Test")
+        XCTAssertTrue(target.waitForExistence(timeout: 30), "the list loads again")
+        assertNothingLoads(app)
+        XCTAssertFalse(error.exists)
+        try shot(app, "abbruch-ziele-neu", scheme)
+
+        // 2. Repository and branches: go back.
+        try delay(["deploy-github": 8])
+        target.tap()
+        try shotWhileLoading(app, "abbruch-laden-waehrend", scheme)
+        back(app, from: "Webseite Test")
+        XCTAssertTrue(target.waitForExistence(timeout: 10))
+        assertNothingLoads(app)
+        assertNoLateError(app, error)
+        try shot(app, "abbruch-laden-nachher", scheme)
+        try delay([:])
+        target.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 60), "branches load again")
+        assertNothingLoads(app)
+        XCTAssertFalse(error.exists)
+        try shot(app, "abbruch-laden-neu", scheme)
+
+        // 3. The compare: go back.
+        try delay(["deploy-compare": 8])
+        start.tap()
+        try shotWhileLoading(app, "abbruch-vergleich-waehrend", scheme)
+        back(app, from: "Webseite Test")
+        XCTAssertTrue(target.waitForExistence(timeout: 10))
+        assertNothingLoads(app)
+        assertNoLateError(app, error)
+        try shot(app, "abbruch-vergleich-nachher", scheme)
+        try delay([:])
+        target.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 60))
+        assertNothingLoads(app)
+        XCTAssertFalse(source.exists, "no result of the abandoned compare")
+        XCTAssertFalse(error.exists)
+        XCTAssertTrue(start.isEnabled, "a new compare can start")
+        try shot(app, "abbruch-vergleich-neu", scheme)
+        app.terminate()
+    }
+
+    /// Waits until the delayed answer of 8 s has arrived and checks that nothing complains.
+    private func assertNoLateError(_ app: XCUIApplication, _ error: XCUIElement) {
+        Thread.sleep(forTimeInterval: 9)
+        XCTAssertFalse(error.exists, "no error after leaving")
+        XCTAssertEqual(app.alerts.count, 0, "no alert after leaving")
+        XCTAssertFalse(app.activityIndicators.firstMatch.exists, "no indicator after leaving")
+    }
+
+    private func openProject(_ scheme: String) -> XCUIApplication {
+        // The first launch after an install answers 401 to its first requests; absorb it.
+        let warm = launch(scheme); Thread.sleep(forTimeInterval: 6); warm.terminate()
+        let app = launch(scheme)
+        app.tabBars.buttons["Projekte"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label == %@", projectName)).firstMatch
+        for _ in 0..<14 where !(row.waitForExistence(timeout: 3) && row.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.exists, "project \(projectName)")
+        row.tap()
+        return app
+    }
+
+    /// Opens the project menu and returns its entry for the compare.
+    private func openMenu(_ app: XCUIApplication) -> XCUIElement {
+        let more = app.navigationBars.buttons["Mehr"]
+        XCTAssertTrue(more.waitForExistence(timeout: 20), "project menu")
+        more.tap()
+        let entry = app.buttons["Deploy-Abgleich"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "menu entry")
+        return entry
+    }
+
+    private func targetRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    private func back(_ app: XCUIApplication, from title: String) {
+        let button = app.navigationBars[title].buttons.element(boundBy: 0)
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "back from \(title)")
+        button.tap()
     }
 
     /// The spinner of a delayed request, photographed while it runs.
@@ -121,11 +302,11 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertTrue(app.activityIndicators.firstMatch.waitForNonExistence(timeout: 15), "loading indicator ends")
     }
 
-    /// Replaces the delays of the proxy (seconds per rule).
-    private func delay(_ rules: [String: Int]) throws {
+    /// Replaces the rules of the proxy: seconds per rule, optionally answered with `status` instead of the server's answer.
+    private func delay(_ rules: [String: Int], status forced: Int = 200) throws {
         var request = URLRequest(url: URL(string: "\(proxy)/__control")!)
         request.httpMethod = "POST"
-        request.httpBody = try JSONSerialization.data(withJSONObject: rules.mapValues { ["delay": $0] })
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules.mapValues { ["delay": $0, "status": forced] })
         var status = 0
         let done = expectation(description: "proxy")
         URLSession.shared.dataTask(with: request) { _, r, _ in status = (r as? HTTPURLResponse)?.statusCode ?? 0; done.fulfill() }.resume()
@@ -164,14 +345,19 @@ final class DeployCompareUITests: XCTestCase {
 
     // MARK: Server setup
 
-    /// A project of its own with one SFTP target and a confirmed host key.
-    private func prepare(_ scheme: String) throws {
-        projectName = "Abgleich \(scheme) \(Int(Date().timeIntervalSince1970) % 100_000)"
+    /// A project of its own.
+    private func prepare(_ name: String, _ scheme: String) throws {
+        projectName = "\(name) \(scheme) \(Int(Date().timeIntervalSince1970) % 100_000)"
         projectID = try string(try call("POST", "/v1/projects", body: ["name": projectName]), "id")
+    }
+
+    /// One SFTP target of the project with a confirmed host key.
+    private func addTarget(_ name: String, excludes: [String] = []) throws {
         // The password of the throw-away SFTP container (main repository, scripts/test-deploy-servers.sh).
-        let target = try string(try call("POST", "/v1/projects/\(projectID)/deploy-targets", body: [
-            "name": "Webseite Test", "stage": "test", "protocol": "sftp", "host": "127.0.0.1", "port": sftpPort, "basePath": "site",
-            "username": "deploy", "password": "sftp-Geheim-41d9"], expect: 201), "id")
+        var body: [String: Any] = ["name": name, "stage": "test", "protocol": "sftp", "host": "127.0.0.1", "port": sftpPort,
+                                   "basePath": "site", "username": "deploy", "password": "sftp-Geheim-41d9"]
+        if !excludes.isEmpty { body["rules"] = ["excludes": excludes] }
+        let target = try string(try call("POST", "/v1/projects/\(projectID)/deploy-targets", body: body, expect: 201), "id")
         let tested = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(target)/test") as? [String: Any])
         let offered = try XCTUnwrap(tested["offeredHostKey"] as? [String: Any], "\(tested)")
         _ = try call("POST", "/v1/deploy-targets/\(target)/host-key", body: ["fingerprint": try string(offered, "fingerprint")])
