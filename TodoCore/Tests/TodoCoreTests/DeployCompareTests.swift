@@ -96,7 +96,11 @@ final class DeployCompareTests: XCTestCase {
                      // Card A6B8A6E0: a missing right on the server is no failed login.
                      "deploy_read_denied", "deploy_write_denied",
                      // Card 2A06456E: a refused pattern.
-                     "deploy_rules_invalid"]
+                     "deploy_rules_invalid",
+                     // Card EABB035C: choice, plan, run and diff.
+                     "deploy_selection_invalid", "deploy_diff_unavailable", "deploy_diff_too_large", "deploy_diff_secret",
+                     "deploy_stage_not_supported", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",
+                     "deploy_target_busy", "deploy_plan_content_missing", "deploy_verify_failed"]
         for code in codes { XCTAssertEqual(DeployProblem.textKey(code: code), "deploy.error.\(code)") }
         XCTAssertEqual(DeployProblem.textKey(code: "deploy_something_new"), "deploy.error.generic")
         XCTAssertEqual(DeployProblem.textKey(code: nil), "deploy.error.generic")
