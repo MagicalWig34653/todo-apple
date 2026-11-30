@@ -33,14 +33,16 @@ python3 -I - "$scratch" "http://localhost:$port" "http://127.0.0.1:$github_port"
 import json, os, subprocess, sys
 scratch, origin, github, secret = sys.argv[1:5]
 bare, work = os.path.join(scratch, "site.git"), os.path.join(scratch, "site")
-def git(*args): subprocess.run(["git", "-C", work, "-c", "user.name=E2E", "-c", "user.email=e2e@example.invalid", "-c", "core.autocrlf=false", *args], check=True)
+def git(*args, env=None): subprocess.run(["git", "-C", work, "-c", "user.name=E2E", "-c", "user.email=e2e@example.invalid", "-c", "core.autocrlf=false", *args], check=True, env=env)
 def write(name, text):
     path = os.path.join(work, name); os.makedirs(os.path.dirname(path), exist_ok=True); open(path, "w", newline="").write(text)
 subprocess.run(["git", "init", "-q", "--bare", "-b", "main", bare], check=True)
 subprocess.run(["git", "init", "-q", "-b", "main", work], check=True)
 for name, text in {"index.php": "hi\n", "css/app.css": "a{}\nb{}\n", "about.php": "neu\n", "kontakt.php": "<?php echo 1;\n", ".env": "SECRET=1\n"}.items():
     write(name, text)
-git("add", "-Af"); git("commit", "-q", "-m", "seed"); git("push", "-q", bare, "main")
+# main is dated before the server files (card EABB035C): the server's about.php counts as newer, an upload asks first.
+old = dict(os.environ, GIT_AUTHOR_DATE="2020-01-01T00:00:00Z", GIT_COMMITTER_DATE="2020-01-01T00:00:00Z")
+git("add", "-Af"); git("commit", "-q", "-m", "seed", env=old); git("push", "-q", bare, "main")
 git("switch", "-q", "-c", "feature/neu"); write("aktion.php", "<?php echo 2;\n"); git("add", "-A"); git("commit", "-q", "-m", "aktion"); git("push", "-q", bare, "feature/neu")
 # Branch "wie-server": exactly the three files the SFTP server has, so a target without the server-only files shows no difference.
 git("switch", "-q", "-c", "wie-server", "main"); git("rm", "-q", "kontakt.php", ".env"); write("about.php", "alt\n"); git("add", "-A"); git("commit", "-q", "-m", "wie server"); git("push", "-q", bare, "wie-server")

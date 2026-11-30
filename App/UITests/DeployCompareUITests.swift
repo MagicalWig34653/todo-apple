@@ -32,6 +32,189 @@ final class DeployCompareUITests: XCTestCase {
     func testLeavingWhileLoadingDark() throws { try checkLeaving(scheme: "dark") }
     func testExcludesShowAndSaveLight() throws { try checkExcludes(scheme: "light") }
     func testExcludesShowAndSaveDark() throws { try checkExcludes(scheme: "dark") }
+    func testSyncChoiceAndDeleteLight() throws { try checkChoiceAndDelete(scheme: "light") }
+    func testSyncChoiceAndDeleteDark() throws { try checkChoiceAndDelete(scheme: "dark") }
+    func testSyncOwnOldStateLight() throws { try checkOwnOldState(scheme: "light") }
+    func testSyncOwnOldStateDark() throws { try checkOwnOldState(scheme: "dark") }
+    func testSyncDiffLight() throws { try checkDiff(scheme: "light") }
+    func testSyncDiffDark() throws { try checkDiff(scheme: "dark") }
+
+    // MARK: Upload and sync view (card EABB035C)
+
+    /// One file skipped, one deleted on the server, the new one uploaded: the plan shows exactly that, "Jetzt hochladen" runs it.
+    /// The run is taken back over HTTP at the end, so the server is as before for the next test.
+    private func checkChoiceAndDelete(scheme: String) throws {
+        try prepare("Auswahl", scheme)
+        let id = try addTarget("Webseite Test")
+        try mapRepository()
+        let app = try openCompared(scheme)
+        XCTAssertEqual(action(app, "about.php").value as? String, "Hochladen", "changed files are uploaded by default")
+        XCTAssertEqual(action(app, "kontakt.php").value as? String, "Hochladen")
+        XCTAssertEqual(action(app, "designer.html").value as? String, "Überspringen", "a delete is never chosen by default")
+        let row = app.buttons.matching(NSPredicate(format: "identifier == 'deploy.file' AND label CONTAINS 'about.php'")).firstMatch
+        XCTAssertTrue(row.label.contains("Server"), "size and server date are named: \(row.label)")
+        choose(app, "about.php", "Überspringen")
+        choose(app, "designer.html", "Auf dem Server löschen")
+        try shot(app, "sync-auswahl", scheme)
+        let sync = app.buttons["deploy.sync"]
+        scrollUp(app, to: sync)
+        sync.tap()
+        let summary = app.staticTexts["deploy.plan.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 120), "plan")
+        assertNothingLoads(app)
+        XCTAssertTrue(summary.label.hasPrefix("1 hochladen, 1 löschen"), summary.label)
+        XCTAssertTrue(planFile(app, "kontakt.php").label.contains("neu"), planFile(app, "kontakt.php").label)
+        XCTAssertTrue(planFile(app, "designer.html").label.contains("löschen"), planFile(app, "designer.html").label)
+        XCTAssertFalse(planFile(app, "about.php").exists, "a skipped file is not in the plan")
+        XCTAssertFalse(app.switches["deploy.plan.override"].exists, "nothing blocked")
+        try shot(app, "sync-plan", scheme)
+        app.buttons["deploy.plan.run"].tap()
+        let result = app.staticTexts["deploy.plan.result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 180), "run")
+        assertNothingLoads(app)
+        XCTAssertEqual(result.label, "2 Dateien geschrieben.")
+        XCTAssertFalse(app.buttons["deploy.plan.run"].exists, "a run is not started twice")
+        try shot(app, "sync-ergebnis", scheme)
+        let compared = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(id)/compare", body: ["repository": "alice/site", "ref": "main"]) as? [String: Any])
+        let files = try XCTUnwrap(compared["files"] as? [[String: Any]])
+        XCTAssertFalse(files.contains { $0["serverPath"] as? String == "designer.html" }, "deleted on the server")
+        XCTAssertTrue(files.contains { $0["serverPath"] as? String == "kontakt.php" && $0["status"] as? String == "same" }, "uploaded")
+        XCTAssertTrue(files.contains { $0["serverPath"] as? String == "about.php" && $0["status"] as? String == "changed" }, "skipped")
+        app.terminate()
+        try takeBack(id)
+    }
+
+    /// "Auf Test hochladen" plans the default branch; the server's about.php is newer than the commit, so the plan asks whether it
+    /// is the person's own old state. Only with the switch the upload runs.
+    private func checkOwnOldState(scheme: String) throws {
+        try prepare("Alter Stand", scheme)
+        let id = try addTarget("Webseite Test")
+        try mapRepository()
+        let app = openProject(scheme)
+        openMenu(app).tap()
+        targetRow(app, "Webseite Test").tap()
+        let upload = app.buttons["deploy.uploadAll"]
+        XCTAssertTrue(upload.waitForExistence(timeout: 60), "upload button")
+        XCTAssertEqual(upload.label, "Auf Test hochladen")
+        try shot(app, "sync-ziel", scheme)
+        upload.tap()
+        let summary = app.staticTexts["deploy.plan.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 120), "plan")
+        assertNothingLoads(app)
+        let blocker = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'deploy.plan.blocker' AND label CONTAINS 'about.php'")).firstMatch
+        XCTAssertTrue(blocker.exists, "about.php is newer on the server")
+        XCTAssertTrue(blocker.label.contains("neuer"), blocker.label)
+        let toggle = app.switches["deploy.plan.override"]
+        XCTAssertTrue(toggle.exists)
+        XCTAssertTrue(toggle.label.contains("Ist mein alter Stand, überschreiben"), toggle.label)
+        let run = app.buttons["deploy.plan.run"]
+        for _ in 0..<6 where !run.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertFalse(run.isEnabled, "blocked until the switch is on")
+        try shot(app, "sync-alter-stand", scheme)
+        for _ in 0..<6 where !toggle.isHittable { app.swipeDown(velocity: .slow) }
+        if toggle.switches.firstMatch.exists { toggle.switches.firstMatch.tap() } else { toggle.tap() }
+        for _ in 0..<6 where !run.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(run.isEnabled)
+        try shot(app, "sync-alter-stand-an", scheme)
+        run.tap()
+        let result = app.staticTexts["deploy.plan.result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 180), "run")
+        assertNothingLoads(app)
+        XCTAssertTrue(result.label.hasSuffix("Dateien geschrieben."), result.label)
+        try shot(app, "sync-alter-stand-ergebnis", scheme)
+        let compared = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(id)/compare", body: ["repository": "alice/site", "ref": "main"]) as? [String: Any])
+        let files = try XCTUnwrap(compared["files"] as? [[String: Any]])
+        XCTAssertTrue(files.contains { $0["serverPath"] as? String == "about.php" && $0["status"] as? String == "same" }, "overwritten")
+        XCTAssertTrue(files.contains { $0["serverPath"] as? String == "designer.html" }, "an upload never deletes")
+        app.terminate()
+        try takeBack(id)
+    }
+
+    /// The diff of one file: a changed line with its count and "Nächster Unterschied", line endings only, and a secret.
+    private func checkDiff(scheme: String) throws {
+        try prepare("Diff", scheme)
+        try addTarget("Webseite Test")
+        try mapRepository()
+        let app = try openCompared(scheme)
+        openFile(app, "about.php")
+        let count = app.staticTexts["deploy.diff.count"]
+        XCTAssertTrue(count.waitForExistence(timeout: 60), "diff")
+        assertNothingLoads(app)
+        XCTAssertEqual(count.label, "1 Unterschied")
+        XCTAssertTrue(app.staticTexts["neu"].exists, "repository line")
+        XCTAssertTrue(app.staticTexts["alt"].exists, "server line")
+        app.buttons["deploy.diff.next"].tap()
+        try shot(app, "sync-diff", scheme)
+        back(app, from: "about.php")
+        // The same content with other line endings: no line differs, the endings are named.
+        let toggle = app.switches["deploy.onlyDiff"]
+        XCTAssertTrue(toggle.exists)
+        openFile(app, "css/app.css")
+        let eol = app.staticTexts["deploy.diff.eol"]
+        XCTAssertTrue(eol.waitForExistence(timeout: 60), "line endings")
+        XCTAssertTrue(eol.label.contains("LF") && eol.label.contains("CRLF"), eol.label)
+        XCTAssertEqual(app.staticTexts["deploy.diff.count"].label, "Nur die Zeilenenden unterscheiden sich.")
+        try shot(app, "sync-diff-zeilenenden", scheme)
+        back(app, from: "app.css")
+        // A file that looks like a secret is never shown.
+        openFile(app, "inc/config.php")
+        let notice = app.staticTexts["deploy.diff.notice"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 60), "secret")
+        XCTAssertTrue(notice.label.contains("Geheimnis"), notice.label)
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'E2E-GEHEIM'")).firstMatch.exists)
+        try shot(app, "sync-diff-geheimnis", scheme)
+        app.terminate()
+    }
+
+    /// The target "Webseite Test" compared with main.
+    private func openCompared(_ scheme: String) throws -> XCUIApplication {
+        let app = openProject(scheme)
+        openMenu(app).tap()
+        targetRow(app, "Webseite Test").tap()
+        let start = app.buttons["deploy.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 60), "branches loaded")
+        start.tap()
+        XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "compare result")
+        assertNothingLoads(app)
+        return app
+    }
+
+    private func action(_ app: XCUIApplication, _ path: String) -> XCUIElement {
+        let element = app.descendants(matching: .any).matching(identifier: "deploy.action.\(path)").firstMatch
+        for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(element.exists, "choice of \(path)")
+        return element
+    }
+
+    private func choose(_ app: XCUIApplication, _ path: String, _ option: String) {
+        action(app, path).tap()
+        let item = app.buttons[option].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 10), "option \(option)")
+        item.tap()
+        XCTAssertEqual(action(app, path).value as? String, option)
+    }
+
+    private func openFile(_ app: XCUIApplication, _ path: String) {
+        let row = app.buttons.matching(NSPredicate(format: "identifier == 'deploy.file' AND label BEGINSWITH %@", path)).firstMatch
+        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(row.exists, "file \(path)")
+        row.tap()
+    }
+
+    private func planFile(_ app: XCUIApplication, _ path: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'deploy.plan.file' AND label CONTAINS %@", path)).firstMatch
+    }
+
+    /// Takes the last run of a target back (rollback plan, request, approve), so the SFTP server holds the seed again.
+    private func takeBack(_ target: String) throws {
+        let plans = try XCTUnwrap((try call("GET", "/v1/deploy-targets/\(target)/plans") as? [String: Any])?["items"] as? [[String: Any]])
+        let ran = try XCTUnwrap(plans.first { $0["canRollback"] as? Bool == true }, "a run to take back")
+        let back = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(try string(ran, "id"))/rollback") as? [String: Any])
+        let plan = try string(try XCTUnwrap(back["plan"], "\(back)"), "id")
+        _ = try call("POST", "/v1/deploy-plans/\(plan)/request")
+        let done = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(plan)/approve", body: ["overrideDrift": true]) as? [String: Any])
+        XCTAssertEqual(done["state"] as? String, "succeeded", "\(done)")
+    }
 
     /// Card 2A06456E: the target's own excludes, the defaults on top, and a saved change that the server keeps.
     private func checkExcludes(scheme: String) throws {
@@ -427,7 +610,7 @@ final class DeployCompareUITests: XCTestCase {
     private func call(_ method: String, _ path: String, body: [String: Any]? = nil, expect: Int? = nil) throws -> Any {
         var request = URLRequest(url: URL(string: "\(server)\(path)")!)
         request.httpMethod = method
-        request.timeoutInterval = 60
+        request.timeoutInterval = 200
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -436,7 +619,7 @@ final class DeployCompareUITests: XCTestCase {
         var data: Data?; var status = 0
         let done = expectation(description: path)
         URLSession.shared.dataTask(with: request) { d, r, _ in data = d; status = (r as? HTTPURLResponse)?.statusCode ?? 0; done.fulfill() }.resume()
-        wait(for: [done], timeout: 70)
+        wait(for: [done], timeout: 210)
         let text = String(decoding: data ?? Data(), as: UTF8.self)
         if let expect { XCTAssertEqual(status, expect, "\(method) \(path): \(text)") }
         else { XCTAssertTrue((200..<300).contains(status), "\(method) \(path): \(status) \(text)") }
