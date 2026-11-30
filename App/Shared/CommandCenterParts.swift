@@ -444,6 +444,7 @@ struct ReviewDecisionView: View {
             } else if asking {
                 TextField(accessible: "cc.review.notePlaceholder", text: $note, axis: .vertical)
                     .textFieldStyle(.roundedBorder).lineLimit(2...6)
+                    .accessibilityIdentifier("review.note")
                 AdaptiveStack(spacing: Space.s) {
                     Button("cc.review.sendChanges") { onDecision(.requestChanges, note); asking = false; note = "" }
                         .buttonStyle(.borderedProminent).tint(Color.chipPurple).controlSize(.large)
