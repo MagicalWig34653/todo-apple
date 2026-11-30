@@ -257,3 +257,10 @@ Bild-Anhaenge am iPhone: Zoom, Verschieben, Zuruecksetzen und "In Fotos sichern"
 - iOS: "Upload succeeded" 08:14, EXPORT SUCCEEDED, Build-ID `423df1e4-6d78-4cf9-a6f8-1af73f70acc3`, `VALID`.
 - Interne Gruppe "intern" enthaelt den Build, `internalBuildState IN_BETA_TESTING`; extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt, per `asc builds test-notes view` gelesen und gleich der Datei (1350 Zeichen); Distribution-Log: `aps-environment` production und `get-task-allow` 0 im Export (Archiv development), eine bekannte harmlose ERROR-Zeile (Resume-Datei).
 - Kein App-Store-Release. Nicht geprueft: Geraetetest (Lino, "Was testen" 1-8), iPad.
+
+## Upload Stand 90a9464 (2026-11-30, iOS und macOS, Version 0.1.1 (36), Karten 05B87E9E und 3694F5FE)
+Review: „Annehmen“ bei Freitext gesperrt; „Meine Projekte“ im iPhone-Tab nicht einklappbar. Archive aus `90a9464` (App-Code `ed13a06`), 36 vor dem Upload per `asc builds list` frei (höchste 34; 35 durch `build-number.sh next` verbraucht, nie gebaut). Freigabe Brain (Upload-Tor), Upload nur über `tools/testflight-upload.sh`.
+- iOS: "Upload succeeded", EXPORT SUCCEEDED, Build-ID `b0f27e5c-a0a3-418c-9048-b31366bcf78c`, `VALID`.
+- macOS: "Upload succeeded", EXPORT SUCCEEDED, Build-ID `cfed8fe5-636f-41e0-b0ee-5055ebb89a95`, `VALID`.
+- Beide: Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt und per `test-notes view` gleich der Datei; Distribution-Log `aps-environment = production`. Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-36/`.
+- Lehre: `scripts/build-number.sh next` reserviert sofort (Commit); zum Nachsehen `current` nehmen.
