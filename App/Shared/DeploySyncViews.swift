@@ -80,7 +80,9 @@ struct DeploySyncFileRow: View {
 
     /// The whole row in one sentence, the path first (the name alone does not say which file of which folder).
     private var spoken: String {
-        var parts = [file.serverPath, String(localized: "deploy.side.repo \(repoText)"), String(localized: "deploy.side.server \(serverText)")]
+        // A side without the file already names itself ("nicht auf dem Server"), so it gets no "Repo" or "Server" in front.
+        var parts = [file.serverPath, file.kind == .serverOnly ? repoText : String(localized: "deploy.side.repo \(repoText)"),
+                     file.kind == .new ? serverText : String(localized: "deploy.side.server \(serverText)")]
         if file.held != nil { parts.append(String(localized: "deploy.held")) }
         return parts.joined(separator: ", ")
     }
@@ -139,7 +141,7 @@ struct DeploySyncFileRow: View {
     }
 
     @ViewBuilder private func serverSide(caption: Bool) -> some View {
-        let line = meta(caption ? "deploy.side.server \(serverText)" : "\(serverText)")
+        let line = meta(caption && file.kind != .new ? "deploy.side.server \(serverText)" : "\(serverText)")
         // Below the repository side the text lines up with the file name.
         if caption { Label { line } icon: { Image(systemName: symbol.name).hidden() } }
         else { line.multilineTextAlignment(.trailing).frame(maxWidth: .infinity, alignment: .trailing) }
