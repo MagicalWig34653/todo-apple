@@ -100,7 +100,9 @@ final class DeployCompareTests: XCTestCase {
                      // Card EABB035C: choice, plan, run and diff.
                      "deploy_selection_invalid", "deploy_diff_unavailable", "deploy_diff_too_large", "deploy_diff_secret",
                      "deploy_stage_not_supported", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",
-                     "deploy_target_busy", "deploy_plan_content_missing", "deploy_verify_failed"]
+                     "deploy_target_busy", "deploy_plan_content_missing", "deploy_verify_failed",
+                     // Card 682BB5C2: production.
+                     "deploy_prod_confirm_required", "deploy_prod_unencrypted"]
         for code in codes { XCTAssertEqual(DeployProblem.textKey(code: code), "deploy.error.\(code)") }
         XCTAssertEqual(DeployProblem.textKey(code: "deploy_something_new"), "deploy.error.generic")
         XCTAssertEqual(DeployProblem.textKey(code: nil), "deploy.error.generic")

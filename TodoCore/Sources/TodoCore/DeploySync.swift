@@ -129,6 +129,8 @@ public struct DeployPlan: Decodable, Equatable, Sendable, Identifiable {
     public let id: UUID
     public let targetID: UUID
     public let targetName: String
+    /// Missing on servers before contracts/deploy.yaml 1.10.0, which wrote test targets only.
+    public let stage: String?
     public let kind: String
     public let state: String
     public let ref: String?
@@ -149,6 +151,16 @@ public struct DeployPlan: Decodable, Equatable, Sendable, Identifiable {
         guard overridable else { return .impossible }
         let first: Set<DeployBlockReason> = [.serverNewer, .unknownServerState]
         return blockers.allSatisfy { first.contains($0.kind) } ? .ownOldState : .serverChanges
+    }
+
+    /// Production: the approval needs the person's explicit confirmation (ADR 0045).
+    public var isProd: Bool { stage == "prod" }
+
+    /// The confirm button names the effect, as the web app does.
+    public var prodConfirmKey: String {
+        if kind == "rollback" { return "deploy.plan.confirmRollback" }
+        if summary.delete == 0 { return "deploy.plan.confirmUpload" }
+        return summary.upload == 0 ? "deploy.plan.confirmDelete" : "deploy.plan.confirmBoth"
     }
 
     /// The run is over (or will never come): nothing more to request or approve.
@@ -258,7 +270,11 @@ private struct DeployDiffBody: Encodable {
     let ref: String?
 }
 
-private struct DeployApproveBody: Encodable { let overrideDrift: Bool }
+private struct DeployApproveBody: Encodable {
+    let overrideDrift: Bool
+    /// Sent only for production; nil is left out.
+    let confirmProd: Bool?
+}
 private struct DeployPullBody: Encodable { let paths: [String]; let repository: String? }
 
 /// Answer of the pull request for fetched files.
@@ -338,9 +354,10 @@ extension APIClient {
         try await send("POST", "v1/deploy-plans/\(id.uuidString)/request")
     }
 
-    /// Approves and runs; the answer comes after the run. Needs manage.
-    public func approveDeployPlan(id: UUID, overrideDrift: Bool) async throws -> DeployPlan {
-        try await slowPost("v1/deploy-plans/\(id.uuidString)/approve", body: DeployApproveBody(overrideDrift: overrideDrift), timeout: 600)
+    /// Approves and runs; the answer comes after the run. Needs manage; a prod plan needs `confirmProd` every time.
+    public func approveDeployPlan(id: UUID, overrideDrift: Bool, confirmProd: Bool = false) async throws -> DeployPlan {
+        try await slowPost("v1/deploy-plans/\(id.uuidString)/approve",
+                           body: DeployApproveBody(overrideDrift: overrideDrift, confirmProd: confirmProd ? true : nil), timeout: 600)
     }
 
     public func deployPlan(id: UUID) async throws -> DeployPlan {

@@ -24,6 +24,9 @@ public struct DeployTargetInfo: Decodable, Equatable, Sendable, Identifiable {
     }
 
     public var protocolLabel: String { `protocol`.uppercased() }
+    public var isProd: Bool { stage == "prod" }
+    /// Todolino writes test targets and production only encrypted (SFTP or FTPS, ADR 0045).
+    public var writable: Bool { stage == "test" || (isProd && `protocol` != "ftp") }
     /// `user@host:port/base/path`, as the web app shows it.
     public var endpoint: String {
         let path = String(basePath.drop { $0 == "/" })
@@ -173,6 +176,8 @@ public enum DeployProblem {
         "deploy_selection_invalid", "deploy_diff_unavailable", "deploy_diff_too_large", "deploy_diff_secret",
         "deploy_stage_not_supported", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",
         "deploy_target_busy", "deploy_plan_content_missing", "deploy_verify_failed",
+        // Card 682BB5C2: production only encrypted and with the person's confirmation.
+        "deploy_prod_confirm_required", "deploy_prod_unencrypted",
     ]
     public static let textKeys = codes.map { "deploy.error.\($0)" }
 
