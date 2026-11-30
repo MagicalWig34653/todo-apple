@@ -92,7 +92,9 @@ final class DeployCompareTests: XCTestCase {
                      "deploy_github_repository_access_lost", "deploy_github_auth_failed", "deploy_github_forbidden", "deploy_github_not_found",
                      "deploy_github_unavailable", "deploy_github_failed", "deploy_host_key_unconfirmed", "deploy_host_key_mismatch", "deploy_auth_failed",
                      "deploy_unreachable", "deploy_base_path_missing", "deploy_tls_untrusted", "deploy_transport_unavailable", "deploy_secret_unreadable",
-                     "deploy_target_blocked", "deploy_target_not_allowed", "deploy_planning_busy", "deploy_failed"]
+                     "deploy_target_blocked", "deploy_target_not_allowed", "deploy_planning_busy", "deploy_failed",
+                     // Card A6B8A6E0: a missing right on the server is no failed login.
+                     "deploy_read_denied", "deploy_write_denied"]
         for code in codes { XCTAssertEqual(DeployProblem.textKey(code: code), "deploy.error.\(code)") }
         XCTAssertEqual(DeployProblem.textKey(code: "deploy_something_new"), "deploy.error.generic")
         XCTAssertEqual(DeployProblem.textKey(code: nil), "deploy.error.generic")
