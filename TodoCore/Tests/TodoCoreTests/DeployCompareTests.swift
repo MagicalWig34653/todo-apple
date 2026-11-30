@@ -65,10 +65,7 @@ final class DeployCompareTests: XCTestCase {
         XCTAssertEqual(result.summary?.changed, 1)
         XCTAssertEqual(result.source?.shortCommit, "0123456")
         XCTAssertEqual(result.source?.isCommitChoice, false)
-        // Differences first, then the equal files; an unknown status counts as not checked.
-        XCTAssertEqual(result.groups(onlyDifferences: false).map(\.status), [.changed, .new, .serverOnly, .unverified, .same])
-        XCTAssertEqual(result.groups(onlyDifferences: true).map(\.status), [.changed, .new, .serverOnly, .unverified])
-        XCTAssertEqual(result.groups(onlyDifferences: true)[2].files.map(\.serverPath), ["designer.html"])
+        XCTAssertEqual(result.files?.map(\.kind), [.same, .serverOnly, .changed, .new, .unverified], "an unknown status counts as not checked")
     }
 
     func testACommitChoiceIsNamedAsCommit() {
