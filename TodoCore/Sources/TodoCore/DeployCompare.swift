@@ -120,6 +120,8 @@ public struct DeployCompareFile: Decodable, Equatable, Sendable {
     public let status: String
     public let repoSize: Int?
     public let serverSize: Int?
+    /// Contract 1.9.0: when the server tells it.
+    public let serverModified: Date?
 }
 
 public struct DeployCompareSummary: Decodable, Equatable, Sendable {
@@ -171,6 +173,10 @@ public enum DeployProblem {
         "deploy_read_denied", "deploy_write_denied",
         // Card 2A06456E: a pattern or mapping the server refuses.
         "deploy_rules_invalid",
+        // Card EABB035C: choice, plan, run and diff.
+        "deploy_selection_invalid", "deploy_diff_unavailable", "deploy_diff_too_large", "deploy_diff_secret",
+        "deploy_stage_not_supported", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",
+        "deploy_target_busy", "deploy_plan_content_missing", "deploy_verify_failed",
     ]
     public static let textKeys = codes.map { "deploy.error.\($0)" }
 

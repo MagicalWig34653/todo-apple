@@ -1,0 +1,282 @@
+import Foundation
+
+// MARK: Upload and sync view of a deploy target (card EABB035C, contracts/deploy.yaml 1.9.0).
+
+/// What happens to one file of the compare.
+public enum DeployFileAction: String, Sendable, CaseIterable {
+    case upload, delete, skip
+}
+
+extension DeployCompareFile {
+    /// The choices of this file; an equal file has none.
+    public var actions: [DeployFileAction] {
+        switch kind {
+        case .new, .changed, .unverified: [.upload, .skip]
+        case .serverOnly: [.delete, .skip]
+        case .same: []
+        }
+    }
+
+    /// New and changed files are uploaded; a delete is never chosen for the person.
+    public var defaultAction: DeployFileAction {
+        kind == .new || kind == .changed ? .upload : .skip
+    }
+}
+
+/// The chosen files as the server takes them: `only` uploads, `deletes` removes files that are only on the server.
+public struct DeploySelection: Equatable, Sendable {
+    public let only: [String]
+    public let deletes: [String]
+
+    public init(only: [String], deletes: [String]) { self.only = only; self.deletes = deletes }
+
+    /// `chosen` by server path; files without a choice keep their default, choices a file does not offer are ignored.
+    public init(files: [DeployCompareFile], chosen: [String: DeployFileAction]) {
+        var only: [String] = [], deletes: [String] = []
+        for file in files {
+            let action = chosen[file.serverPath].flatMap { file.actions.contains($0) ? $0 : nil } ?? file.defaultAction
+            switch action {
+            case .upload where !file.actions.isEmpty: only.append(file.serverPath)
+            case .delete: deletes.append(file.serverPath)
+            default: break
+            }
+        }
+        self.only = only.sorted()
+        self.deletes = deletes.sorted()
+    }
+
+    /// The server refuses a plan without anything chosen (deploy_selection_invalid).
+    public var isEmpty: Bool { only.isEmpty && deletes.isEmpty }
+}
+
+public struct DeployPlanSummary: Decodable, Equatable, Sendable {
+    public let upload, delete, unchanged, serverOnly, blocked, skipped: Int
+
+    private enum CodingKeys: String, CodingKey { case upload, delete, unchanged, serverOnly, blocked, skipped }
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func n(_ key: CodingKeys) throws -> Int { try c.decodeIfPresent(Int.self, forKey: key) ?? 0 }
+        upload = try n(.upload); delete = try n(.delete); unchanged = try n(.unchanged)
+        serverOnly = try n(.serverOnly); blocked = try n(.blocked); skipped = try n(.skipped)
+    }
+}
+
+public enum DeployPlanReason: String, Sendable {
+    case new, changed, older, drift, restore, remove
+}
+
+public struct DeployPlanFile: Decodable, Equatable, Sendable {
+    public let path: String
+    public let serverPath: String
+    public let action: String
+    private let rawReason: String
+    public let oldSize: Int?
+    public let newSize: Int?
+
+    /// An unknown reason of a newer server reads as a plain change.
+    public var reason: DeployPlanReason { DeployPlanReason(rawValue: rawReason) ?? .changed }
+    public var isDelete: Bool { action == "delete" }
+
+    private enum CodingKeys: String, CodingKey { case path, serverPath, action, rawReason = "reason", oldSize, newSize }
+}
+
+public enum DeployBlockReason: String, Sendable {
+    case unknownServerState = "unknown_server_state", serverNewer = "server_newer", serverChanged = "server_changed"
+    case serverDeleted = "server_deleted", symlink, unverified
+}
+
+public struct DeployPlanBlocker: Decodable, Equatable, Sendable {
+    public let path: String
+    public let serverPath: String
+    private let reason: String
+    public let overridable: Bool
+    public let serverModified: Date?
+
+    /// An unknown reason of a newer server is treated as not checked.
+    public var kind: DeployBlockReason { DeployBlockReason(rawValue: reason) ?? .unverified }
+}
+
+/// How a blocked plan can still be uploaded.
+public enum DeployOverride: Equatable, Sendable {
+    /// Not blocked.
+    case none
+    /// Every block only says the server has a state Todolino did not write (often the person's own old upload).
+    case ownOldState
+    /// Some block says the server was changed since Todolino wrote it.
+    case serverChanges
+    /// At least one block cannot be overridden.
+    case impossible
+}
+
+public struct DeployPlan: Decodable, Equatable, Sendable, Identifiable {
+    public let id: UUID
+    public let targetID: UUID
+    public let targetName: String
+    public let kind: String
+    public let state: String
+    public let ref: String?
+    public let source: DeploySource?
+    public let summary: DeployPlanSummary
+    public let files: [DeployPlanFile]
+    public let blockers: [DeployPlanBlocker]
+    public let blocked: Bool
+    public let overridable: Bool
+    public let overrideDrift: Bool
+    public let written: [String]
+    public let code: String?
+    public let failedStep: String?
+    public let failedFolder: String?
+
+    public var override: DeployOverride {
+        guard blocked else { return .none }
+        guard overridable else { return .impossible }
+        let first: Set<DeployBlockReason> = [.serverNewer, .unknownServerState]
+        return blockers.allSatisfy { first.contains($0.kind) } ? .ownOldState : .serverChanges
+    }
+
+    /// The run is over (or will never come): nothing more to request or approve.
+    public var isFinished: Bool { !["planned", "requested", "running"].contains(state) }
+}
+
+public struct DeployPlanResult: Decodable, Equatable, Sendable {
+    public let ok: Bool
+    public let code: String?
+    public let missing: [String]?
+    public let plan: DeployPlan?
+}
+
+public enum DeployLineEnding: String, Sendable {
+    case lf, crlf, mixed, none
+}
+
+/// One file of the repository against the server, as text (nil when missing on that side or binary).
+public struct DeployDiff: Decodable, Equatable, Sendable {
+    public let ok: Bool
+    public let code: String?
+    public let path: String?
+    public let serverPath: String?
+    public let repoText: String?
+    public let serverText: String?
+    public let repoEol: DeployLineEnding?
+    public let serverEol: DeployLineEnding?
+    public let binary: Bool
+
+    private enum CodingKeys: String, CodingKey { case ok, code, path, serverPath, repoText, serverText, repoEol, serverEol, binary }
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        ok = try c.decode(Bool.self, forKey: .ok)
+        code = try c.decodeIfPresent(String.self, forKey: .code)
+        path = try c.decodeIfPresent(String.self, forKey: .path)
+        serverPath = try c.decodeIfPresent(String.self, forKey: .serverPath)
+        repoText = try c.decodeIfPresent(String.self, forKey: .repoText)
+        serverText = try c.decodeIfPresent(String.self, forKey: .serverText)
+        repoEol = try c.decodeIfPresent(String.self, forKey: .repoEol).flatMap(DeployLineEnding.init(rawValue:))
+        serverEol = try c.decodeIfPresent(String.self, forKey: .serverEol).flatMap(DeployLineEnding.init(rawValue:))
+        binary = try c.decodeIfPresent(Bool.self, forKey: .binary) ?? false
+    }
+}
+
+/// Both sides line by line, aligned; line endings do not count (they are named separately).
+public struct DeployLineDiff: Equatable, Sendable {
+    public struct Row: Equatable, Sendable, Identifiable {
+        public let id: Int
+        public let repo: String?
+        public let server: String?
+        public let changed: Bool
+    }
+
+    public let rows: [Row]
+    /// Index of the first row of each run of changed rows.
+    public let differences: [Int]
+
+    public init(repo: String?, server: String?) {
+        let left = Self.lines(repo), right = Self.lines(server)
+        let diff = right.difference(from: left)
+        var removed = Set<Int>(), inserted = Set<Int>()
+        for change in diff {
+            switch change {
+            case .remove(let offset, _, _): removed.insert(offset)
+            case .insert(let offset, _, _): inserted.insert(offset)
+            }
+        }
+        var pairs: [(String?, String?, Bool)] = []
+        var i = 0, j = 0
+        while i < left.count || j < right.count {
+            let gone = i < left.count && removed.contains(i), added = j < right.count && inserted.contains(j)
+            if gone && added { pairs.append((left[i], right[j], true)); i += 1; j += 1 }
+            else if gone { pairs.append((left[i], nil, true)); i += 1 }
+            else if added { pairs.append((nil, right[j], true)); j += 1 }
+            else { pairs.append((left[i], right[j], false)); i += 1; j += 1 }
+        }
+        let rows = pairs.enumerated().map { Row(id: $0.offset, repo: $0.element.0, server: $0.element.1, changed: $0.element.2) }
+        self.rows = rows
+        differences = rows.indices.filter { rows[$0].changed && ($0 == 0 || !rows[$0 - 1].changed) }
+    }
+
+    /// The next difference after a row, from the start again after the last one.
+    public func next(after row: Int?) -> Int? {
+        guard let row else { return differences.first }
+        return differences.first { $0 > row } ?? differences.first
+    }
+
+    private static func lines(_ text: String?) -> [String] {
+        guard let text, !text.isEmpty else { return [] }
+        // "\r\n" is one character and a newline, so both endings split alike.
+        var lines = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+        if text.last?.isNewline == true { lines.removeLast() }
+        return lines
+    }
+}
+
+private struct DeployPlanBody: Encodable {
+    let repository: String?
+    let ref: String?
+    let only: [String]?
+    let deletes: [String]?
+}
+
+private struct DeployDiffBody: Encodable {
+    let serverPath: String
+    let repository: String?
+    let ref: String?
+}
+
+private struct DeployApproveBody: Encodable { let overrideDrift: Bool }
+
+extension APIClient {
+    /// One file from GitHub against the server, read only. Needs the right to edit.
+    public func deployDiff(targetID: UUID, serverPath: String, repository: String?, ref: String?) async throws -> DeployDiff {
+        try await slowPost("v1/deploy-targets/\(targetID.uuidString)/diff",
+                           body: DeployDiffBody(serverPath: serverPath, repository: repository, ref: ref), timeout: 120)
+    }
+
+    /// Plans an upload from GitHub; without a selection everything that differs (the target's button), with one only the chosen
+    /// files. Writes nothing on the server. Needs the right to edit.
+    public func planDeploy(targetID: UUID, repository: String?, ref: String?, selection: DeploySelection?) async throws -> DeployPlanResult {
+        try await slowPost("v1/deploy-targets/\(targetID.uuidString)/plans",
+                           body: DeployPlanBody(repository: repository, ref: ref, only: selection?.only,
+                                                deletes: selection.flatMap { $0.deletes.isEmpty ? nil : $0.deletes }), timeout: 180)
+    }
+
+    /// Asks for approval. Needs the right to edit.
+    public func requestDeployPlan(id: UUID) async throws -> DeployPlan {
+        try await send("POST", "v1/deploy-plans/\(id.uuidString)/request")
+    }
+
+    /// Approves and runs; the answer comes after the run. Needs manage.
+    public func approveDeployPlan(id: UUID, overrideDrift: Bool) async throws -> DeployPlan {
+        try await slowPost("v1/deploy-plans/\(id.uuidString)/approve", body: DeployApproveBody(overrideDrift: overrideDrift), timeout: 600)
+    }
+
+    public func deployPlan(id: UUID) async throws -> DeployPlan {
+        try await send("GET", "v1/deploy-plans/\(id.uuidString)")
+    }
+
+    private func slowPost<T: Decodable>(_ path: String, body: any Encodable, timeout: TimeInterval) async throws -> T {
+        var request = try makeRequest("POST", path, query: [], body: body, auth: true)
+        request.timeoutInterval = timeout
+        let (data, _) = try await performWithStatus(request)
+        do { return try Self.decoder.decode(T.self, from: data) }
+        catch { throw APIError.decoding(String(describing: error)) }
+    }
+}
