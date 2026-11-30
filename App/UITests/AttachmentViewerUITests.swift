@@ -47,9 +47,15 @@ final class AttachmentViewerUITests: XCTestCase {
         let message = text("attachment.viewer.status")
         XCTAssertTrue(message.waitForExistence(timeout: 10))
         shot("grossschrift-abgelehnt")
-        XCTAssertTrue(app.frame.contains(message.frame), "message inside the screen: \(message.frame)")
-        XCTAssertTrue(app.buttons["attachment.viewer.settings"].isHittable, "settings button")
+        let bar = app.navigationBars.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(message.frame.minY, bar.maxY, "the message stays below the navigation bar: \(message.frame) \(bar)")
+        let settings = app.buttons["attachment.viewer.settings"]
+        XCTAssertTrue(settings.isHittable, "settings button")
+        XCTAssertLessThanOrEqual(settings.frame.maxY, save.frame.minY + 1, "the card ends above the save button")
         XCTAssertTrue(app.buttons["attachment.viewer.close"].isHittable, "close button")
+        XCTAssertTrue(app.frame.contains(save.frame), "save button inside the screen: \(save.frame)")
+        // An arrow in a circle does not say where the picture goes: the button carries its title.
+        XCTAssertGreaterThan(save.frame.width, 150, "the save button shows \"In Fotos sichern\": \(save.frame)")
     }
 
     /// Anything that is not a picture keeps the system preview.
@@ -239,9 +245,14 @@ final class AttachmentViewerUITests: XCTestCase {
         app.launch()
         let attachment = row(filename)
         // The first launch after an install can answer its first requests with 401; one relaunch absorbs it.
-        if !attachment.waitForExistence(timeout: 25) { app.terminate(); app.launch() }
-        XCTAssertTrue(attachment.waitForExistence(timeout: 30), "attachment row of \(title)")
-        for _ in 0..<12 where !(attachment.isHittable && attachment.frame.maxY < app.frame.maxY - 100) { app.swipeUp(velocity: .slow) }
+        // At large text sizes the row only exists once the card is scrolled to it, hence the search before giving up.
+        if !attachment.waitForExistence(timeout: 25), !scroll(to: attachment) {
+            app.terminate(); app.launch()
+            _ = attachment.waitForExistence(timeout: 30)
+        }
+        let found = scroll(to: attachment)
+        if !found { shot("anhang-nicht-gefunden") }
+        XCTAssertTrue(found, "attachment row of \(title)")
         pause(1)
         attachment.tap()
         if expectViewer {
@@ -249,6 +260,15 @@ final class AttachmentViewerUITests: XCTestCase {
             XCTAssertTrue(image.waitForExistence(timeout: 5), "picture")
             pause(1)
         }
+    }
+
+    /// Swipes up until the element can be tapped clear of the bottom edge.
+    private func scroll(to element: XCUIElement) -> Bool {
+        for _ in 0..<20 {
+            if element.exists, element.isHittable, element.frame.maxY < app.frame.maxY - 100 { return true }
+            app.swipeUp(velocity: .slow)
+        }
+        return element.exists && element.isHittable
     }
 
     // MARK: Server and library

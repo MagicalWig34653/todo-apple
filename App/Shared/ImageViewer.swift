@@ -36,6 +36,10 @@ struct ImageViewer: View {
                 .overlay(alignment: .bottom) {
                     PhotoSaveStatus(state: saving.state) { saving.cancel() }.padding(Space.page)
                 }
+                // The bar keeps its height: a changing viewport would fit the picture anew and drop the zoom.
+                .safeAreaInset(edge: .bottom, spacing: 0) { saveBar }
+                // Above this size card and button no longer fit on a phone together with the picture.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility3)
                 .navigationTitle(Text(verbatim: picture.filename))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -50,13 +54,6 @@ struct ImageViewer: View {
                             .accessibilityIdentifier("attachment.viewer.reset")
                         }
                     }
-                    ToolbarItem(placement: .bottomBar) {
-                        Button { saving.save(picture.data) } label: {
-                            Label("attachment.viewer.save", systemImage: "square.and.arrow.down").labelStyle(.titleAndIcon)
-                        }
-                        .disabled(saving.state == .saving)
-                        .accessibilityIdentifier("attachment.viewer.save")
-                    }
                 }
         }
         .tint(Color.brand)
@@ -66,6 +63,22 @@ struct ImageViewer: View {
                 AccessibilityNotification.Announcement(String(localized: message)).post()
             }
         }
+    }
+
+    /// Not a bottom toolbar item: from iOS 26 on that shows the symbol only, which does not say where the picture goes.
+    private var saveBar: some View {
+        Button { saving.save(picture.data) } label: {
+            Label("attachment.viewer.save", systemImage: "square.and.arrow.down")
+        }
+        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+        // On-brand text is unreadable on the grey of the disabled button.
+        .foregroundStyle(saving.state == .saving ? Color.textSecondary : Color.onBrand)
+        .disabled(saving.state == .saving)
+        .accessibilityIdentifier("attachment.viewer.save")
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Space.page)
+        .padding(.vertical, Space.s)
+        .background(Color.canvas)
     }
 }
 
@@ -89,7 +102,8 @@ private struct PhotoSaveStatus: View {
     var body: some View {
         if let message = Self.message(state) {
             VStack(spacing: Space.s) {
-                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                // The spinner has no text baseline; it sits beside the line, the symbols on its first baseline.
+                HStack(alignment: state == .saving ? .center : .firstTextBaseline, spacing: Space.s) {
                     icon.accessibilityHidden(true)
                     Text(String(localized: message))
                         .fixedSize(horizontal: false, vertical: true)
