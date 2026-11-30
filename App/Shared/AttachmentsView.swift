@@ -16,6 +16,10 @@ final class AttachmentsModel {
     var uploading = false
     var errorKey: String?
     var previewURL: URL?
+    #if os(iOS)
+    /// Pictures open in the app's own viewer (zoom, "In Fotos sichern"); everything else in the system preview.
+    var picture: ViewerImage?
+    #endif
     var openingID: UUID?
 
     private static let previewDirectory = FileManager.default.temporaryDirectory.appending(path: "attachment-preview", directoryHint: .isDirectory)
@@ -38,8 +42,13 @@ final class AttachmentsModel {
         guard let client = app.client else { return }
         openingID = attachment.id; errorKey = nil
         defer { openingID = nil }
-        do { previewURL = try await client.downloadAttachmentFile(attachment, into: Self.previewDirectory) }
-        catch { await fail(error, app) }
+        do {
+            let file = try await client.downloadAttachmentFile(attachment, into: Self.previewDirectory)
+            #if os(iOS)
+            if let viewer = ViewerImage(attachment, file: file) { picture = viewer; return }
+            #endif
+            previewURL = file
+        } catch { await fail(error, app) }
     }
 
     func clearPreviewFiles() { Self.clearPreviewCache() }
@@ -150,6 +159,9 @@ struct AttachmentsSection: View {
             }
         }
         .quickLookPreview($model.previewURL)
+        #if os(iOS)
+        .fullScreenCover(item: $model.picture) { ImageViewer(picture: $0) }
+        #endif
         .onDisappear { model.clearPreviewFiles() }
     }
 }

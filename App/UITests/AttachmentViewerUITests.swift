@@ -84,7 +84,7 @@ final class AttachmentViewerUITests: XCTestCase {
         let before = image.frame
         viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: viewer.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.5)))
-        Thread.sleep(forTimeInterval: 1.5)
+        pause(1.5)
         let moved = image.frame
         XCTAssertGreaterThan(abs(moved.minX - before.minX), 50, "panned: \(before) -> \(moved)")
         XCTAssertEqual(moved.width, before.width, accuracy: 1, "panning keeps the zoom")
@@ -191,7 +191,7 @@ final class AttachmentViewerUITests: XCTestCase {
         XCTAssertFalse(status.exists, "no leftover message")
         XCTAssertTrue(save.isEnabled)
         // Longer than the slow write: had it gone on, the picture would be there now.
-        Thread.sleep(forTimeInterval: 10)
+        pause(12)
         XCTAssertFalse(isInLibrary(), "cancelled saves wrote nothing")
     }
 
@@ -242,12 +242,12 @@ final class AttachmentViewerUITests: XCTestCase {
         if !attachment.waitForExistence(timeout: 25) { app.terminate(); app.launch() }
         XCTAssertTrue(attachment.waitForExistence(timeout: 30), "attachment row of \(title)")
         for _ in 0..<12 where !(attachment.isHittable && attachment.frame.maxY < app.frame.maxY - 100) { app.swipeUp(velocity: .slow) }
-        Thread.sleep(forTimeInterval: 1)
+        pause(1)
         attachment.tap()
         if expectViewer {
             XCTAssertTrue(viewer.waitForExistence(timeout: 15), "image viewer")
             XCTAssertTrue(image.waitForExistence(timeout: 5), "picture")
-            Thread.sleep(forTimeInterval: 1)
+            pause(1)
         }
     }
 
@@ -318,9 +318,11 @@ final class AttachmentViewerUITests: XCTestCase {
 
     // MARK: Waiting and pictures
 
+    private func pause(_ seconds: TimeInterval) { Thread.sleep(forTimeInterval: seconds) }
+
     private func waitFor(_ what: String, timeout: TimeInterval = 8, _ condition: () -> Bool) {
         let end = Date().addingTimeInterval(timeout)
-        while Date() < end { if condition() { return }; Thread.sleep(forTimeInterval: 0.3) }
+        while Date() < end { if condition() { return }; pause(0.3) }
         XCTAssertTrue(condition(), "\(what) (zoom \(image.exists ? percent() : -1) %)")
     }
 

@@ -2,6 +2,86 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "attachment.viewer.save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Fotos sichern"
+          }
+        }
+      }
+    },
+    "attachment.viewer.reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoom zurücksetzen"
+          }
+        }
+      }
+    },
+    "attachment.viewer.saving": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesichert …"
+          }
+        }
+      }
+    },
+    "attachment.viewer.saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Fotos gesichert"
+          }
+        }
+      }
+    },
+    "attachment.viewer.denied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Zugriff auf Fotos. Erlaube Todolino in den Einstellungen, Fotos hinzuzufügen."
+          }
+        }
+      }
+    },
+    "attachment.viewer.settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "attachment.viewer.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern fehlgeschlagen. Das Bild wurde nicht gesichert."
+          }
+        }
+      }
+    },
+    "attachment.viewer.cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgebrochen. Nichts gesichert."
+          }
+        }
+      }
+    },
     "forMe.title": {
       "localizations": {
         "de": {
