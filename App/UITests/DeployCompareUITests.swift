@@ -15,7 +15,7 @@ final class DeployCompareUITests: XCTestCase {
               let github = env["TODO_UITEST_GITHUB_URL"], let port = env["TODO_UITEST_SFTP_PORT"].flatMap(Int.init),
               let proxy = env["TODO_UITEST_DELAY_PROXY"]
         else { throw XCTSkip("deploy servers not set (scripts/deploy-ui-e2e.sh)") }
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad && !name.contains("Wide"), "iPhone tab bar")
         self.server = server; self.token = token; self.github = github; self.proxy = proxy; sftpPort = port
         continueAfterFailure = false
     }
@@ -39,7 +39,173 @@ final class DeployCompareUITests: XCTestCase {
     func testSyncDiffLight() throws { try checkDiff(scheme: "light") }
     func testSyncDiffDark() throws { try checkDiff(scheme: "dark") }
 
+    func testSyncFetchLight() throws { try checkFetch(scheme: "light") }
+    func testSyncFetchDark() throws { try checkFetch(scheme: "dark") }
+    func testSyncFolderDeleteLight() throws { try checkFolderDelete(scheme: "light") }
+    func testSyncFolderDeleteDark() throws { try checkFolderDelete(scheme: "dark") }
+    func testSyncFilterAndCompareByLight() throws { try checkFilterAndCompareBy(scheme: "light") }
+    func testSyncFilterAndCompareByDark() throws { try checkFilterAndCompareBy(scheme: "dark") }
+    func testSyncWideLight() throws { try checkWide(scheme: "light") }
+    func testSyncWideDark() throws { try checkWide(scheme: "dark") }
+
     // MARK: Upload and sync view (card EABB035C)
+
+    /// Fetched files become a pull request, the view stays, they are skipped afterwards, and the rest is a plan to open.
+    private func checkFetch(scheme: String) throws {
+        try prepare("Holen", scheme)
+        let id = try addTarget("Webseite Test")
+        try mapRepository()
+        let app = try openCompared(scheme)
+        choose(app, "about.php", "Vom Server holen")
+        choose(app, "designer.html", "Vom Server holen")
+        let selection = find(app, app.staticTexts["deploy.selection"])
+        XCTAssertTrue(selection.label.contains("2 holen"), selection.label)
+        try shot(app, "sync-holen-auswahl", scheme)
+        find(app, app.buttons["deploy.sync"]).tap()
+        let pr = app.staticTexts["deploy.pr"]
+        XCTAssertTrue(pr.waitForExistence(timeout: 180), "pull request")
+        assertNothingLoads(app)
+        XCTAssertTrue(pr.label.hasPrefix("Pull Request #"), pr.label)
+        XCTAssertTrue(app.descendants(matching: .any)["deploy.pr.link"].exists, "link to the pull request")
+        XCTAssertFalse(app.staticTexts["deploy.plan.summary"].exists, "with a pull request the view stays")
+        XCTAssertFalse(app.descendants(matching: .any)["deploy.error"].exists)
+        try shot(app, "sync-holen-pr", scheme)
+        XCTAssertTrue(find(app, app.staticTexts["deploy.selection"]).label.contains("0 holen"), "nothing is fetched twice")
+        find(app, app.buttons["deploy.plan.open"]).tap()
+        let summary = app.staticTexts["deploy.plan.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 30), "the plan of the other files")
+        XCTAssertTrue(summary.label.hasPrefix("1 hochladen, 0 löschen"), summary.label)
+        back(app, from: "Vorschau")
+        XCTAssertEqual(action(app, "about.php").value as? String, "Überspringen")
+        XCTAssertEqual(action(app, "designer.html").value as? String, "Überspringen")
+        try shot(app, "sync-holen-danach", scheme)
+        let compared = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(id)/compare", body: ["repository": "alice/site", "ref": "main"]) as? [String: Any])
+        let files = try XCTUnwrap(compared["files"] as? [[String: Any]])
+        XCTAssertTrue(files.contains { $0["serverPath"] as? String == "designer.html" }, "fetching changes nothing on the server")
+        app.terminate()
+    }
+
+    /// A folder closes and opens; its action takes every file below, deleting only by this explicit tap.
+    private func checkFolderDelete(scheme: String) throws {
+        try prepare("Ordner", scheme)
+        let id = try addTarget("Webseite Test")
+        try mapRepository()
+        let app = try openCompared(scheme)
+        let folder = find(app, app.buttons["deploy.folder.inc"])
+        let file = fileRow(app, "inc/config.php")
+        XCTAssertTrue(find(app, file).exists)
+        folder.tap()
+        XCTAssertTrue(file.waitForNonExistence(timeout: 5), "closed")
+        folder.tap()
+        XCTAssertTrue(file.waitForExistence(timeout: 5), "open")
+        XCTAssertEqual(action(app, "inc/config.php").value as? String, "Überspringen")
+        find(app, app.buttons["deploy.folderMenu.inc"]).tap()
+        XCTAssertTrue(app.buttons["Auf dem Server löschen"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["Hochladen"].exists, "nothing below can be uploaded")
+        try shot(app, "sync-ordner-menue", scheme)
+        app.buttons["Auf dem Server löschen"].tap()
+        XCTAssertEqual(action(app, "inc/config.php").value as? String, "Auf dem Server löschen")
+        let warn = find(app, app.staticTexts["deploy.deleteWarn"])
+        XCTAssertTrue(warn.label.contains("inc/config.php"), warn.label)
+        XCTAssertFalse(warn.label.contains("designer.html"), "only the folder: \(warn.label)")
+        try shot(app, "sync-ordner-loeschen", scheme)
+        // Only the deletion.
+        choose(app, "about.php", "Überspringen")
+        choose(app, "kontakt.php", "Überspringen")
+        find(app, app.buttons["deploy.sync"]).tap()
+        let summary = app.staticTexts["deploy.plan.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 120), "plan")
+        XCTAssertTrue(summary.label.hasPrefix("0 hochladen, 1 löschen"), summary.label)
+        XCTAssertEqual(app.buttons["deploy.plan.run"].label, "Jetzt löschen")
+        try shot(app, "sync-ordner-plan", scheme)
+        app.buttons["deploy.plan.run"].tap()
+        let result = app.staticTexts["deploy.plan.result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 180), "run")
+        let compared = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(id)/compare", body: ["repository": "alice/site", "ref": "main"]) as? [String: Any])
+        let files = try XCTUnwrap(compared["files"] as? [[String: Any]])
+        XCTAssertFalse(files.contains { $0["serverPath"] as? String == "inc/config.php" }, "deleted on the server")
+        XCTAssertTrue(files.contains { $0["serverPath"] as? String == "designer.html" })
+        app.terminate()
+        try takeBack(id)
+    }
+
+    /// Head with both sides, switches, filter and comparing by size.
+    private func checkFilterAndCompareBy(scheme: String) throws {
+        try prepare("Filter", scheme)
+        try addTarget("Webseite Test")
+        try mapRepository()
+        let app = try openCompared(scheme)
+        XCTAssertEqual(app.staticTexts["deploy.source.date"].label, "Stand vom 01.01.2020")
+        XCTAssertTrue(app.staticTexts["deploy.server"].label.contains("deploy@127.0.0.1:\(sftpPort)/site"), app.staticTexts["deploy.server"].label)
+        try shot(app, "sync-kopf", scheme)
+        let about = fileRow(app, "about.php"), same = fileRow(app, "index.php"), serverOnly = fileRow(app, "designer.html"), new = fileRow(app, "kontakt.php")
+        XCTAssertTrue(find(app, about).label.contains("Repo about.php, 4 B"), about.label)
+        XCTAssertTrue(about.label.contains("Server"), about.label)
+        find(app, new)
+        XCTAssertFalse(same.exists, "equal files are hidden at first")
+        let sameSwitch = find(app, kind(app, "same"))
+        XCTAssertFalse(sameSwitch.isSelected)
+        sameSwitch.tap()
+        XCTAssertTrue(sameSwitch.isSelected)
+        XCTAssertTrue(find(app, same).exists, "equal files shown")
+        try shot(app, "sync-gleich-an", scheme)
+        find(app, kind(app, "serverOnly")).tap()
+        find(app, new)
+        XCTAssertFalse(serverOnly.exists, "server files hidden")
+        find(app, kind(app, "serverOnly")).tap()
+        find(app, kind(app, "same")).tap()
+
+        let filter = find(app, app.textFields["deploy.filter"])
+        filter.tap()
+        filter.typeText("kont\n")
+        XCTAssertTrue(find(app, new).exists)
+        XCTAssertFalse(about.exists, "filtered")
+        XCTAssertFalse(serverOnly.exists)
+        try shot(app, "sync-filter", scheme)
+        find(app, filter).tap()
+        filter.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "gibtsnicht\n")
+        XCTAssertTrue(find(app, app.staticTexts["Keine passenden Dateien."]).exists)
+        find(app, filter).tap()
+        filter.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "\n")
+
+        // By size: about.php (same size) counts as equal, css/app.css (other line endings) as different.
+        XCTAssertTrue(find(app, app.staticTexts["deploy.selection"]).label.hasPrefix("2 hochladen"))
+        find(app, app.buttons["Größe"]).tap()
+        XCTAssertTrue(find(app, app.staticTexts["deploy.selection"]).label.hasPrefix("2 hochladen"), "css/app.css instead of about.php")
+        XCTAssertTrue(find(app, fileRow(app, "css/app.css")).exists)
+        find(app, new)
+        XCTAssertFalse(about.exists, "equal by size")
+        try shot(app, "sync-nach-groesse", scheme)
+        find(app, app.buttons["Inhalt"]).tap()
+        XCTAssertTrue(find(app, about).exists)
+        app.terminate()
+    }
+
+    /// iPad in landscape: repository, action and server side by side. Pictures only on an iPad simulator.
+    private func checkWide(scheme: String) throws {
+        try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad, "wide layout: iPad")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        try prepare("Breit", scheme)
+        try addTarget("Webseite Test")
+        try mapRepository()
+        let warm = launch(scheme); Thread.sleep(forTimeInterval: 6); warm.terminate()
+        let app = launch(scheme)
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", projectName)).firstMatch
+        for _ in 0..<14 where !(row.waitForExistence(timeout: 3) && row.isHittable) { app.swipeUp(velocity: .slow) }
+        row.tap()
+        openMenu(app).tap()
+        targetRow(app, "Webseite Test").tap()
+        let start = app.buttons["deploy.start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 60), "branches loaded")
+        start.tap()
+        XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "compare result")
+        let file = find(app, fileRow(app, "kontakt.php"))
+        let choice = action(app, "kontakt.php")
+        XCTAssertLessThan(choice.frame.minY, file.frame.maxY, "the action sits beside the file, not below it")
+        try shot(app, "sync-breit", scheme)
+        app.terminate()
+    }
 
     /// One file skipped, one deleted on the server, the new one uploaded: the plan shows exactly that, "Jetzt hochladen" runs it.
     /// The run is taken back over HTTP at the end, so the server is as before for the next test.
@@ -51,7 +217,7 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertEqual(action(app, "about.php").value as? String, "Hochladen", "changed files are uploaded by default")
         XCTAssertEqual(action(app, "kontakt.php").value as? String, "Hochladen")
         XCTAssertEqual(action(app, "designer.html").value as? String, "Überspringen", "a delete is never chosen by default")
-        let row = app.buttons.matching(NSPredicate(format: "identifier == 'deploy.file' AND label CONTAINS 'about.php'")).firstMatch
+        let row = fileRow(app, "about.php")
         XCTAssertTrue(row.label.contains("Server"), "size and server date are named: \(row.label)")
         choose(app, "about.php", "Überspringen")
         choose(app, "designer.html", "Auf dem Server löschen")
@@ -148,8 +314,7 @@ final class DeployCompareUITests: XCTestCase {
         try shot(app, "sync-diff", scheme)
         back(app, from: "about.php")
         // The same content with other line endings: no line differs, the endings are named.
-        let toggle = app.switches["deploy.onlyDiff"]
-        XCTAssertTrue(toggle.exists)
+        find(app, kind(app, "same")).tap()
         openFile(app, "css/app.css")
         let eol = app.staticTexts["deploy.diff.eol"]
         XCTAssertTrue(eol.waitForExistence(timeout: 60), "line endings")
@@ -182,9 +347,7 @@ final class DeployCompareUITests: XCTestCase {
 
     private func action(_ app: XCUIApplication, _ path: String) -> XCUIElement {
         let element = app.descendants(matching: .any).matching(identifier: "deploy.action.\(path)").firstMatch
-        for _ in 0..<10 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(element.exists, "choice of \(path)")
-        return element
+        return find(app, element)
     }
 
     private func choose(_ app: XCUIApplication, _ path: String, _ option: String) {
@@ -196,10 +359,7 @@ final class DeployCompareUITests: XCTestCase {
     }
 
     private func openFile(_ app: XCUIApplication, _ path: String) {
-        let row = app.buttons.matching(NSPredicate(format: "identifier == 'deploy.file' AND label BEGINSWITH %@", path)).firstMatch
-        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(row.exists, "file \(path)")
-        row.tap()
+        find(app, fileRow(app, path)).tap()
     }
 
     private func planFile(_ app: XCUIApplication, _ path: String) -> XCUIElement {
@@ -290,7 +450,7 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare result")
         assertNothingLoads(app)
         XCTAssertTrue(source.label.hasPrefix("Verglichen mit alice/site, Branch main, Commit "), source.label)
-        reveal(app, app.staticTexts["about.php"].firstMatch, path: "site/about.php")
+        find(app, fileRow(app, "about.php"))
         try shot(app, "deploy-ergebnis", scheme)
 
         // Nothing new: the same state again. The indicator comes and goes, the result stays what it was.
@@ -303,7 +463,7 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 90), "second compare")
         assertNothingLoads(app)
         XCTAssertEqual(source.label, first, "nothing new")
-        reveal(app, app.staticTexts["about.php"].firstMatch, path: "site/about.php")
+        find(app, fileRow(app, "about.php"))
         XCTAssertFalse(error.exists, "no error for an unchanged state")
         try shot(app, "deploy-erneut-ergebnis", scheme)
 
@@ -335,7 +495,7 @@ final class DeployCompareUITests: XCTestCase {
         start.tap()
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare of the branch")
         XCTAssertTrue(source.label.contains("Branch feature/neu"), source.label)
-        reveal(app, app.staticTexts["aktion.php"].firstMatch, path: "site/aktion.php")
+        find(app, fileRow(app, "aktion.php"))
         try shot(app, "deploy-branch", scheme)
 
         // No differences: a target without the server-only files against a branch with the server's content.
@@ -348,14 +508,13 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare without differences")
         assertNothingLoads(app)
         let none = app.staticTexts["Keine Unterschiede."]
-        let toggle = app.switches["deploy.onlyDiff"]
-        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp(velocity: .slow) }
-        XCTAssertFalse(none.exists)
-        try shot(app, "deploy-gleich-vorher", scheme)
-        // The row is one element; its inner switch is what reacts to a tap.
-        if toggle.switches.firstMatch.exists { toggle.switches.firstMatch.tap() } else { toggle.tap() }
-        XCTAssertTrue(none.waitForExistence(timeout: 10), "no differences is said")
+        XCTAssertTrue(find(app, none).exists, "no differences is said")
         try shot(app, "deploy-gleich-keine", scheme)
+        find(app, kind(app, "same")).tap()
+        XCTAssertTrue(none.waitForNonExistence(timeout: 10), "the equal files are listed instead")
+        try shot(app, "deploy-gleich-vorher", scheme)
+        find(app, kind(app, "same")).tap()
+        XCTAssertTrue(find(app, none).exists)
         // Another branch with differences: the sentence is gone, the files are listed.
         scrollUp(app, to: ref)
         ref.tap()
@@ -364,7 +523,7 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare with differences")
         assertNothingLoads(app)
         XCTAssertTrue(none.waitForNonExistence(timeout: 10), "the sentence is gone")
-        reveal(app, app.staticTexts["aktion.php"].firstMatch, path: "site/aktion.php")
+        find(app, fileRow(app, "aktion.php"))
         try shot(app, "deploy-gleich-weg", scheme)
         app.terminate()
     }
@@ -534,11 +693,21 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertEqual(status, 200, "proxy rules")
     }
 
-    /// Scrolls the lazy list until the row of one server path exists.
-    private func reveal(_ app: XCUIApplication, _ fallback: XCUIElement, path: String) {
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", path)).firstMatch
-        for _ in 0..<10 where !(row.exists || fallback.exists) { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(row.exists || fallback.exists, "file \(path) is listed")
+    private func fileRow(_ app: XCUIApplication, _ path: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "identifier == 'deploy.file' AND label BEGINSWITH %@", path + ",")).firstMatch
+    }
+
+    private func kind(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "deploy.kind.\(name)").firstMatch
+    }
+
+    /// Scrolls the lazy list down, then up, until the element can be tapped.
+    @discardableResult private func find(_ app: XCUIApplication, _ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        if element.waitForExistence(timeout: 2), element.isHittable { return element }
+        for _ in 0..<6 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(element.exists, "\(element)", file: file, line: line)
+        return element
     }
 
     private func scrollUp(_ app: XCUIApplication, to element: XCUIElement) {
