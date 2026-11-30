@@ -47,6 +47,8 @@ final class DeployCompareUITests: XCTestCase {
     func testSyncFilterAndCompareByDark() throws { try checkFilterAndCompareBy(scheme: "dark") }
     func testSyncWideLight() throws { try checkWide(scheme: "light") }
     func testSyncWideDark() throws { try checkWide(scheme: "dark") }
+    func testSyncProdConfirmLight() throws { try checkProd(scheme: "light") }
+    func testSyncProdConfirmDark() throws { try checkProd(scheme: "dark") }
 
     // MARK: Upload and sync view (card EABB035C)
 
@@ -345,10 +347,10 @@ final class DeployCompareUITests: XCTestCase {
     }
 
     /// The target "Webseite Test" compared with main.
-    private func openCompared(_ scheme: String) throws -> XCUIApplication {
+    private func openCompared(_ scheme: String, target: String = "Webseite Test") throws -> XCUIApplication {
         let app = openProject(scheme)
         openMenu(app).tap()
-        targetRow(app, "Webseite Test").tap()
+        targetRow(app, target).tap()
         let start = app.buttons["deploy.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 60), "branches loaded")
         start.tap()
@@ -381,14 +383,56 @@ final class DeployCompareUITests: XCTestCase {
     }
 
     /// Takes the last run of a target back (rollback plan, request, approve), so the SFTP server holds the seed again.
-    private func takeBack(_ target: String) throws {
+    private func takeBack(_ target: String, prod: Bool = false) throws {
         let plans = try XCTUnwrap((try call("GET", "/v1/deploy-targets/\(target)/plans") as? [String: Any])?["items"] as? [[String: Any]])
         let ran = try XCTUnwrap(plans.first { $0["canRollback"] as? Bool == true }, "a run to take back")
         let back = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(try string(ran, "id"))/rollback", body: [:]) as? [String: Any])
         let plan = try string(try XCTUnwrap(back["plan"], "\(back)"), "id")
         _ = try call("POST", "/v1/deploy-plans/\(plan)/request", body: [:])
-        let done = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(plan)/approve", body: ["overrideDrift": true]) as? [String: Any])
+        var approve: [String: Any] = ["overrideDrift": true]
+        if prod { approve["confirmProd"] = true }
+        let done = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(plan)/approve", body: approve) as? [String: Any])
         XCTAssertEqual(done["state"] as? String, "succeeded", "\(done)")
+    }
+
+    /// Card 682BB5C2 (ADR 0045): production over SFTP is written like test, but every run needs the person's confirmation.
+    /// Cancelling writes nothing; the confirm button names the effect.
+    private func checkProd(scheme: String) throws {
+        try prepare("Prod", scheme)
+        let id = try addTarget("Webseite Prod", stage: "prod")
+        try mapRepository()
+        let app = try openCompared(scheme, target: "Webseite Prod")
+        XCTAssertEqual(app.buttons["deploy.uploadAll"].label, "Auf Prod hochladen")
+        choose(app, "about.php", "Überspringen")
+        let sync = app.buttons["deploy.sync"]
+        scrollUp(app, to: sync)
+        XCTAssertTrue(sync.isEnabled, "production over SFTP is writable")
+        sync.tap()
+        let summary = app.staticTexts["deploy.plan.summary"]
+        XCTAssertTrue(summary.waitForExistence(timeout: 120), "plan")
+        assertNothingLoads(app)
+        XCTAssertTrue(summary.label.hasPrefix("1 hochladen, 0 löschen"), summary.label)
+        let run = app.buttons["deploy.plan.run"]
+        run.tap()
+        let alert = app.alerts["Das ist Produktion"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "confirmation")
+        XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Webseite Prod' AND label CONTAINS 'sofort live'")).firstMatch.exists)
+        XCTAssertTrue(alert.buttons["Ja, auf Prod hochladen"].exists)
+        try shot(app, "prod-bestaetigen", scheme)
+        alert.buttons["Abbrechen"].tap()
+        XCTAssertFalse(app.staticTexts["deploy.plan.result"].waitForExistence(timeout: 3), "cancelling runs nothing")
+        let plans = try XCTUnwrap((try call("GET", "/v1/deploy-targets/\(id)/plans") as? [String: Any])?["items"] as? [[String: Any]])
+        XCTAssertFalse(plans.contains { $0["state"] as? String == "succeeded" }, "nothing written after cancelling")
+        run.tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        alert.buttons["Ja, auf Prod hochladen"].tap()
+        let result = app.staticTexts["deploy.plan.result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 180), "run")
+        assertNothingLoads(app)
+        XCTAssertEqual(result.label, "1 Datei geschrieben.")
+        try shot(app, "prod-ergebnis", scheme)
+        app.terminate()
+        try takeBack(id, prod: true)
     }
 
     /// Card 2A06456E: the target's own excludes, the defaults on top, and a saved change that the server keeps.
@@ -760,9 +804,9 @@ final class DeployCompareUITests: XCTestCase {
     }
 
     /// One SFTP target of the project with a confirmed host key.
-    @discardableResult private func addTarget(_ name: String, excludes: [String] = []) throws -> String {
+    @discardableResult private func addTarget(_ name: String, stage: String = "test", excludes: [String] = []) throws -> String {
         // The password of the throw-away SFTP container (main repository, scripts/test-deploy-servers.sh).
-        var body: [String: Any] = ["name": name, "stage": "test", "protocol": "sftp", "host": "127.0.0.1", "port": sftpPort,
+        var body: [String: Any] = ["name": name, "stage": stage, "protocol": "sftp", "host": "127.0.0.1", "port": sftpPort,
                                    "basePath": "site", "username": "deploy", "password": "sftp-Geheim-41d9"]
         if !excludes.isEmpty { body["rules"] = ["excludes": excludes] }
         let target = try string(try call("POST", "/v1/projects/\(projectID)/deploy-targets", body: body, expect: 201), "id")
