@@ -67,6 +67,7 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertTrue(planFile(app, "designer.html").label.contains("löschen"), planFile(app, "designer.html").label)
         XCTAssertFalse(planFile(app, "about.php").exists, "a skipped file is not in the plan")
         XCTAssertFalse(app.switches["deploy.plan.override"].exists, "nothing blocked")
+        XCTAssertEqual(app.buttons["deploy.plan.run"].label, "Jetzt hochladen und löschen")
         try shot(app, "sync-plan", scheme)
         app.buttons["deploy.plan.run"].tap()
         let result = app.staticTexts["deploy.plan.result"]
@@ -209,9 +210,9 @@ final class DeployCompareUITests: XCTestCase {
     private func takeBack(_ target: String) throws {
         let plans = try XCTUnwrap((try call("GET", "/v1/deploy-targets/\(target)/plans") as? [String: Any])?["items"] as? [[String: Any]])
         let ran = try XCTUnwrap(plans.first { $0["canRollback"] as? Bool == true }, "a run to take back")
-        let back = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(try string(ran, "id"))/rollback") as? [String: Any])
+        let back = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(try string(ran, "id"))/rollback", body: [:]) as? [String: Any])
         let plan = try string(try XCTUnwrap(back["plan"], "\(back)"), "id")
-        _ = try call("POST", "/v1/deploy-plans/\(plan)/request")
+        _ = try call("POST", "/v1/deploy-plans/\(plan)/request", body: [:])
         let done = try XCTUnwrap(try call("POST", "/v1/deploy-plans/\(plan)/approve", body: ["overrideDrift": true]) as? [String: Any])
         XCTAssertEqual(done["state"] as? String, "succeeded", "\(done)")
     }

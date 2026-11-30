@@ -124,6 +124,8 @@ public struct DeployCompareFile: Decodable, Equatable, Sendable {
     public let serverSize: Int?
     /// Contract 1.9.0: when the server tells it.
     public let serverModified: Date?
+    /// Contract 1.9.0 (`secret_name`, `blocked_path`): never uploaded, shown or deleted.
+    public let held: String?
 }
 
 public struct DeployCompareSummary: Decodable, Equatable, Sendable {

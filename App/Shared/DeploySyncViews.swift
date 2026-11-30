@@ -47,13 +47,17 @@ struct DeploySyncFileRow: View {
     }
 
     var body: some View {
-        AdaptiveStack(spacing: Space.s, verticalAlignment: .top) {
+        // The choice sits below the file: beside it, long paths and "Auf dem Server löschen" do not fit an iPhone.
+        VStack(alignment: .leading, spacing: Space.xs) {
             Button(action: open) {
                 Label {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(verbatim: file.serverPath).font(.callout.monospaced())
                             .foregroundStyle(file.kind == .same ? Color.textSecondary : Color.primary)
                             .fixedSize(horizontal: false, vertical: true)
+                        if file.held != nil {
+                            Text("deploy.held").font(.rowMeta).foregroundStyle(Color.textSecondary)
+                        }
                         if file.kind != .same, file.repoSize != nil || file.serverSize != nil || file.serverModified != nil {
                             VStack(alignment: .leading, spacing: 0) {
                                 if let size = file.repoSize { Text("deploy.size.repo \(size)") }
@@ -64,6 +68,7 @@ struct DeploySyncFileRow: View {
                         }
                     }
                 } icon: { Image(systemName: symbol.name).foregroundStyle(symbol.tint) }
+                .multilineTextAlignment(.leading)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
@@ -78,8 +83,11 @@ struct DeploySyncFileRow: View {
                 } label: { Text("deploy.action \(file.serverPath)") }
                 .pickerStyle(.menu)
                 .labelsHidden()
-                .fixedSize()
                 .tapTarget()
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                // A menu picker names neither itself nor its choice to VoiceOver once its label is hidden.
+                .accessibilityLabel(Text("deploy.action \(file.serverPath)"))
+                .accessibilityValue(Text(actionTitle(action)))
                 .accessibilityIdentifier("deploy.action.\(file.serverPath)")
             }
         }
@@ -106,6 +114,12 @@ struct DeployPlanView: View {
         !nothing && (!plan.blocked || (plan.overridable && override))
     }
 
+    /// The button names what it does.
+    private var runTitle: LocalizedStringKey {
+        if plan.summary.delete == 0 { return "deploy.plan.run" }
+        return plan.summary.upload == 0 ? "deploy.plan.run.delete" : "deploy.plan.run.both"
+    }
+
     var body: some View {
         List {
             Section {
@@ -123,7 +137,7 @@ struct DeployPlanView: View {
                     Text("deploy.plan.serverOnly \(plan.summary.serverOnly)").font(.rowMeta).foregroundStyle(Color.textSecondary)
                 }
             }
-            if !plan.blockers.isEmpty { blocks }
+            if !plan.blockers.isEmpty, plan.state != "succeeded" { blocks }
             if nothing {
                 Section { Text("deploy.plan.nothing").accessibilityIdentifier("deploy.plan.nothing") }
             } else if !plan.files.isEmpty {
@@ -147,7 +161,7 @@ struct DeployPlanView: View {
                         Text(verbatim: blocker.serverPath).font(.callout.monospaced()).fixedSize(horizontal: false, vertical: true)
                         Text(Self.blockText(blocker)).font(.rowMeta).foregroundStyle(Color.textSecondary)
                     }
-                } icon: { Image(systemName: "lock.fill").foregroundStyle(Color.priority(1)) }
+                } icon: { Image(systemName: "lock.fill").foregroundStyle(Color.dueOverdue) }
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("deploy.plan.blocker")
             }
@@ -177,8 +191,10 @@ struct DeployPlanView: View {
                     Text("deploy.plan.running").foregroundStyle(Color.textSecondary)
                 }
             } else if plan.state == "succeeded" {
-                Label("deploy.plan.done \(plan.written.count)", systemImage: "checkmark.circle.fill")
-                    .accessibilityIdentifier("deploy.plan.result")
+                Label {
+                    Text("deploy.plan.done \(plan.written.count)")
+                } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.tileGreen) }
+                .accessibilityIdentifier("deploy.plan.result")
             } else if plan.state == "failed" {
                 Label {
                     Text(LocalizedStringKey(DeployProblem.textKey(code: plan.code))).fixedSize(horizontal: false, vertical: true)
@@ -193,7 +209,7 @@ struct DeployPlanView: View {
                 Label("deploy.plan.requested", systemImage: "hourglass").fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("deploy.plan.requested")
             } else if canManage {
-                Button { Task { await run() } } label: { Text("deploy.plan.run").frame(maxWidth: .infinity) }
+                Button { Task { await run() } } label: { Text(runTitle).frame(maxWidth: .infinity) }
                     .disabled(!runnable)
                     .accessibilityIdentifier("deploy.plan.run")
             } else {
@@ -260,7 +276,7 @@ private struct PlanFileRow: View {
         Label {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(verbatim: file.serverPath).font(.callout.monospaced()).fixedSize(horizontal: false, vertical: true)
-                Text(reason).font(.rowMeta).foregroundStyle(file.reason == .drift ? Color.priority(1) : Color.textSecondary)
+                Text(reason).font(.rowMeta).foregroundStyle(file.reason == .drift ? Color.dueOverdue : Color.textSecondary)
             }
         } icon: {
             Image(systemName: file.isDelete ? "trash" : "arrow.up.circle")
@@ -418,8 +434,9 @@ private struct DiffRow: View {
         if stacked {
             VStack(alignment: .leading, spacing: 0) {
                 if row.changed {
-                    if let repo = row.repo { line(repo, side: "deploy.diff.side.repo", tint: Color.tileGreen) }
-                    if let server = row.server { line(server, side: "deploy.diff.side.server", tint: Color.dueOverdue) }
+                    // Color alone does not say which side a line is from.
+                    if let repo = row.repo { tagged(repo, side: "deploy.diff.side.repo", tint: Color.tileGreen) }
+                    if let server = row.server { tagged(server, side: "deploy.diff.side.server", tint: Color.dueOverdue) }
                 } else if let repo = row.repo {
                     line(repo, side: nil, tint: nil)
                 }
@@ -430,6 +447,16 @@ private struct DiffRow: View {
                 cell(row.server, side: "deploy.diff.side.server", tint: Color.dueOverdue)
             }
         }
+    }
+
+    private func tagged(_ text: String, side: LocalizedStringKey, tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(side).font(.caption2.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                .padding(.horizontal, Space.page).padding(.top, Space.xxs)
+                .accessibilityHidden(true)
+            line(text, side: side, tint: nil)
+        }
+        .background(tint.opacity(0.18))
     }
 
     private func cell(_ text: String?, side: LocalizedStringKey, tint: Color) -> some View {
@@ -450,5 +477,27 @@ private struct DiffRow: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(tint.map { $0.opacity(0.18) } ?? Color.clear)
             .accessibilityValue(side.map { Text($0) } ?? Text(verbatim: ""))
+    }
+}
+
+#Preview("Sync, Light") {
+    NavigationStack { DeploySyncPreview() }.environment(AppModel())
+}
+
+#Preview("Sync, Dark") {
+    NavigationStack { DeploySyncPreview() }.environment(AppModel()).preferredColorScheme(.dark)
+}
+
+#Preview("Sync, accessibility5") {
+    NavigationStack { DeploySyncPreview() }.environment(AppModel()).dynamicTypeSize(.accessibility5)
+}
+
+private struct DeploySyncPreview: View {
+    private let files = (try? JSONDecoder().decode([DeployCompareFile].self, from: Data(#"[{"path":"about.php","serverPath":"about.php","status":"changed","repoSize":4,"serverSize":4},{"path":"","serverPath":"assets/entwuerfe/startseite-alt.html","status":"serverOnly","serverSize":2048}]"#.utf8))) ?? []
+
+    var body: some View {
+        List(files, id: \.serverPath) { file in
+            DeploySyncFileRow(file: file, action: .constant(file.kind == .serverOnly ? .delete : .upload), open: {})
+        }
     }
 }

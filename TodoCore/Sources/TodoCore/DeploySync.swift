@@ -8,9 +8,10 @@ public enum DeployFileAction: String, Sendable, CaseIterable {
 }
 
 extension DeployCompareFile {
-    /// The choices of this file; an equal file has none.
+    /// The choices of this file; an equal or held file has none.
     public var actions: [DeployFileAction] {
-        switch kind {
+        guard held == nil else { return [] }
+        return switch kind {
         case .new, .changed, .unverified: [.upload, .skip]
         case .serverOnly: [.delete, .skip]
         case .same: []
@@ -19,7 +20,7 @@ extension DeployCompareFile {
 
     /// New and changed files are uploaded; a delete is never chosen for the person.
     public var defaultAction: DeployFileAction {
-        kind == .new || kind == .changed ? .upload : .skip
+        held == nil && (kind == .new || kind == .changed) ? .upload : .skip
     }
 }
 

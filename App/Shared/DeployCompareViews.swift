@@ -154,6 +154,9 @@ struct DeployCompareView: View {
 
     private struct DiffTarget: Hashable { let path: String }
 
+    /// The server uploads to test targets only so far (deploy_stage_not_supported).
+    private var uploadable: Bool { target.stage == "test" }
+
     /// Approving needs manage; the server decides in the end.
     private var canManage: Bool { model.directory.role(target.projectID) == .manage }
 
@@ -205,7 +208,7 @@ struct DeployCompareView: View {
                 Button { Task { await planUpload(selection: nil) } } label: {
                     Text(LocalizedStringKey(target.stage == "prod" ? "deploy.uploadAll.prod" : "deploy.uploadAll.test")).frame(maxWidth: .infinity)
                 }
-                .disabled(comparing || loading || planning)
+                .disabled(comparing || loading || planning || !uploadable)
                 .accessibilityIdentifier("deploy.uploadAll")
             }
             if planning {
@@ -214,7 +217,7 @@ struct DeployCompareView: View {
                     Text("deploy.planning").foregroundStyle(Color.textSecondary)
                 }
             }
-        } footer: { if ready { DeployFooter("deploy.uploadAll.hint") } }
+        } footer: { if ready { DeployFooter(uploadable ? "deploy.uploadAll.hint" : "deploy.error.deploy_stage_not_supported") } }
     }
 
     @ViewBuilder private func results(_ result: DeployCompareResult) -> some View {
@@ -233,7 +236,7 @@ struct DeployCompareView: View {
         let selection = DeploySelection(files: result.files ?? [], chosen: chosen)
         Section {
             Button { Task { await planUpload(selection: selection) } } label: { Text("deploy.sync").frame(maxWidth: .infinity) }
-                .disabled(selection.isEmpty || planning || comparing)
+                .disabled(selection.isEmpty || planning || comparing || !uploadable)
                 .accessibilityIdentifier("deploy.sync")
         } footer: { DeployFooter("deploy.sync.hint") }
         ForEach(result.groups(onlyDifferences: onlyDifferences), id: \.status) { group in
