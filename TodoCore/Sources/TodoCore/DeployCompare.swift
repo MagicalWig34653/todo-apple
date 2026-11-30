@@ -4,6 +4,8 @@ import Foundation
 
 public struct DeployTargetInfo: Decodable, Equatable, Sendable, Identifiable {
     public let id: UUID
+    /// Missing in answers of old servers; the app needs it for the right to approve an upload.
+    public let projectID: UUID?
     public let name: String
     public let stage: String
     private let `protocol`: String

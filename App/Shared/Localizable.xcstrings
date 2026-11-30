@@ -11324,7 +11324,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur Ansicht: Dieser Abgleich lädt nichts hoch, holt nichts und ändert nichts auf dem Server."
+            "value": "Der Abgleich ändert nichts. Hochgeladen wird erst nach einer Vorschau, und jede überschriebene Datei wird vorher gesichert."
           }
         }
       }
@@ -11334,7 +11334,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todolino liest den Stand direkt aus GitHub (nur lesend). Von diesem Gerät wird nichts hochgeladen."
+            "value": "Todolino liest den Stand direkt aus GitHub. Von diesem Gerät wird nichts hochgeladen."
           }
         }
       }
@@ -11975,6 +11975,752 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Vorgang ist fehlgeschlagen."
+          }
+        }
+      }
+    },
+    "deploy.action %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktion für %@"
+          }
+        }
+      }
+    },
+    "deploy.action.delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server löschen"
+          }
+        }
+      }
+    },
+    "deploy.action.skip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überspringen"
+          }
+        }
+      }
+    },
+    "deploy.action.upload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochladen"
+          }
+        }
+      }
+    },
+    "deploy.diff.binary": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binärdatei: Der Inhalt lässt sich nicht als Text vergleichen."
+          }
+        }
+      }
+    },
+    "deploy.diff.count %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Unterschied"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Unterschiede"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deploy.diff.eol %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeilenenden: Repository %1$@, Server %2$@"
+          }
+        }
+      }
+    },
+    "deploy.diff.eol.mixed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gemischt"
+          }
+        }
+      }
+    },
+    "deploy.diff.eol.none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine"
+          }
+        }
+      }
+    },
+    "deploy.diff.eolOnly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur die Zeilenenden unterscheiden sich."
+          }
+        }
+      }
+    },
+    "deploy.diff.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unterschiede werden geladen …"
+          }
+        }
+      }
+    },
+    "deploy.diff.missingRepo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei gibt es im Repository nicht."
+          }
+        }
+      }
+    },
+    "deploy.diff.missingServer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei gibt es auf dem Server nicht."
+          }
+        }
+      }
+    },
+    "deploy.diff.next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächster Unterschied"
+          }
+        }
+      }
+    },
+    "deploy.diff.side.repo": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository"
+          }
+        }
+      }
+    },
+    "deploy.diff.side.server": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server"
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_diff_secret": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei sieht wie ein Geheimnis aus und wird nicht angezeigt."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_diff_too_large": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Datei ist zu groß für den Vergleich (mehr als 512 KB)."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_diff_unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für diese Datei gibt es keinen Vergleich (ausgeschlossen oder außerhalb des Ziels)."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_plan_blocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan ist gesperrt: Auf dem Server liegen Änderungen, die nicht von Todolino stammen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_plan_content_missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einige Dateien fehlen im Stand aus GitHub. Bitte neu vergleichen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_plan_expired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan ist abgelaufen (24 Stunden)."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_plan_limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für dieses Ziel warten schon zu viele Pläne. Bitte erst entscheiden oder ablehnen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_plan_stale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan ist veraltet: Server oder Ziel haben sich seit dem Plan geändert. Bitte neu planen lassen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_selection_invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Auswahl geht nicht: Löschen lassen sich nur Dateien, die nur auf dem Server liegen."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_stage_not_supported": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochladen geht bisher nur auf Test-Ziele."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_target_busy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dieses Ziel läuft gerade ein Upload. Bitte gleich noch einmal."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_verify_failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Upload stimmt der Server nicht mit dem Plan überein."
+          }
+        }
+      }
+    },
+    "deploy.file.openHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Unterschiede dieser Datei."
+          }
+        }
+      }
+    },
+    "deploy.plan.block.server_changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem Server geändert"
+          }
+        }
+      }
+    },
+    "deploy.plan.block.server_deleted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem Server gelöscht"
+          }
+        }
+      }
+    },
+    "deploy.plan.block.server_newer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem Server neuer als der Stand im Repo"
+          }
+        }
+      }
+    },
+    "deploy.plan.block.server_newerAt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem Server neuer als der Stand im Repo (%@)"
+          }
+        }
+      }
+    },
+    "deploy.plan.block.symlink": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verweis (Symlink) auf dem Weg"
+          }
+        }
+      }
+    },
+    "deploy.plan.block.unknown_server_state": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "auf dem Server anders, nicht von Todolino"
+          }
+        }
+      }
+    },
+    "deploy.plan.block.unverified": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nicht prüfbar"
+          }
+        }
+      }
+    },
+    "deploy.plan.counts %lld %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld hochladen, %2$lld löschen, %3$lld unverändert"
+          }
+        }
+      }
+    },
+    "deploy.plan.done %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Datei geschrieben."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien geschrieben."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deploy.plan.expired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan ist abgelaufen."
+          }
+        }
+      }
+    },
+    "deploy.plan.failedWritten %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Datei wurde trotzdem geändert."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Dateien wurden trotzdem geändert."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "deploy.plan.files %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien (%lld)"
+          }
+        }
+      }
+    },
+    "deploy.plan.hardLocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Sperre lässt sich nicht übergehen. Prüfe die Dateien auf dem Server oder schließe sie aus."
+          }
+        }
+      }
+    },
+    "deploy.plan.locked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt: Änderungen auf dem Server"
+          }
+        }
+      }
+    },
+    "deploy.plan.lockedFirst": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Dateien wurden auf dem Server nach dem Stand im Repo geändert. Ist es dein alter Stand, überschreibe ihn; sonst hole die Änderungen zuerst ins Repo. Überschriebene Dateien werden vorher gesichert."
+          }
+        }
+      }
+    },
+    "deploy.plan.lockedText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Dateien sehen auf dem Server anders aus, als Todolino sie hinterlassen hat. Hole die Änderungen zuerst ins Repo, oder überschreibe sie bewusst. Überschriebene Dateien werden vorher gesichert."
+          }
+        }
+      }
+    },
+    "deploy.plan.needsManage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochladen dürfen nur Personen mit der Rolle „Verwalten“. Du kannst den Plan zur Freigabe vorlegen."
+          }
+        }
+      }
+    },
+    "deploy.plan.nothing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts hochzuladen: Der Server hat schon diesen Stand."
+          }
+        }
+      }
+    },
+    "deploy.plan.override": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen auf dem Server überschreiben"
+          }
+        }
+      }
+    },
+    "deploy.plan.overrideFirst": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ist mein alter Stand, überschreiben"
+          }
+        }
+      }
+    },
+    "deploy.plan.reason.changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geändert"
+          }
+        }
+      }
+    },
+    "deploy.plan.reason.drift": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "überschreibt Server-Änderung"
+          }
+        }
+      }
+    },
+    "deploy.plan.reason.new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "neu"
+          }
+        }
+      }
+    },
+    "deploy.plan.reason.older": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ersetzt alten Stand"
+          }
+        }
+      }
+    },
+    "deploy.plan.reason.remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "löschen"
+          }
+        }
+      }
+    },
+    "deploy.plan.reason.restore": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wiederherstellen"
+          }
+        }
+      }
+    },
+    "deploy.plan.rejected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Plan wurde abgelehnt."
+          }
+        }
+      }
+    },
+    "deploy.plan.request": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur Freigabe vorlegen"
+          }
+        }
+      }
+    },
+    "deploy.plan.requested": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zur Freigabe vorgelegt. Hochgeladen wird, sobald eine Person mit der Rolle „Verwalten“ freigibt."
+          }
+        }
+      }
+    },
+    "deploy.plan.run": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt hochladen"
+          }
+        }
+      }
+    },
+    "deploy.plan.running": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade hoch …"
+          }
+        }
+      }
+    },
+    "deploy.plan.serverOnly %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien nur auf dem Server, die bleiben: %lld"
+          }
+        }
+      }
+    },
+    "deploy.plan.source.branch %@ %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus %1$@, Branch %2$@, Commit %3$@"
+          }
+        }
+      }
+    },
+    "deploy.plan.source.commit %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus %1$@, Commit %2$@"
+          }
+        }
+      }
+    },
+    "deploy.plan.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        }
+      }
+    },
+    "deploy.planning": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau wird erstellt …"
+          }
+        }
+      }
+    },
+    "deploy.serverDate %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Server geändert %@"
+          }
+        }
+      }
+    },
+    "deploy.sync": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählte synchronisieren"
+          }
+        }
+      }
+    },
+    "deploy.sync.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt die gewählten Dateien hoch und löscht nur, was du zum Löschen gewählt hast. Vorher siehst du eine Vorschau."
+          }
+        }
+      }
+    },
+    "deploy.uploadAll.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plant den Standard-Branch mit allen geänderten Dateien. Vorher siehst du eine Vorschau; gelöscht wird dabei nichts."
+          }
+        }
+      }
+    },
+    "deploy.uploadAll.prod": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Prod hochladen"
+          }
+        }
+      }
+    },
+    "deploy.uploadAll.test": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Test hochladen"
           }
         }
       }

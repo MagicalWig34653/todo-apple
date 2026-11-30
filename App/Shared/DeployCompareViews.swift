@@ -110,6 +110,12 @@ struct DeployCompareView: View {
     @State private var asked = 0
     /// The target after its excludes were saved here.
     @State private var edited: DeployTargetInfo?
+    /// What happens to each file (card EABB035C); files without an entry keep their default.
+    @State private var chosen: [String: DeployFileAction] = [:]
+    @State private var planning = false
+    @State private var plan: DeployPlan?
+    @State private var showPlan = false
+    @State private var diffFile: DiffTarget?
     private var shown: DeployTargetInfo { edited ?? target }
 
     private var ready: Bool { info?.ok == true && info?.repository == repository }
@@ -136,8 +142,20 @@ struct DeployCompareView: View {
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.immediately)
         #endif
+        .navigationDestination(isPresented: $showPlan) {
+            if let plan { DeployPlanView(plan: plan, canManage: canManage) }
+        }
+        .navigationDestination(item: $diffFile) { file in
+            DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.ref)
+        }
+        .task { await model.directory.load(target.projectID, model) }
         .task { if info == nil { await load(nil) } }
     }
+
+    private struct DiffTarget: Hashable { let path: String }
+
+    /// Approving needs manage; the server decides in the end.
+    private var canManage: Bool { model.directory.role(target.projectID) == .manage }
 
     private func choice(_ repositories: [String]) -> some View {
         Section {
@@ -184,8 +202,19 @@ struct DeployCompareView: View {
                 }
                 .disabled(comparing || loading)
                 .accessibilityIdentifier("deploy.start")
+                Button { Task { await planUpload(selection: nil) } } label: {
+                    Text(LocalizedStringKey(target.stage == "prod" ? "deploy.uploadAll.prod" : "deploy.uploadAll.test")).frame(maxWidth: .infinity)
+                }
+                .disabled(comparing || loading || planning)
+                .accessibilityIdentifier("deploy.uploadAll")
             }
-        }
+            if planning {
+                HStack(spacing: Space.s) {
+                    ProgressView()
+                    Text("deploy.planning").foregroundStyle(Color.textSecondary)
+                }
+            }
+        } footer: { if ready { DeployFooter("deploy.uploadAll.hint") } }
     }
 
     @ViewBuilder private func results(_ result: DeployCompareResult) -> some View {
@@ -201,9 +230,20 @@ struct DeployCompareView: View {
             Toggle("deploy.onlyDiff", isOn: $onlyDifferences).accessibilityIdentifier("deploy.onlyDiff")
             if result.groups(onlyDifferences: onlyDifferences).isEmpty { Text("deploy.noDiff").foregroundStyle(Color.textSecondary) }
         }
+        let selection = DeploySelection(files: result.files ?? [], chosen: chosen)
+        Section {
+            Button { Task { await planUpload(selection: selection) } } label: { Text("deploy.sync").frame(maxWidth: .infinity) }
+                .disabled(selection.isEmpty || planning || comparing)
+                .accessibilityIdentifier("deploy.sync")
+        } footer: { DeployFooter("deploy.sync.hint") }
         ForEach(result.groups(onlyDifferences: onlyDifferences), id: \.status) { group in
             Section {
-                ForEach(group.files, id: \.serverPath) { DeployFileRow(file: $0) }
+                ForEach(group.files, id: \.serverPath) { file in
+                    DeploySyncFileRow(
+                        file: file,
+                        action: Binding(get: { chosen[file.serverPath] ?? file.defaultAction }, set: { chosen[file.serverPath] = $0 }),
+                        open: { diffFile = DiffTarget(path: file.serverPath) })
+                }
             } header: { Text(Self.countKey(group.status, group.files.count)).accessibilityIdentifier("deploy.group.\(group.status.rawValue)") }
         }
     }
@@ -243,9 +283,23 @@ struct DeployCompareView: View {
         loading = false
     }
 
+    /// Plans the upload (nothing is written); without a selection the default branch and everything that differs.
+    private func planUpload(selection: DeploySelection?) async {
+        guard let client = model.client, !planning, !comparing else { return }
+        planning = true; errorKey = nil
+        defer { planning = false }
+        do {
+            let answer = try await client.planDeploy(targetID: target.id, repository: selection == nil ? repository : result?.source?.repository ?? repository,
+                                                     ref: selection == nil ? nil : result?.source?.ref, selection: selection)
+            if answer.ok, let made = answer.plan { plan = made; showPlan = true }
+            else { errorKey = DeployProblem.textKey(code: answer.code) }
+        } catch is CancellationError {
+        } catch { errorKey = DeployProblem.textKey(error) }
+    }
+
     private func compare() async {
         guard let client = model.client, ready, !comparing, !loading else { return }
-        comparing = true; errorKey = nil; result = nil
+        comparing = true; errorKey = nil; result = nil; chosen = [:]
         defer { comparing = false }
         do {
             let answer = try await client.compareDeployTarget(id: target.id, repository: repository,
@@ -337,48 +391,6 @@ struct DeployExcludesView: View {
             errorKey = "deploy.excludes.forbidden"
         } catch is CancellationError {
         } catch { errorKey = DeployProblem.textKey(error) }
-    }
-}
-
-private struct DeployFileRow: View {
-    let file: DeployCompareFile
-
-    private var symbol: (name: String, tint: Color) {
-        switch file.kind {
-        case .changed: ("pencil.circle.fill", Color.priority(2))
-        case .new: ("plus.circle.fill", Color.tileGreen)
-        case .serverOnly: ("externaldrive.fill", Color.priority(1))
-        case .unverified: ("questionmark.circle", Color.textSecondary)
-        case .same: ("checkmark.circle", Color.textSecondary)
-        }
-    }
-
-    private var status: LocalizedStringKey {
-        switch file.kind {
-        case .changed: "deploy.status.changed"
-        case .new: "deploy.status.new"
-        case .serverOnly: "deploy.status.serverOnly"
-        case .unverified: "deploy.status.unverified"
-        case .same: "deploy.status.same"
-        }
-    }
-
-    var body: some View {
-        Label {
-            VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(verbatim: file.serverPath).font(.callout.monospaced())
-                    .foregroundStyle(file.kind == .same ? Color.textSecondary : Color.primary)
-                if file.kind != .same, file.repoSize != nil || file.serverSize != nil {
-                    AdaptiveStack(spacing: Space.s) {
-                        if let size = file.repoSize { Text("deploy.size.repo \(size)") }
-                        if let size = file.serverSize { Text("deploy.size.server \(size)") }
-                    }
-                    .font(.rowMeta).foregroundStyle(Color.textSecondary)
-                }
-            }
-        } icon: { Image(systemName: symbol.name).foregroundStyle(symbol.tint) }
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(Text(status))
     }
 }
 
