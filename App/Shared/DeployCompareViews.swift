@@ -108,6 +108,9 @@ struct DeployCompareView: View {
     @State private var onlyDifferences = false
     /// Only the answer to the latest question for branches counts (the repository may be switched meanwhile).
     @State private var asked = 0
+    /// The target after its excludes were saved here.
+    @State private var edited: DeployTargetInfo?
+    private var shown: DeployTargetInfo { edited ?? target }
 
     private var ready: Bool { info?.ok == true && info?.repository == repository }
 
@@ -118,6 +121,12 @@ struct DeployCompareView: View {
                     Text("deploy.readonly").fixedSize(horizontal: false, vertical: true)
                 } icon: { Image(systemName: "eye").foregroundStyle(Color.textSecondary) }
             } footer: { DeployFooter("deploy.hint") }
+            Section {
+                NavigationLink { DeployExcludesView(target: shown) { edited = $0 } } label: {
+                    LabeledContent("deploy.excludes.title") { Text(verbatim: "\(shown.rules?.excludes.count ?? 0)") }
+                }
+                .accessibilityIdentifier("deploy.excludes")
+            }
             if let repositories = info?.repositories, !repositories.isEmpty { choice(repositories) }
             actions
             if let result, result.ok { results(result) }
@@ -246,6 +255,88 @@ struct DeployCompareView: View {
         } catch {
             errorKey = DeployProblem.textKey(error)
         }
+    }
+}
+
+/// The target's own excludes, one pattern per line (card 2A06456E). Saving needs manage at the project; the server checks it.
+struct DeployExcludesView: View {
+    let onSaved: (DeployTargetInfo) -> Void
+    @Environment(AppModel.self) private var model
+    @State private var target: DeployTargetInfo
+    @State private var text: String
+    @State private var saving = false
+    @State private var errorKey: String?
+    @State private var saved = false
+
+    init(target: DeployTargetInfo, onSaved: @escaping (DeployTargetInfo) -> Void) {
+        self.onSaved = onSaved
+        _target = State(initialValue: target)
+        _text = State(initialValue: (target.rules?.excludes ?? []).joined(separator: "\n"))
+    }
+
+    private var changed: Bool { target.rules != nil && DeployRulesInfo.lines(text) != (target.rules?.excludes ?? []) }
+
+    var body: some View {
+        List {
+            if target.rules == nil {
+                Section { Text("deploy.excludes.unavailable").fixedSize(horizontal: false, vertical: true) }
+            } else {
+                Section {
+                    TextEditor(text: $text)
+                        .font(.body.monospaced())
+                        .frame(minHeight: 160)
+                        .autocorrectionDisabled()
+                        #if os(iOS)
+                        .textInputAutocapitalization(.never)
+                        #endif
+                        .accessibilityLabel(Text("deploy.excludes.own"))
+                        .accessibilityIdentifier("deploy.excludes.editor")
+                        .onChange(of: text) { saved = false }
+                } header: { Text("deploy.excludes.own") } footer: { DeployFooter("deploy.excludes.hint") }
+                if !target.defaultExcludes.isEmpty {
+                    Section {
+                        Text(verbatim: target.defaultExcludes.joined(separator: "   "))
+                            .font(.caption.monospaced()).foregroundStyle(Color.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("deploy.excludes.defaults")
+                    } header: { Text("deploy.excludes.defaults") } footer: { DeployFooter("deploy.excludes.defaultsHint") }
+                }
+            }
+            if let errorKey { Section { DeployErrorRow(key: errorKey) } }
+            if saved {
+                Section {
+                    Label("deploy.excludes.saved", systemImage: "checkmark.circle.fill").accessibilityIdentifier("deploy.excludes.saved")
+                }
+            }
+        }
+        .navigationTitle("deploy.excludes.title")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("deploy.excludes.save") { Task { await save() } }
+                    .disabled(!changed || saving)
+                    .accessibilityIdentifier("deploy.excludes.save")
+            }
+        }
+    }
+
+    private func save() async {
+        guard let client = model.client, changed, !saving else { return }
+        saving = true
+        errorKey = nil
+        defer { saving = false }
+        do {
+            let next = try await client.saveDeployExcludes(target, excludes: DeployRulesInfo.lines(text))
+            target = next
+            text = (next.rules?.excludes ?? []).joined(separator: "\n")
+            saved = true
+            onSaved(next)
+        } catch APIError.forbidden {
+            errorKey = "deploy.excludes.forbidden"
+        } catch is CancellationError {
+        } catch { errorKey = DeployProblem.textKey(error) }
     }
 }
 

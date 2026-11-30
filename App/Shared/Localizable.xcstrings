@@ -11219,6 +11219,106 @@
         }
       }
     },
+    "deploy.error.deploy_rules_invalid": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Regeln sind ungültig (Muster, Anzahl oder Zuordnung)."
+          }
+        }
+      }
+    },
+    "deploy.excludes.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschlüsse"
+          }
+        }
+      }
+    },
+    "deploy.excludes.own": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eigene Ausschlüsse"
+          }
+        }
+      }
+    },
+    "deploy.excludes.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Muster je Zeile. * und ? innerhalb eines Ordners, ** über Ordner. /ordner schließt den Ordner samt Inhalt aus. Gilt für Abgleich und Upload."
+          }
+        }
+      }
+    },
+    "deploy.excludes.defaults": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Immer ausgeschlossen"
+          }
+        }
+      }
+    },
+    "deploy.excludes.defaultsHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorgaben von Todolino (Versionsverwaltung, Werkzeuge, Geheimnisse). Abschalten und „Aus PhpStorm übernehmen“ gehen in der Web-App."
+          }
+        }
+      }
+    },
+    "deploy.excludes.save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        }
+      }
+    },
+    "deploy.excludes.saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert. Gilt ab dem nächsten Abgleich."
+          }
+        }
+      }
+    },
+    "deploy.excludes.unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Server liefert die Regeln nicht mit. Ausschlüsse bitte in der Web-App bearbeiten."
+          }
+        }
+      }
+    },
+    "deploy.excludes.forbidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausschlüsse ändern darf nur, wer das Projekt verwaltet."
+          }
+        }
+      }
+    },
     "deploy.readonly": {
       "localizations": {
         "de": {

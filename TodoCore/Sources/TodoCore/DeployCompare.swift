@@ -11,12 +11,53 @@ public struct DeployTargetInfo: Decodable, Equatable, Sendable, Identifiable {
     public let port: Int
     public let basePath: String
     public let username: String
+    /// Missing on servers before contracts/deploy.yaml 1.0 had rules in the answer.
+    public let rules: DeployRulesInfo?
+    private let effectiveExcludes: [String]?
+
+    /// The excludes the server adds on top of the target's own (VCS, tooling, secrets), unless the target switched them off.
+    public var defaultExcludes: [String] {
+        let own = Set(rules?.excludes ?? [])
+        return (effectiveExcludes ?? []).filter { !own.contains($0) }
+    }
 
     public var protocolLabel: String { `protocol`.uppercased() }
     /// `user@host:port/base/path`, as the web app shows it.
     public var endpoint: String {
         let path = String(basePath.drop { $0 == "/" })
         return "\(username)@\(host):\(port)" + (path.isEmpty ? "" : "/\(path)")
+    }
+}
+
+public struct DeployMapping: Codable, Equatable, Sendable {
+    public let local: String
+    public let remote: String
+    public init(local: String, remote: String) { self.local = local; self.remote = remote }
+}
+
+/// Includes, excludes and path mappings of a target (card 2A06456E: the apps show and change the excludes).
+public struct DeployRulesInfo: Codable, Equatable, Sendable {
+    public var includes: [String]
+    public var excludes: [String]
+    public var mappings: [DeployMapping]
+    public var defaultExcludes: Bool
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        includes = try c.decodeIfPresent([String].self, forKey: .includes) ?? []
+        excludes = try c.decodeIfPresent([String].self, forKey: .excludes) ?? []
+        mappings = try c.decodeIfPresent([DeployMapping].self, forKey: .mappings) ?? []
+        defaultExcludes = try c.decodeIfPresent(Bool.self, forKey: .defaultExcludes) ?? true
+    }
+
+    /// One pattern per line, trimmed, empty lines and repeats dropped.
+    public static func lines(_ text: String) -> [String] {
+        var out: [String] = []
+        for line in text.split(whereSeparator: \.isNewline) {
+            let p = line.trimmingCharacters(in: .whitespaces)
+            if !p.isEmpty, !out.contains(p) { out.append(p) }
+        }
+        return out
     }
 }
 
@@ -128,6 +169,8 @@ public enum DeployProblem {
         "deploy_target_blocked", "deploy_target_not_allowed", "deploy_planning_busy", "deploy_failed",
         // Card A6B8A6E0: a missing right on the server, not a failed login.
         "deploy_read_denied", "deploy_write_denied",
+        // Card 2A06456E: a pattern or mapping the server refuses.
+        "deploy_rules_invalid",
     ]
     public static let textKeys = codes.map { "deploy.error.\($0)" }
 
@@ -148,6 +191,7 @@ public enum DeployProblem {
 }
 
 private struct DeployCompareBody: Encodable { let repository: String; let ref: String }
+private struct DeployRulesBody: Encodable { let rules: DeployRulesInfo }
 
 extension APIClient {
     /// Needs the right to read the project.
@@ -155,6 +199,14 @@ extension APIClient {
         struct List: Decodable { let items: [DeployTargetInfo] }
         let list: List = try await send("GET", "v1/projects/\(projectID.uuidString)/deploy-targets")
         return list.items
+    }
+
+    /// Only the rules change (excludes replaced, all else as stored); without an endpoint field the server never asks for the
+    /// secret again. Needs manage at the project.
+    public func saveDeployExcludes(_ target: DeployTargetInfo, excludes: [String]) async throws -> DeployTargetInfo {
+        guard var rules = target.rules else { throw APIError.invalidInput(reason: "deploy_rules_invalid") }
+        rules.excludes = excludes
+        return try await send("PATCH", "v1/deploy-targets/\(target.id.uuidString)", body: DeployRulesBody(rules: rules))
     }
 
     /// For the choice before a compare; the server asks GitHub, not the target. Needs the right to edit.

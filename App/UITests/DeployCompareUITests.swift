@@ -30,6 +30,42 @@ final class DeployCompareUITests: XCTestCase {
     func testTargetListErrorEmptyAndBackDark() throws { try checkTargetList(scheme: "dark") }
     func testLeavingWhileLoadingLight() throws { try checkLeaving(scheme: "light") }
     func testLeavingWhileLoadingDark() throws { try checkLeaving(scheme: "dark") }
+    func testExcludesShowAndSaveLight() throws { try checkExcludes(scheme: "light") }
+    func testExcludesShowAndSaveDark() throws { try checkExcludes(scheme: "dark") }
+
+    /// Card 2A06456E: the target's own excludes, the defaults on top, and a saved change that the server keeps.
+    private func checkExcludes(scheme: String) throws {
+        try prepare("Ausschluesse", scheme)
+        let id = try addTarget("Beispiel Test", excludes: ["*.log", "/public/_archiv"])
+        let app = openProject(scheme)
+        openMenu(app).tap()
+        let target = targetRow(app, "Beispiel Test")
+        XCTAssertTrue(target.waitForExistence(timeout: 30), "target list")
+        target.tap()
+        let row = app.buttons["deploy.excludes"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "excludes row")
+        XCTAssertTrue(row.label.contains("2"), row.label)
+        row.tap()
+        let editor = app.textViews["deploy.excludes.editor"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 10), "editor")
+        XCTAssertEqual(editor.value as? String, "*.log\n/public/_archiv")
+        XCTAssertTrue(app.descendants(matching: .any)["deploy.excludes.defaults"].exists, "defaults shown")
+        let save = app.buttons["deploy.excludes.save"]
+        XCTAssertFalse(save.isEnabled, "nothing changed yet")
+        try shot(app, "deploy-ausschluesse", scheme)
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.95)).tap()
+        editor.typeText("\n/server")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["deploy.excludes.saved"].waitForExistence(timeout: 30), "saved")
+        try shot(app, "deploy-ausschluesse-gesichert", scheme)
+        let stored = try XCTUnwrap(try call("GET", "/v1/deploy-targets/\(id)") as? [String: Any])
+        XCTAssertEqual((stored["rules"] as? [String: Any])?["excludes"] as? [String], ["*.log", "/public/_archiv", "/server"])
+        // Back on the target the count follows.
+        back(app, from: "Ausschlüsse")
+        XCTAssertTrue(app.buttons["deploy.excludes"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["deploy.excludes"].label.contains("3"), app.buttons["deploy.excludes"].label)
+    }
 
     private func check(scheme: String) throws {
         try prepare("Abgleich", scheme)
@@ -352,7 +388,7 @@ final class DeployCompareUITests: XCTestCase {
     }
 
     /// One SFTP target of the project with a confirmed host key.
-    private func addTarget(_ name: String, excludes: [String] = []) throws {
+    @discardableResult private func addTarget(_ name: String, excludes: [String] = []) throws -> String {
         // The password of the throw-away SFTP container (main repository, scripts/test-deploy-servers.sh).
         var body: [String: Any] = ["name": name, "stage": "test", "protocol": "sftp", "host": "127.0.0.1", "port": sftpPort,
                                    "basePath": "site", "username": "deploy", "password": "sftp-Geheim-41d9"]
@@ -361,6 +397,7 @@ final class DeployCompareUITests: XCTestCase {
         let tested = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(target)/test") as? [String: Any])
         let offered = try XCTUnwrap(tested["offeredHostKey"] as? [String: Any], "\(tested)")
         _ = try call("POST", "/v1/deploy-targets/\(target)/host-key", body: ["fingerprint": try string(offered, "fingerprint")])
+        return target
     }
 
     /// Connects the GitHub account "alice" of the stand-in (once per server) and releases her repository for the project.
