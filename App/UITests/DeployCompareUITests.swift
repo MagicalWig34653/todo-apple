@@ -365,6 +365,8 @@ final class DeployCompareUITests: XCTestCase {
     private func choose(_ app: XCUIApplication, _ path: String, _ option: String) {
         action(app, path).tap()
         let item = app.buttons[option].firstMatch
+        // Right after the previous menu closed the system may still swallow a tap; one more opens the menu.
+        if !item.waitForExistence(timeout: 4) { action(app, path).tap() }
         XCTAssertTrue(item.waitForExistence(timeout: 10), "option \(option)")
         item.tap()
         XCTAssertEqual(action(app, path).value as? String, option)
