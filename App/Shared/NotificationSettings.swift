@@ -48,6 +48,16 @@ struct NotificationSettingsSections: View {
                 Label { Text(LocalizedStringKey(key)) } icon: { Image(systemName: "exclamationmark.circle") }
                     .font(.footnote).foregroundStyle(Color.textSecondary)
             }
+            if push.prefsLoad.offersRetry, push.prefs == nil {
+                // The first load failed (offline, server error): say so instead of showing only the status.
+                Label { Text("push.prefs.loadError") } icon: { Image(systemName: "exclamationmark.circle") }
+                    .font(.footnote).foregroundStyle(Color.textSecondary)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("push.prefs.loadError")
+                Button("push.prefs.retry") { Task { await app.pushSync() } }
+                    .tapTarget()
+                    .accessibilityIdentifier("push.prefs.retry")
+            }
         } header: { Text("push.title") }
     }
 

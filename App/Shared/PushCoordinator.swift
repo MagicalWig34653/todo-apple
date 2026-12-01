@@ -59,16 +59,19 @@ final class PushCoordinator {
     /// `false` if the server answers `/health/ready` with `push.enabled == false`.
     private(set) var serverPushEnabled: Bool?
     private(set) var prefs: PushPrefs?
-    private(set) var tokenHex: String?
+    /// Token, what reached the server and the last problem (TodoCore, card 9B691C3A).
+    private(set) var registration = PushRegistrationState()
+    /// Whether the settings say "could not be loaded" with "Erneut versuchen".
+    private(set) var prefsLoad = PushPrefsLoadState()
+    var tokenHex: String? { registration.tokenHex }
     /// Localization key of the last registration problem (shown quietly in the settings).
-    private(set) var registrationErrorKey: String?
+    var registrationErrorKey: String? { registration.problem?.localizationKey }
     var prefsErrorKey: String?
     /// Link from a tapped notification that was not opened yet (cold start or signed out).
     var pendingLink: PushLink?
     /// Set by `AppModel.start()`; nil in a background launch without UI.
     weak var model: AppModel?
 
-    private var registeredKey: String?
     private static let primerKey = "push.primerDismissed"
     var primerDismissed: Bool {
         get { UserDefaults.standard.bool(forKey: Self.primerKey) }
@@ -132,16 +135,13 @@ final class PushCoordinator {
     // MARK: Token callbacks (from the application delegate)
 
     func didRegister(deviceToken: Data) {
-        let hex = PushToken.hex(deviceToken)
-        guard hex != tokenHex else { return }
-        tokenHex = hex
-        registeredKey = nil
+        guard registration.received(token: deviceToken) else { return }
         Task { await model?.pushTokenChanged() }
     }
 
     func didFail(error: Error) {
         // Typical causes: no network, missing push capability in the provisioning profile, simulator without token.
-        registrationErrorKey = "push.error.system"
+        registration.systemFailed()
     }
 
     // MARK: Server
@@ -161,34 +161,32 @@ final class PushCoordinator {
         do {
             prefs = try await client.pushPrefs()
             serverSupport = .supported
+            prefsLoad.loaded()
         } catch {
             if APIClient.isPushUnavailable(error) { serverSupport = .unavailable; prefs = nil }
-            // Transport errors keep the previous state; push never blocks the app.
+            // Transport errors keep the previous values; without any the settings offer a retry. Push never blocks the app.
+            prefsLoad.failed(error, hasPrefs: prefs != nil)
         }
     }
 
     func register(client: APIClient?, userID: UUID?) async {
-        guard let client, let userID, let tokenHex, authorization == .authorized, serverSupport != .unavailable else { return }
-        let key = "\(userID.uuidString)|\(tokenHex)"
-        guard key != registeredKey else { return }
+        guard let client, let userID, authorization == .authorized, serverSupport != .unavailable,
+              let key = registration.pending(userID: userID), let tokenHex = registration.tokenHex else { return }
         let info = Bundle.main.infoDictionary
-        let registration = PushRegistration(
+        let request = PushRegistration(
             token: tokenHex, platform: Self.platform, environment: Self.environment,
             bundleId: Bundle.main.bundleIdentifier ?? "de.linolaske.todo",
             appVersion: info?["CFBundleShortVersionString"] as? String,
             locale: Locale.current.identifier(.bcp47))
         do {
-            let device = try await client.registerPushDevice(registration)
-            registeredKey = key
-            registrationErrorKey = nil
+            let device = try await client.registerPushDevice(request)
             serverSupport = .supported
+            let stale = registration.registered(key: key, device: device.id, previous: Self.deviceID(for: userID))
             Self.storeDeviceID(device.id, for: userID)
-        } catch is CancellationError {
+            // A new token of this installation: the old device would get pushes until APNs answers 410 for it.
+            if let stale { try? await client.revokePushDevice(stale) }
         } catch {
-            if APIClient.isPushUnavailable(error) { serverSupport = .unavailable }
-            else if case .invalidInput = error as? APIError { registrationErrorKey = "push.error.rejected" }
-            else if case .unauthorized = error as? APIError {}
-            else { registrationErrorKey = "push.error.server" }
+            if registration.failed(error) == .unavailable { serverSupport = .unavailable }
         }
     }
 
@@ -198,7 +196,7 @@ final class PushCoordinator {
     func accountWillSignOut(client: APIClient?, userID: UUID?, keepNotifications: Bool) async {
         system.unregister()
         if !keepNotifications { forgetNotifications() }
-        registeredKey = nil; prefs = nil; registrationErrorKey = nil; prefsErrorKey = nil; serverPushEnabled = nil
+        registration.reset(); prefsLoad.reset(); prefs = nil; prefsErrorKey = nil; serverPushEnabled = nil
         serverSupport = .unknown
         if let client, let userID, let id = Self.deviceID(for: userID) {
             try? await client.revokePushDevice(id)

@@ -5232,6 +5232,26 @@
         }
       }
     },
+    "push.prefs.loadError": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einstellungen für Benachrichtigungen konnten nicht geladen werden."
+          }
+        }
+      }
+    },
+    "push.prefs.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
     "push.primer.enable": {
       "localizations": {
         "de": {

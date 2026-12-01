@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 01.12.2026 Push: Gerätetoken und Fehlerzustände (Karte 9B691C3A, Erwartung f-c22d3ed1)
+- Ist-Stand belegt: Backend, Schlüssel (74002AC4, done 20.11.), Client (D97C4918), Bestätigung/Tagesbericht (`9c615ce`), Zuweisung (E9300901), Kontowechsel (346B7A6F), Bündelung (`dcf9137`). Offen bleibt nur der Gerätetest mit echtem APNs (Lino, Karte 28832496) und Web-Push (E8D74400, später).
+- Behobene App-Lücken: (1) Erstes Laden der Push-Einstellungen fehlgeschlagen: vorher nur der Status, jetzt Hinweis und "Erneut versuchen"; (2) Hinweis "konnte sich nicht für Push registrieren" blieb bis zum Neustart, jetzt weg, sobald wieder ein Token kommt; (3) neues Token ließ das alte Gerät beim Server stehen, jetzt sofort widerrufen. Logik in TodoCore `PushRegistrationState`, `PushPrefsLoadState`; `PushCoordinator` nutzt sie.
+- Tests: rot `08de765` (PushRegistrationStateTests 8 Tests, 31 Fehler; UI auf `08de765`: test6 und test7 rot, test3 grün). Grün: TodoCore 631 Tests, 43 übersprungen, 0 Fehler; macOS-App 76/76; `PushAccountUITests` iPhone (frischer Simulator, iOS 27.0) 7 Tests, 6 grün, test1 (Erklärkarte, bekannt wacklig, berührt nichts Geändertes) rot; Nachlauf test1 einzeln 1/1 grün. Bilder hell/dunkel angesehen: `docs/screenshots/push-fehlerzustaende-9B691C3A/`.
+- Keine Vertrags- oder Serveränderung (vorhandenes `DELETE /v1/push/devices/{id}`). Kein TestFlight-Build in diesem Auftrag.
+
 ## Nachtrag 01.12.2026 Deploy: Produktion mit Pflicht-Bestätigung (Karte 682BB5C2, Backend ADR 0045, Vertrag deploy.yaml 1.10.0)
 - Prod-Ziele über SFTP/FTPS: "Auf Prod hochladen" und "Ausgewählte synchronisieren" wie bei Test. Vor jedem Lauf fragt ein Dialog "Das ist Produktion" mit Ziel und `user@host:port/pfad`; der Knopf nennt die Wirkung ("Ja, auf Prod hochladen / löschen / hochladen und löschen / zurücknehmen"). Erst dann geht `confirmProd: true` mit der Freigabe. Abbrechen schreibt nichts.
 - Prod über unverschlüsseltes FTP: Hochladen/Löschen gesperrt mit Grund ("Produktion nur verschlüsselt"); Holen bleibt. Neue Fehlertexte `deploy_prod_confirm_required`, `deploy_prod_unencrypted` (Wortlaut wie in der Web-App). `deploy_stage_not_supported` bleibt nur für alte Server.

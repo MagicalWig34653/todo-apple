@@ -32,6 +32,10 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 - [x] Naechster Build (Brain, nicht blockierend): Abstand unter "Weitergeben" (zu "Ja/Nein" bzw. "Annehmen") sichtbar groesser als darueber. Erledigt: Karte 8D1C2B07 (oben).
 - [ ] Lino: Geraetetest ("Was testen" 1-5), sobald der Server die Zustaendigkeit hat.
 
+## 01.12.2026 Karte 9B691C3A: Push-App-Teile ohne APNs-Schluessel
+- [x] Ist-Stand gegen git log/PUSH.md belegt; Gerätetoken (altes Gerät widerrufen), Fehlerzustände (Laden mit "Erneut versuchen", Systemfehler verschwindet); Tests rot `08de765`, grün (STATUS 01.12.).
+- [ ] Lino: Gerätetest mit echtem APNs (Karte 28832496, docs/PUSH.md "Gerätetest"); kommt mit dem nächsten TestFlight-Build.
+
 ## 29.11.2026 Karte E9300901: Zustaendigkeit (iOS)
 - [x] "Fuer mich", "Zustaendig", "Weitergeben", Push oeffnet Karte, Schalter "Zuweisungen"; Tests rot/gruen; auf origin/main (`67ec6a5`).
 - [x] TestFlight 0.1.1 (30) iOS und macOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
