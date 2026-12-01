@@ -264,3 +264,10 @@ Review: „Annehmen“ bei Freitext gesperrt; „Meine Projekte“ im iPhone-Tab
 - macOS: "Upload succeeded", EXPORT SUCCEEDED, Build-ID `cfed8fe5-636f-41e0-b0ee-5055ebb89a95`, `VALID`.
 - Beide: Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt und per `test-notes view` gleich der Datei; Distribution-Log `aps-environment = production`. Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-36/`.
 - Lehre: `scripts/build-number.sh next` reserviert sofort (Commit); zum Nachsehen `current` nehmen.
+
+## Upload Stand f3c61e0 (2026-12-01, iOS und macOS, Version 0.1.1 (37), Karten 682BB5C2 und EABB035C)
+Deploy wie PhpStorm: Sync-Ansicht je Ziel, Holen als Pull Request, Prod über SFTP/FTPS mit Pflicht-Bestätigung (Abbrechen neutral), Prod über plain FTP gesperrt. Nummer 37 durch `scripts/testflight-archive.sh` (`pick`) in `f3c61e0` reserviert und sofort gepusht (vorher und direkt vor dem Upload per `asc builds list` frei, höchste 36); Archive aus `f3c61e0` (App-Code `9bacc26`). Nachweise `runtime/nachweise/todolino-apple-37.json` und `todolino-apple-mac-37.json`, Freigabe Brain (Upload-Tor) 01.12., Upload nur über `tools/testflight-upload.sh`.
+- iOS: "Upload succeeded" 00:57, EXPORT SUCCEEDED, Build-ID `02eedbe2-5e5b-4176-ab77-636f3de64193`, `VALID`.
+- macOS: "Upload succeeded" 00:59, EXPORT SUCCEEDED, Build-ID `e1cba811-41c0-4f57-bb46-5e3de619bccd`, `VALID`.
+- Beide: Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt und per `test-notes view` gleich der Datei (1706 Zeichen). Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-37/`.
+- Kein App-Store-Release. Wirkt gegen den Live-Server erst nach dessen Deploy (Vertrag deploy.yaml 1.10.0, bleibt bei Lino). Nicht geprüft: Gerätetest.
