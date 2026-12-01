@@ -223,17 +223,83 @@ final class PushAccountUITests: XCTestCase {
         }
     }
 
+    // MARK: 6 Settings could not be loaded
+
+    /// Card 9B691C3A: the first load of the preferences fails (server error, offline). The settings say so and offer
+    /// "Erneut versuchen" instead of showing only the status; the retry brings the switches.
+    func test6SettingsThatCouldNotBeLoadedOfferARetry() throws {
+        for dark in [false, true] {
+            let look = dark ? "dunkel" : "hell"
+            try control(["push-prefs-get": ["status": 500]])
+            let app = launch(select: "account", dark: dark)
+            // The notification rows load when the lazy list shows them.
+            let hint = app.descendants(matching: .any)["push.prefs.loadError"]
+            XCTAssertTrue(reveal(app, hint), "\(look): says that the settings could not be loaded")
+            XCTAssertTrue(waitForLog("push-prefs-get", count: 1), "\(look): the app asked the server")
+            let retry = app.buttons["push.prefs.retry"]
+            XCTAssertTrue(reveal(app, retry), "\(look): retry button")
+            XCTAssertFalse(app.switches["push.cat.reminders"].exists, "\(look): no switches without values")
+            shot("einstellungen-laden-fehler-\(look)")
+            try control([:])
+            retry.tap()
+            XCTAssertTrue(waitForLog("push-prefs-get", count: 1), "\(look): retry asks again")
+            XCTAssertTrue(reveal(app, app.switches["push.cat.reminders"]), "\(look): switches after the retry")
+            XCTAssertFalse(hint.exists, "\(look): hint gone")
+            shot("einstellungen-laden-erneut-\(look)")
+            app.terminate()
+        }
+    }
+
+    // MARK: 7 New token
+
+    /// Card 9B691C3A: a new APNs token (restored backup, rotation) registers a new device; the old one of this installation
+    /// is revoked at once instead of waiting for APNs to answer 410. Needs the permission from test3.
+    func test7NewTokenReplacesTheOldDevice() throws {
+        var app = launch(select: "account")
+        try XCTSkipUnless(allowed(app), "permission not granted on this installation (run test3 first)")
+        XCTAssertTrue(waitForLog("push-register", count: 1), "registered with the first token")
+        let before = Set(try devices().compactMap { $0["id"] as? String })
+        app.terminate()
+        try control([:])
+
+        let other = String(repeating: "cd34", count: 16)
+        app = launch(select: "account", apns: other)
+        XCTAssertTrue(allowed(app))
+        XCTAssertTrue(waitForLog("push-register", count: 1), "registered with the new token")
+        XCTAssertTrue(waitForLog("push-revoke", count: 1), "old device revoked")
+        XCTAssertEqual(try log("push-revoke").first?["status"] as? Int, 204)
+        let after = Set(try devices().compactMap { $0["id"] as? String })
+        XCTAssertEqual(after.subtracting(before).count, 1, "one new device")
+        XCTAssertEqual(before.subtracting(after).count, 1, "the old one is gone: \(before) -> \(after)")
+        app.terminate()
+
+        // Back to the usual token for the other tests (replaces the device again).
+        try control([:])
+        app = launch(select: "account")
+        XCTAssertTrue(allowed(app))
+        XCTAssertTrue(waitForLog("push-revoke", count: 1), "device of the other token revoked")
+        app.terminate()
+    }
+
     // MARK: Helpers
 
-    private func launch(select: String, dark: Bool = false, extra: [String] = ["-push.primerDismissed", "YES"]) -> XCUIApplication {
+    private func launch(select: String, dark: Bool = false, apns: String? = nil,
+                        extra: [String] = ["-push.primerDismissed", "YES"]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         app.launchEnvironment["TODO_DEBUG_SELECT"] = select
-        app.launchEnvironment["TODO_DEBUG_APNS_TOKEN"] = apnsToken
+        app.launchEnvironment["TODO_DEBUG_APNS_TOKEN"] = apns ?? apnsToken
         app.launchArguments += extra + ["-appearance.colorScheme", dark ? "dark" : "light"]
         app.launch()
         return app
+    }
+
+    /// Shows the notification status (the lazy list loads push only then) and tells whether it says "Erlaubt".
+    private func allowed(_ app: XCUIApplication) -> Bool {
+        let status = app.descendants(matching: .any).matching(identifier: "push.status").firstMatch
+        _ = reveal(app, status)
+        return waitFor(15) { status.label.contains("Erlaubt") || (status.value as? String)?.contains("Erlaubt") == true }
     }
 
     private func assertStatus(_ app: XCUIApplication, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
