@@ -246,7 +246,7 @@ public struct RunnerCLI: Sendable {
             if lines.isEmpty { context.out("Noch keine Log-Einträge (\(logFile().url.path)).") }
             lines.forEach(context.out)
         case "voice-setup": return try await voiceSetup(Array(args.dropFirst()))
-        case "voice-status": return voiceStatus()
+        case "voice-status": return await voiceStatus()
         case "voice-once": return try await voiceOnce(Array(args.dropFirst()))
         case "doctor": return await doctor()
         case "launchd-plist":

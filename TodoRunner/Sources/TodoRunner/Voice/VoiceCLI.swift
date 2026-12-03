@@ -58,6 +58,17 @@ extension RunnerCLI {
         return VoiceWorker(server: server, stt: engines.stt, tts: Self.logging(engines.tts, settings.log), settings: settings)
     }
 
+    /// Any HTTP answer within 2 s counts: the engine listens (the speech request itself needs the key).
+    static func isReachable(_ endpoint: URL) async -> Bool {
+        var request = URLRequest(url: endpoint, timeoutInterval: 2)
+        request.httpMethod = "GET"
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 2; configuration.timeoutIntervalForResource = 2
+        let session = URLSession(configuration: configuration)
+        defer { session.invalidateAndCancel() }
+        return (try? await session.data(for: request))?.1 is HTTPURLResponse
+    }
+
     /// Hands the runner log to the voices that say which voice spoke.
     static func logging(_ tts: any TextToSpeech, _ log: @escaping @Sendable (String) -> Void) -> any TextToSpeech {
         if var capped = tts as? CappedCloudTextToSpeech { capped.log = log; capped.local = logging(capped.local, log); return capped }
@@ -110,7 +121,7 @@ extension RunnerCLI {
         try VoiceConfig(model: model, modelFolder: folder.path).save(to: context.directory)
         context.out("Modell bereit: \(folder.path)")
         context.out("Ein laufender Runner (`todo-runner run`, LaunchAgent aus `todo-runner launchd-plist`) übernimmt das erst nach einem Neustart.")
-        return voiceStatus()
+        return await voiceStatus()
     }
 
     /// `--cloud-tts [--limit Zeichen] [--voice V] [--model M]` or `--cloud-tts off`. Key from OPENAI_API_KEY, kept in the keychain.
@@ -176,7 +187,7 @@ extension RunnerCLI {
         return 0
     }
 
-    func voiceStatus() -> Int32 {
+    func voiceStatus() async -> Int32 {
         guard VoiceConfig.exists(in: context.directory) else {
             context.out("Sprache nicht eingerichtet. `todo-runner voice-setup` ausführen."); return 1
         }
@@ -189,15 +200,20 @@ extension RunnerCLI {
         if let cloud = config.cloudTTS {
             let used = VoiceUsageLedger(directory: context.directory).used()
             let active = engines.tts is CappedCloudTextToSpeech
-            context.out("OpenAI-Sprachausgabe: \(active ? "an" : "eingerichtet, aber Schlüssel fehlt"), diesen Monat \(used) von \(cloud.monthlyCharacterLimit) Zeichen")
+            context.out("OpenAI-Sprachausgabe: \(active ? "an" : "eingerichtet, aber Schlüssel fehlt; es spricht die lokale Stimme (`todo-runner voice-setup --cloud-tts` mit OPENAI_API_KEY erneut ausführen)"), diesen Monat \(used) von \(cloud.monthlyCharacterLimit) Zeichen")
         } else {
             context.out("OpenAI-Sprachausgabe: aus (nur lokale Stimme)")
         }
         if let external = config.externalTTS {
             let active = engines.tts is FallbackTextToSpeech || (engines.tts as? CappedCloudTextToSpeech)?.local is FallbackTextToSpeech
-            context.out(active
-                ? "Externe Sprachausgabe: \(external.endpoint.absoluteString) (Modell \(external.model), Stimme \(external.voice)), Rückfall Systemstimme"
-                : "Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt (Systemstimme)")
+            let name = "\(external.endpoint.absoluteString) (Modell \(external.model), Stimme \(external.voice))"
+            if !active {
+                context.out("Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt; es spricht die Systemstimme (`todo-runner voice-setup --http-tts <URL>` mit TODO_RUNNER_VOICE_KEY erneut ausführen)")
+            } else if await Self.isReachable(external.endpoint) {
+                context.out("Externe Sprachausgabe: \(name), erreichbar, Rückfall Systemstimme")
+            } else {
+                context.out("Externe Sprachausgabe: \(name), nicht erreichbar: es spricht die Systemstimme")
+            }
         } else {
             context.out("Externe Sprachausgabe: aus (Systemstimme)")
         }
