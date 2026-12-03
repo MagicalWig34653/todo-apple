@@ -38,6 +38,18 @@ import TodoRunnerWhisper
         #expect(session.close().failure == nil)
     }
 
+    /// Review f-034eb903 B2: the longest text the worker speaks fits the server's 120 s limit with the real system voice.
+    @Test(.enabled(if: AVSpeechTextToSpeech().isReady)) func longestSpokenReplyFitsTheAudioLimit() async throws {
+        let file = temp("longest.m4a"); defer { try? FileManager.default.removeItem(at: file) }
+        let spoken = VoiceWorker.spokenText(VoiceWorkerTests.longReply(4000))
+        #expect(spoken.count > VoiceWorker.maxSpokenCharacters - 100)
+        try await tts.synthesize(spoken, to: file)
+        let audio = try AVAudioFile(forReading: file)
+        let seconds = Double(audio.length) / audio.processingFormat.sampleRate
+        #expect(seconds > 30 && seconds <= VoiceLimits.maxSeconds, "\(seconds) s")
+        print("LONGEST-SPOKEN \(spoken.count) Zeichen, \(Int(seconds)) s")
+    }
+
     @Test(.enabled(if: AVSpeechTextToSpeech().isReady)) func overlongReplyIsRefusedAndLeavesNoFile() async throws {
         let file = temp("long.m4a"); defer { try? FileManager.default.removeItem(at: file) }
         let text = String(repeating: "Dies ist ein sehr langer Satz, der nicht enden will. ", count: 80)

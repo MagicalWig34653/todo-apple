@@ -15,6 +15,12 @@ public protocol TextToSpeech: Sendable {
     var isReady: Bool { get }
     /// Writes M4A or WAV of at most `VoiceLimits.maxSeconds` and `VoiceLimits.maxBytes`. The file extension of `file` selects the container.
     func synthesize(_ text: String, to file: URL) async throws
+    /// Speech output of one reply. `allowCloud` is the server's verdict for this reply (`cloudVoice`); local voices ignore it.
+    func speak(_ text: String, to file: URL, allowCloud: Bool) async throws
+}
+
+extension TextToSpeech {
+    public func speak(_ text: String, to file: URL, allowCloud: Bool) async throws { try await synthesize(text, to: file) }
 }
 
 /// Server-side limits for reply audio (contracts/voice.yaml): 120 s and 5 MiB.

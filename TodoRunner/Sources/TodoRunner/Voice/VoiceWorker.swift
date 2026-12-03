@@ -210,6 +210,12 @@ public actor VoiceWorker {
         }
     }
 
+    // PLACEHOLDER (red tests f-034eb903 R1)
+    public static let maxSpokenCharacters = 1500
+    public static let restInChannelHint = "Den Rest findest du im Kanal."
+    public static let tooLongHint = "Die Antwort ist zu lang zum Vorlesen. Du findest sie im Kanal."
+    public static func spokenText(_ reply: String) -> String { reply }
+
     static func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 
     private static func describe(_ error: Error) -> String {
