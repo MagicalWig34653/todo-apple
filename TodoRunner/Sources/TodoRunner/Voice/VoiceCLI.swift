@@ -4,6 +4,39 @@ public struct VoiceEngines: Sendable {
     public var stt: any SpeechToText
     public var tts: any TextToSpeech
     public init(stt: any SpeechToText, tts: any TextToSpeech) { self.stt = stt; self.tts = tts }
+
+    /// Builds the engines of a configuration: primary STT (WhisperKit via `whisperKit`, or the loopback HTTP engine), optional
+    /// whisper.cpp fallback; local system voice, optionally behind the capped OpenAI voice (only with a stored key).
+    public static func make(config: VoiceConfig, directory: URL, secrets: any SecretStore,
+                            localVoice: any TextToSpeech = AVSpeechTextToSpeech(), session: URLSession = .shared,
+                            whisperKit: (URL) -> any SpeechToText) throws -> VoiceEngines {
+        let fallback = config.whisperCpp.map {
+            WhisperCppSpeechToText(binary: URL(fileURLWithPath: $0.binary), model: URL(fileURLWithPath: $0.model))
+        }
+        let primary: (any SpeechToText)?
+        switch config.engine {
+        case .whisperKit:
+            primary = config.modelFolder.map { whisperKit(URL(fileURLWithPath: $0)) }
+        case .http:
+            guard let endpoint = config.endpoint, let key = try secrets.read(account: VoiceConfig.apiKeyAccount) else {
+                throw VoiceEngineError.engineUnavailable
+            }
+            primary = try HTTPSpeechToText(endpoint: endpoint, apiKey: key, session: session)
+        }
+        let stt: any SpeechToText
+        switch (primary, fallback) {
+        case let (primary?, fallback?): stt = FallbackSpeechToText(primary: primary, fallback: fallback)
+        case let (primary?, nil): stt = primary
+        case let (nil, fallback?): stt = fallback
+        case (nil, nil): throw VoiceEngineError.engineUnavailable
+        }
+        var tts = localVoice
+        if let cloud = config.cloudTTS, let key = try secrets.read(account: CloudTTSConfig.apiKeyAccount), !key.isEmpty {
+            tts = CappedCloudTextToSpeech(cloud: OpenAITextToSpeech(config: cloud, apiKey: key, session: session), local: localVoice,
+                                          ledger: VoiceUsageLedger(directory: directory), config: cloud)
+        }
+        return VoiceEngines(stt: stt, tts: tts)
+    }
 }
 
 extension RunnerCLI {
@@ -17,11 +50,27 @@ extension RunnerCLI {
         settings.log = { log.append($0) }
         if let seconds = context.environment["TODO_RUNNER_VOICE_POLL"].flatMap(Double.init) { settings.pollInterval = .seconds(seconds) }
         let server = URLSessionVoiceServer(baseURL: config.baseURL, token: config.token)
-        return VoiceWorker(server: server, stt: engines.stt, tts: engines.tts, settings: settings)
+        var tts = engines.tts
+        if var capped = tts as? CappedCloudTextToSpeech { capped.log = settings.log; tts = capped }
+        return VoiceWorker(server: server, stt: engines.stt, tts: tts, settings: settings)
     }
 
     func voiceSetup(_ args: [String]) async throws -> Int32 {
         try FileManager.default.createDirectory(at: context.directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        if let index = args.firstIndex(of: "--cloud-tts") { return try cloudTTSSetup(Array(args[(index + 1)...])) }
+        if let index = args.firstIndex(of: "--whisper-cpp") {
+            guard args.indices.contains(index + 2) else { throw RunnerError.invalidConfiguration }
+            guard var config = try? VoiceConfig.load(from: context.directory) else {
+                context.err("Zuerst `todo-runner voice-setup` (WhisperKit) oder `--http` ausführen."); return 1
+            }
+            let fallback = WhisperCppConfig(binary: args[index + 1], model: args[index + 2])
+            let engine = WhisperCppSpeechToText(binary: URL(fileURLWithPath: fallback.binary), model: URL(fileURLWithPath: fallback.model))
+            guard engine.isReady else { context.err("whisper-cli nicht ausführbar oder Modell fehlt."); return 1 }
+            config.whisperCpp = fallback
+            try config.save(to: context.directory)
+            context.out("Rückfall whisper.cpp gespeichert (lokal, ohne Netz).")
+            return 0
+        }
         if let index = args.firstIndex(of: "--http") {
             guard args.indices.contains(index + 1), let url = URL(string: args[index + 1]) else { throw RunnerError.invalidConfiguration }
             do { try LoopbackGuard.validate(url) } catch {
@@ -50,6 +99,38 @@ extension RunnerCLI {
         return voiceStatus()
     }
 
+    /// `--cloud-tts [--limit Zeichen] [--voice V] [--model M]` or `--cloud-tts off`. Key from OPENAI_API_KEY, kept in the keychain.
+    func cloudTTSSetup(_ args: [String]) throws -> Int32 {
+        guard var config = try? VoiceConfig.load(from: context.directory) else {
+            context.err("Zuerst `todo-runner voice-setup` ausführen."); return 1
+        }
+        if args.first == "off" {
+            config.cloudTTS = nil
+            try config.save(to: context.directory)
+            try? context.secrets.delete(account: CloudTTSConfig.apiKeyAccount)
+            context.out("OpenAI-Sprachausgabe aus; es spricht nur die lokale Stimme.")
+            return 0
+        }
+        func value(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
+        var cloud = config.cloudTTS ?? CloudTTSConfig()
+        if let limit = value("--limit") {
+            guard let number = Int(limit), number >= 0 else { throw RunnerError.invalidConfiguration }
+            cloud.monthlyCharacterLimit = number
+        }
+        if let voice = value("--voice") { cloud.voice = voice }
+        if let model = value("--model") { cloud.model = model }
+        if let key = context.environment["OPENAI_API_KEY"], !key.isEmpty {
+            try context.secrets.write(key, account: CloudTTSConfig.apiKeyAccount)
+        } else if (try? context.secrets.read(account: CloudTTSConfig.apiKeyAccount)) ?? nil == nil {
+            context.err("OPENAI_API_KEY fehlt (wird einmalig im Schlüsselbund gespeichert)."); return 1
+        }
+        config.cloudTTS = cloud
+        try config.save(to: context.directory)
+        context.out("OpenAI-Sprachausgabe an: höchstens \(cloud.monthlyCharacterLimit) Zeichen je Monat, danach lokale Stimme.")
+        context.out("Nur der Antworttext geht an OpenAI, nie Audio oder Transkript. Nie bei: \(cloud.blockedTerms.joined(separator: ", ")).")
+        return 0
+    }
+
     func voiceStatus() -> Int32 {
         guard VoiceConfig.exists(in: context.directory) else {
             context.out("Sprache nicht eingerichtet. `todo-runner voice-setup` ausführen."); return 1
@@ -59,6 +140,14 @@ extension RunnerCLI {
             context.out("Sprachkonfiguration nicht lesbar oder Engine nicht verfügbar."); return 1
         }
         context.out("Engine: \(config.engine.rawValue), Modell: \(config.model)")
+        if let fallback = config.whisperCpp { context.out("Rückfall whisper.cpp: \(fallback.binary) (\(fallback.model))") }
+        if let cloud = config.cloudTTS {
+            let used = VoiceUsageLedger(directory: context.directory).used()
+            let active = engines.tts is CappedCloudTextToSpeech
+            context.out("OpenAI-Sprachausgabe: \(active ? "an" : "eingerichtet, aber Schlüssel fehlt"), diesen Monat \(used) von \(cloud.monthlyCharacterLimit) Zeichen")
+        } else {
+            context.out("OpenAI-Sprachausgabe: aus (nur lokale Stimme)")
+        }
         context.out("Spracherkennung: \(engines.stt.isReady ? "bereit" : "Modell fehlt (`voice-setup`)")")
         context.out("Sprachausgabe: \(engines.tts.isReady ? "deutsche Stimme vorhanden" : "keine deutsche Stimme installiert (Systemeinstellungen > Bedienungshilfen > Gesprochene Inhalte)")")
         let ready = engines.stt.isReady && engines.tts.isReady
