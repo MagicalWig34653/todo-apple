@@ -6,7 +6,8 @@ public struct VoiceEngines: Sendable {
     public init(stt: any SpeechToText, tts: any TextToSpeech) { self.stt = stt; self.tts = tts }
 
     /// Builds the engines of a configuration: primary STT (WhisperKit via `whisperKit`, or the loopback HTTP engine), optional
-    /// whisper.cpp fallback; local system voice, optionally behind the capped OpenAI voice (only with a stored key).
+    /// whisper.cpp fallback; local voice = system voice, optionally behind an external voice on this Mac; optionally the capped
+    /// OpenAI voice in front (only with a stored key).
     public static func make(config: VoiceConfig, directory: URL, secrets: any SecretStore,
                             localVoice: any TextToSpeech = AVSpeechTextToSpeech(), session: URLSession = .shared,
                             whisperKit: (URL) -> any SpeechToText) throws -> VoiceEngines {
@@ -30,9 +31,13 @@ public struct VoiceEngines: Sendable {
         case let (nil, fallback?): stt = fallback
         case (nil, nil): throw VoiceEngineError.engineUnavailable
         }
-        var tts = localVoice
+        var local = localVoice
+        if let external = config.externalTTS, let key = try secrets.read(account: ExternalTTSConfig.apiKeyAccount), !key.isEmpty {
+            local = FallbackTextToSpeech(primary: try HTTPTextToSpeech(config: external, apiKey: key, session: session), fallback: localVoice)
+        }
+        var tts = local
         if let cloud = config.cloudTTS, let key = try secrets.read(account: CloudTTSConfig.apiKeyAccount), !key.isEmpty {
-            tts = CappedCloudTextToSpeech(cloud: OpenAITextToSpeech(config: cloud, apiKey: key, session: session), local: localVoice,
+            tts = CappedCloudTextToSpeech(cloud: OpenAITextToSpeech(config: cloud, apiKey: key, session: session), local: local,
                                           ledger: VoiceUsageLedger(directory: directory), config: cloud)
         }
         return VoiceEngines(stt: stt, tts: tts)
@@ -50,14 +55,20 @@ extension RunnerCLI {
         settings.log = { log.append($0) }
         if let seconds = context.environment["TODO_RUNNER_VOICE_POLL"].flatMap(Double.init) { settings.pollInterval = .seconds(seconds) }
         let server = URLSessionVoiceServer(baseURL: config.baseURL, token: config.token)
-        var tts = engines.tts
-        if var capped = tts as? CappedCloudTextToSpeech { capped.log = settings.log; tts = capped }
-        return VoiceWorker(server: server, stt: engines.stt, tts: tts, settings: settings)
+        return VoiceWorker(server: server, stt: engines.stt, tts: Self.logging(engines.tts, settings.log), settings: settings)
+    }
+
+    /// Hands the runner log to the voices that say which voice spoke.
+    static func logging(_ tts: any TextToSpeech, _ log: @escaping @Sendable (String) -> Void) -> any TextToSpeech {
+        if var capped = tts as? CappedCloudTextToSpeech { capped.log = log; capped.local = logging(capped.local, log); return capped }
+        if var external = tts as? FallbackTextToSpeech { external.log = log; return external }
+        return tts
     }
 
     func voiceSetup(_ args: [String]) async throws -> Int32 {
         try FileManager.default.createDirectory(at: context.directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         if let index = args.firstIndex(of: "--cloud-tts") { return try cloudTTSSetup(Array(args[(index + 1)...])) }
+        if let index = args.firstIndex(of: "--http-tts") { return try externalTTSSetup(Array(args[(index + 1)...])) }
         if let index = args.firstIndex(of: "--whisper-cpp") {
             guard args.indices.contains(index + 2) else { throw RunnerError.invalidConfiguration }
             guard var config = try? VoiceConfig.load(from: context.directory) else {
@@ -134,6 +145,37 @@ extension RunnerCLI {
         return 0
     }
 
+    /// `--http-tts <URL> [--model M] [--voice V]` or `--http-tts off`. Key from TODO_RUNNER_VOICE_KEY, kept in the keychain.
+    func externalTTSSetup(_ args: [String]) throws -> Int32 {
+        guard var config = try? VoiceConfig.load(from: context.directory) else {
+            context.err("Zuerst `todo-runner voice-setup` ausführen."); return 1
+        }
+        if args.first == "off" {
+            config.externalTTS = nil
+            try config.save(to: context.directory)
+            try? context.secrets.delete(account: ExternalTTSConfig.apiKeyAccount)
+            context.out("Externe Sprachausgabe aus; es spricht die Systemstimme. Laufenden Runner neu starten.")
+            return 0
+        }
+        guard let first = args.first, let url = URL(string: first) else { throw RunnerError.invalidConfiguration }
+        do { try LoopbackGuard.validate(url) } catch {
+            context.err("Abgelehnt: Die Sprachausgabe muss auf diesem Mac (127.0.0.1, ::1 oder localhost) lauschen. Antworttexte verlassen den Mac so nicht.")
+            return 1
+        }
+        guard let key = context.environment["TODO_RUNNER_VOICE_KEY"], !key.isEmpty else {
+            context.err("TODO_RUNNER_VOICE_KEY (API-Key der Sprachausgabe) fehlt. Die Engine soll nur mit Schlüssel und nur auf Loopback erreichbar sein.")
+            return 1
+        }
+        func value(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
+        let external = ExternalTTSConfig(endpoint: url, model: value("--model") ?? ExternalTTSConfig.defaultModel,
+                                         voice: value("--voice") ?? ExternalTTSConfig.defaultVoice)
+        try context.secrets.write(key, account: ExternalTTSConfig.apiKeyAccount)
+        config.externalTTS = external
+        try config.save(to: context.directory)
+        context.out("Externe Sprachausgabe \(url.absoluteString) gespeichert (Modell \(external.model), Stimme \(external.voice), Schlüssel im Schlüsselbund). Scheitert sie, spricht die Systemstimme. Laufenden Runner neu starten.")
+        return 0
+    }
+
     func voiceStatus() -> Int32 {
         guard VoiceConfig.exists(in: context.directory) else {
             context.out("Sprache nicht eingerichtet. `todo-runner voice-setup` ausführen."); return 1
@@ -151,7 +193,15 @@ extension RunnerCLI {
         } else {
             context.out("OpenAI-Sprachausgabe: aus (nur lokale Stimme)")
         }
-        context.out("Spracherkennung: \(engines.stt.isReady ? "bereit" : "Modell fehlt (`voice-setup`)")")
+        if let external = config.externalTTS {
+            let active = engines.tts is FallbackTextToSpeech || (engines.tts as? CappedCloudTextToSpeech)?.local is FallbackTextToSpeech
+            context.out(active
+                ? "Externe Sprachausgabe: \(external.endpoint.absoluteString) (Modell \(external.model), Stimme \(external.voice)), Rückfall Systemstimme"
+                : "Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt (Systemstimme)")
+        } else {
+            context.out("Externe Sprachausgabe: aus (Systemstimme)")
+        }
+        context.out("Spracherkennung: \(engines.stt.isReady ? "bereit" : engines.stt.notReadyReason)")
         context.out("Sprachausgabe: \(engines.tts.isReady ? "deutsche Stimme vorhanden" : "keine deutsche Stimme installiert (Systemeinstellungen > Bedienungshilfen > Gesprochene Inhalte)")")
         let ready = engines.stt.isReady && engines.tts.isReady
         context.out("Fähigkeit sprache: \(ready ? "wird gemeldet" : "wird NICHT gemeldet")")

@@ -7,6 +7,12 @@ public protocol SpeechToText: Sendable {
     var isReady: Bool { get }
     /// German transcript of an audio file (M4A or WAV).
     func transcribe(audioFile: URL) async throws -> String
+    /// What `voice-status` shows while the engine is not ready (German, with the fix).
+    var notReadyReason: String { get }
+}
+
+extension SpeechToText {
+    public var notReadyReason: String { "Modell fehlt (`todo-runner voice-setup`)" }
 }
 
 /// Local speech synthesis into an audio file.
@@ -39,8 +45,8 @@ public enum VoiceEngineError: Error, Equatable {
     case processFailed(String)
 }
 
-/// Selectable engine. `whisperKit` is the default (in-process, Core ML); `http` talks to an OpenAI-compatible engine on this
-/// Mac, e.g. an optional VoiceStudio (not bundled).
+/// Selectable engine. `whisperKit` is the default (in-process, Core ML); `http` talks to an engine on this Mac with the
+/// OpenAI-compatible transcription API (optional, installed by the user, never bundled).
 public struct VoiceConfig: Codable, Sendable, Equatable {
     public enum Engine: String, Codable, Sendable { case whisperKit = "whisperkit", http }
     public var engine: Engine
@@ -54,6 +60,7 @@ public struct VoiceConfig: Codable, Sendable, Equatable {
     public var whisperCpp: WhisperCppConfig?
     /// Optional OpenAI speech output with a monthly cap; the local system voice stays the fallback. Off unless set.
     public var cloudTTS: CloudTTSConfig?
+    /// Optional external speech output on this Mac (better voice); the system voice stays the fallback. Off unless set.
     public var externalTTS: ExternalTTSConfig?
 
     public static let defaultModel = "openai_whisper-large-v3-v20240930_turbo_632MB"
@@ -90,10 +97,10 @@ public enum LoopbackGuard {
     }
 }
 
-/// External speech-to-text engine on this Mac with the OpenAI-compatible transcription API (for example VoiceStudio, which
-/// offers `POST /v1/audio/transcriptions`, ADR 0030). Request: multipart upload of the recording with `model`, `language=de`
-/// and `response_format=json`, `Authorization: Bearer <API key>`; response `{"text": "..."}`. The engine must bind to
-/// 127.0.0.1 and require the key; other hosts are refused.
+/// External speech-to-text engine on this Mac with the OpenAI-compatible transcription API (`POST /v1/audio/transcriptions`).
+/// ADR 0030 lists VoiceStudio as one engine that documents this API; it was not tested with this adapter. Request: multipart
+/// upload of the recording with `model`, `language=de` and `response_format=json`, `Authorization: Bearer <API key>`;
+/// response `{"text": "..."}`. The engine must bind to 127.0.0.1 and require the key; other hosts are refused.
 public struct HTTPSpeechToText: SpeechToText {
     public static let defaultModel = "whisper-1"
     public let endpoint: URL
@@ -107,6 +114,7 @@ public struct HTTPSpeechToText: SpeechToText {
     }
 
     public var isReady: Bool { !apiKey.isEmpty }
+    public var notReadyReason: String { "API-Key der Engine fehlt (`todo-runner voice-setup --http`)" }
 
     public func transcribe(audioFile: URL) async throws -> String {
         let boundary = "todo-runner-\(UUID().uuidString)"

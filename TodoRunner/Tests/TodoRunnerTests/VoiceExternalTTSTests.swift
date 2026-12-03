@@ -162,3 +162,48 @@ extension VoiceSetupCLITests {
         #expect(output.out.contains("Spracherkennung: Modell fehlt (`todo-runner voice-setup`)"))
     }
 }
+
+/// Live: a real speech server on loopback (`TODO_VOICE_LIVE_TTS_URL`, key `TODO_VOICE_LIVE_TTS_KEY`), set up through the CLI
+/// and spoken through the engines the runner builds. `TODO_VOICE_LIVE_TTS_OUT` keeps the reply as a listening sample.
+@Suite(.serialized, .enabled(if: ProcessInfo.processInfo.environment["TODO_VOICE_LIVE_TTS_URL"] != nil))
+struct ExternalVoiceLiveTests {
+    @Test func realLoopbackSpeechServerSpeaksTheReplyAndTheSystemVoiceCoversAWrongKey() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let url = try #require(env["TODO_VOICE_LIVE_TTS_URL"]), key = try #require(env["TODO_VOICE_LIVE_TTS_KEY"])
+        let f = try Fixture(); defer { f.cleanup() }
+        let secrets = MemorySecretStore(), output = CLITests.Output()
+        try VoiceConfig(modelFolder: "/models/x").save(to: f.state)
+        let setup = VoiceSetupCLITests()
+        let cli = RunnerCLI(context: setup.context(f, output, secrets: secrets, env: ["TODO_RUNNER_VOICE_KEY": key]))
+        #expect(try await cli.execute(["voice-setup", "--http-tts", url, "--voice", "Anna"]) == 0)
+
+        let lines = VoiceLogBox()
+        let engines = try VoiceEngines.make(config: try VoiceConfig.load(from: f.state), directory: f.state, secrets: secrets) { _ in FakeSTT() }
+        let tts = RunnerCLI.logging(engines.tts) { lines.add($0) }
+        let text = "Lage: Zwei Karten warten auf deine Abnahme. Eine Frage ist offen. Den Rest findest du im Kanal."
+        let file = f.directory.appendingPathComponent("reply.m4a")
+        let start = ContinuousClock.now
+        try await tts.speak(text, to: file, allowCloud: false)
+        let elapsed = ContinuousClock.now - start
+        #expect(lines.all == ["Sprachausgabe: externe Stimme"])
+        let audio = try AVAudioFile(forReading: file)
+        let seconds = Double(audio.length) / audio.processingFormat.sampleRate
+        let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
+        #expect(seconds > 3 && seconds < VoiceLimits.maxSeconds && size <= VoiceLimits.maxBytes)
+        print("LIVE-EXTERNAL-TTS seconds=\(String(format: "%.1f", seconds)) bytes=\(size) elapsed=\(elapsed)")
+        if let out = env["TODO_VOICE_LIVE_TTS_OUT"] {
+            try? FileManager.default.removeItem(atPath: out)
+            try FileManager.default.copyItem(at: file, to: URL(fileURLWithPath: out))
+        }
+
+        // A wrong key: the engine refuses (401) and the system voice speaks instead.
+        if AVSpeechTextToSpeech().isReady {
+            try secrets.write("wrong-key", account: ExternalTTSConfig.apiKeyAccount)
+            let wrong = try VoiceEngines.make(config: try VoiceConfig.load(from: f.state), directory: f.state, secrets: secrets) { _ in FakeSTT() }
+            let fallbackFile = f.directory.appendingPathComponent("fallback.m4a")
+            try await RunnerCLI.logging(wrong.tts) { lines.add($0) }.speak("Kurze Antwort.", to: fallbackFile, allowCloud: false)
+            #expect(lines.all.last?.contains("Systemstimme") == true)
+            #expect(FileManager.default.fileExists(atPath: fallbackFile.path))
+        }
+    }
+}
