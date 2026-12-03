@@ -3,6 +3,7 @@ import Testing
 import AVFoundation
 @testable import TodoRunner
 import TodoRunnerWhisper
+import WhisperKit
 
 /// Real local engines: AVSpeechSynthesizer (system voice). Skipped where no German voice is installed.
 @Suite(.serialized) struct VoiceEngineTests {
@@ -69,5 +70,27 @@ import TodoRunnerWhisper
             try await stt.transcribe(audioFile: URL(fileURLWithPath: "/nonexistent.m4a"))
         }
         #expect(!FileManager.default.fileExists(atPath: folder.path), "no download attempt, no folder created")
+    }
+
+    /// Live run R1 (03.12.2026): without a tokenizer in the model folder WhisperKit fell back to ~/Documents/huggingface (iCloud
+    /// can evict it, the read then blocks on a download) or to huggingface.co, while processing audio. The tokenizer belongs
+    /// to the model folder that `voice-setup` fills; without it the engine is not ready and never loads anything.
+    @Test func whisperAdapterNeedsTheTokenizerInTheModelFolder() async throws {
+        let folder = temp("model-without-tokenizer"); defer { try? FileManager.default.removeItem(at: folder) }
+        for bundle in ["MelSpectrogram.mlmodelc", "AudioEncoder.mlmodelc", "TextDecoder.mlmodelc"] {
+            try FileManager.default.createDirectory(at: folder.appendingPathComponent(bundle), withIntermediateDirectories: true)
+        }
+        let stt = WhisperKitSpeechToText(modelFolder: folder)
+        #expect(!stt.isReady)
+        await #expect(throws: WhisperSetupError.modelMissing(folder.path)) {
+            try await stt.transcribe(audioFile: URL(fileURLWithPath: "/nonexistent.m4a"))
+        }
+        let config = WhisperKitSpeechToText.config(modelFolder: folder)
+        #expect(config.tokenizerFolder == folder && config.download == false)
+
+        let tokenizer = folder.appendingPathComponent("models/openai/whisper-large-v3", isDirectory: true)
+        try FileManager.default.createDirectory(at: tokenizer, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: tokenizer.appendingPathComponent("tokenizer.json"))
+        #expect(stt.isReady)
     }
 }

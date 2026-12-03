@@ -70,9 +70,10 @@ struct VoiceLiveTests {
     }
 
     private func worker(_ device: LiveVoiceDevice, stt: any SpeechToText, tts: any TextToSpeech, work: URL,
-                        lease: Duration = .seconds(30)) -> VoiceWorker {
+                        lease: Duration = .seconds(30), log: VoiceLogBox? = nil) -> VoiceWorker {
         var settings = VoiceWorkerSettings(workDirectory: work.appendingPathComponent("work"))
         settings.leaseInterval = lease
+        if let log { settings.log = { line in log.add(line); if line.hasPrefix("Zeiten") { print("LIVE-" + line) } } }
         return VoiceWorker(server: device.server, stt: stt, tts: tts, settings: settings)
     }
 
@@ -127,6 +128,63 @@ struct VoiceLiveTests {
         _ = try await admin.call("GET", "/v1/projects/\(projectID)/structure")
     }
 
+    /// Review f-034eb903 B2/B7: a full status (> 2000 characters) is spoken shortened with a hint, the channel keeps the full
+    /// text, and the job logs the duration of every step.
+    @Test func longStatusAnswerIsSpokenShortenedAndTimed() async throws {
+        let admin = try await VoiceLiveAdmin.shared.get()
+        let dir = scratch(); defer { try? FileManager.default.removeItem(at: dir) }
+        let device = try await LiveVoiceDevice.pair(admin, label: "voice live long")
+        let project = try await admin.call("POST", "/v1/projects", ["name": "Lage Sprachtest"])
+        let projectID = try #require(project["id"] as? String)
+        for i in 1...14 {
+            let task = try await admin.call("POST", "/v1/tasks", ["projectID": projectID, "title": "Aufgabe \(i) für die lange Lage"])
+            let taskID = try #require(task["id"] as? String)
+            _ = try await admin.call("POST", "/v1/tasks/\(taskID)/questions", ["prompt":
+                "Frage \(i): Sollen wir die Startseite mit dem neuen Layout und den überarbeiteten Texten schon ausliefern oder erst nach dem Test mit echten Nutzern am Freitag, wenn die Rückmeldungen da sind?"])
+        }
+        let tts = RecordingTTS(inner: AVSpeechTextToSpeech())
+        let stt = FakeSTT(); stt.transcript = "Wie steht es?"
+        let log = VoiceLogBox()
+        let w = worker(device, stt: stt, tts: tts, work: dir, log: log)
+        _ = await w.reportCapabilities()
+        _ = try await postVoice(admin, try await recording("Test.", in: dir))
+        #expect(await w.pollOnce() == .done)
+        let latest = try await messages(admin).first { $0["kind"] as? String == "voice_out" }
+        let reply = try #require(latest, "no voice_out")
+        #expect((reply["text"] as? String ?? "").count > 2000, "status length \((reply["text"] as? String ?? "").count)")
+        let full = try #require(reply["text"] as? String)
+        let spoken = try #require(tts.texts.last)
+        print("LIVE-STATUS-LENGTH \(full.count) LIVE-SPOKEN-LENGTH \(spoken.count)")
+        #expect(spoken.count <= VoiceWorker.maxSpokenCharacters && spoken.hasSuffix(VoiceWorker.restInChannelHint))
+        #expect(full.hasPrefix(String(spoken.dropLast(VoiceWorker.restInChannelHint.count)).trimmingCharacters(in: .whitespaces)))
+        #expect(reply["attachmentID"] as? String != nil, "the long status has a voice reply")
+        #expect(log.all.contains { $0.hasPrefix("Zeiten") && $0.contains("Sprachausgabe") })
+    }
+
+    /// Review f-034eb903 B1: the real server marks a status with content from a project below "Kubus …" as local only, even when
+    /// the spoken text never says "Kubus" (review in the subproject "newsletter").
+    @Test func kubusContentIsNeverMarkedForTheCloud() async throws {
+        let admin = try await VoiceLiveAdmin.shared.get()
+        let dir = scratch(); defer { try? FileManager.default.removeItem(at: dir) }
+        let device = try await LiveVoiceDevice.pair(admin, label: "voice live kubus")
+        let kubus = try #require(try await admin.call("POST", "/v1/projects", ["name": "Kubus Website"])["id"] as? String)
+        let newsletter = try #require(try await admin.call("POST", "/v1/projects", ["name": "newsletter", "parentID": kubus])["id"] as? String)
+        let task = try #require(try await admin.call("POST", "/v1/tasks", ["projectID": newsletter, "title": "Versand"])["id"] as? String)
+        _ = try await admin.call("POST", "/v1/tasks/\(task)/review", ["summary": "Empfängerliste geprüft"])
+        let tts = RecordingTTS(inner: AVSpeechTextToSpeech())
+        let stt = FakeSTT(); stt.transcript = "Wie steht es?"
+        let w = worker(device, stt: stt, tts: tts, work: dir)
+        _ = await w.reportCapabilities()
+        _ = try await postVoice(admin, try await recording("Test.", in: dir))
+        #expect(await w.pollOnce() == .done)
+        // The live tests share one account: after the long status the review may lie behind the spoken cut, so the channel
+        // text is checked. The verdict covers the whole reply, not only the spoken part.
+        let reply = try #require(try await messages(admin).first { $0["kind"] as? String == "voice_out" })
+        #expect((reply["text"] as? String ?? "").contains("Empfängerliste geprüft (Versand, newsletter)"))
+        #expect(!(reply["text"] as? String ?? "").localizedCaseInsensitiveContains("kubus"), "the reply never names Kubus")
+        #expect(tts.allowCloud.last == false, "the server must not allow the cloud voice for Kubus content")
+    }
+
     @Test func secondRunnerCannotTakeAJobWhileTheFirstHoldsTheLease() async throws {
         let admin = try await VoiceLiveAdmin.shared.get()
         let dir = scratch(); defer { try? FileManager.default.removeItem(at: dir) }
@@ -149,7 +207,7 @@ struct VoiceLiveTests {
         let device = try await LiveVoiceDevice.pair(admin, label: "voice live whisper")
         let stt = WhisperKitSpeechToText(modelFolder: URL(fileURLWithPath: Self.modelFolder!))
         try #require(stt.isReady)
-        let w = worker(device, stt: stt, tts: AVSpeechTextToSpeech(), work: dir)
+        let w = worker(device, stt: stt, tts: AVSpeechTextToSpeech(), work: dir, log: VoiceLogBox())
         _ = await w.reportCapabilities()
         let messageID = try await postVoice(admin, try await recording(Self.spoken, in: dir))
         #expect(await w.pollOnce() == .done)
@@ -168,7 +226,13 @@ final class RecordingTTS: TextToSpeech, @unchecked Sendable {
     private var _texts: [String] = []
     var texts: [String] { lock.withLock { _texts } }
     init(inner: any TextToSpeech) { self.inner = inner }
+    private var _allowCloud: [Bool] = []
+    var allowCloud: [Bool] { lock.withLock { _allowCloud } }
     var isReady: Bool { inner.isReady }
+    func speak(_ text: String, to file: URL, allowCloud: Bool) async throws {
+        lock.withLock { _allowCloud.append(allowCloud) }
+        try await synthesize(text, to: file)
+    }
     func synthesize(_ text: String, to file: URL) async throws {
         lock.withLock { _texts.append(text) }
         try await inner.synthesize(text, to: file)

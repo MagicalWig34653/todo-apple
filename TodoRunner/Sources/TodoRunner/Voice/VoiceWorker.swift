@@ -150,6 +150,13 @@ public actor VoiceWorker {
             catch { return .undelivered }
         }
 
+        // Durations per step (review f-034eb903 B7, Lino's target 2-3 s); logged as numbers only.
+        let clock = ContinuousClock()
+        let started = clock.now
+        var mark = started
+        var times: [(String, Duration)] = []
+        func lap(_ name: String) { let now = clock.now; times.append((name, now - mark)); mark = now }
+
         // 1. Recording (the checksum from the claim is verified again here).
         guard let info = job.audio else { return await fail("audio_missing") }
         let audio: Data
@@ -160,6 +167,7 @@ public actor VoiceWorker {
         let input = directory.appendingPathComponent(info.mediaType == "audio/wav" ? "in.wav" : "in.m4a")
         do { try audio.write(to: input, options: [.atomic, .completeFileProtection]) } catch { return await fail("audio_unwritable") }
         if Task.isCancelled { return nil }
+        lap("Laden")
 
         // 2. Local transcription.
         let transcript: String
@@ -167,40 +175,53 @@ public actor VoiceWorker {
         catch { settings.log("Transkription fehlgeschlagen (\(type(of: error)))"); return await fail("transcription_failed") }
         try? FileManager.default.removeItem(at: input)  // the recording is no longer needed locally
         if Task.isCancelled { return nil }
+        lap("Erkennung")
 
         // 3. Reply text: the server answers (status, refused for class C, forwarded to the Brain). The runner only speaks it.
         let reply: String
+        let cloudAllowed: Bool
         // Nothing recognised (silence): the server would refuse an empty transcript.
         if transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return await fail("transcription_failed") }
         do {
-            reply = String(try await server.transcript(jobID: job.id, generation: job.generation, transcript: transcript).replyText
-                .prefix(VoiceLimits.maxTextCharacters))
+            let brain = try await server.transcript(jobID: job.id, generation: job.generation, transcript: transcript)
+            reply = String(brain.replyText.prefix(VoiceLimits.maxTextCharacters))
+            cloudAllowed = brain.cloudVoice == true  // an older server without the field: local voice only
         } catch let error as RunnerServerError where error.isOwnershipLoss || error == .notFound {
             return .leaseLost
         } catch { settings.log("Antworttext fehlgeschlagen: \(Self.describe(error))"); return await fail("reply_failed") }
         if Task.isCancelled { return nil }
+        lap("Antwort")
 
-        // 4. Reply audio; without it the text-only reply is still delivered.
+        // 4. Reply audio; without it the text-only reply is still delivered. A long answer is spoken shortened with a hint
+        // to the channel; if the voice still runs over the limit, a short hint is spoken instead.
         let replyFile = directory.appendingPathComponent("reply.m4a")
-        var uploaded = false
         do {
-            try await tts.synthesize(reply, to: replyFile)
+            do {
+                try await tts.speak(Self.spokenText(reply), to: replyFile, allowCloud: cloudAllowed)
+            } catch VoiceEngineError.replyTooLong where !Task.isCancelled {
+                try? FileManager.default.removeItem(at: replyFile)
+                settings.log("Antwort zu lang zum Vorlesen, kurzer Hinweis auf den Kanal")
+                try await tts.speak(Self.tooLongHint, to: replyFile, allowCloud: cloudAllowed)
+            }
             let data = try Data(contentsOf: replyFile)
             if data.count > VoiceLimits.maxBytes { throw VoiceEngineError.replyTooLong }
             if Task.isCancelled { return nil }
+            lap("Sprachausgabe")
             try await server.uploadReplyAudio(jobID: job.id, generation: job.generation, audio: data, mediaType: "audio/mp4")
-            uploaded = true
+            lap("Hochladen")
         } catch let error as RunnerServerError where error.isOwnershipLoss || error == .notFound {
             return .leaseLost
         } catch {
             settings.log("Antwortaudio nicht geliefert (\(type(of: error))), nur Text")
         }
-        _ = uploaded
         if Task.isCancelled { return nil }
 
         // 5. Result.
         do {
             try await server.result(jobID: job.id, generation: job.generation, transcript: transcript, replyText: reply, errorCode: nil)
+            lap("Ergebnis")
+            let parts = times.map { "\($0.0) \(Self.seconds($0.1))" } + ["gesamt \(Self.seconds(clock.now - started))"]
+            settings.log("Zeiten \(job.id.uuidString.lowercased()): " + parts.joined(separator: ", "))
             return .done
         } catch let error as RunnerServerError where error.isOwnershipLoss || error == .notFound {
             return .leaseLost
@@ -210,11 +231,34 @@ public actor VoiceWorker {
         }
     }
 
-    // PLACEHOLDER (red tests f-034eb903 R1)
-    public static let maxSpokenCharacters = 1500
+    // MARK: Spoken text (review f-034eb903 B2)
+
+    /// Longest text the worker speaks. The German system voice speaks 13-15.5 characters per second (measured: 1490 characters
+    /// with numbers took 112 s), so 1200 stays near 90 s, inside the server's 120 s audio limit. The channel always gets the
+    /// full reply text (up to 4000 characters).
+    public static let maxSpokenCharacters = 1200
     public static let restInChannelHint = "Den Rest findest du im Kanal."
+    /// Spoken when even the shortened answer does not fit (a slower voice): the person still hears where the answer is.
     public static let tooLongHint = "Die Antwort ist zu lang zum Vorlesen. Du findest sie im Kanal."
-    public static func spokenText(_ reply: String) -> String { reply }
+
+    /// The reply itself when it fits; otherwise its beginning up to the last sentence or line end, plus the hint.
+    public static func spokenText(_ reply: String) -> String {
+        guard reply.count > maxSpokenCharacters else { return reply }
+        let room = maxSpokenCharacters - restInChannelHint.count - 1
+        let head = String(reply.prefix(room))
+        var cut = head
+        if let end = head.lastIndex(where: { ".!?…\n".contains($0) }), head.distance(from: head.startIndex, to: end) >= room / 2 {
+            cut = String(head[...end])
+        } else if let space = head.lastIndex(of: " ") {
+            cut = String(head[..<space])
+        }
+        return cut.trimmingCharacters(in: .whitespacesAndNewlines) + " " + restInChannelHint
+    }
+
+    private static func seconds(_ duration: Duration) -> String {
+        let value = Double(duration.components.seconds) + Double(duration.components.attoseconds) / 1e18
+        return String(format: "%.1f", value).replacingOccurrences(of: ".", with: ",") + " s"
+    }
 
     static func sha256(_ data: Data) -> String { SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() }
 

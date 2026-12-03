@@ -27,7 +27,7 @@ public struct VoiceJob: Codable, Sendable, Equatable {
     }
 }
 
-/// Server answer to a reported transcript (contracts/voice.yaml 1.3.0, `VoiceBrainReply`): intent `status`, `refused` or `forwarded`.
+/// Server answer to a reported transcript (contracts/voice.yaml 1.4.0, `VoiceBrainReply`): intent `status`, `refused` or `forwarded`.
 /// The runner only speaks `replyText`; it never acts on a transcript (no class C action by voice).
 public struct VoiceBrainReply: Codable, Sendable, Equatable {
     public var intent: String

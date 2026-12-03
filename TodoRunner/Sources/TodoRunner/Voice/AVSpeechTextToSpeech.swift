@@ -58,7 +58,15 @@ public final class AVSpeechTextToSpeech: TextToSpeech, @unchecked Sendable {
         }
     }
 
+    /// Under heavy load the speech service sometimes ends an utterance at once without any audio (seen 03.12.2026 with two
+    /// test suites building in parallel); one more attempt usually speaks, so an empty result is retried once.
     public func synthesize(_ text: String, to file: URL) async throws {
+        do { try await synthesizeOnce(text, to: file) } catch VoiceEngineError.emptyResult where !Task.isCancelled {
+            try await synthesizeOnce(text, to: file)
+        }
+    }
+
+    private func synthesizeOnce(_ text: String, to file: URL) async throws {
         guard let voice = voice() else { throw VoiceEngineError.engineUnavailable }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice

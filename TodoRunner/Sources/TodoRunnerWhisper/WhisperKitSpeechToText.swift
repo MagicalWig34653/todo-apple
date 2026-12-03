@@ -14,19 +14,35 @@ public actor WhisperKitSpeechToText: SpeechToText {
     /// Model files are present (CoreML bundles for mel, encoder, decoder and the tokenizer).
     public nonisolated var isReady: Bool { Self.isModelFolder(modelFolder) }
 
+    /// The tokenizer lives in the model folder (`<model>/models/openai/whisper-*/tokenizer.json`, fetched by `voice-setup`).
+    /// Without `tokenizerFolder` WhisperKit reads ~/Documents/huggingface (iCloud may evict it; the read then waits for a
+    /// download) or fetches from huggingface.co while processing audio.
+    public static func config(modelFolder: URL) -> WhisperKitConfig {
+        WhisperKitConfig(modelFolder: modelFolder.path, tokenizerFolder: modelFolder, verbose: false, logLevel: .none,
+                         prewarm: false, load: true, download: false)
+    }
+
     public static func isModelFolder(_ folder: URL) -> Bool {
         let fm = FileManager.default
-        return ["MelSpectrogram.mlmodelc", "AudioEncoder.mlmodelc", "TextDecoder.mlmodelc"].allSatisfy {
+        let bundles = ["MelSpectrogram.mlmodelc", "AudioEncoder.mlmodelc", "TextDecoder.mlmodelc"].allSatisfy {
             fm.fileExists(atPath: folder.appendingPathComponent($0).path)
         }
+        return bundles && hasTokenizer(folder)
+    }
+
+    static func hasTokenizer(_ folder: URL) -> Bool {
+        let fm = FileManager.default
+        if fm.fileExists(atPath: folder.appendingPathComponent("tokenizer.json").path) { return true }
+        let repos = folder.appendingPathComponent("models/openai", isDirectory: true)
+        let names = (try? fm.contentsOfDirectory(atPath: repos.path)) ?? []
+        return names.contains { fm.fileExists(atPath: repos.appendingPathComponent($0).appendingPathComponent("tokenizer.json").path) }
     }
 
     public func transcribe(audioFile: URL) async throws -> String {
         guard Self.isModelFolder(modelFolder) else { throw WhisperSetupError.modelMissing(modelFolder.path) }
         if pipeline == nil {
-            // download: false and a fixed modelFolder: loading never touches the network.
-            let config = WhisperKitConfig(modelFolder: modelFolder.path, verbose: false, logLevel: .none, prewarm: false, load: true, download: false)
-            pipeline = try await WhisperKit(config)
+            // download: false, a fixed modelFolder and the tokenizer from the same folder: loading never touches the network.
+            pipeline = try await WhisperKit(Self.config(modelFolder: modelFolder))
         }
         guard let pipeline else { throw WhisperSetupError.modelMissing(modelFolder.path) }
         var options = DecodingOptions()
@@ -37,10 +53,13 @@ public actor WhisperKitSpeechToText: SpeechToText {
         return results.map(\.text).joined(separator: " ").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Explicit one-time model download into `base` (the only network access of the speech stack).
-    /// Returns the local model folder.
+    /// Explicit one-time download of model and tokenizer into `base` (the only network access of the speech stack). Loading
+    /// the model once fetches its tokenizer into the model folder and compiles it for this Mac. Returns the local model folder.
     public static func download(model: String, base: URL, progress: (@Sendable (Double) -> Void)? = nil) async throws -> URL {
         try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
-        return try await WhisperKit.download(variant: model, downloadBase: base, progressCallback: { p in progress?(p.fractionCompleted) })
+        let folder = try await WhisperKit.download(variant: model, downloadBase: base, progressCallback: { p in progress?(p.fractionCompleted) })
+        _ = try await WhisperKit(config(modelFolder: folder))
+        guard isModelFolder(folder) else { throw WhisperSetupError.modelMissing(folder.path) }
+        return folder
     }
 }

@@ -39,12 +39,12 @@ public enum VoiceEngineError: Error, Equatable {
     case processFailed(String)
 }
 
-/// Selectable engine. `whisperKit` is the default (in-process, Core ML); `http` talks to an engine on this Mac,
-/// e.g. an optional VoiceStudio (not bundled).
+/// Selectable engine. `whisperKit` is the default (in-process, Core ML); `http` talks to an OpenAI-compatible engine on this
+/// Mac, e.g. an optional VoiceStudio (not bundled).
 public struct VoiceConfig: Codable, Sendable, Equatable {
     public enum Engine: String, Codable, Sendable { case whisperKit = "whisperkit", http }
     public var engine: Engine
-    /// WhisperKit model variant (folder name in argmaxinc/whisperkit-coreml).
+    /// WhisperKit model variant (folder name in argmaxinc/whisperkit-coreml); for `http` the `model` field of the request.
     public var model: String
     /// Local model directory (set by `voice-setup`). Never inside the repository.
     public var modelFolder: String?
@@ -89,26 +89,45 @@ public enum LoopbackGuard {
     }
 }
 
-/// External speech-to-text engine on loopback (for example VoiceStudio). Request: POST `<endpoint>/transcribe` with the raw audio
-/// and `Authorization: Bearer <API key>`; response: JSON `{"text": "..."}`. The engine must bind to 127.0.0.1 and require the key.
+/// External speech-to-text engine on this Mac with the OpenAI-compatible transcription API (for example VoiceStudio, which
+/// offers `POST /v1/audio/transcriptions`, ADR 0030). Request: multipart upload of the recording with `model`, `language=de`
+/// and `response_format=json`, `Authorization: Bearer <API key>`; response `{"text": "..."}`. The engine must bind to
+/// 127.0.0.1 and require the key; other hosts are refused.
 public struct HTTPSpeechToText: SpeechToText {
+    public static let defaultModel = "whisper-1"
     public let endpoint: URL
+    public let model: String
     private let apiKey: String
     private let session: URLSession
 
-    public init(endpoint: URL, apiKey: String, session: URLSession = .shared) throws {
+    public init(endpoint: URL, apiKey: String, model: String = HTTPSpeechToText.defaultModel, session: URLSession = .shared) throws {
         try LoopbackGuard.validate(endpoint)
-        self.endpoint = endpoint; self.apiKey = apiKey; self.session = session
+        self.endpoint = endpoint; self.apiKey = apiKey; self.model = model; self.session = session
     }
 
     public var isReady: Bool { !apiKey.isEmpty }
 
     public func transcribe(audioFile: URL) async throws -> String {
-        var request = URLRequest(url: endpoint.appending(path: "transcribe"), timeoutInterval: 120)
+        let boundary = "todo-runner-\(UUID().uuidString)"
+        var body = Data()
+        func field(_ name: String, _ value: String) {
+            body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
+        }
+        let wav = audioFile.pathExtension.lowercased() == "wav"
+        body.append(Data(("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(audioFile.lastPathComponent)\"\r\n"
+                          + "Content-Type: \(wav ? "audio/wav" : "audio/mp4")\r\n\r\n").utf8))
+        body.append(try Data(contentsOf: audioFile))
+        body.append(Data("\r\n".utf8))
+        field("model", model)
+        field("language", "de")
+        field("response_format", "json")
+        body.append(Data("--\(boundary)--\r\n".utf8))
+
+        var request = URLRequest(url: endpoint.appending(path: "v1/audio/transcriptions"), timeoutInterval: 120)
         request.httpMethod = "POST"
-        request.setValue(audioFile.pathExtension.lowercased() == "wav" ? "audio/wav" : "audio/mp4", forHTTPHeaderField: "Content-Type")
+        request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        let (data, response) = try await session.upload(for: request, fromFile: audioFile)
+        let (data, response) = try await session.upload(for: request, from: body)
         guard (response as? HTTPURLResponse)?.statusCode == 200,
               let text = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["text"] as? String else {
             throw VoiceEngineError.engineUnavailable

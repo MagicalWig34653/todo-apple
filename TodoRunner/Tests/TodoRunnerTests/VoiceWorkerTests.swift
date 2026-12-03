@@ -555,7 +555,7 @@ final class VoiceGuardProtocol: URLProtocol, @unchecked Sendable {
         rig.stt.transcript = "GEHEIMES-TRANSKRIPT-0815"
         let reply = "Zwei Aufgaben laufen, eine Frage ist offen."
         VoiceGuardProtocol.reset(body: Self.claimed(audio))
-        VoiceGuardProtocol.routes = [("/transcript", Data(#"{"intent":"status","replyText":"\#(reply)"}"#.utf8)),
+        VoiceGuardProtocol.routes = [("/transcript", Data(#"{"intent":"status","replyText":"\#(reply)","cloudVoice":true}"#.utf8)),
                                      ("/v1/audio/speech", pcmTone(seconds: 0.5))]
         let session = VoiceGuardProtocol.session
         let server = URLSessionVoiceServer(baseURL: URL(string: "https://todo.example/")!, token: "t", session: session)

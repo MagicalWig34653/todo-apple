@@ -21,7 +21,7 @@ public struct VoiceEngines: Sendable {
             guard let endpoint = config.endpoint, let key = try secrets.read(account: VoiceConfig.apiKeyAccount) else {
                 throw VoiceEngineError.engineUnavailable
             }
-            primary = try HTTPSpeechToText(endpoint: endpoint, apiKey: key, session: session)
+            primary = try HTTPSpeechToText(endpoint: endpoint, apiKey: key, model: config.model, session: session)
         }
         let stt: any SpeechToText
         switch (primary, fallback) {
@@ -68,7 +68,7 @@ extension RunnerCLI {
             guard engine.isReady else { context.err("whisper-cli nicht ausführbar oder Modell fehlt."); return 1 }
             config.whisperCpp = fallback
             try config.save(to: context.directory)
-            context.out("Rückfall whisper.cpp gespeichert (lokal, ohne Netz).")
+            context.out("Rückfall whisper.cpp gespeichert (lokal, ohne Netz). Laufenden Runner neu starten.")
             return 0
         }
         if let index = args.firstIndex(of: "--http") {
@@ -82,8 +82,10 @@ extension RunnerCLI {
                 return 1
             }
             try context.secrets.write(key, account: VoiceConfig.apiKeyAccount)
-            try VoiceConfig(engine: .http, endpoint: url).save(to: context.directory)
-            context.out("Externe Engine \(url.absoluteString) gespeichert (Schlüssel im Schlüsselbund).")
+            var model = HTTPSpeechToText.defaultModel
+            if let m = args.firstIndex(of: "--model"), args.indices.contains(m + 1) { model = args[m + 1] }
+            try VoiceConfig(engine: .http, model: model, endpoint: url).save(to: context.directory)
+            context.out("Externe Engine \(url.absoluteString) gespeichert (Modell \(model), Schlüssel im Schlüsselbund). Laufenden Runner neu starten.")
             return 0
         }
         var model = VoiceConfig.defaultModel
@@ -96,6 +98,7 @@ extension RunnerCLI {
         let folder = try await download(model, VoiceConfig.modelBase(in: context.directory))
         try VoiceConfig(model: model, modelFolder: folder.path).save(to: context.directory)
         context.out("Modell bereit: \(folder.path)")
+        context.out("Ein laufender Runner (`todo-runner run`, LaunchAgent aus `todo-runner launchd-plist`) übernimmt das erst nach einem Neustart.")
         return voiceStatus()
     }
 
@@ -126,8 +129,8 @@ extension RunnerCLI {
         }
         config.cloudTTS = cloud
         try config.save(to: context.directory)
-        context.out("OpenAI-Sprachausgabe an: höchstens \(cloud.monthlyCharacterLimit) Zeichen je Monat, danach lokale Stimme.")
-        context.out("Nur der Antworttext geht an OpenAI, nie Audio oder Transkript. Nie bei: \(cloud.blockedTerms.joined(separator: ", ")).")
+        context.out("OpenAI-Sprachausgabe an: höchstens \(cloud.monthlyCharacterLimit) Zeichen je Monat, danach lokale Stimme. Laufenden Runner neu starten.")
+        context.out("Nur der Antworttext geht an OpenAI, nie Audio oder Transkript; nur wenn der Server die Antwort freigibt (nie Kubus), nie bei: \(cloud.blockedTerms.joined(separator: ", ")).")
         return 0
     }
 
