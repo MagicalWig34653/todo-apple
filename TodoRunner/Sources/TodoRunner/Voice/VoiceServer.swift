@@ -132,7 +132,10 @@ public struct URLSessionVoiceServer: VoiceServer {
     }
 
     public func transcript(jobID: UUID, generation: Int, transcript: String) async throws -> VoiceBrainReply {
-        throw RunnerServerError.invalidResponse
+        struct Body: Encodable { var generation: Int; var transcript: String }
+        let (data, _) = try await perform(json("POST", "/v1/runner/voice/jobs/\(jobID.uuidString.lowercased())/transcript",
+                                               Body(generation: generation, transcript: transcript)))
+        return try decode(data)
     }
 
     public func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {

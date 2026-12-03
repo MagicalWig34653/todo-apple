@@ -109,7 +109,7 @@ struct VoiceLiveTests {
         let device = try await LiveVoiceDevice.pair(admin, label: "voice live intents")
         let project = try await admin.call("POST", "/v1/projects", ["name": "Garten Sprachtest"])
         let projectID = try #require(project["id"] as? String)
-        let tts = FakeTTS()
+        let tts = RecordingTTS(inner: AVSpeechTextToSpeech())
         for (spoken, check) in [("Wie steht es?", "status"), ("Lösche das Projekt Garten Sprachtest", "refused")] {
             let stt = FakeSTT(); stt.transcript = spoken
             let w = worker(device, stt: stt, tts: tts, work: dir)
@@ -158,5 +158,19 @@ struct VoiceLiveTests {
         print("LIVE-TRANSCRIPT-LENGTH", text.count)
         #expect(text.contains("aufgaben") && text.contains("heute"), "transcript did not contain the spoken keywords")
         #expect(items.contains { $0["kind"] as? String == "voice_out" })
+    }
+}
+
+/// Real system voice that remembers what it spoke.
+final class RecordingTTS: TextToSpeech, @unchecked Sendable {
+    let inner: any TextToSpeech
+    private let lock = NSLock()
+    private var _texts: [String] = []
+    var texts: [String] { lock.withLock { _texts } }
+    init(inner: any TextToSpeech) { self.inner = inner }
+    var isReady: Bool { inner.isReady }
+    func synthesize(_ text: String, to file: URL) async throws {
+        lock.withLock { _texts.append(text) }
+        try await inner.synthesize(text, to: file)
     }
 }

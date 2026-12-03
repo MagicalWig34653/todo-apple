@@ -1,0 +1,32 @@
+name: Runner
+
+# Tests of the Mac runner (TodoRunner Swift package). The live tests against a backend and the real WhisperKit model run
+# only with their environment variables and are skipped here.
+on:
+  push:
+    branches: [main]
+    paths: ['TodoRunner/**', '.github/workflows/runner.yml']
+  pull_request:
+    paths: ['TodoRunner/**', '.github/workflows/runner.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: TodoRunner
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: swift --version
+      - name: Test
+        run: swift test

@@ -30,6 +30,7 @@ public enum VoiceEngineError: Error, Equatable {
     case emptyResult
     case replyTooLong
     case synthesisFailed(String)
+    case processFailed(String)
 }
 
 /// Selectable engine. `whisperKit` is the default (in-process, Core ML); `http` talks to an engine on this Mac,

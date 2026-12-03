@@ -27,8 +27,9 @@ public enum VoiceJobOutcome: Equatable, Sendable {
     case undelivered
 }
 
-/// Processes voice jobs of the Brain channel (ADR 0030): claim, lease heartbeat, download, local STT, reply text, local TTS, upload.
-/// Audio only goes to the user's server (the `VoiceServer`); engines are local. Every file lives in a per-job folder that is
+/// Processes voice jobs of the Brain channel (ADR 0030): claim, lease heartbeat, download, local STT, `/transcript` (server reply),
+/// TTS (local, or the optional capped cloud voice for the reply text only), upload.
+/// Audio only goes to the user's server (the `VoiceServer`); speech recognition is local. Every file lives in a per-job folder that is
 /// removed after success, failure and lease loss.
 public actor VoiceWorker {
     private let server: any VoiceServer
@@ -167,10 +168,16 @@ public actor VoiceWorker {
         try? FileManager.default.removeItem(at: input)  // the recording is no longer needed locally
         if Task.isCancelled { return nil }
 
-        // 3. Reply text.
+        // 3. Reply text: the server answers (status, refused for class C, forwarded to the Brain). The runner only speaks it.
         let reply: String
-        do { reply = "Verstanden, ich habe deine Sprachnachricht erhalten." }
-        catch { settings.log("Antworttext fehlgeschlagen (\(type(of: error)))"); return await fail("reply_failed") }
+        // Nothing recognised (silence): the server would refuse an empty transcript.
+        if transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return await fail("transcription_failed") }
+        do {
+            reply = String(try await server.transcript(jobID: job.id, generation: job.generation, transcript: transcript).replyText
+                .prefix(VoiceLimits.maxTextCharacters))
+        } catch let error as RunnerServerError where error.isOwnershipLoss || error == .notFound {
+            return .leaseLost
+        } catch { settings.log("Antworttext fehlgeschlagen: \(Self.describe(error))"); return await fail("reply_failed") }
         if Task.isCancelled { return nil }
 
         // 4. Reply audio; without it the text-only reply is still delivered.

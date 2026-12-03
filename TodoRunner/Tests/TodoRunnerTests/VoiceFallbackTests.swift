@@ -236,3 +236,68 @@ extension VoiceNetworkTests {
         #expect(config.cloudTTS?.blockedTerms == ["kubus"])
     }
 }
+
+@Suite(.serialized) struct VoiceSetupCLITests {
+    func context(_ f: Fixture, _ output: CLITests.Output, secrets: MemorySecretStore, env: [String: String] = [:]) -> CLIContext {
+        CLIContext(directory: f.state, secrets: secrets, claudeExecutable: URL(fileURLWithPath: "/bin/sh"),
+                   executablePath: "/usr/local/bin/todo-runner", environment: env.merging(["TODO_RUNNER_HOME": f.state.path]) { a, _ in a },
+                   interval: .milliseconds(20), makeProvider: { _ in FakeProvider() },
+                   makeVoiceEngines: { config, directory, secrets in
+                       try VoiceEngines.make(config: config, directory: directory, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
+                   },
+                   out: { output.addOut($0) }, err: { output.addErr($0) })
+    }
+
+    @Test func cloudVoiceIsOptInWithKeyInTheSecretStoreAndCanBeSwitchedOff() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let secrets = MemorySecretStore(), output = CLITests.Output()
+        try VoiceConfig(modelFolder: "/models/x").save(to: f.state)
+        // Default: local voice only.
+        var engines = try VoiceEngines.make(config: try VoiceConfig.load(from: f.state), directory: f.state, secrets: secrets,
+                                            localVoice: FakeTTS()) { _ in FakeSTT() }
+        #expect(engines.tts is FakeTTS)
+
+        let noKey = RunnerCLI(context: context(f, output, secrets: secrets))
+        #expect(try await noKey.execute(["voice-setup", "--cloud-tts"]) == 1)
+        #expect(output.err.contains("OPENAI_API_KEY"))
+
+        let cli = RunnerCLI(context: context(f, output, secrets: secrets, env: ["OPENAI_API_KEY": "sk-secret-123"]))
+        #expect(try await cli.execute(["voice-setup", "--cloud-tts", "--limit", "5000", "--voice", "nova"]) == 0)
+        #expect(try secrets.read(account: CloudTTSConfig.apiKeyAccount) == "sk-secret-123")
+        let saved = try VoiceConfig.load(from: f.state)
+        #expect(saved.cloudTTS == CloudTTSConfig(voice: "nova", monthlyCharacterLimit: 5000))
+        #expect(!(try String(contentsOf: f.state.appendingPathComponent(VoiceConfig.fileName), encoding: .utf8)).contains("sk-secret"),
+                "the key never lands in voice.json")
+        #expect(!output.out.contains("sk-secret"))
+        engines = try VoiceEngines.make(config: saved, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
+        #expect(engines.tts is CappedCloudTextToSpeech)
+
+        #expect(try await cli.execute(["voice-status"]) == 0)
+        #expect(output.out.contains("OpenAI-Sprachausgabe: an, diesen Monat 0 von 5000 Zeichen"))
+
+        #expect(try await cli.execute(["voice-setup", "--cloud-tts", "off"]) == 0)
+        #expect(try VoiceConfig.load(from: f.state).cloudTTS == nil)
+        #expect(try secrets.read(account: CloudTTSConfig.apiKeyAccount) == nil)
+    }
+
+    @Test func whisperCppFallbackIsWiredAndCanStandAlone() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let secrets = MemorySecretStore(), output = CLITests.Output()
+        let binary = f.directory.appendingPathComponent("whisper-cli"), model = f.directory.appendingPathComponent("ggml.bin")
+        try "#!/bin/sh\necho hallo\n".write(to: binary, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: binary.path)
+        try Data("m".utf8).write(to: model)
+        try VoiceConfig(modelFolder: "/models/x").save(to: f.state)
+        let cli = RunnerCLI(context: context(f, output, secrets: secrets))
+        #expect(try await cli.execute(["voice-setup", "--whisper-cpp", "/nonexistent/whisper-cli", model.path]) == 1)
+        #expect(try await cli.execute(["voice-setup", "--whisper-cpp", binary.path, model.path]) == 0)
+        var config = try VoiceConfig.load(from: f.state)
+        #expect(config.whisperCpp == WhisperCppConfig(binary: binary.path, model: model.path))
+        #expect(try VoiceEngines.make(config: config, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }.stt
+                is FallbackSpeechToText)
+        // Without a WhisperKit model, whisper.cpp alone carries the capability.
+        config.modelFolder = nil
+        let alone = try VoiceEngines.make(config: config, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
+        #expect(alone.stt is WhisperCppSpeechToText && alone.stt.isReady)
+    }
+}
