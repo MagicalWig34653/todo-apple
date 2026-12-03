@@ -101,10 +101,22 @@ final class FakeTTS: TextToSpeech, @unchecked Sendable {
     var events: VoiceLogBox?
     private var _texts: [String] = []
     var texts: [String] { lock.withLock { _texts } }
+    /// Texts longer than this fail like a voice that runs over the 120 s limit.
+    var tooLongAbove: Int?
+    private var _allowCloud: [Bool] = []
+    var allowCloud: [Bool] { lock.withLock { _allowCloud } }
     var isReady: Bool { ready }
+    func speak(_ text: String, to file: URL, allowCloud: Bool) async throws {
+        lock.withLock { _allowCloud.append(allowCloud) }
+        try await synthesize(text, to: file)
+    }
     func synthesize(_ text: String, to file: URL) async throws {
         events?.add("synthesize")
         if let error { throw error }
+        if let tooLongAbove, text.count > tooLongAbove {
+            lock.withLock { _texts.append(text) }
+            throw VoiceEngineError.replyTooLong
+        }
         lock.withLock { _files.append(file.path); _texts.append(text) }
         try Data("reply-audio".utf8).write(to: file)
     }
@@ -201,6 +213,65 @@ struct VoiceRig {
         #expect(!FileManager.default.fileExists(atPath: seen.path))
         #expect(!FileManager.default.fileExists(atPath: try #require(rig.tts.files.first)))
         #expect(rig.leftovers().isEmpty)
+    }
+
+    /// German sentences, `count` characters long (a full status answer from the server).
+    static func longReply(_ count: Int) -> String {
+        var text = ""
+        var i = 0
+        while text.count < count { i += 1; text += "Frage \(i) zur Startseite wartet auf eine Antwort. " }
+        return String(text.prefix(count))
+    }
+
+    /// Review f-034eb903 B2: a long status answer (up to 4000 characters) is still spoken. The runner speaks a shortened
+    /// version that fits the 120 s audio limit and says where the rest is; the channel gets the full text.
+    @Test func longReplyIsSpokenShortenedWithAHintAndTheChannelGetsTheFullText() async throws {
+        let rig = VoiceRig(); defer { rig.cleanup() }
+        let full = Self.longReply(4000)
+        await rig.server.set(reply: VoiceBrainReply(intent: "status", replyText: full))
+        await rig.server.enqueue(voiceJob())
+        #expect(await rig.worker().pollOnce() == .done)
+        let spoken = try #require(rig.tts.texts.first)
+        #expect(rig.tts.texts.count == 1)
+        #expect(spoken.count <= VoiceWorker.maxSpokenCharacters)
+        #expect(spoken.hasSuffix(VoiceWorker.restInChannelHint))
+        #expect(full.hasPrefix(spoken.dropLast(VoiceWorker.restInChannelHint.count).trimmingCharacters(in: .whitespacesAndNewlines)))
+        #expect(spoken.dropLast(VoiceWorker.restInChannelHint.count).trimmingCharacters(in: .whitespaces).hasSuffix("."), "cut at a sentence end")
+        #expect(await rig.server.uploads.count == 1)
+        #expect(await rig.server.results.first?.replyText == full)
+        // A short answer is spoken unchanged.
+        #expect(VoiceWorker.spokenText("Zwei Aufgaben laufen.") == "Zwei Aufgaben laufen.")
+    }
+
+    @Test func whenTheVoiceStillRunsOverTheLimitAShortHintIsSpoken() async throws {
+        let rig = VoiceRig(); defer { rig.cleanup() }
+        rig.tts.tooLongAbove = 200
+        await rig.server.set(reply: VoiceBrainReply(intent: "status", replyText: Self.longReply(900)))
+        await rig.server.enqueue(voiceJob())
+        #expect(await rig.worker().pollOnce() == .done)
+        #expect(rig.tts.texts.last == VoiceWorker.tooLongHint)
+        #expect(await rig.server.uploads.count == 1, "the person hears that the answer is in the channel")
+        #expect(rig.leftovers().isEmpty)
+    }
+
+    /// Review f-034eb903 B1: the cloud voice is allowed only when the server says so for this reply.
+    @Test(arguments: [(Bool?.some(true), true), (Bool?.some(false), false), (Bool?.none, false)])
+    func cloudVoiceOnlyWithTheServersVerdict(verdict: Bool?, expected: Bool) async throws {
+        let rig = VoiceRig(); defer { rig.cleanup() }
+        await rig.server.set(reply: VoiceBrainReply(intent: "status", replyText: "Zwei Aufgaben laufen.", cloudVoice: verdict))
+        await rig.server.enqueue(voiceJob())
+        #expect(await rig.worker().pollOnce() == .done)
+        #expect(rig.tts.allowCloud == [expected])
+    }
+
+    /// Review f-034eb903 B7: every job logs how long each step took (numbers only, no content).
+    @Test func eachJobLogsTheDurationOfEveryStep() async throws {
+        let rig = VoiceRig(); defer { rig.cleanup() }
+        await rig.server.enqueue(voiceJob())
+        #expect(await rig.worker().pollOnce() == .done)
+        let line = try #require(rig.log.all.first { $0.hasPrefix("Zeiten") })
+        for part in ["Laden", "Erkennung", "Antwort", "Sprachausgabe", "Hochladen", "gesamt"] { #expect(line.contains(part), "\(line)") }
+        #expect(!line.contains(rig.stt.transcript) && !line.contains(FakeVoiceServer.forwarded.replyText))
     }
 
     @Test func claimRaceLoserDoesNothing() async {
@@ -484,7 +555,7 @@ final class VoiceGuardProtocol: URLProtocol, @unchecked Sendable {
         rig.stt.transcript = "GEHEIMES-TRANSKRIPT-0815"
         let reply = "Zwei Aufgaben laufen, eine Frage ist offen."
         VoiceGuardProtocol.reset(body: Self.claimed(audio))
-        VoiceGuardProtocol.routes = [("/transcript", Data(#"{"intent":"status","replyText":"\#(reply)"}"#.utf8)),
+        VoiceGuardProtocol.routes = [("/transcript", Data(#"{"intent":"status","replyText":"\#(reply)","cloudVoice":true}"#.utf8)),
                                      ("/v1/audio/speech", pcmTone(seconds: 0.5))]
         let session = VoiceGuardProtocol.session
         let server = URLSessionVoiceServer(baseURL: URL(string: "https://todo.example/")!, token: "t", session: session)

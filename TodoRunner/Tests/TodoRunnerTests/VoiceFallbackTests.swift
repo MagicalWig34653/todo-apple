@@ -55,7 +55,7 @@ private let january = ISO8601DateFormatter().date(from: "2027-01-01T09:00:00Z")!
     @Test func cloudSpeaksWithinTheCapAndBooksTheCharacters() async throws {
         let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
         let file = dir.appendingPathComponent("reply.m4a")
-        try await capped.synthesize("Zwei Aufgaben laufen.", to: file)
+        try await capped.speak("Zwei Aufgaben laufen.", to: file, allowCloud: true)
         #expect(cloud.texts == ["Zwei Aufgaben laufen."] && local.texts.isEmpty)
         #expect(ledger.used(now: december) == "Zwei Aufgaben laufen.".count)
         #expect(try Data(contentsOf: file) == Data("cloud-audio".utf8))
@@ -63,8 +63,8 @@ private let january = ISO8601DateFormatter().date(from: "2027-01-01T09:00:00Z")!
 
     @Test func overTheCapTheLocalVoiceSpeaksAndNothingIsSentToTheCloud() async throws {
         let (capped, cloud, local, ledger, dir) = tts(limit: 30); defer { try? FileManager.default.removeItem(at: dir) }
-        try await capped.synthesize("Kurze Antwort.", to: dir.appendingPathComponent("a.m4a"))
-        try await capped.synthesize("Diese Antwort passt nicht mehr in den Deckel.", to: dir.appendingPathComponent("b.m4a"))
+        try await capped.speak("Kurze Antwort.", to: dir.appendingPathComponent("a.m4a"), allowCloud: true)
+        try await capped.speak("Diese Antwort passt nicht mehr in den Deckel.", to: dir.appendingPathComponent("b.m4a"), allowCloud: true)
         #expect(cloud.texts == ["Kurze Antwort."])
         #expect(local.texts == ["Diese Antwort passt nicht mehr in den Deckel."])
         #expect(ledger.used(now: december) == "Kurze Antwort.".count)
@@ -73,7 +73,7 @@ private let january = ISO8601DateFormatter().date(from: "2027-01-01T09:00:00Z")!
     @Test(arguments: ["Im Projekt Kubus ist eine Frage offen.", "KUBUS-Website: zwei Reviews", "Termin bei kubus morgen"])
     func blockedTermsNeverGoToTheCloud(text: String) async throws {
         let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        try await capped.synthesize(text, to: dir.appendingPathComponent("r.m4a"))
+        try await capped.speak(text, to: dir.appendingPathComponent("r.m4a"), allowCloud: true)
         #expect(cloud.texts.isEmpty && local.texts == [text])
         #expect(ledger.used(now: december) == 0)
     }
@@ -82,7 +82,7 @@ private let january = ISO8601DateFormatter().date(from: "2027-01-01T09:00:00Z")!
         let (capped, cloud, local, _, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
         cloud.error = VoiceEngineError.engineUnavailable
         let file = dir.appendingPathComponent("r.m4a")
-        try await capped.synthesize("Hallo.", to: file)
+        try await capped.speak("Hallo.", to: file, allowCloud: true)
         #expect(cloud.texts == ["Hallo."] && local.texts == ["Hallo."])
         #expect(try Data(contentsOf: file) == Data("reply-audio".utf8))
     }
@@ -90,8 +90,28 @@ private let january = ISO8601DateFormatter().date(from: "2027-01-01T09:00:00Z")!
     @Test func withoutKeyTheCloudIsSkipped() async throws {
         let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
         cloud.ready = false
-        try await capped.synthesize("Hallo.", to: dir.appendingPathComponent("r.m4a"))
+        try await capped.speak("Hallo.", to: dir.appendingPathComponent("r.m4a"), allowCloud: true)
         #expect(cloud.texts.isEmpty && local.texts == ["Hallo."] && ledger.used(now: december) == 0)
+    }
+
+    /// Review f-034eb903 B1: the server decides per reply (`cloudVoice`); without its permission (also: an older server that
+    /// does not send the field, or a plain `synthesize`) nothing goes to the cloud.
+    @Test func withoutTheServersPermissionNothingGoesToTheCloud() async throws {
+        let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
+        try await capped.speak("Eine Review wartet: Empfängerliste geprüft.", to: dir.appendingPathComponent("a.m4a"), allowCloud: false)
+        try await capped.synthesize("Zwei Aufgaben laufen.", to: dir.appendingPathComponent("b.m4a"))
+        #expect(cloud.texts.isEmpty)
+        #expect(local.texts == ["Eine Review wartet: Empfängerliste geprüft.", "Zwei Aufgaben laufen."])
+        #expect(ledger.used(now: december) == 0)
+    }
+
+    /// Review f-034eb903 B2: characters are only booked for audio that came back; a failed call is given back.
+    @Test func failedCloudCallIsNotBooked() async throws {
+        let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
+        cloud.error = VoiceEngineError.synthesisFailed("http 500")
+        try await capped.speak("Hallo Lino.", to: dir.appendingPathComponent("r.m4a"), allowCloud: true)
+        #expect(cloud.texts == ["Hallo Lino."] && local.texts == ["Hallo Lino."])
+        #expect(ledger.used(now: december) == 0)
     }
 
     @Test func capabilityDependsOnTheLocalVoiceOnly() {
@@ -122,6 +142,40 @@ extension VoiceNetworkTests {
         let audio = try AVAudioFile(forReading: file)
         let seconds = Double(audio.length) / audio.processingFormat.sampleRate
         #expect(seconds > 1.3 && seconds < 1.8)
+    }
+
+    @Test func serverReplyCarriesTheCloudVerdictAndAnOlderServerMeansLocal() throws {
+        let allowed = try JSONDecoder().decode(VoiceBrainReply.self, from: Data(#"{"intent":"status","replyText":"x","cloudVoice":true}"#.utf8))
+        #expect(allowed.cloudVoice == true)
+        let blocked = try JSONDecoder().decode(VoiceBrainReply.self, from: Data(#"{"intent":"status","replyText":"x","cloudVoice":false}"#.utf8))
+        #expect(blocked.cloudVoice == false)
+        let older = try JSONDecoder().decode(VoiceBrainReply.self, from: Data(#"{"intent":"status","replyText":"x"}"#.utf8))
+        #expect(older.cloudVoice == nil)
+    }
+
+    /// Review f-034eb903 B5: an external engine on this Mac speaks the OpenAI-compatible transcription API (as VoiceStudio
+    /// does, ADR 0030): multipart upload of the file to `/v1/audio/transcriptions`, German, key as Bearer.
+    @Test func httpEngineUsesTheOpenAICompatibleTranscriptionAPI() async throws {
+        let dir = scratch("http-stt"); defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let input = dir.appendingPathComponent("in.m4a")
+        try Data("m4a-bytes".utf8).write(to: input)
+        VoiceGuardProtocol.reset(body: Data(#"{"text":"  Wie steht es?  "}"#.utf8))
+        let stt = try HTTPSpeechToText(endpoint: URL(string: "http://127.0.0.1:3900")!, apiKey: "local-key", session: VoiceGuardProtocol.session)
+        #expect(try await stt.transcribe(audioFile: input) == "Wie steht es?")
+        let request = try #require(VoiceGuardProtocol.requests.first)
+        #expect(request.httpMethod == "POST" && request.url?.absoluteString == "http://127.0.0.1:3900/v1/audio/transcriptions")
+        #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer local-key")
+        let type = try #require(request.value(forHTTPHeaderField: "Content-Type"))
+        #expect(type.hasPrefix("multipart/form-data; boundary="))
+        let body = String(decoding: VoiceGuardProtocol.bodies[0], as: UTF8.self)
+        #expect(body.contains(#"Content-Disposition: form-data; name="file"; filename="in.m4a""#))
+        #expect(body.contains("m4a-bytes"))
+        #expect(body.contains("name=\"language\"\r\n\r\nde\r\n"))
+        #expect(body.contains("name=\"model\"\r\n\r\n"))
+        #expect(body.contains("name=\"response_format\"\r\n\r\njson\r\n"))
+        // Remote hosts stay refused.
+        #expect(throws: VoiceEngineError.self) { try HTTPSpeechToText(endpoint: URL(string: "http://10.0.0.2:3900")!, apiKey: "k") }
     }
 
     @Test func openAIErrorStatusThrowsAndLeavesNoFile() async throws {

@@ -73,6 +73,14 @@ public final class VoiceUsageLedger: @unchecked Sendable {
         return true
     }
 
+    /// Gives back characters of a cloud call that delivered no audio (it is not billed).
+    public func release(_ characters: Int, now: Date = Date()) {
+        lock.lock(); defer { lock.unlock() }
+        let month = Self.month(now)
+        let left = max(0, load(month) - max(0, characters))
+        if let data = try? JSONEncoder().encode(Usage(month: month, characters: left)) { try? data.write(to: file, options: .atomic) }
+    }
+
     public func used(now: Date = Date()) -> Int {
         lock.lock(); defer { lock.unlock() }
         return load(Self.month(now))
@@ -114,14 +122,25 @@ public struct CappedCloudTextToSpeech: TextToSpeech {
         return !config.blockedTerms.contains { !$0.isEmpty && folded.contains($0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)) }
     }
 
-    public func synthesize(_ text: String, to file: URL) async throws {
-        if cloud.isReady, allowsCloud(text), ledger.reserve(text.count, limit: config.monthlyCharacterLimit, now: now()) {
+    /// Without the server's verdict the reply is spoken locally (fail closed).
+    public func synthesize(_ text: String, to file: URL) async throws { try await speak(text, to: file, allowCloud: false) }
+
+    /// `allowCloud` is the server's verdict for this reply (`cloudVoice`, contracts/voice.yaml 1.4.0): it knows which projects
+    /// a status answer talks about (Kubus and configured local-only projects never go to OpenAI, review f-034eb903 B1).
+    /// The blocked terms stay as a second check on the runner.
+    public func speak(_ text: String, to file: URL, allowCloud: Bool) async throws {
+        let characters = text.count
+        if !allowCloud {
+            log("Sprachausgabe: lokale Stimme (Server: nicht für OpenAI)")
+        } else if cloud.isReady, allowsCloud(text), ledger.reserve(characters, limit: config.monthlyCharacterLimit, now: now()) {
             do {
                 try await cloud.synthesize(text, to: file)
                 log("Sprachausgabe: OpenAI")
                 return
             } catch {
                 try? FileManager.default.removeItem(at: file)
+                // Only audio that came back is paid; an over-long answer was delivered (and billed) before it was refused.
+                if (error as? VoiceEngineError) != .replyTooLong { ledger.release(characters, now: now()) }
                 if Task.isCancelled { throw error }
                 log("Sprachausgabe OpenAI fehlgeschlagen (\(type(of: error))), lokale Stimme")
             }

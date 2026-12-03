@@ -134,7 +134,7 @@ public struct RunnerCLI: Sendable {
                                          Validierungsbefehl der Pipeline lokal speichern (ohne Shell; --clear entfernt ihn)
       budget -- <Programm> [Argumente…]  Kontingent-Bremse: JSON-Befehl vor jedem Agentenstart (--clear entfernt sie)
       voice-setup [--model M]            Sprach-Engine einrichten: lädt das WhisperKit-Modell EINMALIG herunter (einziger Netzzugriff dieser Art)
-      voice-setup --http <URL>           Externe Engine auf Loopback (z. B. VoiceStudio) nutzen; API-Key aus TODO_RUNNER_VOICE_KEY
+      voice-setup --http <URL> [--model M]   OpenAI-kompatible Erkennung auf Loopback (/v1/audio/transcriptions); API-Key aus TODO_RUNNER_VOICE_KEY
       voice-setup --whisper-cpp <whisper-cli> <Modell>   Lokaler Rückfall für die Spracherkennung (whisper.cpp)
       voice-setup --cloud-tts [--limit Zeichen] [--voice V]   OpenAI-Sprachausgabe mit Monatsdeckel (Schlüssel aus OPENAI_API_KEY); `--cloud-tts off` schaltet sie ab
       voice-status                       Sprach-Fähigkeit prüfen (Modell, deutsche Stimme)

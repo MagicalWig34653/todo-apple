@@ -1,9 +1,10 @@
 # Runner: Sprach-Worker (Telefon T1, Schritt 4)
 
-Der Mac-Runner (`TodoRunner`) bearbeitet Sprachaufträge des Kanals #brain (Backend: `contracts/voice.yaml` 1.3.0, `/v1/runner/voice/*`, ADR 0030).
+Der Mac-Runner (`TodoRunner`) bearbeitet Sprachaufträge des Kanals #brain (Backend: `contracts/voice.yaml` 1.4.0, `/v1/runner/voice/*`, ADR 0030).
 
 ## Ablauf
 Claim (Lease 60 s, Generation) -> Heartbeat alle 30 s -> Aufnahme laden (SHA-256 aus dem Claim prüfen) -> lokal transkribieren (Deutsch) -> `POST /v1/runner/voice/jobs/{id}/transcript` (Transkript steht sofort im Kanal, der Server antwortet mit `intent` und `replyText`) -> Antwortaudio (M4A, höchstens 120 s / 5 MiB) -> `reply-audio` -> `result`.
+- Lange Antworten: Gesprochen werden höchstens 1200 Zeichen (gemessen 88 s mit der Systemstimme, Grenze 120 s), gekürzt am letzten Satz- oder Zeilenende, dann „Den Rest findest du im Kanal.“ Der volle Text steht im Kanal (`replyText` im Ergebnis). Wird die Aufnahme trotzdem länger als erlaubt, spricht der Runner nur „Die Antwort ist zu lang zum Vorlesen. Du findest sie im Kanal.“
 - Der Runner spricht nur den `replyText` des Servers: `status` (Lage aus Command Center), `refused` (Klasse C wie löschen, übertragen, deployen: wird per Sprache nie ausgeführt, die Antwort verweist auf die App) oder `forwarded` (für die Brain-Session im Kanal). Der Sprach-Worker kennt nur die Sprach-API; aus einem Transkript entsteht keine Aktion, kein Agentenauftrag und keine Shell.
 - 409/410/404 auf einem Aufruf bedeuten Besitzverlust: nichts mehr veröffentlichen, Verarbeitung abbrechen. Fehler werden als `errorCode` gemeldet (`transcription_failed`, auch bei leerem Transkript; `reply_failed`, wenn `/transcript` scheitert; `audio_corrupt`). Fällt nur die Sprachausgabe aus, geht die Antwort als Text.
 
@@ -11,9 +12,10 @@ Claim (Lease 60 s, Generation) -> Heartbeat alle 30 s -> Aufnahme laden (SHA-256
 Der Heartbeat `/v1/runner/voice/heartbeat` (alle 30 s) meldet `sprache` nur, wenn eine Spracherkennung bereit ist (WhisperKit-Modell oder whisper.cpp-Rückfall) UND eine deutsche Systemstimme existiert. Die OpenAI-Stimme zählt dafür nicht: Ohne lokale Stimme meldet der Runner die Fähigkeit nicht, damit der Rückfall immer da ist. Prüfen: `todo-runner voice-status`, `todo-runner doctor`.
 
 ## Einrichtung
-- `todo-runner voice-setup [--model M]`: lädt das WhisperKit-Modell EINMALIG und ausdrücklich (huggingface.co) in `<Zustandsordner>/voice-models` und schreibt `voice.json`. Standard: `openai_whisper-large-v3-v20240930_turbo_632MB` (Apple Silicon, Deutsch); kleiner: `openai_whisper-small_216MB`. Beim Verarbeiten von Audio wird nie nachgeladen (`download: false`, fester Modellordner). Modelle gehören nie ins Repository.
+- `todo-runner voice-setup [--model M]`: lädt das WhisperKit-Modell EINMALIG und ausdrücklich (huggingface.co) in `<Zustandsordner>/voice-models` und schreibt `voice.json`. Standard: `openai_whisper-large-v3-v20240930_turbo_632MB` (Apple Silicon, Deutsch); kleiner: `openai_whisper-small_216MB`. Dabei holt es auch den Tokenizer in den Modellordner (`<Modell>/models/openai/whisper-*/tokenizer.json`) und lädt das Modell einmal (Kompilierung für diesen Mac; mit turbo rund 5 Minuten). Beim Verarbeiten von Audio wird nie nachgeladen (`download: false`, fester Modell- und Tokenizer-Ordner); fehlt der Tokenizer, gilt die Erkennung als nicht bereit (`voice-status`: „Modell fehlt“) statt aus dem Netz oder aus `~/Documents/huggingface` zu laden. Modelle gehören nie ins Repository.
 - Deutsche Stimme: Systemeinstellungen > Bedienungshilfen > Gesprochene Inhalte > Systemstimme.
 - `todo-runner run` startet den Sprach-Worker automatisch, wenn `voice.json` existiert. `voice-once [--timeout s]` bearbeitet genau einen Auftrag.
+- **Nach jedem `voice-setup` den laufenden Runner neu starten**, sonst gilt die alte Einrichtung weiter. Läuft er als LaunchAgent (Plist aus `todo-runner launchd-plist`, Label Standard `de.todo.runner`): `launchctl kickstart -k gui/$(id -u)/<Label>`; sonst `todo-runner run` beenden und neu starten.
 
 ## Rückfall Spracherkennung: whisper.cpp
 `todo-runner voice-setup --whisper-cpp <whisper-cli> <ggml-Modell>` (z. B. `brew install whisper-cpp`, Modell `ggml-small.bin` selbst laden). Der Runner nutzt whisper.cpp, wenn das WhisperKit-Modell fehlt oder WhisperKit scheitert; allein reicht es auch für die Fähigkeit. Ablauf: `afconvert` (macOS) wandelt die Aufnahme im Auftragsordner in 16 kHz Mono-WAV, `whisper-cli -m <Modell> -f <wav> -l de -nt -np` liefert den Text; die WAV-Datei wird danach gelöscht. Kein Netz.
@@ -21,23 +23,43 @@ Der Heartbeat `/v1/runner/voice/heartbeat` (alle 30 s) meldet `sprache` nur, wen
 ## Sprachausgabe: lokale Stimme, optional OpenAI mit Kostendeckel
 Standard ist die lokale deutsche Systemstimme (`AVSpeechSynthesizer`, nichts verlässt den Mac).
 Lino hat am 03.12.2026 OpenAI-TTS erlaubt, wenn die Kosten begrenzt sind; Kostendeckel und lokaler Rückfall sind Pflicht, Kubus-Patientendaten gehen nie an OpenAI. Umsetzung:
-- Einschalten nur ausdrücklich: `OPENAI_API_KEY=… todo-runner voice-setup --cloud-tts [--limit Zeichen] [--voice alloy] [--model gpt-4o-mini-tts]`. Der Schlüssel liegt im Schlüsselbund (Konto `voice-cloud-tts-key`), nie in `voice.json` oder im Log. Ausschalten: `voice-setup --cloud-tts off` (löscht auch den Schlüssel).
+- Einschalten nur ausdrücklich, den Schlüssel dabei nicht in die Befehlszeile schreiben (sonst steht er in der Shell-History):
+  ```sh
+  read -rs OPENAI_API_KEY && export OPENAI_API_KEY   # Schlüssel einfügen, Eingabe bleibt unsichtbar
+  todo-runner voice-setup --cloud-tts [--limit Zeichen] [--voice alloy] [--model gpt-4o-mini-tts]
+  unset OPENAI_API_KEY
+  ```
+  Der Schlüssel liegt im Schlüsselbund (Konto `voice-cloud-tts-key`), nie in `voice.json` oder im Log. Ausschalten: `voice-setup --cloud-tts off` (löscht auch den Schlüssel).
 - An OpenAI geht nur der Antworttext des Servers (`POST https://api.openai.com/v1/audio/speech`, `response_format: pcm`), nie die Aufnahme und nie das Transkript. Der Runner wandelt das PCM selbst in M4A.
-- Kostendeckel: Zeichen je Kalendermonat (Europe/Berlin) in `<Zustandsordner>/voice-usage.json`, Standard 200 000 (bei rund 15 USD je Million Zeichen etwa 3 USD im Monat). Gebucht wird vor dem Aufruf; passt eine Antwort nicht mehr hinein oder lässt sich die Buchung nicht speichern, spricht die lokale Stimme. `voice-status` zeigt den Monatsstand.
-- Sperrbegriffe: Antworten mit `kubus` (Groß-/Kleinschreibung und Akzente egal) spricht immer die lokale Stimme (`blockedTerms` in `voice.json`, erweiterbar). Grenze: Das schützt nur Antworten, in denen der Begriff vorkommt; die Lage-Antwort nennt Projekte mit Namen, Kubus-Aufgaben tragen daher den Projektnamen.
-- Lokaler Rückfall: ohne Schlüssel, über dem Deckel, bei Sperrbegriff und bei jedem OpenAI-Fehler (Netz, 4xx/5xx, zu lang) spricht die Systemstimme.
+- Kostendeckel: Zeichen je Kalendermonat (Europe/Berlin) in `<Zustandsordner>/voice-usage.json`, Standard 200 000 (bei rund 15 USD je Million Zeichen etwa 3 USD im Monat). Gebucht wird vor dem Aufruf (so kann kein paralleler Aufruf den Deckel überschreiten); scheitert der OpenAI-Aufruf, wird die Buchung zurückgenommen, sodass nur gelieferte Antworten zählen. Passt eine Antwort nicht mehr hinein oder lässt sich die Buchung nicht speichern, spricht die lokale Stimme. `voice-status` zeigt den Monatsstand.
+- Warum je Mac und nicht je Konto in Todolino: Ein Runner gehört genau einem Konto, der Schlüssel liegt im Schlüsselbund dieses Macs, und die Kosten entstehen auf dem OpenAI-Konto dieses Schlüssels. Bei einem Mac (heute Linos Fall) ist der Deckel damit der Deckel des Nutzers. **Offen:** Mit mehreren Macs gilt der Deckel je Mac; die Anzeige in Todolino fehlt, weil `report_usage` (`contracts/usage.yaml`) nur Claude/Codex-Tokens kennt und eine Sprach-Zeile erst einen Vertrag braucht (Zeichen statt Tokens, Monatsgrenze je Konto).
+- **Kubus-Sperre, strukturell (Server):** Der Server markiert jede Antwort mit `cloudVoice` (`contracts/voice.yaml` 1.4.0). Er setzt `false`, sobald eine gesprochene Zeile aus einem lokal-only-Projekt stammt: Projekt oder Elternprojekt heißt „…Kubus…“, oder Projekt bzw. Elternprojekt steht in `TODO_VOICE_LOCAL_ONLY_PROJECTS` auf dem Server (für Produktion: die ID von Kubus Website `E3C1E2AF-…`), samt aller Unterprojekte. Zeilen ohne Projekt gelten als lokal-only. Der Runner nutzt OpenAI nur bei `cloudVoice: true`; fehlt das Feld (älterer Server), spricht er lokal. Damit hängt die Sperre nicht mehr am Wortlaut: Auch „Empfängerliste geprüft“ im Unterprojekt Newsletter von Kubus Website bleibt lokal.
+- Sperrbegriffe als zweite Prüfung: Antworten mit `kubus` (Groß-/Kleinschreibung und Akzente egal) spricht immer die lokale Stimme (`blockedTerms` in `voice.json`, erweiterbar).
+- Lokaler Rückfall: ohne Schlüssel, ohne Freigabe des Servers, über dem Deckel, bei Sperrbegriff und bei jedem OpenAI-Fehler (Netz, 4xx/5xx) spricht die Systemstimme.
 
 ## Austauschbare Engine
 Protokolle `SpeechToText` und `TextToSpeech` (`Sources/TodoRunner/Voice/VoiceEngines.swift`); Zusammenbau in `VoiceEngines.make` (`VoiceCLI.swift`): primäre Erkennung, optional `FallbackSpeechToText` (whisper.cpp), Stimme lokal oder `CappedCloudTextToSpeech` (OpenAI mit Deckel vor der lokalen Stimme).
-Ein externes STT (z. B. VoiceStudio, NICHT gebündelt, AGPL, nur getrennt selbst installiert) wird über `todo-runner voice-setup --http <URL>` angebunden:
+Eine externe Spracherkennung mit OpenAI-kompatibler Schnittstelle (ein lokaler Whisper-Server, getrennt selbst installiert, nie gebündelt) wird über `todo-runner voice-setup --http <URL> [--model M]` angebunden:
 - **Loopback-Bindung:** Die Engine muss auf diesem Mac lauschen (127.0.0.1, ::1, localhost); andere Hosts lehnt der Runner ab. In der Engine selbst ebenfalls nur an 127.0.0.1 binden, LAN-Freigabe aus, kein Reverse-Proxy. Loopback ohne Schlüssel hieße: jeder Prozess auf dem Mac kann sie nutzen.
 - **API-Key:** Die Engine muss einen Schlüssel verlangen; der Runner liest ihn aus `TODO_RUNNER_VOICE_KEY` und legt ihn im Schlüsselbund ab (Konto `voice-engine-key`).
-- Vertrag: `POST <URL>/transcribe` mit Rohaudio und `Authorization: Bearer <Key>`, Antwort `{"text": "..."}`.
+- Vertrag (OpenAI-kompatibel): `POST <URL>/v1/audio/transcriptions` als `multipart/form-data` mit `file` (die Aufnahme), `model` (Standard `whisper-1`, sonst `--model`), `language=de`, `response_format=json` und `Authorization: Bearer <Key>`; Antwort `{"text": "..."}`. Ob eine bestimmte Engine (z. B. VoiceStudio) diese Schnittstelle bietet, ist nicht geprüft; ohne sie lässt sie sich nicht anbinden.
+- **Offen:** Eine externe Sprachausgabe (TTS-JSON nach ADR 0030) ist nicht anbindbar; die Stimme ist lokal oder OpenAI.
+
+## Zeiten je Schritt
+Jeder Auftrag schreibt eine Zeile ins Runner-Log: `Zeiten <Auftrag>: Laden x s, Erkennung x s, Antwort x s, Sprachausgabe x s, Hochladen x s, Ergebnis x s, gesamt x s` (Antwort = `/transcript`, Sprachausgabe = ganze Antwortdatei).
+Gemessen am 03.12.2026 (`scripts/voice-live.sh`, natives Backend lokal, Mac unter hoher Last, Modell turbo, Aufnahme 3 s, Erkennung inklusive Laden des Modells beim ersten Auftrag):
+
+| Fall | Laden | Erkennung | Antwort | Sprachausgabe | Hochladen | Ergebnis | gesamt |
+|---|---|---|---|---|---|---|---|
+| echte Erkennung (turbo), kurze Antwort | 0,1 s | 4,4 s | 0,1 s | 3,0 s | 1,6 s | 2,2 s | 11,4 s |
+| lange Lage (2502 Zeichen, gesprochen 1074) | 0,0 s | 0,0 s (Platzhalter) | 0,1 s | 3,1 s | 0,1 s | 0,1 s | 3,4 s |
+
+Einordnung: Lino nennt 2–3 s bis zum ersten Ton. T1 arbeitet mit Dateien (Antwort ganz erzeugen, hochladen, die App lädt sie danach), der erste Ton kommt also frühestens nach „gesamt“. 2–3 s sind erst mit Streaming in T2 erreichbar. Der größte Posten ist die Erkennung; ein laufender Runner lädt das Modell nur beim ersten Auftrag.
 
 ## Datenschutz
 Audio geht nur an den Todolino-Server des Nutzers; die Spracherkennung läuft lokal. Mit eingeschalteter OpenAI-Stimme verlässt allein der Antworttext den Mac (siehe oben). Eingangs-, Zwischen- und Antwortdateien liegen in `<Zustandsordner>/voice-work/<Auftrag>-<Generation>/` (0700), werden nach Erfolg, Fehler und Besitzverlust gelöscht und beim Start eines Workers aufgeräumt. Logs enthalten nur Auftrags-IDs, Fehlercodes und den Weg der Sprachausgabe (OpenAI/lokal), nie Audio, Transkripte oder Antworttexte.
 
 ## Tests
-- `swift test` (139 Tests): Fakes (Claim-Wettlauf, Lease-Verlust, Fehlerpfade, `/transcript` vor der Sprachausgabe, Klasse C nur gesprochen, Löschung, Log ohne Inhalt), Kostendeckel (Monatswechsel, Sperrbegriffe, Rückfall), whisper.cpp als echter Prozess mit echter `afconvert`-Wandlung, OpenAI-Stimme mit echter M4A-Kodierung, URLProtocol-Guard (Aufnahme geht nirgendwohin, OpenAI bekommt nur den Antworttext), echte AVSpeech-Ausgabe, CLI-Einrichtung.
-- `scripts/voice-live.sh` (natives Backend, Scratch-SQLite): echter Ablauf mit Gerätetoken inklusive `/transcript` (Lage-Frage beantwortet, Klasse C abgelehnt, Projekt bleibt); mit `RUNNER_VOICE_MODEL_FOLDER` echte WhisperKit-Transkription; mit `NET_LOOPBACK_ONLY=1` läuft der gesamte Testprozess unter `sandbox-exec`, das nur Loopback erlaubt.
+- `swift test` (152 Tests, Stand 03.12.2026): Fakes (Claim-Wettlauf, Lease-Verlust, Fehlerpfade, `/transcript` vor der Sprachausgabe, Klasse C nur gesprochen, Löschung, Log ohne Inhalt, gekürzte Sprachfassung, Zeiten je Schritt), Cloud-Freigabe nur mit `cloudVoice` des Servers, Kostendeckel (Monatswechsel, Sperrbegriffe, Rückfall, keine Buchung bei Fehler), OpenAI-kompatible HTTP-Erkennung, whisper.cpp als echter Prozess mit echter `afconvert`-Wandlung, OpenAI-Stimme mit echter M4A-Kodierung, URLProtocol-Guard (Aufnahme geht nirgendwohin, OpenAI bekommt nur den Antworttext), echte AVSpeech-Ausgabe (längste Sprachfassung 1196 Zeichen = 88 s), Tokenizer im Modellordner, CLI-Einrichtung.
+- `scripts/voice-live.sh` (natives Backend, Scratch-SQLite): echter Ablauf mit Gerätetoken inklusive `/transcript` (Lage-Frage beantwortet, Klasse C abgelehnt, Projekt bleibt; lange Lage gekürzt gesprochen; Kubus-Unterprojekt ohne das Wort bleibt lokal); mit `RUNNER_VOICE_MODEL_FOLDER` echte WhisperKit-Transkription (03.12.2026 mit dem Standardmodell turbo aus `voice-setup`: 6/6 grün); mit `NET_LOOPBACK_ONLY=1` läuft der gesamte Testprozess unter `sandbox-exec`, das nur Loopback erlaubt.
 - CI: `.github/workflows/runner.yml` führt `swift test` für den Runner auf macOS aus.

@@ -27,12 +27,17 @@ public struct VoiceJob: Codable, Sendable, Equatable {
     }
 }
 
-/// Server answer to a reported transcript (contracts/voice.yaml 1.3.0, `VoiceBrainReply`): intent `status`, `refused` or `forwarded`.
+/// Server answer to a reported transcript (contracts/voice.yaml 1.4.0, `VoiceBrainReply`): intent `status`, `refused` or `forwarded`.
 /// The runner only speaks `replyText`; it never acts on a transcript (no class C action by voice).
 public struct VoiceBrainReply: Codable, Sendable, Equatable {
     public var intent: String
     public var replyText: String
-    public init(intent: String, replyText: String) { self.intent = intent; self.replyText = replyText }
+    /// The server's verdict whether this reply may be spoken by the cloud voice (contracts/voice.yaml 1.4.0). Missing
+    /// (older server) counts as no.
+    public var cloudVoice: Bool?
+    public init(intent: String, replyText: String, cloudVoice: Bool? = nil) {
+        self.intent = intent; self.replyText = replyText; self.cloudVoice = cloudVoice
+    }
 }
 
 /// `/v1/runner/voice/*` with the device token. Every call after the claim carries the generation.
