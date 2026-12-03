@@ -28,8 +28,8 @@ public final class AVSpeechTextToSpeech: TextToSpeech, @unchecked Sendable {
         func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) { session?.finish() }
     }
 
-    /// State shared between the synthesizer callback thread and the awaiting task.
-    private final class Session: @unchecked Sendable {
+    /// State shared between the synthesizer callback thread and the awaiting task (internal for tests).
+    final class Session: @unchecked Sendable {
         let lock = NSLock()
         var file: AVAudioFile?
         var frames: AVAudioFramePosition = 0
@@ -49,7 +49,8 @@ public final class AVSpeechTextToSpeech: TextToSpeech, @unchecked Sendable {
         }
         func finish(_ error: Error? = nil) {
             lock.lock()
-            if let error, failure == nil { failure = error }
+            // First outcome wins: a late error (e.g. the cancelled deadline) must not fail a finished session.
+            if let error, failure == nil, !finished { failure = error }
             let waiting = finished ? nil : continuation
             finished = true; continuation = nil
             lock.unlock()
@@ -105,7 +106,7 @@ public final class AVSpeechTextToSpeech: TextToSpeech, @unchecked Sendable {
         }
 
         let deadline = Task { [timeout] in
-            try? await Task.sleep(for: .seconds(timeout))
+            guard (try? await Task.sleep(for: .seconds(timeout))) != nil else { return }  // cancelled: synthesis ended
             session.finish(VoiceEngineError.synthesisFailed("timeout"))
         }
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in

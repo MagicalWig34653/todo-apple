@@ -29,6 +29,15 @@ import TodoRunnerWhisper
         #expect(try Data(contentsOf: file).prefix(4) == Data("RIFF".utf8))
     }
 
+    /// Regression (CI 03.12.2026): the deadline task fires `finish(timeout)` when it is cancelled after a finished synthesis;
+    /// a late error must not turn the finished session into a failure.
+    @Test func lateErrorAfterFinishDoesNotFailTheSession() {
+        let session = AVSpeechTextToSpeech.Session()
+        session.finish()
+        session.finish(VoiceEngineError.synthesisFailed("timeout"))
+        #expect(session.close().failure == nil)
+    }
+
     @Test(.enabled(if: AVSpeechTextToSpeech().isReady)) func overlongReplyIsRefusedAndLeavesNoFile() async throws {
         let file = temp("long.m4a"); defer { try? FileManager.default.removeItem(at: file) }
         let text = String(repeating: "Dies ist ein sehr langer Satz, der nicht enden will. ", count: 80)

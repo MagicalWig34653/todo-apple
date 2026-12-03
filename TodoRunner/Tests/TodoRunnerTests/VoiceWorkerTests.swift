@@ -73,6 +73,8 @@ final class FakeSTT: SpeechToText, @unchecked Sendable {
     var ready = true
     var transcript = "Das ist ein geheimer Testsatz."
     var delay: Duration = .zero
+    /// Keeps transcribing until this holds (bounded), so timing tests do not depend on machine load.
+    var until: (@Sendable () async -> Bool)?
     var error: Error?
     private let lock = NSLock()
     private var _seen: [(path: String, existed: Bool)] = []
@@ -81,6 +83,10 @@ final class FakeSTT: SpeechToText, @unchecked Sendable {
     func transcribe(audioFile: URL) async throws -> String {
         lock.withLock { _seen.append((audioFile.path, FileManager.default.fileExists(atPath: audioFile.path))) }
         if delay != .zero { try await Task.sleep(for: delay) }
+        if let until {
+            let end = ContinuousClock.now + .seconds(20)
+            while await !until(), ContinuousClock.now < end { try await Task.sleep(for: .milliseconds(10)) }
+        }
         if let error { throw error }
         return transcript
     }
@@ -211,7 +217,8 @@ struct VoiceRig {
 
     @Test func leaseHeartbeatsRunWithTheClaimedGenerationWhileWorking() async {
         let rig = VoiceRig(); defer { rig.cleanup() }
-        rig.stt.delay = .milliseconds(250)
+        let server = rig.server
+        rig.stt.until = { await server.leaseCalls.count >= 3 }
         await rig.server.enqueue(voiceJob(generation: 7))
         #expect(await rig.worker(lease: .milliseconds(40)).pollOnce() == .done)
         let beats = await rig.server.leaseCalls
