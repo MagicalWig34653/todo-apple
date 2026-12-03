@@ -330,6 +330,11 @@ extension VoiceNetworkTests {
         #expect(try await cli.execute(["voice-status"]) == 0)
         #expect(output.out.contains("OpenAI-Sprachausgabe: an, diesen Monat 0 von 5000 Zeichen"))
 
+        try secrets.delete(account: CloudTTSConfig.apiKeyAccount)
+        #expect(try await cli.execute(["voice-status"]) == 0)
+        #expect(output.out.contains("OpenAI-Sprachausgabe: eingerichtet, aber Schlüssel fehlt; es spricht die lokale Stimme (`todo-runner voice-setup --cloud-tts` mit OPENAI_API_KEY erneut ausführen)"))
+        try secrets.write("sk-secret-123", account: CloudTTSConfig.apiKeyAccount)
+
         #expect(try await cli.execute(["voice-setup", "--cloud-tts", "off"]) == 0)
         #expect(try VoiceConfig.load(from: f.state).cloudTTS == nil)
         #expect(try secrets.read(account: CloudTTSConfig.apiKeyAccount) == nil)

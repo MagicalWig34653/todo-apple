@@ -106,19 +106,19 @@ extension VoiceSetupCLITests {
         let f = try Fixture(); defer { f.cleanup() }
         let secrets = MemorySecretStore(), output = CLITests.Output()
         let plain = RunnerCLI(context: context(f, output, secrets: secrets))
-        #expect(try await plain.execute(["voice-setup", "--http-tts", "http://127.0.0.1:8880"]) == 1, "needs a recognition setup first")
+        #expect(try await plain.execute(["voice-setup", "--http-tts", "http://127.0.0.1:9"]) == 1, "needs a recognition setup first")
         try VoiceConfig(modelFolder: "/models/x").save(to: f.state)
 
         #expect(try await plain.execute(["voice-setup", "--http-tts", "http://192.168.1.5:8880"]) == 1)
         #expect(output.err.contains("Abgelehnt"))
-        #expect(try await plain.execute(["voice-setup", "--http-tts", "http://127.0.0.1:8880"]) == 1)
+        #expect(try await plain.execute(["voice-setup", "--http-tts", "http://127.0.0.1:9"]) == 1)
         #expect(output.err.contains("TODO_RUNNER_VOICE_KEY"))
 
         let cli = RunnerCLI(context: context(f, output, secrets: secrets, env: ["TODO_RUNNER_VOICE_KEY": "tts-secret-1"]))
-        #expect(try await cli.execute(["voice-setup", "--http-tts", "http://127.0.0.1:8880", "--voice", "thorsten"]) == 0)
+        #expect(try await cli.execute(["voice-setup", "--http-tts", "http://127.0.0.1:9", "--voice", "thorsten"]) == 0)
         #expect(try secrets.read(account: ExternalTTSConfig.apiKeyAccount) == "tts-secret-1")
         let saved = try VoiceConfig.load(from: f.state)
-        #expect(saved.externalTTS == ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!, model: "tts-1", voice: "thorsten"))
+        #expect(saved.externalTTS == ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!, model: "tts-1", voice: "thorsten"))
         #expect(saved.modelFolder == "/models/x", "the recognition setup stays")
         #expect(!(try String(contentsOf: f.state.appendingPathComponent(VoiceConfig.fileName), encoding: .utf8)).contains("tts-secret"))
         #expect(output.out.contains("neu starten"))
@@ -126,7 +126,14 @@ extension VoiceSetupCLITests {
         var engines = try VoiceEngines.make(config: saved, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
         #expect(engines.tts is FallbackTextToSpeech)
         #expect(try await cli.execute(["voice-status"]) == 0)
-        #expect(output.out.contains("Externe Sprachausgabe: http://127.0.0.1:8880 (Modell tts-1, Stimme thorsten), Rückfall Systemstimme"))
+        // Nothing listens on port 9: the status says so instead of promising the external voice.
+        #expect(output.out.contains("Externe Sprachausgabe: http://127.0.0.1:9 (Modell tts-1, Stimme thorsten), nicht erreichbar: es spricht die Systemstimme"))
+
+        // Key gone (e.g. keychain reset): the status names the fix.
+        try secrets.delete(account: ExternalTTSConfig.apiKeyAccount)
+        #expect(try await cli.execute(["voice-status"]) == 0)
+        #expect(output.out.contains("Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt; es spricht die Systemstimme (`todo-runner voice-setup --http-tts <URL>` mit TODO_RUNNER_VOICE_KEY erneut ausführen)"))
+        try secrets.write("tts-secret-1", account: ExternalTTSConfig.apiKeyAccount)
 
         // With the OpenAI voice on top, the external voice is the local side (Kubus and blocked replies use it).
         var both = saved
@@ -186,6 +193,8 @@ struct ExternalVoiceLiveTests {
         try await tts.speak(text, to: file, allowCloud: false)
         let elapsed = ContinuousClock.now - start
         #expect(lines.all == ["Sprachausgabe: externe Stimme"])
+        #expect(try await cli.execute(["voice-status"]) == 0)
+        #expect(output.out.contains("Externe Sprachausgabe: \(url) (Modell tts-1, Stimme Anna), erreichbar, Rückfall Systemstimme"))
         let audio = try AVAudioFile(forReading: file)
         let seconds = Double(audio.length) / audio.processingFormat.sampleRate
         let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
