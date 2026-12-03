@@ -13,7 +13,7 @@ import TodoRunnerWhisper
 
     @Test(.enabled(if: AVSpeechTextToSpeech().isReady)) func germanVoiceWritesPlayableM4AWithinServerLimits() async throws {
         let file = temp("reply.m4a"); defer { try? FileManager.default.removeItem(at: file) }
-        try await tts.synthesize(AcknowledgementResponseProvider.text, to: file)
+        try await tts.synthesize("Verstanden, ich habe es an das Brain weitergegeben.", to: file)
         let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
         #expect(size > 1000 && size <= VoiceLimits.maxBytes)
         let head = try Data(contentsOf: file).prefix(12)

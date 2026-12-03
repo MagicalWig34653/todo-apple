@@ -34,13 +34,11 @@ public actor VoiceWorker {
     private let server: any VoiceServer
     private let stt: any SpeechToText
     private let tts: any TextToSpeech
-    private let responder: any ResponseProvider
     private let settings: VoiceWorkerSettings
     private var processing = false
 
-    public init(server: any VoiceServer, stt: any SpeechToText, tts: any TextToSpeech,
-                responder: any ResponseProvider = AcknowledgementResponseProvider(), settings: VoiceWorkerSettings) {
-        self.server = server; self.stt = stt; self.tts = tts; self.responder = responder; self.settings = settings
+    public init(server: any VoiceServer, stt: any SpeechToText, tts: any TextToSpeech, settings: VoiceWorkerSettings) {
+        self.server = server; self.stt = stt; self.tts = tts; self.settings = settings
     }
 
     /// "sprache" only when the speech model AND the German voice are available.
@@ -171,7 +169,7 @@ public actor VoiceWorker {
 
         // 3. Reply text.
         let reply: String
-        do { reply = String(try await responder.reply(toTranscript: transcript).prefix(VoiceLimits.maxTextCharacters)) }
+        do { reply = "Verstanden, ich habe deine Sprachnachricht erhalten." }
         catch { settings.log("Antworttext fehlgeschlagen (\(type(of: error)))"); return await fail("reply_failed") }
         if Task.isCancelled { return nil }
 

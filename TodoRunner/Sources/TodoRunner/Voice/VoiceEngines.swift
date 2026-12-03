@@ -43,6 +43,10 @@ public struct VoiceConfig: Codable, Sendable, Equatable {
     public var modelFolder: String?
     /// `http` engine: base URL on this Mac. Only loopback hosts are accepted.
     public var endpoint: URL?
+    /// Optional local whisper.cpp fallback for speech recognition (used when the primary engine is not ready or fails).
+    public var whisperCpp: WhisperCppConfig?
+    /// Optional OpenAI speech output with a monthly cap; the local system voice stays the fallback. Off unless set.
+    public var cloudTTS: CloudTTSConfig?
 
     public static let defaultModel = "openai_whisper-large-v3-v20240930_turbo_632MB"
     public static let fileName = "voice.json"
@@ -104,15 +108,4 @@ public struct HTTPSpeechToText: SpeechToText {
         }
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
-}
-
-/// Creates the reply text for a transcript. T1-5 replaces the acknowledgement with the real Brain logic.
-public protocol ResponseProvider: Sendable {
-    func reply(toTranscript transcript: String) async throws -> String
-}
-
-public struct AcknowledgementResponseProvider: ResponseProvider {
-    public static let text = "Verstanden, ich habe deine Sprachnachricht erhalten."
-    public init() {}
-    public func reply(toTranscript transcript: String) async throws -> String { Self.text }
 }

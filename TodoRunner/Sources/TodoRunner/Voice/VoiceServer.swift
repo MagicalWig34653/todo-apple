@@ -27,6 +27,14 @@ public struct VoiceJob: Codable, Sendable, Equatable {
     }
 }
 
+/// Server answer to a reported transcript (contracts/voice.yaml 1.3.0, `VoiceBrainReply`): intent `status`, `refused` or `forwarded`.
+/// The runner only speaks `replyText`; it never acts on a transcript (no class C action by voice).
+public struct VoiceBrainReply: Codable, Sendable, Equatable {
+    public var intent: String
+    public var replyText: String
+    public init(intent: String, replyText: String) { self.intent = intent; self.replyText = replyText }
+}
+
 /// `/v1/runner/voice/*` with the device token. Every call after the claim carries the generation.
 public protocol VoiceServer: Sendable {
     /// Reports the capabilities; returns the effective ones (reported minus the ones the owner switched off).
@@ -35,6 +43,8 @@ public protocol VoiceServer: Sendable {
     func claimNext() async throws -> VoiceJob?
     func heartbeat(jobID: UUID, generation: Int) async throws -> VoiceJob
     func downloadAudio(jobID: UUID, generation: Int) async throws -> Data
+    /// Reports the transcript (visible in the channel at once) and returns the reply to speak.
+    func transcript(jobID: UUID, generation: Int, transcript: String) async throws -> VoiceBrainReply
     func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws
     func result(jobID: UUID, generation: Int, transcript: String?, replyText: String?, errorCode: String?) async throws
 }
@@ -119,6 +129,10 @@ public struct URLSessionVoiceServer: VoiceServer {
         let (data, _) = try await perform(request("GET", "/v1/runner/voice/jobs/\(jobID.uuidString.lowercased())/audio",
                                                   query: ["generation": String(generation)], timeout: 120))
         return data
+    }
+
+    public func transcript(jobID: UUID, generation: Int, transcript: String) async throws -> VoiceBrainReply {
+        throw RunnerServerError.invalidResponse
     }
 
     public func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {

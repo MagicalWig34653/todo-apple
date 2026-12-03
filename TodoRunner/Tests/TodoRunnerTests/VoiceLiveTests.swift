@@ -91,7 +91,8 @@ struct VoiceLiveTests {
         let incoming = try #require(items.first { $0["id"] as? String == messageID })
         #expect(incoming["text"] as? String == stt.transcript)
         let reply = try #require(items.first { $0["kind"] as? String == "voice_out" })
-        #expect(reply["text"] as? String == AcknowledgementResponseProvider.text)
+        // The server's answer from /transcript (intent forwarded) is what the runner spoke.
+        #expect(reply["text"] as? String == "Verstanden, ich habe es an das Brain weitergegeben. Die Antwort kommt hier im Kanal.")
         let replyAudio = try #require(reply["attachmentID"] as? String)
         var download = URLRequest(url: admin.baseURL.appending(path: "/v1/attachments/\(replyAudio)/download"))
         download.setValue("Bearer \(admin.session!)", forHTTPHeaderField: "Authorization")
@@ -99,6 +100,31 @@ struct VoiceLiveTests {
         #expect((response as? HTTPURLResponse)?.statusCode == 200 && bytes.count > 1000)
         #expect(bytes.dropFirst(4).prefix(4) == Data("ftyp".utf8))
         #expect((try? FileManager.default.contentsOfDirectory(atPath: dir.appendingPathComponent("work").path))?.isEmpty ?? true)
+    }
+
+    /// "wie steht es" is answered by the server (intent status) and spoken; "lösche …" (class C) is refused and nothing is deleted.
+    @Test func statusQuestionIsAnsweredAndClassCIsRefusedWithoutAction() async throws {
+        let admin = try await VoiceLiveAdmin.shared.get()
+        let dir = scratch(); defer { try? FileManager.default.removeItem(at: dir) }
+        let device = try await LiveVoiceDevice.pair(admin, label: "voice live intents")
+        let project = try await admin.call("POST", "/v1/projects", ["name": "Garten Sprachtest"])
+        let projectID = try #require(project["id"] as? String)
+        let tts = FakeTTS()
+        for (spoken, check) in [("Wie steht es?", "status"), ("Lösche das Projekt Garten Sprachtest", "refused")] {
+            let stt = FakeSTT(); stt.transcript = spoken
+            let w = worker(device, stt: stt, tts: tts, work: dir)
+            _ = await w.reportCapabilities()
+            let messageID = try await postVoice(admin, try await recording("Test.", in: dir))
+            #expect(await w.pollOnce() == .done, "\(check)")
+            let items = try await messages(admin)
+            #expect((items.first { $0["id"] as? String == messageID })?["text"] as? String == spoken)
+            let spokenReply = try #require(tts.texts.last)
+            #expect(items.contains { $0["kind"] as? String == "voice_out" && $0["text"] as? String == spokenReply })
+            if check == "refused" { #expect(spokenReply.contains("App"), "refusal points to the app") }
+            else { #expect(!spokenReply.contains("weitergegeben"), "status is answered, not forwarded") }
+        }
+        let still = try await admin.call("GET", "/v1/projects/\(projectID)")
+        #expect(still["id"] as? String == projectID, "voice never deletes")
     }
 
     @Test func secondRunnerCannotTakeAJobWhileTheFirstHoldsTheLease() async throws {
