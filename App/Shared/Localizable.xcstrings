@@ -2,6 +2,270 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "bundle.done.rejectedPartly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld abgelehnt, %lld nicht abgelehnt: %@"
+          }
+        }
+      }
+    },
+    "bundle.done.already": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon entschieden. Du musst nichts weiter tun."
+          }
+        }
+      }
+    },
+    "bundle.final %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen ist nicht rückgängig zu machen. Läuft ab: %@"
+          }
+        }
+      }
+    },
+    "bundle.listLegend": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nimm den Haken weg, was jetzt nicht entschieden werden soll."
+          }
+        }
+      }
+    },
+    "confirm.reason": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begründung (Zitat)"
+          }
+        }
+      }
+    },
+    "bundle.kind": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.delete_attachment.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Anhang an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.delete_attachment.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Anhänge an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.delete_comment.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Kommentar an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.delete_comment.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Kommentare an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.delete_criterion.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Abnahmekriterium an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.delete_criterion.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Abnahmekriterien an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.other.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Eintrag an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.title.other.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Einträge an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.list.show": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste anzeigen (%lld)"
+          }
+        }
+      }
+    },
+    "bundle.list.hide": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste verbergen"
+          }
+        }
+      }
+    },
+    "bundle.delete": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld löschen"
+          }
+        }
+      }
+    },
+    "bundle.reject": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ablehnen"
+          }
+        }
+      }
+    },
+    "bundle.remaining.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bleibt offen."
+          }
+        }
+      }
+    },
+    "bundle.remaining.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld bleiben offen."
+          }
+        }
+      }
+    },
+    "bundle.done.deleted": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gelöscht. Das ist nicht rückgängig zu machen."
+          }
+        }
+      }
+    },
+    "bundle.done.rejected": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld abgelehnt. Es hat sich nichts geändert."
+          }
+        }
+      }
+    },
+    "bundle.done.deletedPartly": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gelöscht, %lld nicht ausgeführt: %@"
+          }
+        }
+      }
+    },
+    "bundle.error.send": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Entscheidung ist nicht durchgegangen: %@ Tippe noch einmal auf deine Wahl."
+          }
+        }
+      }
+    },
     "attachment.viewer.save": {
       "localizations": {
         "de": {

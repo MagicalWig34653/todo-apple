@@ -122,6 +122,159 @@ struct ConfirmationCard: View {
     }
 }
 
+extension BundleText {
+    /// The German (or current) wording from the string catalog.
+    var localized: String { resolved { String(localized: String.LocalizationValue($0)) } }
+}
+
+/// Several deletion requests of one agent for the same card (card E0BAE513), like the PWA: one card, the list on demand
+/// with everything ticked, and one tap decides (the button names the number; no second step).
+struct BundleCard: View {
+    let bundle: ConfirmationBundle
+    /// Set once decided; the card then shows only the outcome.
+    let outcome: BundleOutcome?
+    let busy: Bool
+    /// The reason a decision could not be sent.
+    var error: String?
+    var highlighted = false
+    @Binding var expanded: Bool
+    @Binding var deselected: Set<UUID>
+    let decide: (BundleDecision) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var selection: BundleSelection { BundleSelection(bundle: bundle, deselected: deselected) }
+    private var agent: String { bundle.agentLabel?.isEmpty == false ? bundle.agentLabel! : String(localized: "confirm.agentFallback") }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            header
+            if let outcome {
+                Text(verbatim: BundleRules.outcome(outcome).localized)
+                    .font(.subheadline)
+                    .foregroundStyle(BundleRules.failed(outcome) ? Color.dueOverdue : Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("bundle.outcome")
+            } else {
+                listToggle
+                if expanded { itemList }
+                decision
+            }
+        }
+        .padding(Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+        .overlay {
+            if highlighted {
+                RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(Color.brand, lineWidth: 2).allowsHitTesting(false)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(highlighted ? "bundle.card.highlighted" : "bundle.card")
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: Space.s) {
+            Image(systemName: "trash.fill").font(.subheadline).foregroundStyle(Color.dueOverdue)
+                .scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("bundle.kind").font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue)
+                Text(verbatim: BundleRules.title(tool: bundle.tool, count: bundle.count, taskTitle: bundle.taskTitle).localized)
+                    .font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("bundle.title")
+                Text(verbatim: bundle.projectName).font(.caption).foregroundStyle(Color.textSecondary)
+                Text("confirm.by \(agent)").font(.caption).foregroundStyle(Color.textSecondary).padding(.top, Space.xs)
+                if let reason = bundle.reason, !reason.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text("confirm.reason").font(.caption).foregroundStyle(Color.textSecondary)
+                        Text(verbatim: "„\(reason)“")
+                            .font(.subheadline)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 6)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.leading, Space.s)
+                        .overlay(alignment: .leading) { Rectangle().fill(Color.hairline).frame(width: Space.xxs) }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var listToggle: some View {
+        Button { expanded.toggle() } label: {
+            HStack(spacing: Space.xs) {
+                Text(verbatim: expanded ? String(localized: "bundle.list.hide") : BundleRules.showList(bundle.count).localized)
+                    .multilineTextAlignment(.leading)
+                Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption2.weight(.bold)).accessibilityHidden(true)
+            }
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+            .tapTarget()
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("bundle.toggleList")
+        .accessibilityHint(expanded ? Text("bundle.listLegend") : Text(verbatim: ""))
+    }
+
+    private var itemList: some View {
+        LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(bundle.items) { item in
+                let ticked = !deselected.contains(item.id)
+                Button {
+                    if ticked { deselected.insert(item.id) } else { deselected.remove(item.id) }
+                } label: {
+                    HStack(spacing: Space.s) {
+                        Image(systemName: ticked ? "checkmark.square.fill" : "square")
+                            .font(.body).foregroundStyle(ticked ? Color.brand : Color.textSecondary)
+                            .scaledSquare(24).accessibilityHidden(true)
+                        Text(verbatim: item.name).font(.subheadline)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2).truncationMode(.middle)
+                            .multilineTextAlignment(.leading)
+                        Spacer(minLength: 0)
+                    }
+                    .frame(minHeight: TapTarget.minimum)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(busy)
+                .accessibilityAddTraits(ticked ? .isSelected : [])
+                .accessibilityIdentifier("bundle.item")
+            }
+        }
+    }
+
+    private var decision: some View {
+        let selection = selection
+        return VStack(alignment: .leading, spacing: Space.s) {
+            Text("bundle.final \(bundle.expiresAt.formatted(date: .abbreviated, time: .shortened))")
+                .font(.caption).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+            if let error {
+                Text(verbatim: BundleRules.sendError(error).localized)
+                    .font(.subheadline).foregroundStyle(Color.dueOverdue)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("bundle.error")
+            }
+            FlowLayout(spacing: Space.s) {
+                Button(role: .destructive) { decide(.confirm) } label: {
+                    Text(verbatim: busy ? String(localized: "confirm.busy") : BundleRules.deleteButton(selection.ids.count).localized)
+                }
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue)
+                    .accessibilityIdentifier("bundle.delete")
+                Button { decide(.reject) } label: {
+                    Text(verbatim: BundleRules.rejectButton(selected: selection.ids.count, total: selection.total).localized)
+                }
+                .buttonStyle(AnswerChipStyle())
+                .accessibilityIdentifier("bundle.reject")
+            }
+            .disabled(busy || !selection.canDecide)
+            if selection.remaining > 0 {
+                Text(verbatim: BundleRules.remaining(selection.remaining).localized)
+                    .font(.subheadline).foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("bundle.remaining")
+            }
+        }
+    }
+}
+
 #if DEBUG
 private enum ConfirmationPreviewData {
     static let item = FeedConfirmation(
@@ -141,6 +294,34 @@ private struct ConfirmationPreview: View {
         .background(Color.canvas)
     }
 }
+
+private struct BundlePreview: View {
+    @State private var expanded = true
+    @State private var deselected: Set<UUID> = []
+    private let bundle = ConfirmationBundle(
+        key: "preview", tool: "delete_attachment", projectID: UUID(), projectName: "Website Relaunch", taskID: UUID(),
+        taskTitle: "Startseite", agentLabel: "Claude Code", reason: "Überholte Bildstände, die neuen hängen an der Karte.",
+        expiresAt: Date().addingTimeInterval(6 * 86_400),
+        items: ["startseite-entwurf-1.png", "startseite-entwurf-2.png", "startseite-barrierefreiheitspruefung-dunkel.png"]
+            .map { ConfirmationBundle.Item(id: UUID(), name: $0, createdAt: nil) })
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Space.m) {
+                BundleCard(bundle: bundle, outcome: nil, busy: false, expanded: $expanded, deselected: $deselected) { _ in }
+                BundleCard(bundle: bundle, outcome: BundleOutcome(decision: .confirm, done: 2, failed: 1, codes: ["forbidden"]),
+                           busy: false, expanded: .constant(false), deselected: .constant([])) { _ in }
+            }
+            .padding(Space.page)
+            .readableWidth()
+        }
+        .background(Color.canvas)
+    }
+}
+
+#Preview("Bundle light") { BundlePreview().preferredColorScheme(.light) }
+#Preview("Bundle dark") { BundlePreview().preferredColorScheme(.dark) }
+#Preview("Bundle accessibility5") { BundlePreview().dynamicTypeSize(.accessibility5) }
 
 #Preview("Confirmation light") { ConfirmationPreview().preferredColorScheme(.light) }
 #Preview("Confirmation dark") { ConfirmationPreview().preferredColorScheme(.dark) }

@@ -18,7 +18,8 @@ struct LiveMCPConnection {
         let redirect_uri: String; let code_verifier: String
     }
 
-    static func connect(_ client: APIClient, name: String, projects: [UUID]) async throws -> LiveMCPConnection {
+    static func connect(_ client: APIClient, name: String, projects: [UUID],
+                        scope: String = "projects:read projects:write tasks:read tasks:write") async throws -> LiveMCPConnection {
         let redirect = "https://client.example/cb"
         let resource = client.baseURL.appending(path: "mcp").absoluteString
         let reg: Registered = try await client.send("POST", "oauth/register", body: RegisterBody(client_name: name, redirect_uris: [redirect]), auth: false)
@@ -26,7 +27,7 @@ struct LiveMCPConnection {
         let challenge = Data(SHA256.hash(data: Data(verifier.utf8))).base64URLEncoded
         let consent: Consent = try await client.send("GET", "oauth/authorize", query: [
             .init(name: "response_type", value: "code"), .init(name: "client_id", value: reg.client_id),
-            .init(name: "redirect_uri", value: redirect), .init(name: "scope", value: "projects:read projects:write tasks:read tasks:write"),
+            .init(name: "redirect_uri", value: redirect), .init(name: "scope", value: scope),
             .init(name: "state", value: "s"), .init(name: "resource", value: resource),
             .init(name: "code_challenge", value: challenge), .init(name: "code_challenge_method", value: "S256"),
         ])

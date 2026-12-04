@@ -54,10 +54,10 @@ struct FeedView: View {
                 } else if !model.state.loaded {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
                     else { SkeletonRows(count: 5) }
-                } else if model.state.isEmpty && today.isEmpty && model.confirmationCards.isEmpty {
+                } else if model.state.isEmpty && today.isEmpty {
                     EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
                 } else {
-                    if !model.confirmationCards.isEmpty, !Self.debugPostsOnly { confirmations }
+                    if !model.decisionCards.isEmpty, !Self.debugPostsOnly { confirmations }
                     if !needsYouItems.isEmpty, !Self.debugPostsOnly { needsYou }
                     if !today.isEmpty { todaySection(today) }
                     if !model.state.posts.isEmpty { posts }
@@ -69,7 +69,7 @@ struct FeedView: View {
             .readableWidth()
         }
         .background(Color.canvas)
-        .onChange(of: model.confirmationCards.map(\.item.id)) { _, _ in resolveConfirmationFocus(proxy, refreshed: false) }
+        .onChange(of: model.decisionCards.map(\.id)) { _, _ in resolveConfirmationFocus(proxy, refreshed: false) }
         .onChange(of: app.confirmationFocus) { _, focus in
             // Already on screen (foreground tap): refresh first, the request may be new.
             guard focus != nil else { return }
@@ -116,12 +116,12 @@ struct FeedView: View {
     /// simply stays open. `refreshed` marks the call after a reload; before that a missing card may just not be loaded yet.
     private func resolveConfirmationFocus(_ proxy: ScrollViewProxy, refreshed: Bool) {
         guard let id = app.confirmationFocus else { return }
-        if model.confirmationCards.contains(where: { $0.item.id == id && $0.result == nil }) {
+        if let card = model.pendingCardID(containing: id) {
             app.confirmationFocus = nil
             model.highlightedConfirmation = id
             Task {
                 try? await Task.sleep(for: .milliseconds(150)) // the card is laid out after the feed state changed
-                withAnimation { proxy.scrollTo(id, anchor: .top) }
+                withAnimation { proxy.scrollTo(card, anchor: .top) }
             }
         } else if refreshed, model.state.loaded, !model.loading {
             app.confirmationFocus = nil
@@ -170,13 +170,32 @@ struct FeedView: View {
     private var confirmations: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text("confirm.section").font(Font.sectionTitle).foregroundStyle(Color.textSecondary).accessibilityAddTraits(.isHeader)
-            ForEach(model.confirmationCards, id: \.item.id) { card in
-                ConfirmationCard(item: card.item, outcome: card.result, busy: model.deciding.contains(card.item.id),
-                                 highlighted: model.highlightedConfirmation == card.item.id && card.result == nil) { confirm in
-                    if model.highlightedConfirmation == card.item.id { model.highlightedConfirmation = nil }
-                    Task { await model.decide(card.item, confirm: confirm, app) }
-                }
-                .id(card.item.id)
+            ForEach(model.decisionCards) { card in
+                decisionCard(card)
+            }
+        }
+    }
+
+    @ViewBuilder private func decisionCard(_ card: FeedDecisionCard) -> some View {
+        switch card {
+        case .single(let card):
+            ConfirmationCard(item: card.item, outcome: card.result, busy: model.deciding.contains(card.item.id),
+                             highlighted: model.highlightedConfirmation == card.item.id && card.result == nil) { confirm in
+                if model.highlightedConfirmation == card.item.id { model.highlightedConfirmation = nil }
+                Task { await model.decide(card.item, confirm: confirm, app) }
+            }
+        case .bundle(let card):
+            let key = card.bundle.key
+            let pending = card.outcome == nil
+            BundleCard(bundle: card.bundle, outcome: card.outcome,
+                       busy: pending && model.decidingBundles.contains(key),
+                       error: pending ? model.bundleErrors[key] : nil,
+                       highlighted: pending && card.bundle.items.contains { $0.id == model.highlightedConfirmation },
+                       expanded: Binding(get: { model.expandedBundles.contains(key) },
+                                         set: { if $0 { model.expandedBundles.insert(key) } else { model.expandedBundles.remove(key) } }),
+                       deselected: Binding(get: { model.deselected[key] ?? [] }, set: { model.deselected[key] = $0 })) { decision in
+                model.highlightedConfirmation = nil
+                Task { await model.decide(card.bundle, decision, app) }
             }
         }
     }

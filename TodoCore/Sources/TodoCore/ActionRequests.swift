@@ -152,6 +152,7 @@ public enum ConfirmationRules {
         case "not_found": "confirm.fail.notFound"
         case "version_conflict": "confirm.fail.conflict"
         case "connection_revoked": "confirm.fail.revoked"
+        case "request_expired": "confirm.done.expired"
         default: "confirm.fail.other"
         }
     }
@@ -178,5 +179,162 @@ extension APIClient {
     /// Rejects; nothing is executed.
     public func rejectActionRequest(_ id: UUID) async throws -> ActionRequest {
         try await send("POST", "v1/action-requests/\(id.uuidString)/reject")
+    }
+}
+
+// MARK: Bundled deletion requests (card E0BAE513)
+
+/// Several pending deletion requests of one agent for the same card and kind, shown as one card.
+public struct ConfirmationBundle: Codable, Sendable, Equatable, Hashable, Identifiable {
+    public struct Item: Codable, Sendable, Equatable, Hashable, Identifiable {
+        public let id: UUID
+        public let name: String
+        public let createdAt: Date?
+        public init(id: UUID, name: String, createdAt: Date?) { self.id = id; self.name = name; self.createdAt = createdAt }
+    }
+
+    public let key: String
+    /// `delete_attachment`, `delete_comment` or `delete_criterion`.
+    public let tool: String
+    public let projectID: UUID
+    public let projectName: String
+    public let taskID: UUID
+    public let taskTitle: String
+    public let agentLabel: String?
+    public let reason: String?
+    public let count: Int
+    public let createdAt: Date?
+    public let expiresAt: Date
+    public let items: [Item]
+    public var id: String { key }
+
+    public init(key: String, tool: String, projectID: UUID, projectName: String, taskID: UUID, taskTitle: String, agentLabel: String? = nil,
+                reason: String? = nil, createdAt: Date? = nil, expiresAt: Date, items: [Item]) {
+        self.key = key; self.tool = tool; self.projectID = projectID; self.projectName = projectName; self.taskID = taskID
+        self.taskTitle = taskTitle; self.agentLabel = agentLabel; self.reason = reason; self.count = items.count
+        self.createdAt = createdAt; self.expiresAt = expiresAt; self.items = items
+    }
+
+    /// The same bundle with only these items.
+    public func keeping(_ items: [Item]) -> ConfirmationBundle {
+        ConfirmationBundle(key: key, tool: tool, projectID: projectID, projectName: projectName, taskID: taskID, taskTitle: taskTitle,
+                           agentLabel: agentLabel, reason: reason, createdAt: createdAt, expiresAt: expiresAt, items: items)
+    }
+}
+
+public enum BundleDecision: String, Codable, Sendable { case confirm, reject }
+
+/// Answer for one id of a bundled decision; `state` is missing when the request could not be decided at all.
+public struct BundleDecideResult: Codable, Sendable, Equatable {
+    public let id: UUID
+    public let state: ActionRequestState?
+    public let code: String
+    public init(id: UUID, state: ActionRequestState?, code: String) { self.id = id; self.state = state; self.code = code }
+}
+
+/// What is ticked in a bundle card: everything except what the person unticked.
+public struct BundleSelection: Sendable, Equatable {
+    public let ids: [UUID]
+    public let total: Int
+    public init(bundle: ConfirmationBundle, deselected: Set<UUID>) {
+        ids = bundle.items.map(\.id).filter { !deselected.contains($0) }
+        total = bundle.items.count
+    }
+    public var remaining: Int { total - ids.count }
+    public var canDecide: Bool { !ids.isEmpty }
+}
+
+public struct BundleOutcome: Sendable, Equatable {
+    public let decision: BundleDecision
+    public let done: Int
+    public let failed: Int
+    /// Reasons of the failures, each once, in the order they appeared.
+    public let codes: [String]
+
+    public init(decision: BundleDecision, done: Int, failed: Int, codes: [String]) {
+        self.decision = decision; self.done = done; self.failed = failed; self.codes = codes
+    }
+
+    public init(decision: BundleDecision, results: [BundleDecideResult]) {
+        let wanted: ActionRequestState = decision == .confirm ? .executed : .rejected
+        let misses = results.filter { $0.state != wanted }
+        self.init(decision: decision, done: results.count - misses.count, failed: misses.count,
+                  codes: misses.reduce(into: []) { if !$0.contains($1.code) { $0.append($1.code) } })
+    }
+}
+
+/// A localized text of a bundle card: string catalog key plus arguments, so the wording lives in the catalog only.
+public struct BundleText: Sendable, Equatable {
+    public enum Argument: Sendable, Equatable {
+        case number(Int)
+        case text(String)
+        /// A catalog key that is looked up first.
+        case key(String)
+    }
+    public let key: String
+    public let arguments: [Argument]
+    public init(_ key: String, _ arguments: [Argument] = []) { self.key = key; self.arguments = arguments }
+
+    public func resolved(_ lookup: (String) -> String) -> String {
+        let values: [any CVarArg] = arguments.map { argument -> any CVarArg in
+            switch argument {
+            case .number(let n): return n
+            case .text(let s): return s
+            case .key(let key): return lookup(key)
+            }
+        }
+        return String(format: lookup(key), arguments: values)
+    }
+}
+
+/// Texts of the bundle card, the same wording as the PWA.
+public enum BundleRules {
+    private static func plural(_ count: Int) -> String { count == 1 ? "one" : "other" }
+
+    public static func title(tool: String, count: Int, taskTitle: String) -> BundleText {
+        let kind = ["delete_attachment", "delete_comment", "delete_criterion"].contains(tool) ? tool : "other"
+        return BundleText("bundle.title.\(kind).\(plural(count))", [.number(count), .text(taskTitle)])
+    }
+
+    public static func showList(_ count: Int) -> BundleText { BundleText("bundle.list.show", [.number(count)]) }
+    public static func deleteButton(_ count: Int) -> BundleText { BundleText("bundle.delete", [.number(count)]) }
+
+    /// "Ablehnen" while everything is ticked, otherwise the number that will be rejected.
+    public static func rejectButton(selected: Int, total: Int) -> BundleText {
+        selected == total ? BundleText("confirm.reject") : BundleText("bundle.reject", [.number(selected)])
+    }
+
+    public static func remaining(_ count: Int) -> BundleText { BundleText("bundle.remaining.\(plural(count))", [.number(count)]) }
+
+    /// Same rules as the PWA: only "already decided" misses are no failure; otherwise the first other reason is named.
+    public static func outcome(_ o: BundleOutcome) -> BundleText {
+        let confirm = o.decision == .confirm
+        let plain = BundleText(confirm ? "bundle.done.deleted" : "bundle.done.rejected", [.number(o.done)])
+        if o.failed == 0 { return plain }
+        guard let code = o.codes.first(where: { $0 != "already_decided" }) else {
+            return o.done > 0 ? plain : BundleText("bundle.done.already")
+        }
+        return BundleText(confirm ? "bundle.done.deletedPartly" : "bundle.done.rejectedPartly",
+                          [.number(o.done), .number(o.failed), .key(ConfirmationRules.failureKey(code))])
+    }
+
+    /// An outcome is shown as a failure only when something other than "already decided" went wrong.
+    public static func failed(_ o: BundleOutcome) -> Bool { o.codes.contains { $0 != "already_decided" } }
+
+    public static func sendError(_ reason: String) -> BundleText { BundleText("bundle.error.send", [.text(reason)]) }
+}
+
+extension APIClient {
+    /// Decides several requests at once; each id has its own result. The server takes at most 500 per call.
+    public func decideActionRequests(_ ids: [UUID], _ decision: BundleDecision) async throws -> [BundleDecideResult] {
+        struct Body: Encodable { let decision: BundleDecision; let ids: [UUID] }
+        struct Response: Decodable { let results: [BundleDecideResult] }
+        var results: [BundleDecideResult] = []
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            let chunk = Array(ids[start..<min(start + 500, ids.count)])
+            let response: Response = try await send("POST", "v1/action-requests/decide", body: Body(decision: decision, ids: chunk))
+            results += response.results
+        }
+        return results
     }
 }
