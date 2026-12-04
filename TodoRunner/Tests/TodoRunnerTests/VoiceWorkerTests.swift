@@ -59,6 +59,16 @@ actor FakeVoiceServer: VoiceServer {
         transcripts.append((generation, transcript))
         return reply
     }
+    var speechAudio = Data()
+    var speechError: RunnerServerError?
+    private(set) var speechCalls: [Int] = []
+    func set(speechAudio d: Data) { speechAudio = d }
+    func set(speechError e: RunnerServerError?) { speechError = e }
+    func speech(jobID: UUID, generation: Int) async throws -> Data {
+        speechCalls.append(generation)
+        if let speechError { throw speechError }
+        return speechAudio
+    }
     func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {
         if let uploadError { throw uploadError }
         uploads.append(audio)
@@ -618,6 +628,7 @@ struct GuardedAudio: VoiceServer {
     func transcript(jobID: UUID, generation: Int, transcript: String) async throws -> VoiceBrainReply {
         try await inner.transcript(jobID: jobID, generation: generation, transcript: transcript)
     }
+    func speech(jobID: UUID, generation: Int) async throws -> Data { try await inner.speech(jobID: jobID, generation: generation) }
     func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {
         try await inner.uploadReplyAudio(jobID: jobID, generation: generation, audio: audio, mediaType: mediaType)
     }

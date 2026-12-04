@@ -50,6 +50,8 @@ public protocol VoiceServer: Sendable {
     func downloadAudio(jobID: UUID, generation: Int) async throws -> Data
     /// Reports the transcript (visible in the channel at once) and returns the reply to speak.
     func transcript(jobID: UUID, generation: Int, transcript: String) async throws -> VoiceBrainReply
+    /// The reply of this job spoken by OpenAI on the server (WAV). The server speaks only its own reply and counts the cost.
+    func speech(jobID: UUID, generation: Int) async throws -> Data
     func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws
     func result(jobID: UUID, generation: Int, transcript: String?, replyText: String?, errorCode: String?) async throws
 }
@@ -142,6 +144,8 @@ public struct URLSessionVoiceServer: VoiceServer {
                                                Body(generation: generation, transcript: transcript)))
         return try decode(data)
     }
+
+    public func speech(jobID: UUID, generation: Int) async throws -> Data { Data() }  // placeholder
 
     public func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {
         var request = request("PUT", "/v1/runner/voice/jobs/\(jobID.uuidString.lowercased())/reply-audio",
