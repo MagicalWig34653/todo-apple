@@ -22,128 +22,8 @@ private func scratch(_ name: String) -> URL {
     URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("voice-fallback-\(name)-\(UUID().uuidString)").resolvingSymlinksInPath()
 }
 
-private let december = ISO8601DateFormatter().date(from: "2026-12-03T17:00:00Z")!
-private let january = ISO8601DateFormatter().date(from: "2027-01-01T09:00:00Z")!
-
-@Suite struct VoiceCostCapTests {
-    @Test func ledgerBooksWithinTheLimitPersistsAndResetsEachMonth() throws {
-        let dir = scratch("ledger"); defer { try? FileManager.default.removeItem(at: dir) }
-        let ledger = VoiceUsageLedger(directory: dir)
-        #expect(ledger.reserve(60, limit: 100, now: december))
-        #expect(ledger.reserve(40, limit: 100, now: december))
-        #expect(!ledger.reserve(1, limit: 100, now: december), "the cap is a hard limit")
-        #expect(ledger.used(now: december) == 100)
-        // Survives a restart (file in the state directory).
-        #expect(VoiceUsageLedger(directory: dir).used(now: december) == 100)
-        #expect(FileManager.default.fileExists(atPath: dir.appendingPathComponent(VoiceUsageLedger.fileName).path))
-        // A new month starts at zero.
-        #expect(VoiceUsageLedger(directory: dir).used(now: january) == 0)
-        #expect(ledger.reserve(100, limit: 100, now: january))
-    }
-
-    private func tts(limit: Int = 1000, blocked: [String] = CloudTTSConfig.defaultBlockedTerms)
-        -> (CappedCloudTextToSpeech, FakeCloudTTS, FakeTTS, VoiceUsageLedger, URL) {
-        let dir = scratch("capped")
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let cloud = FakeCloudTTS(), local = FakeTTS(), ledger = VoiceUsageLedger(directory: dir)
-        var capped = CappedCloudTextToSpeech(cloud: cloud, local: local, ledger: ledger,
-                                             config: CloudTTSConfig(monthlyCharacterLimit: limit, blockedTerms: blocked))
-        capped.now = { december }
-        return (capped, cloud, local, ledger, dir)
-    }
-
-    @Test func cloudSpeaksWithinTheCapAndBooksTheCharacters() async throws {
-        let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        let file = dir.appendingPathComponent("reply.m4a")
-        try await capped.speak("Zwei Aufgaben laufen.", to: file, allowCloud: true)
-        #expect(cloud.texts == ["Zwei Aufgaben laufen."] && local.texts.isEmpty)
-        #expect(ledger.used(now: december) == "Zwei Aufgaben laufen.".count)
-        #expect(try Data(contentsOf: file) == Data("cloud-audio".utf8))
-    }
-
-    @Test func overTheCapTheLocalVoiceSpeaksAndNothingIsSentToTheCloud() async throws {
-        let (capped, cloud, local, ledger, dir) = tts(limit: 30); defer { try? FileManager.default.removeItem(at: dir) }
-        try await capped.speak("Kurze Antwort.", to: dir.appendingPathComponent("a.m4a"), allowCloud: true)
-        try await capped.speak("Diese Antwort passt nicht mehr in den Deckel.", to: dir.appendingPathComponent("b.m4a"), allowCloud: true)
-        #expect(cloud.texts == ["Kurze Antwort."])
-        #expect(local.texts == ["Diese Antwort passt nicht mehr in den Deckel."])
-        #expect(ledger.used(now: december) == "Kurze Antwort.".count)
-    }
-
-    @Test(arguments: ["Im Projekt Kubus ist eine Frage offen.", "KUBUS-Website: zwei Reviews", "Termin bei kubus morgen"])
-    func blockedTermsNeverGoToTheCloud(text: String) async throws {
-        let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        try await capped.speak(text, to: dir.appendingPathComponent("r.m4a"), allowCloud: true)
-        #expect(cloud.texts.isEmpty && local.texts == [text])
-        #expect(ledger.used(now: december) == 0)
-    }
-
-    @Test func cloudFailureFallsBackToTheLocalVoice() async throws {
-        let (capped, cloud, local, _, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        cloud.error = VoiceEngineError.engineUnavailable
-        let file = dir.appendingPathComponent("r.m4a")
-        try await capped.speak("Hallo.", to: file, allowCloud: true)
-        #expect(cloud.texts == ["Hallo."] && local.texts == ["Hallo."])
-        #expect(try Data(contentsOf: file) == Data("reply-audio".utf8))
-    }
-
-    @Test func withoutKeyTheCloudIsSkipped() async throws {
-        let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        cloud.ready = false
-        try await capped.speak("Hallo.", to: dir.appendingPathComponent("r.m4a"), allowCloud: true)
-        #expect(cloud.texts.isEmpty && local.texts == ["Hallo."] && ledger.used(now: december) == 0)
-    }
-
-    /// Review f-034eb903 B1: the server decides per reply (`cloudVoice`); without its permission (also: an older server that
-    /// does not send the field, or a plain `synthesize`) nothing goes to the cloud.
-    @Test func withoutTheServersPermissionNothingGoesToTheCloud() async throws {
-        let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        try await capped.speak("Eine Review wartet: Empfängerliste geprüft.", to: dir.appendingPathComponent("a.m4a"), allowCloud: false)
-        try await capped.synthesize("Zwei Aufgaben laufen.", to: dir.appendingPathComponent("b.m4a"))
-        #expect(cloud.texts.isEmpty)
-        #expect(local.texts == ["Eine Review wartet: Empfängerliste geprüft.", "Zwei Aufgaben laufen."])
-        #expect(ledger.used(now: december) == 0)
-    }
-
-    /// Review f-034eb903 B2: characters are only booked for audio that came back; a failed call is given back.
-    @Test func failedCloudCallIsNotBooked() async throws {
-        let (capped, cloud, local, ledger, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        cloud.error = VoiceEngineError.synthesisFailed("http 500")
-        try await capped.speak("Hallo Lino.", to: dir.appendingPathComponent("r.m4a"), allowCloud: true)
-        #expect(cloud.texts == ["Hallo Lino."] && local.texts == ["Hallo Lino."])
-        #expect(ledger.used(now: december) == 0)
-    }
-
-    @Test func capabilityDependsOnTheLocalVoiceOnly() {
-        let (capped, cloud, local, _, dir) = tts(); defer { try? FileManager.default.removeItem(at: dir) }
-        #expect(capped.isReady)
-        local.ready = false
-        #expect(!capped.isReady, "without a local fallback voice the runner must not report sprache")
-        local.ready = true; cloud.ready = false
-        #expect(capped.isReady)
-    }
-}
-
-/// Shares the static URLProtocol guard with `VoiceNetworkTests`, so it runs inside that serialized suite.
+/// In `VoiceNetworkTests` (serialized): they share the fake network.
 extension VoiceNetworkTests {
-    @Test func openAIPcmAnswerIsEncodedToM4AWithinTheServerLimits() async throws {
-        let dir = scratch("openai"); defer { try? FileManager.default.removeItem(at: dir) }
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        VoiceGuardProtocol.reset(body: pcmTone(seconds: 1.5))
-        let tts = OpenAITextToSpeech(config: CloudTTSConfig(voice: "nova"), apiKey: "sk-x", session: VoiceGuardProtocol.session)
-        let file = dir.appendingPathComponent("reply.m4a")
-        try await tts.synthesize("Hallo Lino.", to: file)
-        let request = try #require(VoiceGuardProtocol.requests.first)
-        #expect(request.url == CloudTTSConfig.defaultEndpoint && request.httpMethod == "POST")
-        let body = try #require(JSONSerialization.jsonObject(with: VoiceGuardProtocol.bodies[0]) as? [String: String])
-        #expect(body == ["model": "gpt-4o-mini-tts", "voice": "nova", "input": "Hallo Lino.", "response_format": "pcm"])
-        let data = try Data(contentsOf: file)
-        #expect(data.dropFirst(4).prefix(4) == Data("ftyp".utf8), "M4A container like the app records")
-        let audio = try AVAudioFile(forReading: file)
-        let seconds = Double(audio.length) / audio.processingFormat.sampleRate
-        #expect(seconds > 1.3 && seconds < 1.8)
-    }
-
     @Test func serverReplyCarriesTheCloudVerdictAndAnOlderServerMeansLocal() throws {
         let allowed = try JSONDecoder().decode(VoiceBrainReply.self, from: Data(#"{"intent":"status","replyText":"x","cloudVoice":true}"#.utf8))
         #expect(allowed.cloudVoice == true)
@@ -176,26 +56,6 @@ extension VoiceNetworkTests {
         #expect(body.contains("name=\"response_format\"\r\n\r\njson\r\n"))
         // Remote hosts stay refused.
         #expect(throws: VoiceEngineError.self) { try HTTPSpeechToText(endpoint: URL(string: "http://10.0.0.2:3900")!, apiKey: "k") }
-    }
-
-    @Test func openAIErrorStatusThrowsAndLeavesNoFile() async throws {
-        let dir = scratch("openai-err"); defer { try? FileManager.default.removeItem(at: dir) }
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        VoiceGuardProtocol.reset(status: 429, body: Data(#"{"error":{"message":"quota"}}"#.utf8))
-        let tts = OpenAITextToSpeech(config: CloudTTSConfig(), apiKey: "sk-x", session: VoiceGuardProtocol.session)
-        let file = dir.appendingPathComponent("reply.m4a")
-        await #expect(throws: VoiceEngineError.self) { try await tts.synthesize("Hallo.", to: file) }
-        #expect(!FileManager.default.fileExists(atPath: file.path))
-    }
-
-    @Test func openAITooLongAnswerIsRefused() async throws {
-        let dir = scratch("openai-long"); defer { try? FileManager.default.removeItem(at: dir) }
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        VoiceGuardProtocol.reset(body: pcmTone(seconds: VoiceLimits.maxSeconds + 1))
-        let tts = OpenAITextToSpeech(config: CloudTTSConfig(), apiKey: "sk-x", session: VoiceGuardProtocol.session)
-        let file = dir.appendingPathComponent("reply.m4a")
-        await #expect(throws: VoiceEngineError.replyTooLong) { try await tts.synthesize("lang", to: file) }
-        #expect(!FileManager.default.fileExists(atPath: file.path))
     }
 }
 
@@ -279,15 +139,13 @@ extension VoiceNetworkTests {
     @Test func olderConfigWithoutFallbacksStillLoadsAndNewFieldsRoundTrip() throws {
         let dir = scratch("config"); defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try Data(#"{"engine":"whisperkit","model":"m","modelFolder":"/x"}"#.utf8).write(to: dir.appendingPathComponent(VoiceConfig.fileName))
+        try Data(#"{"engine":"whisperkit","model":"m","modelFolder":"/x","cloudTTS":{"voice":"nova","monthlyCharacterLimit":5000}}"#.utf8).write(to: dir.appendingPathComponent(VoiceConfig.fileName))
         let old = try VoiceConfig.load(from: dir)
-        #expect(old.cloudTTS == nil && old.whisperCpp == nil, "cloud voice stays off unless set up")
+        #expect(old.whisperCpp == nil && old.modelFolder == "/x", "a config with the removed OpenAI voice still loads")
         var config = old
-        config.cloudTTS = CloudTTSConfig(monthlyCharacterLimit: 5000)
         config.whisperCpp = WhisperCppConfig(binary: "/opt/homebrew/bin/whisper-cli", model: "/models/ggml-small.bin")
         try config.save(to: dir)
         #expect(try VoiceConfig.load(from: dir) == config)
-        #expect(config.cloudTTS?.blockedTerms == ["kubus"])
     }
 }
 
@@ -302,43 +160,6 @@ extension VoiceNetworkTests {
                        try VoiceEngines.make(config: config, directory: directory, secrets: secrets, localVoice: localVoice, session: session, whisperKit: whisperKit)
                    },
                    out: { output.addOut($0) }, err: { output.addErr($0) })
-    }
-
-    @Test func cloudVoiceIsOptInWithKeyInTheSecretStoreAndCanBeSwitchedOff() async throws {
-        let f = try Fixture(); defer { f.cleanup() }
-        let secrets = MemorySecretStore(), output = CLITests.Output()
-        try VoiceConfig(modelFolder: "/models/x").save(to: f.state)
-        // Default: local voice only.
-        var engines = try VoiceEngines.make(config: try VoiceConfig.load(from: f.state), directory: f.state, secrets: secrets,
-                                            localVoice: FakeTTS()) { _ in FakeSTT() }
-        #expect(engines.tts is FakeTTS)
-
-        let noKey = RunnerCLI(context: context(f, output, secrets: secrets))
-        #expect(try await noKey.execute(["voice-setup", "--cloud-tts"]) == 1)
-        #expect(output.err.contains("OPENAI_API_KEY"))
-
-        let cli = RunnerCLI(context: context(f, output, secrets: secrets, env: ["OPENAI_API_KEY": "sk-secret-123"]))
-        #expect(try await cli.execute(["voice-setup", "--cloud-tts", "--limit", "5000", "--voice", "nova"]) == 0)
-        #expect(try secrets.read(account: CloudTTSConfig.apiKeyAccount) == "sk-secret-123")
-        let saved = try VoiceConfig.load(from: f.state)
-        #expect(saved.cloudTTS == CloudTTSConfig(voice: "nova", monthlyCharacterLimit: 5000))
-        #expect(!(try String(contentsOf: f.state.appendingPathComponent(VoiceConfig.fileName), encoding: .utf8)).contains("sk-secret"),
-                "the key never lands in voice.json")
-        #expect(!output.out.contains("sk-secret"))
-        engines = try VoiceEngines.make(config: saved, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
-        #expect(engines.tts is CappedCloudTextToSpeech)
-
-        #expect(try await cli.execute(["voice-status"]) == 0)
-        #expect(output.out.contains("OpenAI-Sprachausgabe: an, diesen Monat 0 von 5000 Zeichen"))
-
-        try secrets.delete(account: CloudTTSConfig.apiKeyAccount)
-        #expect(try await cli.execute(["voice-status"]) == 0)
-        #expect(output.out.contains("OpenAI-Sprachausgabe: eingerichtet, aber Schlüssel fehlt; es spricht die lokale Stimme (`todo-runner voice-setup --cloud-tts` mit OPENAI_API_KEY erneut ausführen)"))
-        try secrets.write("sk-secret-123", account: CloudTTSConfig.apiKeyAccount)
-
-        #expect(try await cli.execute(["voice-setup", "--cloud-tts", "off"]) == 0)
-        #expect(try VoiceConfig.load(from: f.state).cloudTTS == nil)
-        #expect(try secrets.read(account: CloudTTSConfig.apiKeyAccount) == nil)
     }
 
     @Test func whisperCppFallbackIsWiredAndCanStandAlone() async throws {

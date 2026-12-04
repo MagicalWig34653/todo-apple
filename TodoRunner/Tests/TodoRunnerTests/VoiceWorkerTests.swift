@@ -59,6 +59,16 @@ actor FakeVoiceServer: VoiceServer {
         transcripts.append((generation, transcript))
         return reply
     }
+    var speechAudio = Data()
+    var speechError: RunnerServerError?
+    private(set) var speechCalls: [Int] = []
+    func set(speechAudio d: Data) { speechAudio = d }
+    func set(speechError e: RunnerServerError?) { speechError = e }
+    func speech(jobID: UUID, generation: Int) async throws -> Data {
+        speechCalls.append(generation)
+        if let speechError { throw speechError }
+        return speechAudio
+    }
     func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {
         if let uploadError { throw uploadError }
         uploads.append(audio)
@@ -103,13 +113,7 @@ final class FakeTTS: TextToSpeech, @unchecked Sendable {
     var texts: [String] { lock.withLock { _texts } }
     /// Texts longer than this fail like a voice that runs over the 120 s limit.
     var tooLongAbove: Int?
-    private var _allowCloud: [Bool] = []
-    var allowCloud: [Bool] { lock.withLock { _allowCloud } }
     var isReady: Bool { ready }
-    func speak(_ text: String, to file: URL, allowCloud: Bool) async throws {
-        lock.withLock { _allowCloud.append(allowCloud) }
-        try await synthesize(text, to: file)
-    }
     func synthesize(_ text: String, to file: URL) async throws {
         events?.add("synthesize")
         if let error { throw error }
@@ -252,16 +256,6 @@ struct VoiceRig {
         #expect(rig.tts.texts.last == VoiceWorker.tooLongHint)
         #expect(await rig.server.uploads.count == 1, "the person hears that the answer is in the channel")
         #expect(rig.leftovers().isEmpty)
-    }
-
-    /// Review f-034eb903 B1: the cloud voice is allowed only when the server says so for this reply.
-    @Test(arguments: [(Bool?.some(true), true), (Bool?.some(false), false), (Bool?.none, false)])
-    func cloudVoiceOnlyWithTheServersVerdict(verdict: Bool?, expected: Bool) async throws {
-        let rig = VoiceRig(); defer { rig.cleanup() }
-        await rig.server.set(reply: VoiceBrainReply(intent: "status", replyText: "Zwei Aufgaben laufen.", cloudVoice: verdict))
-        await rig.server.enqueue(voiceJob())
-        #expect(await rig.worker().pollOnce() == .done)
-        #expect(rig.tts.allowCloud == [expected])
     }
 
     /// Review f-034eb903 B7: every job logs how long each step took (numbers only, no content).
@@ -546,39 +540,25 @@ final class VoiceGuardProtocol: URLProtocol, @unchecked Sendable {
         Data(#"{"id":"11111111-1111-1111-1111-111111111111","state":"claimed","generation":2,"messageID":"22222222-2222-2222-2222-222222222222","attachmentID":"33333333-3333-3333-3333-333333333333","audio":{"mediaType":"audio/mp4","size":\#(audio.count),"checksum":"\#(sha(audio))"}}"#.utf8)
     }
 
-    /// With the optional OpenAI voice: the cloud receives exactly the server's reply text as JSON, never the recording or the
-    /// transcript; every other request goes to the user's server. Real `URLSessionVoiceServer`, real `OpenAITextToSpeech`
-    /// (its PCM answer is encoded to M4A locally) and the real cost cap.
-    @Test func cloudVoiceGetsOnlyTheReplyTextAndNeverAudioOrTranscript() async throws {
+    /// With the server's OpenAI voice the Mac still talks to the user's server only; the speech request carries no content.
+    @Test func serverSpeechJobTouchesOnlyTheUsersServerAndSendsNoContent() async throws {
         let rig = VoiceRig(); defer { rig.cleanup() }
         let audio = Data("recording-bytes-UNIQUE-4711".utf8)
         rig.stt.transcript = "GEHEIMES-TRANSKRIPT-0815"
-        let reply = "Zwei Aufgaben laufen, eine Frage ist offen."
         VoiceGuardProtocol.reset(body: Self.claimed(audio))
-        VoiceGuardProtocol.routes = [("/transcript", Data(#"{"intent":"status","replyText":"\#(reply)","cloudVoice":true}"#.utf8)),
-                                     ("/v1/audio/speech", pcmTone(seconds: 0.5))]
-        let session = VoiceGuardProtocol.session
-        let server = URLSessionVoiceServer(baseURL: URL(string: "https://todo.example/")!, token: "t", session: session)
-        let config = CloudTTSConfig()
-        let tts = CappedCloudTextToSpeech(cloud: OpenAITextToSpeech(config: config, apiKey: "sk-test", session: session), local: rig.tts,
-                                          ledger: VoiceUsageLedger(directory: rig.work.appendingPathComponent("state")), config: config)
+        VoiceGuardProtocol.routes = [("/transcript", Data(#"{"intent":"status","replyText":"Zwei Aufgaben laufen.","cloudVoice":true}"#.utf8)),
+                                     ("/speech", serverWAV(seconds: 0.5))]
+        let server = URLSessionVoiceServer(baseURL: URL(string: "https://todo.example/")!, token: "t", session: VoiceGuardProtocol.session)
         var settings = VoiceWorkerSettings(workDirectory: rig.work.appendingPathComponent("work")); settings.leaseInterval = .seconds(30)
-        let worker = VoiceWorker(server: GuardedAudio(inner: server, audio: audio), stt: rig.stt, tts: tts, settings: settings)
+        let worker = VoiceWorker(server: GuardedAudio(inner: server, audio: audio), stt: rig.stt, tts: rig.tts, settings: settings)
         #expect(await worker.pollOnce() == .done)
 
         let requests = VoiceGuardProtocol.requests
-        #expect(Set(requests.compactMap { $0.url?.host }) == ["todo.example", "api.openai.com"])
-        let cloud = requests.indices.filter { requests[$0].url?.host == "api.openai.com" }
-        #expect(cloud.count == 1)
-        let index = try #require(cloud.first)
-        #expect(requests[index].value(forHTTPHeaderField: "Authorization") == "Bearer sk-test")
-        let body = try #require(JSONSerialization.jsonObject(with: VoiceGuardProtocol.bodies[index]) as? [String: Any])
-        #expect(body["input"] as? String == reply && body["response_format"] as? String == "pcm")
-        #expect(Set(body.keys) == ["model", "voice", "input", "response_format"])
-        for data in VoiceGuardProtocol.bodies {
-            #expect(data.range(of: audio) == nil, "the recording is never uploaded anywhere")
-        }
-        #expect(VoiceGuardProtocol.bodies[index].range(of: Data(rig.stt.transcript.utf8)) == nil)
+        #expect(Set(requests.compactMap { $0.url?.host }) == ["todo.example"])
+        let speech = requests.indices.filter { requests[$0].url?.path.hasSuffix("/speech") == true }
+        #expect(speech.count == 1)
+        let body = VoiceGuardProtocol.bodies[try #require(speech.first)]
+        #expect(body.range(of: Data(rig.stt.transcript.utf8)) == nil && body.range(of: audio) == nil)
         #expect(rig.tts.texts.isEmpty, "the local voice was not needed")
         #expect((try? FileManager.default.contentsOfDirectory(atPath: rig.work.appendingPathComponent("work").path))?.isEmpty ?? true)
     }
@@ -618,6 +598,7 @@ struct GuardedAudio: VoiceServer {
     func transcript(jobID: UUID, generation: Int, transcript: String) async throws -> VoiceBrainReply {
         try await inner.transcript(jobID: jobID, generation: generation, transcript: transcript)
     }
+    func speech(jobID: UUID, generation: Int) async throws -> Data { try await inner.speech(jobID: jobID, generation: generation) }
     func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {
         try await inner.uploadReplyAudio(jobID: jobID, generation: generation, audio: audio, mediaType: mediaType)
     }

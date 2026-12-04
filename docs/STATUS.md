@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 04.12.2026 (8) Telefon T1-5: OpenAI-Stimme vom Server (Karte E0D21E27), Branch `k8/t1-5-server-stimme`
+- Runner: holt die OpenAI-Stimme per `POST /v1/runner/voice/jobs/{id}/speech` (nur bei `cloudVoice`), jeder Fehler → lokale Stimme. `voice-setup --cloud-tts`, Monatsdeckel je Mac und `voice-usage.json` entfernt. `docs/RUNNER-SPRACHE.md`, `docs/entscheidungen.md`.
+- Tests: rot (6 Tests, 13 Befunde, Commit „Tests rot fuer die OpenAI-Stimme vom Server“), grün `swift test` (TodoRunner) 159/159, `swift test --package-path TodoCore` 631 (43 übersprungen, 0 Fehler). E2E `TodoRunner/scripts/voice-live.sh` gegen echtes Backend mit OpenAI-Stub: 8/8 ohne Schlüssel, `runnerFetchesTheOpenAIVoiceThroughTheServer` mit Stub grün.
+- Offen: Server-Deploy und OpenAI-Secret durch Lino; Runner auf dem Mac aktualisieren (alte Stände rufen mit `--cloud-tts` weiter selbst OpenAI). Verbrauchsanzeige in der App wartet auf Review 0E324BAB.
+
 ## Nachtrag 04.12.2026 (7) Telefon T1-4: Nachforderung R4 der Abnahme f-034eb903 (Karte 044F3620), Branch `t3/voice-r4`
 - B2 falscher Schlüssel: Die externe Stimme gilt erst als bereit, wenn die Engine den Schlüssel mit einer echten Antwort angenommen hat (Probe „Test.“ bis zur ersten angenommenen Antwort, höchstens 15 s, Datei sofort gelöscht; danach GET, 2 s). HTTP 401/403 heißt „Schlüssel abgelehnt“: nicht bereit, Rückfall Systemstimme, ohne Systemstimme keine Fähigkeit `sprache`. `voice-status` nennt den Fall mit Abhilfe. N2: Prüfungen mit eigener Session und Ressourcen-Timeout.
 - Tests: rot `bf521e1` (2 von 3, 11 Befunde), grün `swift test` 166/166. Belege: `~/Development/orchestrator/runtime/belege/f-034eb903/runde4/`.

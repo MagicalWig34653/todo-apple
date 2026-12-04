@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import CryptoKit
 
@@ -28,7 +29,7 @@ public enum VoiceJobOutcome: Equatable, Sendable {
 }
 
 /// Processes voice jobs of the Brain channel (ADR 0030): claim, lease heartbeat, download, local STT, `/transcript` (server reply),
-/// TTS (local, or the optional capped cloud voice for the reply text only), upload.
+/// speech (the server's OpenAI voice where it allows it, otherwise local), upload.
 /// Audio only goes to the user's server (the `VoiceServer`); speech recognition is local. Every file lives in a per-job folder that is
 /// removed after success, failure and lease loss.
 public actor VoiceWorker {
@@ -144,6 +145,37 @@ public actor VoiceWorker {
         return nil
     }
 
+    /// The OpenAI voice from the user's server, written to `file` as M4A. Any failure (limit, key, OpenAI away, older
+    /// server, network) is no job failure: the local voice speaks instead. A lost lease shows up at the upload.
+    private func serverSpeech(_ job: VoiceJob, to file: URL) async -> Bool {
+        let wav = file.deletingLastPathComponent().appendingPathComponent("server.wav")
+        defer { try? FileManager.default.removeItem(at: wav) }
+        do {
+            try await server.speech(jobID: job.id, generation: job.generation).write(to: wav, options: [.atomic, .completeFileProtection])
+            let input = try AVAudioFile(forReading: wav)
+            guard input.length > 0, Double(input.length) / input.fileFormat.sampleRate <= VoiceLimits.maxSeconds else {
+                throw VoiceEngineError.synthesisFailed("length")
+            }
+            try HTTPTextToSpeech.encodeM4A(from: input, to: file)
+            let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
+            guard size <= VoiceLimits.maxBytes else { throw VoiceEngineError.replyTooLong }
+            settings.log("Sprachausgabe: OpenAI über den Server")
+            return true
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            if !Task.isCancelled {
+                let reason = switch error as? RunnerServerError {
+                case .http(_, let code) where !code.isEmpty: code
+                case .transport: "transport"
+                case let other?: String(describing: other)
+                case nil: "Audio unbrauchbar"
+                }
+                settings.log("Sprachausgabe: lokale Stimme (Server: \(reason))")
+            }
+            return false
+        }
+    }
+
     private func work(_ job: VoiceJob, in directory: URL) async -> VoiceJobOutcome? {
         func fail(_ code: String) async -> VoiceJobOutcome? {
             if Task.isCancelled { return nil }
@@ -200,12 +232,17 @@ public actor VoiceWorker {
         // to the channel; if the voice still runs over the limit, a short hint is spoken instead.
         let replyFile = directory.appendingPathComponent("reply.m4a")
         do {
-            do {
-                try await tts.speak(Self.spokenText(reply), to: replyFile, allowCloud: cloudAllowed)
-            } catch VoiceEngineError.replyTooLong where !Task.isCancelled {
-                try? FileManager.default.removeItem(at: replyFile)
-                settings.log("Antwort zu lang zum Vorlesen, kurzer Hinweis auf den Kanal")
-                try await tts.speak(Self.tooLongHint, to: replyFile, allowCloud: cloudAllowed)
+            var spoken = false
+            if cloudAllowed { spoken = await serverSpeech(job, to: replyFile) }
+            if Task.isCancelled { return nil }
+            if !spoken {
+                do {
+                    try await tts.synthesize(Self.spokenText(reply), to: replyFile)
+                } catch VoiceEngineError.replyTooLong where !Task.isCancelled {
+                    try? FileManager.default.removeItem(at: replyFile)
+                    settings.log("Antwort zu lang zum Vorlesen, kurzer Hinweis auf den Kanal")
+                    try await tts.synthesize(Self.tooLongHint, to: replyFile)
+                }
             }
             let data = try Data(contentsOf: replyFile)
             if data.count > VoiceLimits.maxBytes { throw VoiceEngineError.replyTooLong }

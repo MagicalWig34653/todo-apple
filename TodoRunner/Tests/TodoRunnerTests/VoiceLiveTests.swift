@@ -173,7 +173,8 @@ struct VoiceLiveTests {
         _ = try await admin.call("POST", "/v1/tasks/\(task)/review", ["summary": "Empfängerliste geprüft"])
         let tts = RecordingTTS(inner: AVSpeechTextToSpeech())
         let stt = FakeSTT(); stt.transcript = "Wie steht es?"
-        let w = worker(device, stt: stt, tts: tts, work: dir)
+        let log = VoiceLogBox()
+        let w = worker(device, stt: stt, tts: tts, work: dir, log: log)
         _ = await w.reportCapabilities()
         _ = try await postVoice(admin, try await recording("Test.", in: dir))
         #expect(await w.pollOnce() == .done)
@@ -182,7 +183,31 @@ struct VoiceLiveTests {
         let reply = try #require(try await messages(admin).first { $0["kind"] as? String == "voice_out" })
         #expect((reply["text"] as? String ?? "").contains("Empfängerliste geprüft (Versand, newsletter)"))
         #expect(!(reply["text"] as? String ?? "").localizedCaseInsensitiveContains("kubus"), "the reply never names Kubus")
-        #expect(tts.allowCloud.last == false, "the server must not allow the cloud voice for Kubus content")
+        #expect(!tts.texts.isEmpty && !log.all.contains("Sprachausgabe: OpenAI über den Server"), "Kubus content is spoken on this Mac")
+    }
+
+    /// Card E0D21E27: runner -> real todolino server -> OpenAI (here the loopback stub of scripts/voice-live.sh). The server
+    /// holds the key; the runner gets WAV, uploads M4A and the app side receives the reply audio.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["RUNNER_LIVE_OPENAI_STUB"] == "1"))
+    func runnerFetchesTheOpenAIVoiceThroughTheServer() async throws {
+        let admin = try await VoiceLiveAdmin.shared.get()
+        let dir = scratch(); defer { try? FileManager.default.removeItem(at: dir) }
+        let device = try await LiveVoiceDevice.pair(admin, label: "voice live openai")
+        let stt = FakeSTT(); stt.transcript = "Wie steht es?"
+        let local = FakeTTS(), log = VoiceLogBox()
+        let w = worker(device, stt: stt, tts: local, work: dir, log: log)
+        _ = await w.reportCapabilities()
+        _ = try await postVoice(admin, try await recording("Test.", in: dir))
+        #expect(await w.pollOnce() == .done)
+        for line in log.all where line.hasPrefix("Sprach") { print("LIVE-LOG", line) }
+        #expect(log.all.contains("Sprachausgabe: OpenAI über den Server"), "\(log.all)")
+        #expect(local.texts.isEmpty, "the local voice did not speak")
+        let reply = try #require(try await messages(admin).first { $0["kind"] as? String == "voice_out" })
+        var download = URLRequest(url: admin.baseURL.appending(path: "/v1/attachments/\(try #require(reply["attachmentID"] as? String))/download"))
+        download.setValue("Bearer \(admin.session!)", forHTTPHeaderField: "Authorization")
+        let (bytes, response) = try await URLSession.shared.data(for: download)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200 && bytes.dropFirst(4).prefix(4) == Data("ftyp".utf8))
+        print("LIVE-LOG reply audio from the server voice: \(bytes.count) bytes M4A")
     }
 
     @Test func secondRunnerCannotTakeAJobWhileTheFirstHoldsTheLease() async throws {
@@ -226,13 +251,7 @@ final class RecordingTTS: TextToSpeech, @unchecked Sendable {
     private var _texts: [String] = []
     var texts: [String] { lock.withLock { _texts } }
     init(inner: any TextToSpeech) { self.inner = inner }
-    private var _allowCloud: [Bool] = []
-    var allowCloud: [Bool] { lock.withLock { _allowCloud } }
     var isReady: Bool { inner.isReady }
-    func speak(_ text: String, to file: URL, allowCloud: Bool) async throws {
-        lock.withLock { _allowCloud.append(allowCloud) }
-        try await synthesize(text, to: file)
-    }
     func synthesize(_ text: String, to file: URL) async throws {
         lock.withLock { _texts.append(text) }
         try await inner.synthesize(text, to: file)

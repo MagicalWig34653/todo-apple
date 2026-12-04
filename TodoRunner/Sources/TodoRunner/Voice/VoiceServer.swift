@@ -32,7 +32,7 @@ public struct VoiceJob: Codable, Sendable, Equatable {
 public struct VoiceBrainReply: Codable, Sendable, Equatable {
     public var intent: String
     public var replyText: String
-    /// The server's verdict whether this reply may be spoken by the cloud voice (contracts/voice.yaml 1.4.0). Missing
+    /// The server's verdict whether this reply may be spoken by the OpenAI voice of the server (contracts/voice.yaml). Missing
     /// (older server) counts as no.
     public var cloudVoice: Bool?
     public init(intent: String, replyText: String, cloudVoice: Bool? = nil) {
@@ -50,6 +50,8 @@ public protocol VoiceServer: Sendable {
     func downloadAudio(jobID: UUID, generation: Int) async throws -> Data
     /// Reports the transcript (visible in the channel at once) and returns the reply to speak.
     func transcript(jobID: UUID, generation: Int, transcript: String) async throws -> VoiceBrainReply
+    /// The reply of this job spoken by OpenAI on the server (WAV). The server speaks only its own reply and counts the cost.
+    func speech(jobID: UUID, generation: Int) async throws -> Data
     func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws
     func result(jobID: UUID, generation: Int, transcript: String?, replyText: String?, errorCode: String?) async throws
 }
@@ -141,6 +143,15 @@ public struct URLSessionVoiceServer: VoiceServer {
         let (data, _) = try await perform(json("POST", "/v1/runner/voice/jobs/\(jobID.uuidString.lowercased())/transcript",
                                                Body(generation: generation, transcript: transcript)))
         return try decode(data)
+    }
+
+    public func speech(jobID: UUID, generation: Int) async throws -> Data {
+        struct Body: Encodable { var generation: Int }
+        var request = try json("POST", "/v1/runner/voice/jobs/\(jobID.uuidString.lowercased())/speech", Body(generation: generation))
+        request.timeoutInterval = 60
+        request.setValue("audio/wav", forHTTPHeaderField: "Accept")
+        let (data, _) = try await perform(request)
+        return data
     }
 
     public func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {
