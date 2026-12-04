@@ -117,6 +117,7 @@ public struct CappedCloudTextToSpeech: TextToSpeech {
     }
 
     public var isReady: Bool { local.isReady }
+    public func refreshReadiness() async { await local.refreshReadiness() }
 
     /// Whether `text` may go to the cloud at all (blocked terms, case and diacritics ignored).
     public func allowsCloud(_ text: String) -> Bool {
