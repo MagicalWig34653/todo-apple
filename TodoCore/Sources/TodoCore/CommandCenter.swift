@@ -234,12 +234,15 @@ public struct CommandSummary: Codable, Sendable, Equatable {
     public let pendingReviews: Int
     public let features: Int
     public let activeAgents: Int
+    /// Questions and reviews that concern the account, per project (command-center 1.13.0); nil on older servers.
+    public let concerningByProject: [ProjectAttention]?
 
     public init(running: Int = 0, question: Int = 0, review: Int = 0, ready: Int = 0, blocked: Int = 0, done: Int = 0, backlog: Int = 0,
-                openQuestions: Int = 0, pendingReviews: Int = 0, features: Int = 0, activeAgents: Int = 0) {
+                openQuestions: Int = 0, pendingReviews: Int = 0, features: Int = 0, activeAgents: Int = 0, concerningByProject: [ProjectAttention]? = nil) {
         self.running = running; self.question = question; self.review = review; self.ready = ready; self.blocked = blocked
         self.done = done; self.backlog = backlog; self.openQuestions = openQuestions; self.pendingReviews = pendingReviews
         self.features = features; self.activeAgents = activeAgents
+        self.concerningByProject = concerningByProject
     }
 
     public func count(for lane: CommandLane) -> Int {
