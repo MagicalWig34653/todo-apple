@@ -1,0 +1,154 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>14-kein-weg-faelle-ausschnitt</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;background:#ECECEE;color:#111;-webkit-font-smoothing:antialiased}
+.sheetwrap{padding:28px 32px 32px;display:inline-block}
+.cap{max-width:100%;margin-bottom:18px}
+.cap h1{font-size:22px;font-weight:700;letter-spacing:-.2px}
+.cap p{font-size:16px;margin-top:6px;color:#333}
+.cap p b{color:#9B2C22}
+.pair{display:inline-flex;gap:32px;align-items:flex-start}
+.col h2{font-size:14px;font-weight:600;color:#555;margin:0 0 8px 4px;text-transform:uppercase;letter-spacing:.6px}
+.light{--bg:#FFFFFF;--raised:#F7F7F7;--group:#F2F2F7;--cell:#FFFFFF;--text:#000;--sec:#666669;--hair:#E8E8E8;--brand:#BD3529;--onbrand:#FFF;--purple:#7152C3;--orange:#A85100;--orangebg:#FFF1E0;--red:#BF322B;--redbg:#FDECEA;--blue:#0062CC;--bluebg:#E6F0FC;--green:#248A3D;--chip:#EFEFF1;--on-fill:#FFF;--dim:rgba(0,0,0,.28);--side:#F3F3F5}
+.dark{--bg:#1C1C1E;--raised:#262628;--group:#000;--cell:#1C1C1E;--text:#FFF;--sec:#A8A8AB;--hair:#38383A;--brand:#ED6E5E;--onbrand:#1C0D0D;--purple:#A68BEC;--orange:#FF9F0A;--orangebg:#3A2A12;--red:#FF6F63;--redbg:#3B1D1B;--blue:#409CFF;--bluebg:#13283F;--green:#30D158;--chip:#2C2C2E;--on-fill:#1C1C1E;--dim:rgba(0,0,0,.55);--side:#232325}
+.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* Geräte */
+.phone{width:390px;height:844px;border-radius:52px;border:10px solid #1B1B1D;background:var(--bg);color:var(--text);position:relative;overflow:hidden;display:flex;flex-direction:column}
+.status{height:50px;display:flex;justify-content:space-between;align-items:flex-end;padding:0 34px 6px;font-weight:600;font-size:16px;flex:none}
+.status .bat{width:26px;height:12px;border:1.5px solid var(--text);border-radius:4px;position:relative}
+.status .bat:after{content:"";position:absolute;inset:1.5px 4px 1.5px 1.5px;background:var(--text);border-radius:1.5px}
+.mac{width:860px;height:600px;border-radius:12px;background:var(--bg);color:var(--text);overflow:hidden;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(0,0,0,.25),0 18px 40px rgba(0,0,0,.18);position:relative}
+.titlebar{height:38px;display:flex;align-items:center;gap:8px;padding:0 14px;border-bottom:1px solid var(--hair);background:var(--raised);flex:none;font-size:13px;font-weight:600}
+.dot{width:12px;height:12px;border-radius:50%}
+.macbody{flex:1;display:flex;min-height:0}
+.side{width:200px;background:var(--side);border-right:1px solid var(--hair);padding:12px 10px;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.side .it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:6px;color:var(--text)}
+.side .it .i{font-size:15px;color:var(--brand)}
+.side .it.on{background:var(--brand);color:var(--onbrand)}
+.side .it.on .i{color:var(--onbrand)}
+.side .lbl{font-size:11px;font-weight:600;color:var(--sec);padding:10px 8px 4px}
+.content{flex:1;display:flex;flex-direction:column;min-width:0;position:relative}
+/* Gesprächsbildschirm */
+.call{flex:1;display:flex;flex-direction:column;align-items:center;padding:6px 22px 26px;min-height:0}
+.callhead{width:100%;display:flex;justify-content:space-between;align-items:baseline;margin:8px 0 14px}
+.callhead h3{font-size:28px;font-weight:700;letter-spacing:-.3px}
+.callhead .t{font-variant-numeric:tabular-nums;color:var(--sec);font-size:17px}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:var(--chip);font-size:16px;font-weight:600}
+.pill .i{font-size:18px;color:var(--purple)}
+.pill .c{font-size:13px;color:var(--sec)}
+.pill.warn{background:var(--orangebg);color:var(--orange)}
+.pill.warn .i,.pill.warn .c{color:var(--orange)}
+.note{margin-top:12px;display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-radius:14px;font-size:15px;line-height:1.35;max-width:340px}
+.note .i{font-size:18px;margin-top:1px}
+.note.info{background:var(--bluebg);color:var(--text)} .note.info .i{color:var(--blue)}
+.note.warn{background:var(--orangebg);color:var(--text)} .note.warn .i{color:var(--orange)}
+.note.lock{background:var(--chip);color:var(--text)} .note.lock .i{color:var(--sec)}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+.bars{display:flex;gap:6px;align-items:center;height:96px}
+.bars span{width:9px;border-radius:5px;background:var(--purple)}
+.state{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:600}
+.state .i{color:var(--purple);font-size:22px}
+.said{font-size:17px;color:var(--sec);line-height:1.4;max-width:320px}
+.btns{display:flex;gap:34px;justify-content:center}
+.rb{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:13px;color:var(--text)}
+.rb b{width:68px;height:68px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center}
+.rb b .i{font-size:28px}
+.rb.end b{background:#E0352B;color:#fff}
+.rb.end b .i{font-size:40px}
+.rb.dis{opacity:.4}
+/* Brain-Bildschirm */
+.nav{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 0;flex:none}
+.circ{width:44px;height:44px;border-radius:50%;border:1px solid var(--hair);display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg)}
+.callbtn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;background:var(--chip);color:var(--brand);font-weight:600;font-size:16px}
+.callbtn .i{font-size:17px}
+.bigtitle{font-size:34px;font-weight:700;letter-spacing:-.4px;padding:6px 20px 8px;flex:none}
+.feed{flex:1;padding:4px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-size:16px}
+.bub{max-width:80%;padding:10px 14px;border-radius:18px;line-height:1.35}
+.bub.me{align-self:flex-end;background:var(--brand);color:var(--onbrand)}
+.bub.bot{align-self:flex-start;background:var(--chip)}
+.bub small{display:block;font-size:12px;margin-top:3px}
+.sysline{align-self:center;font-size:13px;color:var(--sec);text-align:center;display:flex;gap:6px;align-items:center}
+.sysline .i{font-size:14px}
+.callrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--hair);border-radius:14px;font-size:14px;color:var(--sec)}
+.callrow .i{font-size:17px;color:var(--purple)}
+.callrow .grow{flex:1}
+.callrow b{color:var(--text);font-weight:600}
+.box{margin:0 14px 10px;padding:13px 14px;border-radius:16px;background:var(--redbg);display:flex;gap:11px;font-size:15px;line-height:1.38}
+.box .i{color:var(--red);font-size:22px;margin-top:1px}
+.box h4{font-size:16px;margin-bottom:3px}
+.box .sub{color:var(--sec);margin-top:6px;font-size:14px}
+.composer{display:flex;gap:10px;align-items:center;padding:8px 14px 10px;border-top:1px solid var(--hair);background:var(--raised);flex:none}
+.field{flex:1;height:48px;border-radius:24px;background:var(--bg);border:1px solid var(--hair);display:flex;align-items:center;padding:0 18px;color:var(--sec);font-size:17px}
+.micb{width:54px;height:54px;border-radius:50%;background:var(--brand);color:var(--onbrand);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.tabs{display:flex;justify-content:space-around;padding:8px 10px 22px;background:var(--raised);flex:none;font-size:11.5px;font-weight:600}
+.tabs span{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--text)}
+.tabs .i{font-size:22px}
+.tabs .on{color:var(--brand)}
+/* Blatt */
+.dimmer{position:absolute;inset:0;background:var(--dim)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:26px 26px 0 0;padding:12px 24px 34px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px}
+.grab{width:38px;height:5px;border-radius:3px;background:var(--hair);margin-bottom:10px}
+.sheet .ic{font-size:52px;color:var(--sec)}
+.sheet h4{font-size:21px;font-weight:700}
+.sheet p{font-size:16px;line-height:1.4;color:var(--sec)}
+.pbtn{width:100%;padding:14px;border-radius:14px;background:var(--brand);color:var(--onbrand);font-weight:600;font-size:17px}
+.sbtn{width:100%;padding:14px;border-radius:14px;background:var(--chip);color:var(--brand);font-weight:600;font-size:17px}
+/* Höhe so, dass die Unterkante zwischen zwei Verlaufszeilen liegt und keine Schrift anschneidet. */
+.macsheet{position:absolute;left:50%;top:0;transform:translateX(-50%);width:390px;min-height:254px;justify-content:center;background:var(--bg);border-radius:0 0 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.3);padding:22px 24px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;border:1px solid var(--hair);border-top:none}
+.macsheet .ic{font-size:44px;color:var(--sec)}
+.macsheet h4{font-size:17px}
+.macsheet p{font-size:14px;line-height:1.4;color:var(--sec)}
+.macsheet .row{display:flex;gap:10px;justify-content:flex-end;width:100%;margin-top:6px}
+.mbtn{white-space:nowrap;padding:6px 14px;border-radius:7px;font-size:13.5px;font-weight:500;background:var(--chip)}
+.mbtn.p{background:var(--brand);color:var(--onbrand)}
+/* Einstellungen */
+.group{flex:1;background:var(--group);padding:0 16px;overflow:hidden}
+.ghead{font-size:13px;color:var(--sec);text-transform:uppercase;letter-spacing:.3px;padding:18px 16px 7px}
+.gfoot{font-size:13px;color:var(--sec);padding:7px 16px 0;line-height:1.35}
+.cells{background:var(--cell);border-radius:12px;overflow:hidden}
+.cell{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--hair);font-size:16px}
+.cell:last-child{border-bottom:none}
+.cell .i.lead{font-size:20px;color:var(--purple)}
+.cell .txt{flex:1}
+.cell .txt small{display:block;font-size:13px;color:var(--sec);margin-top:2px}
+.cell .ok{color:var(--brand);font-size:20px}
+.g{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin:0 2px 1px 3px;vertical-align:middle}
+.gr{width:8px;height:8px;border-radius:50%;background:var(--sec);display:inline-block;margin:0 2px 1px 3px;vertical-align:middle}
+.meter{padding:14px 16px}
+.meter .big{font-size:22px;font-weight:700}
+.track{height:10px;border-radius:5px;background:var(--chip);margin:10px 0 10px;overflow:hidden}
+.track span{display:block;height:100%;background:var(--purple);border-radius:5px}
+.meter p{font-size:14px;color:var(--sec);line-height:1.5}
+.navsmall{display:flex;align-items:center;gap:6px;padding:6px 14px 0;color:var(--brand);font-size:17px;flex:none}
+.navsmall .i{font-size:22px}
+.settitle{font-size:30px;font-weight:700;padding:4px 20px 0;background:var(--group);flex:none}
+.macset{flex:1;background:var(--group);padding:6px 24px;overflow:hidden}
+/* Rückfrage Weg (Szene 03) */
+.pill.off .i{color:var(--sec)}
+.ask{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bluebg);max-width:346px;width:100%;font-size:15px;line-height:1.35}
+.ask .q{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.ask .q .i{color:var(--blue);font-size:18px;margin-top:1px}
+.ask small{display:block;font-weight:400;font-size:13px;color:var(--text);margin-top:2px}
+.ask .row{display:flex;gap:8px;margin-top:10px}
+.ask .row span{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-weight:600;font-size:14.5px;background:var(--bg);color:var(--brand)}
+.ask .row span.p{background:var(--brand);color:var(--onbrand)}
+.said small{display:block;font-size:14px;margin-top:4px}
+/* Ausschnitte (mehrere Zustände untereinander) */
+.snip{width:390px;background:var(--group);color:var(--text);border-radius:22px;padding:6px 16px 18px;border:1px solid var(--hair)}
+.snip .slabel{display:inline-block;margin:16px 0 2px;padding:3px 9px;border-radius:6px;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;letter-spacing:.3px}
+.snip .ghead{padding-left:16px}
+.loadrow{display:flex;align-items:center;gap:10px;color:var(--sec);font-size:15px;padding:16px}
+.loadrow .i{font-size:20px}
+.errrow{padding:14px 16px;font-size:15px;line-height:1.4}
+.errrow .lnk{display:block;margin-top:8px;color:var(--brand);font-weight:600}
+.snip .sheet{position:relative;border-radius:22px;margin-top:6px;padding:20px 20px 20px}
+/* Varianten der Anzeige */
+.foot{width:100%;margin-bottom:22px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:15px}
+.foot .l{display:flex;align-items:center;gap:8px;font-weight:600}
+.foot .l .i{color:var(--purple);font-size:18px}
+.foot .l .c{margin-left:auto;font-weight:400;color:var(--sec);font-size:14px}
+.foot .track{height:6px;margin:9px 0 0}
+.mini{display:inline-flex;align-items:center;gap:5px;font-size:15px;color:var(--sec);margin-left:10px}
+.mini .i{color:var(--purple);font-size:17px}
+</style></head><body>
+	<div class="sheetwrap" id="shot"><div class="cap"><h1>Szene 06 · Fälle b, c und e (Blatt nach Tippen auf „Gespräch“) · Ausschnitt iPhone</h1><p><b>Hier prüfen:</b> Gleicher Aufbau wie Fall a (Szene 06), nur Symbol, Überschrift, Text und Knöpfe wechseln. b: Weg fest auf einen Mac, der aus ist. c: alle Macs belegt und Grenze erreicht. e: kein Netz. Auf dem Mac stehen dieselben Texte im Blatt am Fenster.</p></div>
+	<div class="pair"><div class="col"><h2>Hell</h2><div class="snip light"><div class="slabel">FALL B</div><div class="sheet"><svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20M3 2l18 18"/></svg><h4>Linos MacBook Pro ist nicht erreichbar</h4><p>Schalte den Mac ein oder wähle einen anderen Weg.</p><div class="pbtn">Erneut versuchen</div><div class="sbtn">Weg ändern</div></div><div class="slabel">FALL C</div><div class="sheet"><svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"/></svg><h4>Gerade kein Gespräch möglich</h4><p>Alle Macs sind beschäftigt, und die Monatsgrenze für OpenAI ist erreicht. Versuch es gleich noch einmal oder schreib dem Brain.</p><div class="pbtn">Erneut versuchen</div><div class="sbtn">Nachricht schreiben</div></div><div class="slabel">FALL E</div><div class="sheet"><svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 14-3.6M5 12.6a10 10 0 0 1 9.5-2.5M8.5 16.2a5 5 0 0 1 4.5-1.3"/><path d="M20 5v7M20 16h.01" stroke-width="2.4"/><circle cx="11" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg><h4>Keine Verbindung</h4><p>Das Gespräch konnte nicht beginnen. Prüfe dein Netz und versuch es noch einmal.</p><div class="pbtn">Erneut versuchen</div></div></div></div><div class="col"><h2>Dunkel</h2><div class="snip dark"><div class="slabel">FALL B</div><div class="sheet"><svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20M3 2l18 18"/></svg><h4>Linos MacBook Pro ist nicht erreichbar</h4><p>Schalte den Mac ein oder wähle einen anderen Weg.</p><div class="pbtn">Erneut versuchen</div><div class="sbtn">Weg ändern</div></div><div class="slabel">FALL C</div><div class="sheet"><svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"/></svg><h4>Gerade kein Gespräch möglich</h4><p>Alle Macs sind beschäftigt, und die Monatsgrenze für OpenAI ist erreicht. Versuch es gleich noch einmal oder schreib dem Brain.</p><div class="pbtn">Erneut versuchen</div><div class="sbtn">Nachricht schreiben</div></div><div class="slabel">FALL E</div><div class="sheet"><svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8.8a15 15 0 0 1 14-3.6M5 12.6a10 10 0 0 1 9.5-2.5M8.5 16.2a5 5 0 0 1 4.5-1.3"/><path d="M20 5v7M20 16h.01" stroke-width="2.4"/><circle cx="11" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg><h4>Keine Verbindung</h4><p>Das Gespräch konnte nicht beginnen. Prüfe dein Netz und versuch es noch einmal.</p><div class="pbtn">Erneut versuchen</div></div></div></div></div></div></body></html>
