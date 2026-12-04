@@ -2,7 +2,7 @@
 
 - **Stand:** 4.12.2026
 - **Karte:** 046BF783 (Todolino)
-- **Status:** Konzept zur Prüfung durch Lino, keine Umsetzung. Fragen 1 bis 4 hat Lino am 4.12.2026 beantwortet (Kapitel 6), offen sind die Variantenwahl (Frage 5) und 7C8589C6.
+- **Status:** Konzept zur Prüfung durch Lino, keine Umsetzung. Fragen 1 bis 4 und die Kostenfrage 7C8589C6 hat Lino am 4.12.2026 beantwortet (Kapitel 6). Offen ist nur noch die Variantenwahl (Frage 5).
 
 ## Kurzfassung
 
@@ -13,7 +13,7 @@
 5. Die App zeigt oben immer eine Plakette mit dem Weg. Beim Weg OpenAI steht der Verbrauch dabei, z. B. „1,20 € von 5 €“.
 6. Ab 80 % der Monatsgrenze warnt die App. Ist die Grenze erreicht, sagt die Stimme das, nennt, wer sie anhebt, und es geht mit Text weiter.
 7. Das Messprotokoll hält je Gespräch und je Wortwechsel Zeiten, Weg und Kosten fest, ohne Inhalte. Die Probewoche wertet daraus Median und 90. Perzentil aus.
-8. Vier Fragen hat Lino beantwortet (Kapitel 6); ein Kubus-Thema läuft auch über OpenAI normal weiter. Offen ist nur noch die Variantenwahl der Anzeige (Frage 5, 3.11). Die Zählung der Kosten pro Nutzer hängt zusätzlich an Linos Frage 7C8589C6.
+8. Vier Fragen hat Lino beantwortet (Kapitel 6); ein Kubus-Thema läuft auch über OpenAI normal weiter. Die Kostenfrage 7C8589C6 ist ebenfalls entschieden: Der Server spricht OpenAI selbst an und zählt die Kosten pro Nutzer, der Mac zählt nichts (4.4). Offen ist nur noch die Variantenwahl der Anzeige (Frage 5, 3.11).
 
 ## Vorgaben (entschieden, nicht Teil dieses Konzepts)
 
@@ -25,6 +25,7 @@
 - **Mac-Seite:** Die lokale Sprech-Seite läuft in der Menüleisten-App. Die Mac-App aus TestFlight bekommt nur die Oberfläche zum Sprechen, wie das iPhone (Nachtrag 7).
 - **Mehrere Nutzer und Macs:** Recht „Sprache nutzen“ pro Person oder Team. Weg pro Nutzer: OpenAI, ein bestimmter Mac oder automatisch. Der Besitzer legt fest, wer seinen Mac nutzen darf. Kosten werden pro Nutzer gezählt. Der Verlauf ist privat, auch für Lino nicht sichtbar, außer die Person teilt ihn (Nachtrag 8, Berechtigungskonzept 6.3).
 - **Kosten:** Ein Schlüssel des Servers, Grenze je Nutzer 5 € im Monat, je Person änderbar (S1). Für Team LAB ist die Sprache zuerst aus und mit einem Klick einschaltbar (S2).
+- **OpenAI nur vom Server:** Lino (4.12.2026, Frage 7C8589C6 auf Karte 044F3620): „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen.“ Der Weg OpenAI läuft im Gespräch deshalb nie über einen Mac. Der Server öffnet die Verbindung zu OpenAI Realtime selbst und zählt die Kosten pro Nutzer. Ein Mac ist nur für den Weg lokal da.
 - **Ansage der Grenze:** Ist die Grenze erreicht, sagt die Sprache das und nennt, wer sie anhebt (6.3).
 - **Riskante Befehle (Klasse C):** per Sprache nie, auch keine Rückfrage zur Bestätigung. Satz: „Das mache ich nicht per Sprache. Du findest es in der Karte.“ (6.3, ADR 0030).
 - **Kubus:** Patientendaten gehen nie an OpenAI (Nachtrag 6). Präzisiert von Lino (4.12.2026, Frage E34C6945): „Patientendaten liegen ja nicht in Todolino. Kann also normal weiter laufen.“ Ein Kubus-Thema läuft im Gespräch über OpenAI deshalb ohne Sonderregel weiter.
@@ -362,7 +363,7 @@ Fehlerzustand (Z10): Die Plakette bleibt, die Mitte zeigt das Symbol WLAN mit Au
 - **Unten:** „Stumm“, „Tastatur“, „Beenden“
 - **Fester Hinweis unter der Plakette, nur für Personen mit Kubus-Projekten:** Symbol Schloss, Wortlaut „Über OpenAI bitte keine Patientendaten nennen.“ (**Vorschlag**, siehe 1.5; Kubus-Themen selbst laufen normal weiter)
 - **VoiceOver Plakette:** „Weg: OpenAI. Diesen Monat 1,20 Euro von 5 Euro verbraucht. Doppeltippen für Weg und Verbrauch.“
-- Der Betrag zeigt den Monat einschließlich des laufenden Gesprächs und wird nach jedem Wortwechsel erneuert. **Annahme.** Seine Quelle hängt an Frage 7C8589C6 (4.4).
+- Der Betrag zeigt den Monat einschließlich des laufenden Gesprächs und wird nach jedem Wortwechsel erneuert. **Annahme.** Die Quelle ist der Zähler pro Nutzer auf dem Server (entschieden, Frage 7C8589C6, 4.4).
 - Ist der Betrag gerade nicht bekannt, steht nur „OpenAI“. Es steht nie „? €“.
 - **Skizze:** iphone-/mac- `02-gespraech-openai`
 
@@ -608,20 +609,22 @@ Hinweise zur Messung:
 - „Erster Ton“ ist der Moment, in dem das Gerät den Ton abspielt, nicht der Moment, in dem der Server ihn schickt.
 - Der Abschnitt Brain-Antwort ist `antwort_text_ms` minus `pause_erkennung_ms`. Er ist laut Kommentar 1 voraussichtlich der größte Block.
 
-### 4.4 Kosten pro Nutzer: OFFEN (Frage 7C8589C6)
+### 4.4 Kosten pro Nutzer: entschieden (Frage 7C8589C6)
 
-Wo der Zähler pro Nutzer lebt, ist **nicht entschieden**. Linos Frage 7C8589C6 auf Karte 044F3620 ist offen. Dieses Konzept entscheidet das nicht. Es zeigt nur, was das Protokoll in beiden Fällen leistet.
+Lino (4.12.2026, 07:18, Frage 7C8589C6 auf Karte 044F3620): „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen.“ Die Antwort weicht von allen drei Optionen der Frage ab: Es gibt keinen Zähler je Mac und keine Meldung des Macs über `report_usage`.
 
-| Fall | Was das Protokoll liefert | Was die Anzeige „1,20 € von 5 €“ zeigt |
-|---|---|---|
-| Zähler pro Nutzer auf dem Server (Optionen 1 und 2 der Frage) | `kosten_openai_cent` je Gespräch kommt aus demselben Zähler. `kosten_quelle` = gemessen. Die Summe je Person und Monat stimmt mit der Anzeige überein. | Gespräche und OpenAI-Stimme aus T1 zusammen. |
-| Zähler nur je Mac (Option 3) | Für Gespräche über OpenAI kann der Server die Kosten trotzdem je Gespräch festhalten, weil er die Verbindung zu OpenAI selbst öffnet (S1: ein Schlüssel des Servers). **Annahme.** Kosten der OpenAI-Stimme aus T1 fehlen je Person. | Nur Gespräche. Die Anzeige muss das sagen: „1,20 € von 5 € (nur Gespräche)“. |
+- **Wer ruft OpenAI auf:** nur der Server, mit seinem einen Schlüssel (S1). Das gilt für die OpenAI-Stimme der Sprachnachrichten (T1) und für Gespräche über OpenAI Realtime (T2).
+- **Wer zählt:** der Server, pro Nutzer, aus seinen eigenen Aufrufen. `kosten_openai_cent` je Gespräch stammt aus diesem Zähler, `kosten_quelle` = gemessen. Die Summe je Person und Monat stimmt mit der Anzeige überein.
+- **Was die Anzeige „1,20 € von 5 €“ zeigt:** Gespräche und OpenAI-Stimme aus T1 zusammen, eine Grenze je Person.
+- **Folge für T1-4 (044F3620):** Der Zähler je Mac in `todo-runner voice-status` wird überflüssig, weil der Mac OpenAI nicht mehr selbst aufruft. Wie T1-4 das umbaut, entscheidet diese Karte nicht.
+- **Folge für T2:** Der Mac ist nur noch für den Weg lokal da. Fällt er aus, braucht der Weg OpenAI ihn nicht (Szene 03). Die Mac-Seite in Nachtrag 7 bleibt unverändert.
+- **Server-Deploy** für Zähler und OpenAI-Anbindung macht Lino.
 
 Weitere offene Punkte zu den Kosten, alle **ungeprüft**:
 
 - Preise aus der Recherche: gpt-realtime-mini etwa 2–4 ct je Gesprächsminute, gpt-realtime 5–15 ct (Nachtrag 4). Nicht nachgemessen.
 - OpenAI rechnet in Dollar ab, die Grenze steht in Euro (S1). **Annahme:** Der Server rechnet mit einem festen Kurs um, der in den Einstellungen des Servers steht.
-- Der Weg Mac kostet 0 Cent. Die Sofort-Antwort über Haiku kostet auch dort Geld und steht in `kosten_sofort_cent`. Ob sie auf die Monatsgrenze der Person zählt, hängt ebenfalls an 7C8589C6.
+- Der Weg Mac kostet 0 Cent. Die Sofort-Antwort über Haiku kostet auch dort Geld und steht in `kosten_sofort_cent`. **Annahme:** Sie zählt nicht auf die Monatsgrenze für OpenAI, sondern zum Verbrauch der Server-Anbindung (Karte A3402FAD). Linos Antwort zu 7C8589C6 betrifft nur OpenAI.
 
 ### 4.5 Auswertung in der Probewoche
 
@@ -652,7 +655,7 @@ Ablauf und Bericht stehen auf T3 (18C85554). T2 liefert die Zahlen so, dass dies
 
 ## 6. Entscheidungen von Lino
 
-Fragen 1 bis 4 hat Lino am 4.12.2026 um 07:13 beantwortet. Die Antworten sind oben eingearbeitet. Offen ist nur noch Frage 5.
+Fragen 1 bis 4 hat Lino am 4.12.2026 um 07:13 beantwortet, die Kostenfrage 7C8589C6 (Karte 044F3620) um 07:18. Die Antworten sind oben eingearbeitet. Offen ist nur noch Frage 5.
 
 | Frage | Antwort von Lino (wörtlich) | Eingearbeitet in |
 |---|---|---|
@@ -660,8 +663,9 @@ Fragen 1 bis 4 hat Lino am 4.12.2026 um 07:13 beantwortet. Die Antworten sind ob
 | 2 Kanal #brain (083B3FA9) | „Voller Wortlaut, eingeklappt unter einer Kopfzeile je Gespräch (Empfehlung)“ | 2.1 |
 | 3 Mac fällt im Gespräch aus (1C8F7749) | „Nachfragen: „Dein Mac ist weg. Über OpenAI weiter?““ | Z7, 1.3, 1.5, 1.6, 2.1, Szene 03, 4.2 |
 | 4 Kubus-Thema über OpenAI (E34C6945) | „Patientendaten liegen ja nicht in Todolino. Kann also normal weiter laufen“ | Vorgaben, 1.5, 2.3, 2.4, 4.3 |
+| Kosten der OpenAI-Stimme (7C8589C6, Karte 044F3620) | „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen“ | Vorgaben, Kurzfassung, 3.4, 4.4 |
 
-Frage 3 weicht von der Empfehlung ab (die war: von selbst mit Ansage). Nachtrag 6 („wechselt automatisch“) gilt damit für die Wahl beim Beginnen; mitten im Gespräch wird gefragt.
+Auch 7C8589C6 weicht von allen Optionen ab: Der Server ruft OpenAI selbst auf, es gibt keinen Zähler je Mac. Frage 3 weicht von der Empfehlung ab (die war: von selbst mit Ansage). Nachtrag 6 („wechselt automatisch“) gilt damit für die Wahl beim Beginnen; mitten im Gespräch wird gefragt.
 
 ### Frage 5 (offen): Wie zeigt die App Weg und Verbrauch im Gespräch?
 
@@ -685,7 +689,7 @@ Wird im Review als Variantenwahl gestellt (Bilder in 3.11 und Szene 02).
 | A8 | Sprachnachrichten (T1) gehen nach Erreichen der Grenze weiter; ihre Antwort kommt dann mit der lokalen Stimme (Kommentar 1) | 3.7 |
 | A9 | Der Verbrauch in der Plakette wird nach jedem Wortwechsel erneuert | 3.4 |
 | A10 | Das Protokoll wird 90 Tage aufbewahrt | 4.1 |
-| A11 | Der Server kann Kosten je Gespräch festhalten, weil er die Verbindung zu OpenAI selbst öffnet | 4.4 |
+| A11 | Die Sofort-Antwort über Haiku zählt nicht auf die Monatsgrenze für OpenAI | 4.4 |
 | A12 | Umrechnung Dollar in Euro mit festem Kurs auf dem Server | 4.4 |
 | A13 | Das Ziel 2–3 s meint den ersten Ton überhaupt, die Sofort-Antwort zählt mit | 4.5 |
 | A14 | Preise und Wartezeiten aus den Nachträgen 4 und 5 sind Recherche und ungeprüft | 4.4 |

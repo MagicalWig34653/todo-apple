@@ -1,10 +1,15 @@
 # Apple – Status
 
+## Nachtrag 04.12.2026 (5) Kostenfrage 7C8589C6 entschieden (Karten 044F3620 und 046BF783), Branch `t3/telefon-t2-konzept`
+- Lino (4.12. 07:18): „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen.“ Weicht von allen drei Optionen ab. Damit ist B2 aus der Abnahme f-034eb903 entschieden: kein Zähler je Mac, keine `report_usage`-Meldung vom Runner.
+- T1-4: Der Zähler je Mac in `todo-runner voice-status` wird überflüssig, sobald der Server die OpenAI-Stimme selbst aufruft. Umbau als eigener Auftrag, Server-Deploy durch Lino.
+- T2: OpenAI Realtime läuft nur vom Server, nie über einen Mac; der Server zählt pro Nutzer (Gespräche und T1-Stimme gemeinsam, eine Grenze). Konzept: Vorgaben, Kurzfassung, 3.4, 4.4, Kapitel 6, Annahme A11 (Haiku zählt nicht auf die OpenAI-Grenze).
+
 ## Nachtrag 04.12.2026 (4) Telefon T2: Nachforderung der Abnahme f-d3034000 und Linos Antworten (Karte 046BF783), Branch `t3/telefon-t2-konzept`
 - Kontrast: Zusatzzeile „gesprochen“ ohne Deckkraft (5,67 : 1 hell, 6,28 : 1 dunkel statt 3,83/4,28). Neuer Prüfer `docs/telefon-t2/skizzen/kontrast.mjs` misst alle Text- und Symbolstellen aller Skizzen samt Deckkraft (99 Stellen, keine unter 4,5 : 1 bzw. 3 : 1; ausgenommen nur die gesperrten Knöpfe in Z1); Liste `skizzen/kontrast.md`, im PDF als Anhang.
 - Knopf „Gespräch“ sieht in Szene 05 aus wie in 06/12 (aktiv), Tippen öffnet das Blatt. Farben: Lila für Gespräch/Plakette/Verbrauchsbalken, Rot der Marke nur für Knöpfe, Fehlerrot nur für „Grenze erreicht“.
 - PDF: Zustandsdiagramm in zwei lesbare Bilder geteilt, Zustände mit Nummer und Umlaut; Mac-Skizzen im PDF je Schema in voller Breite (`skizzen/pdf/`), Prüfzeile als Text. Neue Bilder: Varianten B/C für Mac, Ausschnitte 13 (Verbrauch leer/Laden/Fehler) und 14 (Fälle 06 b, c, e). Mac-Blatt in 06/12 schneidet keine Schrift mehr an. SF-Symbolnamen nur noch im Anhang.
-- Linos Antworten (4.12. 07:13) eingearbeitet: Fragen 1, 2 wie empfohlen; Frage 3 „Nachfragen“ (Szene 03 neu als Rückfrage, Z7, Diagramm, 1.5, Beispiel 3, Messfelder `rueckfrage_*`); Frage 4: Kubus-Thema läuft über OpenAI normal weiter (Ablehnung und `kubus_abgelehnt` entfallen, fester Hinweis in Szene 02 bleibt als Vorschlag). Offen: Variantenwahl (Frage 5) und 7C8589C6.
+- Linos Antworten (4.12. 07:13) eingearbeitet: Fragen 1, 2 wie empfohlen; Frage 3 „Nachfragen“ (Szene 03 neu als Rückfrage, Z7, Diagramm, 1.5, Beispiel 3, Messfelder `rueckfrage_*`); Frage 4: Kubus-Thema läuft über OpenAI normal weiter (Ablehnung und `kubus_abgelehnt` entfallen, fester Hinweis in Szene 02 bleibt als Vorschlag). Offen: Variantenwahl (Frage 5); 7C8589C6 siehe Nachtrag (5).
 
 ## Nachtrag 04.12.2026 (3) Telefon T2: Konzept Echtzeit-Gespräch (Karte 046BF783, Erwartung f-d3034000), Branch `t3/telefon-t2-konzept`
 - Nur Konzept, kein Code: `docs/telefon-t2/KONZEPT.md` und `KONZEPT.pdf`. Gesprächsablauf als zwölf Zustände (Z0 Bereit bis Z11 Beendet) mit Dazwischenreden („stoppt die Stimme, nicht die Arbeit“), Weg-Wechsel, Stille, Abbruch; Kanal #brain (Wortlaut eingeklappt je Gespräch, kein Ton gespeichert als Vorschlag); Anzeige von Weg und Monatsgrenze; Messprotokoll für die Probewoche (erster Ton, Weg, Kosten, ohne Inhalte).
