@@ -58,17 +58,6 @@ extension RunnerCLI {
         return VoiceWorker(server: server, stt: engines.stt, tts: Self.logging(engines.tts, settings.log), settings: settings)
     }
 
-    /// Any HTTP answer within 2 s counts: the engine listens (the speech request itself needs the key).
-    static func isReachable(_ endpoint: URL) async -> Bool {
-        var request = URLRequest(url: endpoint, timeoutInterval: 2)
-        request.httpMethod = "GET"
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = 2; configuration.timeoutIntervalForResource = 2
-        let session = URLSession(configuration: configuration)
-        defer { session.invalidateAndCancel() }
-        return (try? await session.data(for: request))?.1 is HTTPURLResponse
-    }
-
     /// Hands the runner log to the voices that say which voice spoke.
     static func logging(_ tts: any TextToSpeech, _ log: @escaping @Sendable (String) -> Void) -> any TextToSpeech {
         if var capped = tts as? CappedCloudTextToSpeech { capped.log = log; capped.local = logging(capped.local, log); return capped }
@@ -174,7 +163,7 @@ extension RunnerCLI {
             return 1
         }
         guard let key = context.environment["TODO_RUNNER_VOICE_KEY"], !key.isEmpty else {
-            context.err("TODO_RUNNER_VOICE_KEY (API-Key der Sprachausgabe) fehlt. Die Engine soll nur mit Schlüssel und nur auf Loopback erreichbar sein.")
+            context.err("TODO_RUNNER_VOICE_KEY (API-Key der Sprachausgabe) fehlt. Die Engine soll nur mit Schlüssel und nur auf Loopback erreichbar sein. Setzen, ohne dass der Schlüssel sichtbar wird: `read -rs TODO_RUNNER_VOICE_KEY && export TODO_RUNNER_VOICE_KEY`, dann diesen Befehl wiederholen und danach `unset TODO_RUNNER_VOICE_KEY`.")
             return 1
         }
         func value(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
@@ -184,6 +173,7 @@ extension RunnerCLI {
         config.externalTTS = external
         try config.save(to: context.directory)
         context.out("Externe Sprachausgabe \(url.absoluteString) gespeichert (Modell \(external.model), Stimme \(external.voice), Schlüssel im Schlüsselbund). Scheitert sie, spricht die Systemstimme. Laufenden Runner neu starten.")
+        context.out("Stimmnamen nennt die Engine (ihre Stimmenliste); ohne --voice wird „alloy“ gesendet, der Name einer OpenAI-Stimme.")
         return 0
     }
 
@@ -204,21 +194,37 @@ extension RunnerCLI {
         } else {
             context.out("OpenAI-Sprachausgabe: aus (nur lokale Stimme)")
         }
-        if let external = config.externalTTS {
-            let active = engines.tts is FallbackTextToSpeech || (engines.tts as? CappedCloudTextToSpeech)?.local is FallbackTextToSpeech
-            let name = "\(external.endpoint.absoluteString) (Modell \(external.model), Stimme \(external.voice))"
-            if !active {
-                context.out("Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt; es spricht die Systemstimme (`todo-runner voice-setup --http-tts <URL>` mit TODO_RUNNER_VOICE_KEY erneut ausführen)")
-            } else if await Self.isReachable(external.endpoint) {
-                context.out("Externe Sprachausgabe: \(name), erreichbar, Rückfall Systemstimme")
-            } else {
+        await engines.tts.refreshReadiness()
+        // The OpenAI voice never counts for readiness; the local side is the external voice (if any) and the system voice.
+        let local = (engines.tts as? CappedCloudTextToSpeech)?.local ?? engines.tts
+        let external = local as? FallbackTextToSpeech
+        let system = external?.fallback ?? local
+        let installVoice = "Systemeinstellungen > Bedienungshilfen > Gesprochene Inhalte"
+        if let setup = config.externalTTS {
+            let name = "\(setup.endpoint.absoluteString) (Modell \(setup.model), Stimme \(setup.voice))"
+            let fix = "(`todo-runner voice-setup --http-tts <URL>` mit TODO_RUNNER_VOICE_KEY erneut ausführen)"
+            if external == nil {
+                context.out("Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt; \(system.isReady ? "es spricht die Systemstimme" : "und es gibt keine deutsche Systemstimme: niemand kann sprechen") \(fix)")
+            } else if external?.primary.isReady == true {
+                context.out("Externe Sprachausgabe: \(name), erreichbar, \(system.isReady ? "Rückfall Systemstimme" : "ohne Rückfall (keine deutsche Systemstimme)")")
+            } else if system.isReady {
                 context.out("Externe Sprachausgabe: \(name), nicht erreichbar: es spricht die Systemstimme")
+            } else {
+                context.out("Externe Sprachausgabe: \(name), nicht erreichbar, und es gibt keine deutsche Systemstimme: niemand kann sprechen (Engine starten oder \(installVoice))")
             }
         } else {
             context.out("Externe Sprachausgabe: aus (Systemstimme)")
         }
         context.out("Spracherkennung: \(engines.stt.isReady ? "bereit" : engines.stt.notReadyReason)")
-        context.out("Sprachausgabe: \(engines.tts.isReady ? "deutsche Stimme vorhanden" : "keine deutsche Stimme installiert (Systemeinstellungen > Bedienungshilfen > Gesprochene Inhalte)")")
+        if external?.primary.isReady == true {
+            context.out("Sprachausgabe: bereit (externe Stimme)")
+        } else if system.isReady {
+            context.out("Sprachausgabe: bereit (deutsche Systemstimme)")
+        } else if config.externalTTS != nil {
+            context.out("Sprachausgabe: keine Stimme bereit (externe Sprachausgabe nicht erreichbar, keine deutsche Systemstimme)")
+        } else {
+            context.out("Sprachausgabe: keine Stimme bereit (keine deutsche Systemstimme installiert: \(installVoice))")
+        }
         let ready = engines.stt.isReady && engines.tts.isReady
         context.out("Fähigkeit sprache: \(ready ? "wird gemeldet" : "wird NICHT gemeldet")")
         return ready ? 0 : 1
@@ -233,6 +239,7 @@ extension RunnerCLI {
         let config = try loadConfig()
         guard let worker = try makeVoiceWorker(config: config) else { context.err("Sprache nicht eingerichtet."); return 1 }
         await worker.sweepWorkDirectory()
+        await worker.refreshReadiness()
         guard !worker.capabilities().isEmpty else { context.err("Fähigkeit sprache nicht verfügbar (`voice-status`)."); return 1 }
         await worker.reportCapabilities()
         let end = Date().addingTimeInterval(timeout)

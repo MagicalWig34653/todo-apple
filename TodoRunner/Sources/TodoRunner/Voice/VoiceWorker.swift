@@ -45,9 +45,13 @@ public actor VoiceWorker {
     /// "sprache" only when the speech model AND the German voice are available.
     public nonisolated func capabilities() -> [String] { stt.isReady && tts.isReady ? ["sprache"] : [] }
 
-    /// Reports capabilities once. Returns the effective ones, nil if the server was not reachable.
+    /// Re-checks the voice (an external engine may have started or stopped).
+    public func refreshReadiness() async { await tts.refreshReadiness() }
+
+    /// Reports capabilities once, after re-checking the voice. Returns the effective ones, nil if the server was not reachable.
     @discardableResult
     public func reportCapabilities() async -> [String]? {
+        await refreshReadiness()
         do { return try await server.heartbeat(capabilities: capabilities()) }
         catch { settings.log("Sprach-Heartbeat fehlgeschlagen: \(Self.describe(error))"); return nil }
     }

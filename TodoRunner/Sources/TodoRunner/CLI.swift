@@ -222,6 +222,7 @@ public struct RunnerCLI: Sendable {
             logFile(token: config.token).append("Runner gestartet (Gerät \(config.deviceID.uuidString.lowercased())).")
             let voice = try? makeVoiceWorker(config: config)
             if let voice {
+                await voice.refreshReadiness()
                 logFile(token: config.token).append("Sprach-Worker aktiv (Fähigkeit sprache: \(voice.capabilities().isEmpty ? "nein" : "ja")).")
             }
             await withTaskGroup(of: Void.self) { group in
@@ -466,6 +467,7 @@ public struct RunnerCLI: Sendable {
         // Voice (optional)
         if VoiceConfig.exists(in: context.directory), let voiceConfig = try? VoiceConfig.load(from: context.directory),
            let engines = try? context.makeVoiceEngines?(voiceConfig, context.directory, context.secrets) {
+            await engines.tts.refreshReadiness()
             if engines.stt.isReady && engines.tts.isReady { add(.ok, "Sprache", "Modell und deutsche Stimme bereit; Fähigkeit sprache wird gemeldet.") }
             else { add(.warning, "Sprache", "Modell oder deutsche Stimme fehlt; Fähigkeit sprache wird nicht gemeldet (`todo-runner voice-status`).") }
         }

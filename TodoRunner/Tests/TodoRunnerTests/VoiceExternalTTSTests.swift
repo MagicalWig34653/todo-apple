@@ -30,9 +30,9 @@ extension VoiceNetworkTests {
         VoiceGuardProtocol.reset(body: wavTone(seconds: 1.5))
         let config = ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!, model: "tts-1", voice: "thorsten")
         let tts = try HTTPTextToSpeech(config: config, apiKey: "local-key", session: VoiceGuardProtocol.session)
-        #expect(tts.isReady)
         let file = dir.appendingPathComponent("reply.m4a")
         try await tts.synthesize("Hallo Lino.", to: file)
+        #expect(tts.isReady, "a spoken reply shows that the engine answers")
 
         let request = try #require(VoiceGuardProtocol.requests.first)
         #expect(request.httpMethod == "POST" && request.url?.absoluteString == "http://127.0.0.1:8880/v1/audio/speech")
@@ -69,6 +69,55 @@ extension VoiceNetworkTests {
         await #expect(throws: VoiceEngineError.replyTooLong) { try await tts.synthesize("lang", to: file) }
         #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).isEmpty)
     }
+
+    /// Review f-034eb903 R3 B1: a stored key alone is no voice; ready only while the engine answers.
+    @Test func externalVoiceIsReadyOnlyWhileTheEngineAnswers() async throws {
+        let dir = scratch("http-tts-ready"); defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        VoiceGuardProtocol.reset(status: 404)
+        let config = ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!)
+        let up = try HTTPTextToSpeech(config: config, apiKey: "k", session: VoiceGuardProtocol.session)
+        #expect(!up.isReady, "not checked yet: a stored key alone does not make a voice")
+        #expect(up.isConfigured)
+        await up.refreshReadiness()
+        #expect(up.isReady, "any HTTP answer: the engine listens")
+        #expect(VoiceGuardProtocol.requests.map(\.httpMethod) == ["GET"])
+
+        let down = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!), apiKey: "k")
+        await down.refreshReadiness()
+        #expect(!down.isReady, "nothing listens on port 9")
+        #expect(down.isConfigured, "the fallback keeps trying it, so a restarted engine is used again")
+
+        // A reply that cannot reach the engine marks it down until the next check.
+        VoiceGuardProtocol.reset(body: wavTone(seconds: 0.5))
+        try await up.synthesize("Hallo.", to: dir.appendingPathComponent("a.m4a"))
+        #expect(up.isReady)
+        let wasUp = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!), apiKey: "k",
+                                         session: VoiceGuardProtocol.session)
+        await wasUp.refreshReadiness()
+        #expect(wasUp.isReady)
+        let real = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!), apiKey: "k")
+        await #expect(throws: (any Error).self) { try await real.synthesize("Hallo.", to: dir.appendingPathComponent("b.m4a")) }
+        #expect(!real.isReady)
+
+        let noKey = try HTTPTextToSpeech(config: config, apiKey: "", session: VoiceGuardProtocol.session)
+        await noKey.refreshReadiness()
+        #expect(!noKey.isReady && !noKey.isConfigured)
+    }
+
+    /// Review f-034eb903 R3 B1: the fallback still tries a configured engine that was not checked yet (or was down before).
+    @Test func fallbackTriesAConfiguredExternalVoiceBeforeItsFirstCheck() async throws {
+        let dir = scratch("http-tts-unknown"); defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        VoiceGuardProtocol.reset(body: wavTone(seconds: 0.5))
+        let external = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!), apiKey: "k",
+                                            session: VoiceGuardProtocol.session)
+        let system = FakeTTS()
+        let tts = FallbackTextToSpeech(primary: external, fallback: system)
+        try await tts.synthesize("Hallo.", to: dir.appendingPathComponent("reply.m4a"))
+        #expect(system.texts.isEmpty, "the external voice spoke")
+        #expect(VoiceGuardProtocol.requests.map(\.httpMethod) == ["POST"])
+    }
 }
 
 @Suite struct ExternalVoiceFallbackTests {
@@ -94,6 +143,7 @@ extension VoiceNetworkTests {
         #expect(tts.isReady)
         system.ready = false
         #expect(!tts.isReady)
+        // A ready stub stands for an engine that answered its last check (see externalVoiceIsReadyOnlyWhileTheEngineAnswers).
         external.ready = true
         #expect(tts.isReady)
         #expect(lines.all.contains { $0.contains("externe Stimme") })
@@ -101,7 +151,66 @@ extension VoiceNetworkTests {
     }
 }
 
+extension ExternalVoiceFallbackTests {
+    /// Review f-034eb903 R3 B1: key stored, engine down, no German system voice: nobody can speak, so no capability.
+    @Test func engineDownWithoutSystemVoiceReportsNoCapability() async throws {
+        let system = FakeTTS(); system.ready = false
+        let external = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!), apiKey: "k")
+        let rig = VoiceRig(); defer { rig.cleanup() }
+        var settings = VoiceWorkerSettings(workDirectory: rig.work)
+        settings.pollInterval = .milliseconds(10)
+        let worker = VoiceWorker(server: rig.server, stt: rig.stt, tts: FallbackTextToSpeech(primary: external, fallback: system),
+                                 settings: settings)
+        #expect(worker.capabilities().isEmpty)
+        #expect(await worker.reportCapabilities() == [])
+        #expect(await rig.server.capabilityReports == [[]])
+    }
+
+    /// The capability report re-checks the engine first, so a started or stopped engine shows up within one interval.
+    @Test func capabilityReportRefreshesTheVoiceFirst() async throws {
+        let rig = VoiceRig(); defer { rig.cleanup() }
+        let tts = RefreshingTTS()
+        let worker = VoiceWorker(server: rig.server, stt: rig.stt, tts: tts, settings: VoiceWorkerSettings(workDirectory: rig.work))
+        #expect(worker.capabilities().isEmpty)
+        tts.answersNextCheck = true
+        #expect(await worker.reportCapabilities() == ["sprache"])
+        tts.answersNextCheck = false
+        #expect(await worker.reportCapabilities() == [])
+    }
+}
+
+/// Becomes ready only through `refreshReadiness`, like an engine that answers or not.
+final class RefreshingTTS: TextToSpeech, @unchecked Sendable {
+    private let lock = NSLock()
+    private var ready = false
+    var answersNextCheck = false
+    var isReady: Bool { lock.withLock { ready } }
+    func refreshReadiness() async { lock.withLock { ready = answersNextCheck } }
+    func synthesize(_ text: String, to file: URL) async throws { try Data("audio".utf8).write(to: file) }
+}
+
 extension VoiceSetupCLITests {
+    /// Review f-034eb903 R3 B1: the real `voice-status` text for "external voice set up, engine down, no system voice".
+    /// `TODO_VOICE_STATUS_OUT` keeps the output as evidence.
+    @Test func voiceStatusTellsTheTruthWhenTheEngineIsDownAndNoSystemVoiceExists() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let secrets = MemorySecretStore(), output = CLITests.Output()
+        var config = VoiceConfig(modelFolder: "/models/x")
+        config.externalTTS = ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!)
+        try config.save(to: f.state)
+        try secrets.write("tts-secret-1", account: ExternalTTSConfig.apiKeyAccount)
+        let silent = FakeTTS(); silent.ready = false
+        let cli = RunnerCLI(context: context(f, output, secrets: secrets, localVoice: silent))
+        #expect(try await cli.execute(["voice-status"]) == 1)
+        let out = output.out
+        if let path = ProcessInfo.processInfo.environment["TODO_VOICE_STATUS_OUT"] { try out.write(toFile: path, atomically: true, encoding: .utf8) }
+        #expect(out.contains("Externe Sprachausgabe: http://127.0.0.1:9 (Modell tts-1, Stimme alloy), nicht erreichbar, und es gibt keine deutsche Systemstimme: niemand kann sprechen (Engine starten oder Systemeinstellungen > Bedienungshilfen > Gesprochene Inhalte)"))
+        #expect(out.contains("Sprachausgabe: keine Stimme bereit"))
+        #expect(out.contains("Fähigkeit sprache: wird NICHT gemeldet"))
+        #expect(!out.contains("deutsche Stimme vorhanden"))
+        #expect(!out.contains("es spricht die Systemstimme"))
+    }
+
     @Test func externalVoiceIsSetUpOnLoopbackWithKeyAndShownInStatus() async throws {
         let f = try Fixture(); defer { f.cleanup() }
         let secrets = MemorySecretStore(), output = CLITests.Output()
@@ -113,6 +222,8 @@ extension VoiceSetupCLITests {
         #expect(output.err.contains("Abgelehnt"))
         #expect(try await plain.execute(["voice-setup", "--http-tts", "http://127.0.0.1:9"]) == 1)
         #expect(output.err.contains("TODO_RUNNER_VOICE_KEY"))
+        // Review f-034eb903 R3 N1: the error names the command that sets the key.
+        #expect(output.err.contains("read -rs TODO_RUNNER_VOICE_KEY && export TODO_RUNNER_VOICE_KEY"))
 
         let cli = RunnerCLI(context: context(f, output, secrets: secrets, env: ["TODO_RUNNER_VOICE_KEY": "tts-secret-1"]))
         #expect(try await cli.execute(["voice-setup", "--http-tts", "http://127.0.0.1:9", "--voice", "thorsten"]) == 0)
@@ -122,6 +233,8 @@ extension VoiceSetupCLITests {
         #expect(saved.modelFolder == "/models/x", "the recognition setup stays")
         #expect(!(try String(contentsOf: f.state.appendingPathComponent(VoiceConfig.fileName), encoding: .utf8)).contains("tts-secret"))
         #expect(output.out.contains("neu starten"))
+        // Review f-034eb903 R3 N2: where the voice names come from.
+        #expect(output.out.contains("Stimmnamen nennt die Engine (ihre Stimmenliste); ohne --voice wird „alloy“ gesendet"))
 
         var engines = try VoiceEngines.make(config: saved, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
         #expect(engines.tts is FallbackTextToSpeech)

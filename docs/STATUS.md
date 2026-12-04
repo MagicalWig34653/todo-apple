@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 04.12.2026 (2) Telefon T1-4 Nachforderung R3 (Abnahme f-034eb903 Runde 3, Karte 044F3620), Branch `t3/voice-r3`
+- B1 Bereitschaft der externen Stimme: Ein hinterlegter Schlüssel allein macht keine bereite Stimme mehr. Bereit ist sie nur, wenn die Engine bei der letzten Prüfung (vor jedem Heartbeat, 2 s) oder beim letzten Auftrag geantwortet hat; der Rückfall probiert sie trotzdem zuerst, damit eine neu gestartete Engine wieder spricht. Ist die Engine aus und gibt es keine deutsche Systemstimme, meldet der Runner die Fähigkeit nicht. `voice-status` sagt dann „niemand kann sprechen“ und nennt die Abhilfe; die Zeile „Sprachausgabe:“ nennt, wer spricht.
+- N1 Einrichtung ohne Schlüssel nennt `read -rs TODO_RUNNER_VOICE_KEY && export TODO_RUNNER_VOICE_KEY`. N2 Stimmnamen kommen von der Engine, `alloy` ist ein OpenAI-Name (Ausgabe und Doku). N3 Doku: keine konkrete Engine geprüft.
+- B2 offen: Frage 7C8589C6-5D8E-4427-81EA-E07E28D71B7E an Lino unbeantwortet.
+- Tests: rot `f649042` (16 Fehler); grün `swift test` 163/163.
+
 ## Nachtrag 04.12.2026 Telefon T1-4 Nachforderung R2 (Abnahme f-034eb903 Runde 2, Karte 044F3620), Branch `t3/voice-r2`
 - B1 externe Sprachausgabe (ADR 0030 Punkt 7): `voice-setup --http-tts <URL> [--voice V] [--model M]` bindet einen TTS-Dienst auf Loopback an (OpenAI-kompatibles `/v1/audio/speech`, WAV, Schlüssel aus `TODO_RUNNER_VOICE_KEY` im Schlüsselbund). Er gilt als lokale Stimme vor der Systemstimme (Rückfall bei Fehler), auch unter der OpenAI-Stimme. `voice-status` zeigt ihn samt Erreichbarkeit (2 s) und nennt bei fehlendem Schlüssel den Befehl (auch für die OpenAI-Stimme); `--http-tts off` schaltet ab.
 - N3 `voice-status` nennt „Tokenizer fehlt im Modellordner (`todo-runner voice-setup` erneut ausführen)“ statt „Modell fehlt“. N4 Kommentar an `HTTPSpeechToText`: VoiceStudio ist nicht geprüft (wie in der Doku).
