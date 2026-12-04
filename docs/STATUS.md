@@ -7,6 +7,10 @@
 - Offen: Server mergen und deployen, Lauf gegen den echten Server, Ton auf einem echten iPhone, Szene 07, Weg Mac, Mac-App, Bildschirmsperre (kein Hintergrundton).
 - Kein TestFlight, kein Upload.
 
+## Nachtrag 04.12.2026 (9) T1-5 Nachforderung nach Abnahme f-af159cb8 (Karte E0D21E27)
+- B4: `voice-status` zeigt das Ergebnis des letzten Abrufs der Serverstimme (`voice-speech-last.json`: Code und Zeit). Rot 8 Befunde, grün `swift test` (TodoRunner) 161/161. B5: veralteter Verweis auf `CappedCloudTextToSpeech` in `docs/RUNNER-SPRACHE.md` entfernt.
+- Offen: B1 (Verbrauchsanzeige, Variante A „Plakette oben“) hier nicht gebaut; sie sitzt auf dem T2-Gesprächsbildschirm, der parallel entsteht (Rückfrage ans Brain).
+
 ## Nachtrag 04.12.2026 (8) Telefon T1-5: OpenAI-Stimme vom Server (Karte E0D21E27), Branch `k8/t1-5-server-stimme`
 - Runner: holt die OpenAI-Stimme per `POST /v1/runner/voice/jobs/{id}/speech` (nur bei `cloudVoice`), jeder Fehler → lokale Stimme. `voice-setup --cloud-tts`, Monatsdeckel je Mac und `voice-usage.json` entfernt. `docs/RUNNER-SPRACHE.md`, `docs/entscheidungen.md`.
 - Tests: rot (6 Tests, 13 Befunde, Commit „Tests rot fuer die OpenAI-Stimme vom Server“), grün `swift test` (TodoRunner) 159/159, `swift test --package-path TodoCore` 631 (43 übersprungen, 0 Fehler). E2E `TodoRunner/scripts/voice-live.sh` gegen echtes Backend mit OpenAI-Stub: 8/8 ohne Schlüssel, `runnerFetchesTheOpenAIVoiceThroughTheServer` mit Stub grün.
