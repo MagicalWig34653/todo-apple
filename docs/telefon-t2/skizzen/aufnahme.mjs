@@ -57,7 +57,7 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .cap p b{color:#9B2C22}
 .pair{display:inline-flex;gap:32px;align-items:flex-start}
 .col h2{font-size:14px;font-weight:600;color:#555;margin:0 0 8px 4px;text-transform:uppercase;letter-spacing:.6px}
-.light{--bg:#FFFFFF;--raised:#F7F7F7;--group:#F2F2F7;--cell:#FFFFFF;--text:#000;--sec:#666669;--hair:#E8E8E8;--brand:#BD3529;--onbrand:#FFF;--purple:#7152C3;--orange:#C25E00;--orangebg:#FFF1E0;--red:#BF322B;--redbg:#FDECEA;--blue:#0062CC;--bluebg:#E6F0FC;--green:#248A3D;--chip:#EFEFF1;--on-fill:#FFF;--dim:rgba(0,0,0,.28);--side:#F3F3F5}
+.light{--bg:#FFFFFF;--raised:#F7F7F7;--group:#F2F2F7;--cell:#FFFFFF;--text:#000;--sec:#666669;--hair:#E8E8E8;--brand:#BD3529;--onbrand:#FFF;--purple:#7152C3;--orange:#A85100;--orangebg:#FFF1E0;--red:#BF322B;--redbg:#FDECEA;--blue:#0062CC;--bluebg:#E6F0FC;--green:#248A3D;--chip:#EFEFF1;--on-fill:#FFF;--dim:rgba(0,0,0,.28);--side:#F3F3F5}
 .dark{--bg:#1C1C1E;--raised:#262628;--group:#000;--cell:#1C1C1E;--text:#FFF;--sec:#A8A8AB;--hair:#38383A;--brand:#ED6E5E;--onbrand:#1C0D0D;--purple:#A68BEC;--orange:#FF9F0A;--orangebg:#3A2A12;--red:#FF6F63;--redbg:#3B1D1B;--blue:#409CFF;--bluebg:#13283F;--green:#30D158;--chip:#2C2C2E;--on-fill:#1C1C1E;--dim:rgba(0,0,0,.55);--side:#232325}
 .i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* Geräte */

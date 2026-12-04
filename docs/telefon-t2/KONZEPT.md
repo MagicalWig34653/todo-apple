@@ -479,6 +479,7 @@ Weitere Zustände dieser Ansicht:
 - Der Weg heißt in der Oberfläche wie in Nachtrag 6 „Lokal“ oder „OpenAI“. Beim Weg lokal steht der Name des Macs dabei („Lokal · Linos MacBook Pro“), weil mehrere Macs möglich sind (Nachtrag 8).
 - Beträge in Euro mit Komma und geschütztem Leerzeichen: „1,20 €“.
 - Zustand immer aus Symbol und Text, nie nur aus Farbe.
+- Kontrast mindestens 4,5 : 1 für Text in hell und dunkel. Berechnet aus den Farbwerten der Skizzen: schwächster Wert ist die Marke auf grauer Kapsel im Dunkeln (4,64 : 1); das Orange der Warnung (Szene 04) ist dafür im hellen Schema dunkler als das System-Orange (4,92 : 1 statt 3,86 : 1).
 - Die Anrede bleibt „du“, wie im heutigen Brain-Bildschirm.
 
 ### 3.11 Drei Varianten für die Anzeige von Weg und Verbrauch
