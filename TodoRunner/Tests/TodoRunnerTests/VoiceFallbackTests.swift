@@ -293,13 +293,13 @@ extension VoiceNetworkTests {
 
 @Suite(.serialized) struct VoiceSetupCLITests {
     func context(_ f: Fixture, _ output: CLITests.Output, secrets: MemorySecretStore, env: [String: String] = [:],
-                 localVoice: FakeTTS = FakeTTS(),
+                 localVoice: FakeTTS = FakeTTS(), session: URLSession = .shared,
                  whisperKit: @escaping @Sendable (URL) -> any SpeechToText = { _ in FakeSTT() }) -> CLIContext {
         CLIContext(directory: f.state, secrets: secrets, claudeExecutable: URL(fileURLWithPath: "/bin/sh"),
                    executablePath: "/usr/local/bin/todo-runner", environment: env.merging(["TODO_RUNNER_HOME": f.state.path]) { a, _ in a },
                    interval: .milliseconds(20), makeProvider: { _ in FakeProvider() },
                    makeVoiceEngines: { config, directory, secrets in
-                       try VoiceEngines.make(config: config, directory: directory, secrets: secrets, localVoice: localVoice, whisperKit: whisperKit)
+                       try VoiceEngines.make(config: config, directory: directory, secrets: secrets, localVoice: localVoice, session: session, whisperKit: whisperKit)
                    },
                    out: { output.addOut($0) }, err: { output.addErr($0) })
     }

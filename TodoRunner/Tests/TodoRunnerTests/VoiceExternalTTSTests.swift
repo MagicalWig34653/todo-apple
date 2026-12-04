@@ -74,14 +74,16 @@ extension VoiceNetworkTests {
     @Test func externalVoiceIsReadyOnlyWhileTheEngineAnswers() async throws {
         let dir = scratch("http-tts-ready"); defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        VoiceGuardProtocol.reset(status: 404)
+        VoiceGuardProtocol.reset(body: wavTone(seconds: 0.5))
         let config = ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!)
         let up = try HTTPTextToSpeech(config: config, apiKey: "k", session: VoiceGuardProtocol.session)
         #expect(!up.isReady, "not checked yet: a stored key alone does not make a voice")
         #expect(up.isConfigured)
         await up.refreshReadiness()
-        #expect(up.isReady, "any HTTP answer: the engine listens")
-        #expect(VoiceGuardProtocol.requests.map(\.httpMethod) == ["GET"])
+        #expect(up.isReady, "the probe reply was accepted (R5 B2: a GET alone does not check the key)")
+        await up.refreshReadiness()
+        #expect(up.isReady, "after that any HTTP answer: the engine listens")
+        #expect(VoiceGuardProtocol.requests.map(\.httpMethod) == ["POST", "GET"])
 
         let down = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!), apiKey: "k")
         await down.refreshReadiness()
@@ -280,6 +282,106 @@ extension VoiceSetupCLITests {
         try FileManager.default.removeItem(at: folder)
         #expect(try await cli.execute(["voice-status"]) == 1)
         #expect(output.out.contains("Spracherkennung: Modell fehlt (`todo-runner voice-setup`)"))
+    }
+}
+
+/// An engine on loopback that listens (GET answers 200) but refuses every speech request with 401: a wrong key.
+/// Stateless, so parallel suites cannot disturb it.
+final class WrongKeyEngine: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        let status = request.httpMethod == "POST" ? 401 : 200
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(#"{"error":"invalid api key"}"#.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+    static var session: URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [WrongKeyEngine.self]
+        return URLSession(configuration: configuration)
+    }
+}
+
+/// An engine on loopback that accepts the key and speaks (WAV for POST, 200 for GET). Stateless.
+final class SpeakingEngine: URLProtocol, @unchecked Sendable {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: request.httpMethod == "POST" ? wavTone(seconds: 0.3) : Data("{}".utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+    static var session: URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [SpeakingEngine.self]
+        return URLSession(configuration: configuration)
+    }
+}
+
+@Suite struct ExternalVoiceKeyTests {
+    /// Review f-034eb903 R5 B2: an engine that listens but refuses the key is no voice, before and after a reply.
+    @Test func aRefusedKeyIsNoVoice() async throws {
+        let dir = scratch("http-tts-wrong-key"); defer { try? FileManager.default.removeItem(at: dir) }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let external = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!), apiKey: "wrong",
+                                            session: WrongKeyEngine.session)
+        await external.refreshReadiness()
+        #expect(!external.isReady, "the engine listens but refuses the key")
+        let silent = FakeTTS(); silent.ready = false
+        let tts = FallbackTextToSpeech(primary: external, fallback: silent)
+        #expect(!tts.isReady, "nobody can speak: the capability must not be reported")
+        await #expect(throws: (any Error).self) { try await tts.synthesize("Hallo.", to: dir.appendingPathComponent("a.m4a")) }
+        await tts.refreshReadiness()
+        #expect(!external.isReady, "a refused reply keeps it not ready, although the engine answers GET")
+        #expect(try FileManager.default.contentsOfDirectory(atPath: dir.path).isEmpty, "the probe leaves no file")
+    }
+
+    @Test func anEngineThatAcceptsTheKeyIsReadyAfterTheCheck() async throws {
+        let external = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!), apiKey: "good",
+                                            session: SpeakingEngine.session)
+        #expect(!external.isReady)
+        await external.refreshReadiness()
+        #expect(external.isReady)
+        await external.refreshReadiness()
+        #expect(external.isReady)
+    }
+}
+
+extension VoiceSetupCLITests {
+    /// Review f-034eb903 R5 B2: the real `voice-status` text for a wrong key (engine listens, refuses every reply).
+    /// `TODO_VOICE_STATUS_WRONG_KEY_OUT` keeps the output (with system voice) as evidence, `…_SILENT_OUT` without.
+    @Test func voiceStatusNamesARefusedKey() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let secrets = MemorySecretStore()
+        var config = VoiceConfig(modelFolder: "/models/x")
+        config.externalTTS = ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!)
+        try config.save(to: f.state)
+        try secrets.write("wrong-key", account: ExternalTTSConfig.apiKeyAccount)
+        let env = ProcessInfo.processInfo.environment
+        let fix = "(`todo-runner voice-setup --http-tts <URL>` mit dem richtigen TODO_RUNNER_VOICE_KEY erneut ausführen)"
+
+        let output = CLITests.Output()
+        let cli = RunnerCLI(context: context(f, output, secrets: secrets, session: WrongKeyEngine.session))
+        #expect(try await cli.execute(["voice-status"]) == 0)
+        if let path = env["TODO_VOICE_STATUS_WRONG_KEY_OUT"] { try output.out.write(toFile: path, atomically: true, encoding: .utf8) }
+        #expect(output.out.contains("Externe Sprachausgabe: http://127.0.0.1:8880 (Modell tts-1, Stimme alloy), Schlüssel abgelehnt (HTTP 401): es spricht die Systemstimme \(fix)"))
+        #expect(output.out.contains("Sprachausgabe: bereit (deutsche Systemstimme)"))
+        #expect(!output.out.contains("bereit (externe Stimme)"))
+        #expect(!output.out.contains("erreichbar"))
+
+        let silentOut = CLITests.Output()
+        let silent = FakeTTS(); silent.ready = false
+        let none = RunnerCLI(context: context(f, silentOut, secrets: secrets, localVoice: silent, session: WrongKeyEngine.session))
+        #expect(try await none.execute(["voice-status"]) == 1)
+        if let path = env["TODO_VOICE_STATUS_WRONG_KEY_SILENT_OUT"] { try silentOut.out.write(toFile: path, atomically: true, encoding: .utf8) }
+        #expect(silentOut.out.contains("Schlüssel abgelehnt (HTTP 401), und es gibt keine deutsche Systemstimme: niemand kann sprechen \(fix)"))
+        #expect(silentOut.out.contains("Sprachausgabe: keine Stimme bereit (externe Sprachausgabe lehnt den Schlüssel ab, keine deutsche Systemstimme)"))
+        #expect(silentOut.out.contains("Fähigkeit sprache: wird NICHT gemeldet"))
     }
 }
 
