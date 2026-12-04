@@ -13,7 +13,7 @@
 5. Die App zeigt oben immer eine Plakette mit dem Weg. Beim Weg OpenAI steht der Verbrauch dabei, z. B. „1,20 € von 5 €“.
 6. Ab 80 % der Monatsgrenze warnt die App. Ist die Grenze erreicht, sagt die Stimme das, nennt, wer sie anhebt, und es geht mit Text weiter.
 7. Das Messprotokoll hält je Gespräch und je Wortwechsel Zeiten, Weg und Kosten fest, ohne Inhalte. Die Probewoche wertet daraus Median und 90. Perzentil aus.
-8. Offen bleiben vier Fragen an Lino (Kapitel 6). Die Zählung der Kosten pro Nutzer hängt zusätzlich an Linos Frage 7C8589C6.
+8. Offen bleiben fünf Fragen an Lino (Kapitel 6), davon eine als Variantenwahl der Anzeige (3.11). Die Zählung der Kosten pro Nutzer hängt zusätzlich an Linos Frage 7C8589C6.
 
 ## Vorgaben (entschieden, nicht Teil dieses Konzepts)
 
@@ -300,7 +300,17 @@ Statuszeilen in der Mitte (immer mit Symbol, nie nur Farbe):
 | Stumm | „Stumm. Das Brain hört dich nicht.“ | `mic.slash.fill` |
 | Z10 | „Verbindung unterbrochen. Ich versuche es wieder …“ | `wifi.exclamationmark` |
 
-Ladezustand (Z1): Die Plakette zeigt „Weg wird gewählt …“ mit drehendem Kreis. Die Knöpfe „Stumm“ und „Tastatur“ sind ausgegraut, „Beenden“ geht.
+Ladezustand (Z1): Die Plakette zeigt „Weg wird gewählt …“ mit drehendem Kreis. Die Knöpfe „Stumm“ und „Tastatur“ sind ausgegraut, „Beenden“ geht. Die Gesprächszeit beginnt erst mit Z2.
+
+![Zustand Laden (Z1) – iPhone hell und dunkel](skizzen/10-verbinden-iphone.png)
+
+![Zustand Laden (Z1) – Mac hell und dunkel](skizzen/10-verbinden-mac.png)
+
+Fehlerzustand (Z10): Die Plakette bleibt, die Mitte zeigt `wifi.exclamationmark` und „Verbindung unterbrochen“, darunter „Ich versuche es wieder …“. Nach 10 s ohne Verbindung endet das Gespräch (Z11) mit dem Hinweis „Das Gespräch wurde getrennt. Offene Antworten kommen als Text.“ **Annahme** für diesen Wortlaut.
+
+![Zustand Fehler (Z10) – iPhone hell und dunkel](skizzen/11-verbindung-unterbrochen-iphone.png)
+
+![Zustand Fehler (Z10) – Mac hell und dunkel](skizzen/11-verbindung-unterbrochen-mac.png)
 
 ### 3.3 Szene 01: Gespräch läuft, Weg Mac
 
@@ -410,6 +420,12 @@ Ladezustand (Z1): Die Plakette zeigt „Weg wird gewählt …“ mit drehendem K
 
 ![Gerade kein Gespräch möglich – Mac hell und dunkel](skizzen/06-kein-weg-mac.png)
 
+Fall d (ohne Recht „Sprache nutzen“) gezeichnet: Der Knopf „Gespräch“ bleibt sichtbar, das Blatt erklärt, wer freischaltet, und bietet nur „Nachricht schreiben“.
+
+![Ohne Recht – iPhone hell und dunkel](skizzen/12-ohne-recht-iphone.png)
+
+![Ohne Recht – Mac hell und dunkel](skizzen/12-ohne-recht-mac.png)
+
 ### 3.9 Szene 07: Einstellungen „Weg und Verbrauch“
 
 - **Name:** Weg und Verbrauch
@@ -464,6 +480,22 @@ Weitere Zustände dieser Ansicht:
 - Beträge in Euro mit Komma und geschütztem Leerzeichen: „1,20 €“.
 - Zustand immer aus Symbol und Text, nie nur aus Farbe.
 - Die Anrede bleibt „du“, wie im heutigen Brain-Bildschirm.
+
+### 3.11 Drei Varianten für die Anzeige von Weg und Verbrauch
+
+Szenen 01 bis 07 zeigen Variante A. Zum Vergleich dieselbe Lage wie in Szene 02 (Weg OpenAI, 1,20 € von 5 €) in zwei anderen Formen. Die Wahl ist Frage 5 und läuft als Variantenwahl im Review.
+
+| Variante | So sieht es aus | Vorteil | Nachteil |
+|---|---|---|---|
+| **A Plakette oben (Empfehlung)** | Kapsel unter dem Titel: Symbol, Weg, Betrag (Szene 02) | Weg und Kosten sind das Erste, was man sieht; eine Stelle für Wechsel und Warnung (Szenen 03, 04); antippbar | Nimmt oben eine Zeile weg |
+| B Leiste über den Knöpfen | Weg und „diesen Monat 1,20 € von 5 €“ mit Balken unten | Balken zeigt den Rest auf einen Blick; nah am Daumen | Liegt beim Sprechen außer Sicht; Wechsel-Hinweis oben und Weg unten sind getrennt |
+| C Nur Symbol neben der Zeit | Wolke und „OpenAI“ klein, Betrag erst nach Tippen | Ruhigster Bildschirm | Kosten sind nicht sichtbar, obwohl der Weg Geld kostet; kleines Ziel zum Tippen |
+
+![Variante B: Leiste über den Knöpfen – iPhone hell und dunkel](skizzen/08-variante-b-fusszeile-iphone.png)
+
+![Variante C: nur Symbol neben der Zeit – iPhone hell und dunkel](skizzen/09-variante-c-symbol-iphone.png)
+
+Begründung der Empfehlung: Nachtrag 6 verlangt, dass die App den Weg zeigt, und beim Weg OpenAI kostet jedes Gespräch Geld. Variante A zeigt beides ohne Tippen an der Stelle, auf die man beim Öffnen schaut, und ist dieselbe Stelle für den Wechsel- und Warnhinweis. Die Mac-App folgt der gewählten Variante wie in den Szenen 01 bis 04.
 
 ## 4. Messprotokoll für die Probewoche
 
@@ -607,6 +639,14 @@ Kubus-Patientendaten gehen nie an OpenAI. Offen ist, wie das Gespräch reagiert,
 - Wer Kubus-Projekte sehen darf, bekommt den Weg OpenAI gar nicht. Am sichersten, aber diese Personen können ohne Mac nicht sprechen.
 
 In allen drei Fällen gilt: Was die Person selbst sagt, hört OpenAI auf diesem Weg. Deshalb der feste Hinweis in Szene 02.
+
+### Frage 5: Wie zeigt die App Weg und Verbrauch im Gespräch?
+
+Wird im Review als Variantenwahl gestellt (Bilder in 3.11 und Szene 02).
+
+- **A Plakette oben (Empfehlung).** Weg und Kosten sofort sichtbar, eine Stelle für Wechsel und Warnung.
+- B Leiste mit Balken über den Knöpfen. Rest auf einen Blick, aber beim Sprechen außer Sicht.
+- C Nur Symbol neben der Zeit, Betrag erst beim Tippen. Ruhig, aber die Kosten sind versteckt.
 
 ## Anhang: Annahmen in diesem Konzept
 

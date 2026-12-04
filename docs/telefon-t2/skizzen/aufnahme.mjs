@@ -34,6 +34,9 @@ const P = {
 	speaker: '<path d="M11 5 6 9H2v6h4l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
 	branch: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="7" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v10M18 9a8 8 0 0 1-12 6"/>',
 	check: '<path d="M20 6 9 17l-5-5"/>',
+	spin: '<path d="M12 3a9 9 0 1 0 9 9" stroke-width="2.6"/>',
+	dots: '<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
+	wifiEx: '<path d="M2 8.8a15 15 0 0 1 14-3.6M5 12.6a10 10 0 0 1 9.5-2.5M8.5 16.2a5 5 0 0 1 4.5-1.3"/><path d="M20 5v7M20 16h.01" stroke-width="2.4"/><circle cx="11" cy="20" r="1.2" fill="currentColor" stroke="none"/>',
 	phoneOffCircle: '<circle cx="12" cy="12" r="11" fill="currentColor" stroke="none"/><path d="M5.6 13.7c-.3-.3-.3-.9 0-1.2C7.3 10.9 9.6 10 12 10s4.7.9 6.4 2.5c.3.3.3.9 0 1.2l-1 1c-.3.3-.8.3-1.1.1l-1.2-.8c-.3-.2-.4-.5-.4-.8v-1a6 6 0 0 0-3.4 0v1c0 .3-.1.6-.4.8l-1.2.8c-.3.2-.8.2-1.1-.1z" fill="var(--on-fill)" stroke="none"/>',
 	sparkle: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
 	folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
@@ -100,6 +103,7 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .rb b .i{font-size:28px}
 .rb.end b{background:#E0352B;color:#fff}
 .rb.end b .i{font-size:40px}
+.rb.dis{opacity:.4}
 /* Brain-Bildschirm */
 .nav{display:flex;justify-content:space-between;align-items:center;padding:4px 18px 0;flex:none}
 .circ{width:44px;height:44px;border-radius:50%;border:1px solid var(--hair);display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg)}
@@ -167,6 +171,14 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .navsmall .i{font-size:22px}
 .settitle{font-size:30px;font-weight:700;padding:4px 20px 0;background:var(--group);flex:none}
 .macset{flex:1;background:var(--group);padding:6px 24px;overflow:hidden}
+/* Varianten der Anzeige */
+.foot{width:100%;margin-bottom:22px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:15px}
+.foot .l{display:flex;align-items:center;gap:8px;font-weight:600}
+.foot .l .i{color:var(--brand);font-size:18px}
+.foot .l .c{margin-left:auto;font-weight:400;color:var(--sec);font-size:14px}
+.foot .track{height:6px;margin:9px 0 0}
+.mini{display:inline-flex;align-items:center;gap:5px;font-size:15px;color:var(--sec);margin-left:10px}
+.mini .i{color:var(--brand);font-size:17px}
 `;
 
 // ---------- Bausteine ----------
@@ -178,12 +190,13 @@ const waveQuiet = bars([10, 14, 18, 12, 20, 14, 10, 16, 12, 10, 14, 10, 8]);
 const pill = (icon, text, cost = '', cls = '') => `<div class="pill ${cls}">${I(icon)}<span>${text}</span>${cost ? `<span class="c">· ${cost}</span>` : ''}${I('chev')}</div>`;
 const note = (cls, icon, text) => `<div class="note ${cls}">${I(icon)}<span>${text}</span></div>`;
 const state = (icon, text) => `<div class="state">${I(icon)}<span>${text}</span></div>`;
-const btns = `<div class="btns"><div class="rb">${'<b>' + I('micOff') + '</b>'}Stumm</div><div class="rb"><b>${I('keyboard')}</b>Tastatur</div><div class="rb end"><b>${I('phoneDown')}</b>Beenden</div></div>`;
+const btnsOf = (dis = '') => `<div class="btns"><div class="rb ${dis}">${'<b>' + I('micOff') + '</b>'}Stumm</div><div class="rb ${dis}"><b>${I('keyboard')}</b>Tastatur</div><div class="rb end"><b>${I('phoneDown')}</b>Beenden</div></div>`;
+const btns = btnsOf();
 
-function callScreen({ pillHtml, notes = '', wave, st, said = '' }) {
-	return `<div class="call"><div class="callhead"><h3>Gespräch</h3><span class="t">02:14</span></div>
+function callScreen({ pillHtml = '', notes = '', wave, st, said = '', foot = '', head = '', disabled = false, time = '02:14' }) {
+	return `<div class="call"><div class="callhead"><h3>Gespräch</h3><span class="t">${head}${time}</span></div>
 	${pillHtml}${notes}
-	<div class="mid">${wave}${st}${said ? `<div class="said">${said}</div>` : ''}</div>${btns}</div>`;
+	<div class="mid">${wave}${st}${said ? `<div class="said">${said}</div>` : ''}</div>${foot}${disabled ? btnsOf('dis') : btns}</div>`;
 }
 
 const feedConv = `
@@ -208,6 +221,12 @@ const boxLimit = `<div class="box">${I('octagon')}<div><h4>Monatsgrenze erreicht
 
 const noWayText = 'Linos MacBook Pro ist nicht erreichbar, und die Monatsgrenze für OpenAI ist erreicht. Schalte den Mac ein oder schreib dem Brain.';
 const sheetPhone = `<div class="dimmer"></div><div class="sheet"><div class="grab"></div>${I('phoneOffCircle', 'ic')}<h4>Gerade kein Gespräch möglich</h4><p>${noWayText}</p><div class="pbtn">Erneut versuchen</div><div class="sbtn">Nachricht schreiben</div></div>`;
+const feedText = `
+	<div class="bub me">Wie steht es um den Build von Todolino?</div>
+	<div class="bub bot">Der Build von heute Mittag ist grün. Er liegt seit 13 Uhr in TestFlight.</div>`;
+const lockText = 'Lino kann das in den Freigaben einschalten. Schreiben kannst du dem Brain jederzeit.';
+const sheetLockPhone = `<div class="dimmer"></div><div class="sheet"><div class="grab"></div>${I('lock', 'ic')}<h4>Gespräche sind für dich nicht freigeschaltet</h4><p>${lockText}</p><div class="pbtn">Nachricht schreiben</div></div>`;
+const sheetLockMac = `<div class="dimmer" style="background:rgba(0,0,0,.12)"></div><div class="macsheet">${I('lock', 'ic')}<h4>Gespräche sind für dich nicht freigeschaltet</h4><p>${lockText}</p><div class="row"><span class="mbtn p">Nachricht schreiben</span></div></div>`;
 const sheetMac = `<div class="dimmer" style="background:rgba(0,0,0,.12)"></div><div class="macsheet">${I('phoneOffCircle', 'ic')}<h4>Gerade kein Gespräch möglich</h4><p>${noWayText}</p><div class="row"><span class="mbtn">Nachricht schreiben</span><span class="mbtn p">Erneut versuchen</span></div></div>`;
 
 const settingsGroups = `
@@ -261,6 +280,31 @@ const S = [
 		phone: () => `<div class="navsmall" style="background:var(--group)">${I('back')}Sprache</div><div class="settitle">Gespräch</div><div class="group">${settingsGroups}</div>`,
 		mac: () => `<div class="macset"><div class="bigtitle" style="padding:8px 0 0">Gespräch</div>${settingsGroups}</div>`,
 	},
+	{
+		id: '10-verbinden', title: 'Zustand Laden · Gespräch wird verbunden (Z1)',
+		check: 'Plakette „Weg wird gewählt …“ mit drehendem Kreis, Mitte „Verbinde …“, noch keine Gesprächszeit. Stumm und Tastatur ausgegraut, Beenden geht schon. Nach 8 s ohne Erfolg kommt das Blatt aus Szene 06.',
+		body: () => callScreen({ pillHtml: `<div class="pill">${I('spin')}<span>Weg wird gewählt …</span></div>`, wave: waveQuiet, st: state('dots', 'Verbinde …'), disabled: true, time: '' }),
+	},
+	{
+		id: '11-verbindung-unterbrochen', title: 'Zustand Fehler · Verbindung unterbrochen (Z10)',
+		check: 'Symbol und Text sagen, was los ist und dass die App es von selbst wieder versucht (10 s). Der Weg bleibt stehen. Danach endet das Gespräch mit Hinweis, offene Antworten kommen als Text.',
+		body: () => callScreen({ pillHtml: pill('laptop', 'Lokal · Linos MacBook Pro'), wave: waveQuiet, st: state('wifiEx', 'Verbindung unterbrochen'), said: 'Ich versuche es wieder …' }),
+	},
+	{
+		id: '12-ohne-recht', title: 'Zustand ohne Recht · Gespräche nicht freigeschaltet (Szene 06, Fall d)',
+		check: 'Wer das Recht „Sprache nutzen“ nicht hat, sieht den Knopf „Gespräch“ trotzdem; nach Tippen erklärt das Blatt, wer freischaltet, und bietet Schreiben an. Kein toter Knopf.',
+		phone: () => brainPhone({ feed: feedText, overlay: sheetLockPhone }), mac: () => brainMac({ feed: feedText, overlay: sheetLockMac }),
+	},
+	{
+		id: '08-variante-b-fusszeile', devices: ['iphone'], title: 'Variante B · Weg und Verbrauch als Leiste über den Knöpfen',
+		check: 'Gleiche Lage wie Szene 02, aber ohne Plakette oben: Weg und Verbrauch stehen mit Balken unten über den Knöpfen. Vergleiche mit Szene 02 (Variante A, Empfehlung).',
+		body: () => callScreen({ wave: waveSpeak, st: state('speaker', 'Brain spricht'), said: 'Der Build von heute Mittag ist grün.', foot: `<div class="foot"><div class="l">${I('cloud')}OpenAI<span class="c">diesen Monat 1,20&nbsp;€ von 5&nbsp;€</span></div><div class="track"><span style="width:24%"></span></div></div>` }),
+	},
+	{
+		id: '09-variante-c-symbol', devices: ['iphone'], title: 'Variante C · Nur ein kleines Symbol, Verbrauch erst beim Tippen',
+		check: 'Gleiche Lage wie Szene 02, aber nur Wolke und „OpenAI“ klein neben der Zeit. Den Betrag sieht man erst nach Tippen oder in den Einstellungen. Vergleiche mit Szene 02 (Variante A, Empfehlung).',
+		body: () => callScreen({ wave: waveSpeak, st: state('speaker', 'Brain spricht'), said: 'Der Build von heute Mittag ist grün.', head: `<span class="mini">${I('cloud')}OpenAI</span>&nbsp;&nbsp;` }),
+	},
 ];
 
 function phoneFrame(theme, inner) {
@@ -288,7 +332,7 @@ function page(s, dev) {
 const only = process.argv[2];
 const browser = await chromium.launch();
 for (const s of S.filter((x) => !only || x.id.includes(only))) {
-	for (const dev of ['iphone', 'mac']) {
+	for (const dev of s.devices ?? ['iphone', 'mac']) {
 		const file = resolve(html, `${s.id}-${dev}.html`);
 		writeFileSync(file, page(s, dev));
 		const p = await browser.newPage({ deviceScaleFactor: dev === 'iphone' ? 2 : 1.5, viewport: { width: 2000, height: 1200 } });
