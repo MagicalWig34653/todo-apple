@@ -163,6 +163,7 @@ public actor VoiceWorker {
             let size = (try FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int) ?? 0
             guard size <= VoiceLimits.maxBytes else { throw VoiceEngineError.replyTooLong }
             settings.log("Sprachausgabe: OpenAI über den Server")
+            remember(SpeechStatus.ok)
             return true
         } catch {
             try? FileManager.default.removeItem(at: file)
@@ -174,9 +175,16 @@ public actor VoiceWorker {
                 case nil: "Audio unbrauchbar"
                 }
                 settings.log("Sprachausgabe: lokale Stimme (Server: \(reason))")
+                remember(reason)
             }
             return false
         }
+    }
+
+    /// Code and time only, never content.
+    private func remember(_ result: String) {
+        guard let file = settings.speechStatusFile else { return }
+        try? JSONEncoder().encode(SpeechStatus(result: result, date: settings.now())).write(to: file, options: .atomic)
     }
 
     private func work(_ job: VoiceJob, in directory: URL) async -> VoiceJobOutcome? {
@@ -309,5 +317,33 @@ public actor VoiceWorker {
     private static func describe(_ error: Error) -> String {
         if let error = error as? RunnerServerError { return String(describing: error) }
         return String(describing: type(of: error))
+    }
+}
+
+/// Result of the last request for the server's voice (`voice-speech-last.json` in the state folder).
+struct SpeechStatus: Codable {
+    static let ok = "ok"
+    var result: String
+    var date: Date
+
+    /// The line of `voice-status`.
+    static func line(in directory: URL) -> String {
+        let head = "OpenAI-Stimme (vom Todolino-Server): "
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent(VoiceWorkerSettings.speechStatusName)),
+              let last = try? JSONDecoder().decode(SpeechStatus.self, from: data) else {
+            return head + "noch nicht abgerufen; ohne Schlüssel auf dem Server spricht die lokale Stimme"
+        }
+        let meaning = switch last.result {
+        case ok: "bereit"
+        case "speech_not_configured": "aus, kein Schlüssel auf dem Server"
+        case "speech_limit_reached": "Monatsgrenze erreicht"
+        case "speech_key_invalid": "Schlüssel abgelehnt (auf dem Server prüfen)"
+        case "speech_unreachable": "OpenAI nicht erreichbar"
+        case "notFound": "der Server kennt die Stimme noch nicht (Update nötig)"
+        case "transport": "Server nicht erreichbar"
+        default: "Fehler \(last.result)"
+        }
+        let when = last.date.formatted(Date.FormatStyle(locale: Locale(identifier: "de_DE")).day().month(.twoDigits).hour().minute())
+        return head + "\(meaning) (zuletzt \(when))" + (last.result == ok ? "" : "; es sprach die lokale Stimme")
     }
 }

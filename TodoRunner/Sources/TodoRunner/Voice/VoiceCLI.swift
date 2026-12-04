@@ -49,6 +49,7 @@ extension RunnerCLI {
         var settings = VoiceWorkerSettings(workDirectory: context.directory.appendingPathComponent("voice-work", isDirectory: true))
         settings.log = { log.append($0) }
         if let seconds = context.environment["TODO_RUNNER_VOICE_POLL"].flatMap(Double.init) { settings.pollInterval = .seconds(seconds) }
+        settings.speechStatusFile = context.directory.appendingPathComponent(VoiceWorkerSettings.speechStatusName)
         let server = URLSessionVoiceServer(baseURL: config.baseURL, token: config.token)
         return VoiceWorker(server: server, stt: engines.stt, tts: Self.logging(engines.tts, settings.log), settings: settings)
     }
@@ -152,7 +153,7 @@ extension RunnerCLI {
         }
         context.out("Engine: \(config.engine.rawValue), Modell: \(config.model)")
         if let fallback = config.whisperCpp { context.out("Rückfall whisper.cpp: \(fallback.binary) (\(fallback.model))") }
-        context.out("OpenAI-Stimme: kommt vom Todolino-Server, wenn dort ein Schlüssel hinterlegt ist; sonst spricht die lokale Stimme")
+        context.out(SpeechStatus.line(in: context.directory))
         await engines.tts.refreshReadiness()
         // The server's voice never counts for readiness; the local side is the external voice (if any) and the system voice.
         let local = engines.tts
