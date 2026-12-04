@@ -16,7 +16,8 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 - [x] Lino: vier Fragen auf Karte 046BF783 beantwortet (4.12. 07:13), ins Konzept eingearbeitet; Nachforderung der Abnahme f-d3034000 (Kontrast, Knopf, Farbe, PDF, Anhänge) erledigt (STATUS).
 - [x] Lino: Frage 7C8589C6 beantwortet (4.12. 07:18): Server ruft OpenAI selbst auf und zählt pro Nutzer, der Mac zählt nichts; im Konzept 4.4 (STATUS Nachtrag 5).
 - [ ] Lino: Review mit Variantenwahl der Anzeige (A/B/C).
-- [ ] T1-4 (044F3620): Zähler je Mac in `voice-status` entfällt, OpenAI-Stimme vom Server; eigener Auftrag, Server-Deploy durch Lino.
+- [ ] T1-5 (E0D21E27, Folge aus 7C8589C6 zu T1-4 044F3620): OpenAI-Stimme vom Server, Zähler pro Nutzer; Zähler je Mac und `--cloud-tts` im Runner entfallen; Server-Deploy durch Lino.
+- [x] T1-4 R4 (f-034eb903): falscher Schlüssel der externen Stimme ehrlich gemeldet (PR #18).
 - [ ] Umsetzung als eigener Auftrag nach dem Review.
 
 ## 30.11.2026 Karte 54B1B960: Bild-Anhaenge zoomen und in Fotos sichern (iOS)
