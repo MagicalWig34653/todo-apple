@@ -17,18 +17,23 @@ final class LiveBundleSeed: XCTestCase {
                                                   scope: "projects:read projects:write tasks:read tasks:write comments:write attachments:write")
 
         for body in ["Entwurf 1 verworfen, siehe neuen Stand.", "Doppelt gepostet.", "Veraltete Preisliste vom Oktober, bitte nicht mehr verwenden."] {
-            let comment = try await a.addComment(taskID: pricing.id, body: body)
-            _ = try await mcp.requestConfirmation("delete_comment", ["commentID": comment.id.uuidString, "reason": "Überholte Kommentare aufräumen."])
+            // The agent may only ask to delete comments it wrote itself.
+            let added = try await mcp.call("add_comment", ["taskID": pricing.id.uuidString, "body": body])
+            let json = try JSONSerialization.jsonObject(with: Data(added.text.utf8)) as? [String: Any]
+            let commentID = try XCTUnwrap(json?["id"] as? String, added.text)
+            _ = try await mcp.requestConfirmation("delete_comment", ["taskID": pricing.id.uuidString, "commentID": commentID])
         }
         // A 1×1 PNG; the card shows names only.
         let png = try XCTUnwrap(Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg=="))
         let views = ["kopfbereich", "navigation", "preistabelle", "kontaktformular", "fusszeile", "barrierefreiheitspruefung"]
+        var files: [String] = []
         for index in 0..<42 {
             let name = "startseite-\(views[index % views.count])-entwurf-\(index / views.count + 1).png"
             let file = try await a.uploadAttachment(taskID: start.id, filename: name, mediaType: "image/png", data: png)
-            _ = try await mcp.requestConfirmation("delete_attachment",
-                                                  ["attachmentID": file.id.uuidString, "reason": "Alte Bildstände; die gültigen hängen an der Karte."])
+            files.append(file.id.uuidString)
         }
+        let asked = try await mcp.call("delete_attachments", ["attachmentIDs": files, "reason": "Alte Bildstände; die gültigen hängen an der Karte."])
+        XCTAssertTrue(asked.text.contains("confirmation_required"), asked.text)
 
         let page = try await a.feed()
         XCTAssertEqual(page.confirmationBundles.map(\.count).sorted(), [3, 42])

@@ -38,7 +38,7 @@ struct LiveMCPConnection {
     }
 
     /// Calls an MCP tool; returns (isError, text of the first content item).
-    func call(_ tool: String, _ args: [String: String]) async throws -> (isError: Bool, text: String) {
+    func call(_ tool: String, _ args: [String: Any]) async throws -> (isError: Bool, text: String) {
         var req = URLRequest(url: baseURL.appending(path: "mcp"))
         req.httpMethod = "POST"
         req.setValue("Bearer \(accessToken)", forHTTPHeaderField: "Authorization")
