@@ -14,7 +14,9 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 ## 04.12.2026 Karte 046BF783: Telefon T2 Konzept (Echtzeit-Gespräch)
 - [x] Konzept `docs/telefon-t2/KONZEPT.md` und PDF, Skizzen iPhone/Mac hell/dunkel, Messprotokoll (STATUS).
 - [x] Lino: vier Fragen auf Karte 046BF783 beantwortet (4.12. 07:13), ins Konzept eingearbeitet; Nachforderung der Abnahme f-d3034000 (Kontrast, Knopf, Farbe, PDF, Anhänge) erledigt (STATUS).
-- [ ] Lino: Review mit Variantenwahl der Anzeige (A/B/C); Frage 7C8589C6 (Kosten pro Nutzer).
+- [x] Lino: Frage 7C8589C6 beantwortet (4.12. 07:18): Server ruft OpenAI selbst auf und zählt pro Nutzer, der Mac zählt nichts; im Konzept 4.4 (STATUS Nachtrag 5).
+- [ ] Lino: Review mit Variantenwahl der Anzeige (A/B/C).
+- [ ] T1-4 (044F3620): Zähler je Mac in `voice-status` entfällt, OpenAI-Stimme vom Server; eigener Auftrag, Server-Deploy durch Lino.
 - [ ] Umsetzung als eigener Auftrag nach dem Review.
 
 ## 30.11.2026 Karte 54B1B960: Bild-Anhaenge zoomen und in Fotos sichern (iOS)
