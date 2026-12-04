@@ -41,6 +41,7 @@ public struct FallbackSpeechToText: SpeechToText {
     public let fallback: any SpeechToText
     public init(primary: any SpeechToText, fallback: any SpeechToText) { self.primary = primary; self.fallback = fallback }
     public var isReady: Bool { primary.isReady || fallback.isReady }
+    public var notReadyReason: String { primary.notReadyReason }
     public func transcribe(audioFile: URL) async throws -> String {
         guard primary.isReady else { return try await fallback.transcribe(audioFile: audioFile) }
         do { return try await primary.transcribe(audioFile: audioFile) } catch {
@@ -104,7 +105,8 @@ public final class VoiceUsageLedger: @unchecked Sendable {
 /// The capability "sprache" depends on the local voice only, so the runner keeps speaking without the cloud.
 public struct CappedCloudTextToSpeech: TextToSpeech {
     public let cloud: any TextToSpeech
-    public let local: any TextToSpeech
+    /// System voice, or the external voice with the system voice behind it.
+    public var local: any TextToSpeech
     public let ledger: VoiceUsageLedger
     public let config: CloudTTSConfig
     public var now: @Sendable () -> Date = { Date() }

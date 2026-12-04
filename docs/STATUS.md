@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 04.12.2026 Telefon T1-4 Nachforderung R2 (Abnahme f-034eb903 Runde 2, Karte 044F3620), Branch `t3/voice-r2`
+- B1 externe Sprachausgabe (ADR 0030 Punkt 7): `voice-setup --http-tts <URL> [--voice V] [--model M]` bindet einen TTS-Dienst auf Loopback an (OpenAI-kompatibles `/v1/audio/speech`, WAV, Schlüssel aus `TODO_RUNNER_VOICE_KEY` im Schlüsselbund). Er gilt als lokale Stimme vor der Systemstimme (Rückfall bei Fehler), auch unter der OpenAI-Stimme. `voice-status` zeigt ihn samt Erreichbarkeit (2 s) und nennt bei fehlendem Schlüssel den Befehl (auch für die OpenAI-Stimme); `--http-tts off` schaltet ab.
+- N3 `voice-status` nennt „Tokenizer fehlt im Modellordner (`todo-runner voice-setup` erneut ausführen)“ statt „Modell fehlt“. N4 Kommentar an `HTTPSpeechToText`: VoiceStudio ist nicht geprüft (wie in der Doku).
+- B2 Kosten der OpenAI-Stimme pro Nutzer über `report_usage`: Frage 7C8589C6 an Lino (Folgekarte, jetzt umsetzen oder abbestellen).
+- Tests: rot `ae6a4a8` (5 Tests, 23 Fehler gegen Platzhalter) und `6764140` (Status: 3 Fehler); grün `swift test` 158/158; live gegen einen echten TTS-Server auf Loopback (`say` als Stand-in): 6,6 s Antwort in 1,5 s, falscher Schlüssel → Systemstimme.
+
 ## Nachtrag 03.12.2026 (2) Telefon T1-4 Nachforderung R1 (Abnahme f-034eb903 Runde 1, Karte 044F3620), Branch `t3/voice-r1`
 - B1 Kubus-Sperre strukturell: Der Runner nutzt OpenAI nur, wenn der Server die Antwort mit `cloudVoice: true` freigibt (`contracts/voice.yaml` 1.4.0, Hauptrepo-PR); fehlt das Feld, spricht die lokale Stimme. Der Sperrbegriff bleibt zweite Prüfung.
 - B2 lange Antworten: gesprochen höchstens 1200 Zeichen (88 s gemessen), gekürzt am Satzende plus „Den Rest findest du im Kanal.“; läuft die Stimme trotzdem über, spricht sie einen kurzen Hinweis. Kosten: Buchung vor dem Aufruf, Rücknahme bei OpenAI-Fehler.

@@ -14,6 +14,13 @@ public actor WhisperKitSpeechToText: SpeechToText {
     /// Model files are present (CoreML bundles for mel, encoder, decoder and the tokenizer).
     public nonisolated var isReady: Bool { Self.isModelFolder(modelFolder) }
 
+    /// A folder from before the tokenizer fix has the model but no tokenizer (review f-034eb903 R2 N3).
+    public nonisolated var notReadyReason: String {
+        Self.hasBundles(modelFolder) && !Self.hasTokenizer(modelFolder)
+            ? "Tokenizer fehlt im Modellordner (`todo-runner voice-setup` erneut ausführen)"
+            : "Modell fehlt (`todo-runner voice-setup`)"
+    }
+
     /// The tokenizer lives in the model folder (`<model>/models/openai/whisper-*/tokenizer.json`, fetched by `voice-setup`).
     /// Without `tokenizerFolder` WhisperKit reads ~/Documents/huggingface (iCloud may evict it; the read then waits for a
     /// download) or fetches from huggingface.co while processing audio.
@@ -22,12 +29,12 @@ public actor WhisperKitSpeechToText: SpeechToText {
                          prewarm: false, load: true, download: false)
     }
 
-    public static func isModelFolder(_ folder: URL) -> Bool {
-        let fm = FileManager.default
-        let bundles = ["MelSpectrogram.mlmodelc", "AudioEncoder.mlmodelc", "TextDecoder.mlmodelc"].allSatisfy {
-            fm.fileExists(atPath: folder.appendingPathComponent($0).path)
+    public static func isModelFolder(_ folder: URL) -> Bool { hasBundles(folder) && hasTokenizer(folder) }
+
+    static func hasBundles(_ folder: URL) -> Bool {
+        ["MelSpectrogram.mlmodelc", "AudioEncoder.mlmodelc", "TextDecoder.mlmodelc"].allSatisfy {
+            FileManager.default.fileExists(atPath: folder.appendingPathComponent($0).path)
         }
-        return bundles && hasTokenizer(folder)
     }
 
     static func hasTokenizer(_ folder: URL) -> Bool {

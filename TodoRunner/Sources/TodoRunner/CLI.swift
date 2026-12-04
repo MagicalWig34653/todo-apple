@@ -136,6 +136,7 @@ public struct RunnerCLI: Sendable {
       voice-setup [--model M]            Sprach-Engine einrichten: lädt das WhisperKit-Modell EINMALIG herunter (einziger Netzzugriff dieser Art)
       voice-setup --http <URL> [--model M]   OpenAI-kompatible Erkennung auf Loopback (/v1/audio/transcriptions); API-Key aus TODO_RUNNER_VOICE_KEY
       voice-setup --whisper-cpp <whisper-cli> <Modell>   Lokaler Rückfall für die Spracherkennung (whisper.cpp)
+      voice-setup --http-tts <URL> [--voice V] [--model M]   Externe Sprachausgabe auf Loopback (/v1/audio/speech, WAV); API-Key aus TODO_RUNNER_VOICE_KEY; `--http-tts off` schaltet sie ab
       voice-setup --cloud-tts [--limit Zeichen] [--voice V]   OpenAI-Sprachausgabe mit Monatsdeckel (Schlüssel aus OPENAI_API_KEY); `--cloud-tts off` schaltet sie ab
       voice-status                       Sprach-Fähigkeit prüfen (Modell, deutsche Stimme)
       voice-once [--timeout Sekunden]    Genau einen Sprachauftrag annehmen und bearbeiten
@@ -245,7 +246,7 @@ public struct RunnerCLI: Sendable {
             if lines.isEmpty { context.out("Noch keine Log-Einträge (\(logFile().url.path)).") }
             lines.forEach(context.out)
         case "voice-setup": return try await voiceSetup(Array(args.dropFirst()))
-        case "voice-status": return voiceStatus()
+        case "voice-status": return await voiceStatus()
         case "voice-once": return try await voiceOnce(Array(args.dropFirst()))
         case "doctor": return await doctor()
         case "launchd-plist":

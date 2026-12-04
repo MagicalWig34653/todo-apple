@@ -292,12 +292,13 @@ extension VoiceNetworkTests {
 }
 
 @Suite(.serialized) struct VoiceSetupCLITests {
-    func context(_ f: Fixture, _ output: CLITests.Output, secrets: MemorySecretStore, env: [String: String] = [:]) -> CLIContext {
+    func context(_ f: Fixture, _ output: CLITests.Output, secrets: MemorySecretStore, env: [String: String] = [:],
+                 whisperKit: @escaping @Sendable (URL) -> any SpeechToText = { _ in FakeSTT() }) -> CLIContext {
         CLIContext(directory: f.state, secrets: secrets, claudeExecutable: URL(fileURLWithPath: "/bin/sh"),
                    executablePath: "/usr/local/bin/todo-runner", environment: env.merging(["TODO_RUNNER_HOME": f.state.path]) { a, _ in a },
                    interval: .milliseconds(20), makeProvider: { _ in FakeProvider() },
                    makeVoiceEngines: { config, directory, secrets in
-                       try VoiceEngines.make(config: config, directory: directory, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
+                       try VoiceEngines.make(config: config, directory: directory, secrets: secrets, localVoice: FakeTTS(), whisperKit: whisperKit)
                    },
                    out: { output.addOut($0) }, err: { output.addErr($0) })
     }
@@ -328,6 +329,11 @@ extension VoiceNetworkTests {
 
         #expect(try await cli.execute(["voice-status"]) == 0)
         #expect(output.out.contains("OpenAI-Sprachausgabe: an, diesen Monat 0 von 5000 Zeichen"))
+
+        try secrets.delete(account: CloudTTSConfig.apiKeyAccount)
+        #expect(try await cli.execute(["voice-status"]) == 0)
+        #expect(output.out.contains("OpenAI-Sprachausgabe: eingerichtet, aber Schlüssel fehlt; es spricht die lokale Stimme (`todo-runner voice-setup --cloud-tts` mit OPENAI_API_KEY erneut ausführen)"))
+        try secrets.write("sk-secret-123", account: CloudTTSConfig.apiKeyAccount)
 
         #expect(try await cli.execute(["voice-setup", "--cloud-tts", "off"]) == 0)
         #expect(try VoiceConfig.load(from: f.state).cloudTTS == nil)
