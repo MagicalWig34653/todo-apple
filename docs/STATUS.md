@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 04.12.2026 (3) Telefon T2: Konzept Echtzeit-Gespräch (Karte 046BF783, Erwartung f-d3034000), Branch `t3/telefon-t2-konzept`
+- Nur Konzept, kein Code: `docs/telefon-t2/KONZEPT.md` und `KONZEPT.pdf`. Gesprächsablauf als zwölf Zustände (Z0 Bereit bis Z11 Beendet) mit Dazwischenreden („stoppt die Stimme, nicht die Arbeit“), Weg-Wechsel, Stille, Abbruch; Kanal #brain (Wortlaut eingeklappt je Gespräch, kein Ton gespeichert als Vorschlag); Anzeige von Weg und Monatsgrenze; Messprotokoll für die Probewoche (erster Ton, Weg, Kosten, ohne Inhalte).
+- Skizzen iPhone und Mac, je hell und dunkel: `docs/telefon-t2/skizzen/*.png` (7 Szenen), Quelle `skizzen/aufnahme.mjs` (Playwright, Farben aus `Assets.xcassets`). PDF: `node docs/telefon-t2/pdf.mjs`.
+- Vorgaben aus Karte 3906D275 (Kommentar 1, Nachträge 2, 3, 6, 7, 8) übernommen, nicht neu entworfen. Kosten pro Nutzer offen (Frage 7C8589C6). Vier offene Entscheidungen als Fragen an Lino auf Karte 046BF783.
+- Umsetzung (Transport, App) folgt als eigener Auftrag nach Linos Review.
+
 ## Nachtrag 04.12.2026 (2) Telefon T1-4 Nachforderung R3 (Abnahme f-034eb903 Runde 3, Karte 044F3620), Branch `t3/voice-r3`
 - B1 Bereitschaft der externen Stimme: Ein hinterlegter Schlüssel allein macht keine bereite Stimme mehr. Bereit ist sie nur, wenn die Engine bei der letzten Prüfung (vor jedem Heartbeat, 2 s) oder beim letzten Auftrag geantwortet hat; der Rückfall probiert sie trotzdem zuerst, damit eine neu gestartete Engine wieder spricht. Ist die Engine aus und gibt es keine deutsche Systemstimme, meldet der Runner die Fähigkeit nicht. `voice-status` sagt dann „niemand kann sprechen“ und nennt die Abhilfe; die Zeile „Sprachausgabe:“ nennt, wer spricht.
 - N1 Einrichtung ohne Schlüssel nennt `read -rs TODO_RUNNER_VOICE_KEY && export TODO_RUNNER_VOICE_KEY`. N2 Stimmnamen kommen von der Engine, `alloy` ist ein OpenAI-Name (Ausgabe und Doku). N3 Doku: keine konkrete Engine geprüft.

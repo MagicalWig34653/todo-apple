@@ -11,6 +11,11 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 04.12.2026 Karte 046BF783: Telefon T2 Konzept (Echtzeit-Gespräch)
+- [x] Konzept `docs/telefon-t2/KONZEPT.md` und PDF, Skizzen iPhone/Mac hell/dunkel, Messprotokoll (STATUS).
+- [ ] Lino: vier offene Fragen auf Karte 046BF783 und Review; Frage 7C8589C6 (Kosten pro Nutzer).
+- [ ] Umsetzung als eigener Auftrag nach dem Review.
+
 ## 30.11.2026 Karte 54B1B960: Bild-Anhaenge zoomen und in Fotos sichern (iOS)
 - [x] Tests rot `784113d`, Umsetzung `f8f72f3`, Korrekturen bei grosser Schrift `15145b1`; AttachmentViewerUITests 12/12 gegen echtes Backend, hell/dunkel angesehen (STATUS).
 - [x] TestFlight 0.1.1 (34) iOS ueber das Upload-Tor, VALID, Gruppe intern, "Was testen" gelesen (docs/TESTFLIGHT.md).
