@@ -40,10 +40,12 @@ public struct PhoneStart: Decodable, Equatable, Sendable {
     }
 }
 
-public struct PhoneOption: Equatable, Sendable, Identifiable {
+public struct PhoneOption: Equatable, Sendable, Identifiable, Decodable {
+    /// „A“, „B“, …
     public let letter: String
     public let label: String
     public var id: String { letter }
+    private enum CodingKeys: String, CodingKey { case letter = "key", label }
 }
 
 /// The current question or review, as the server announces it.
@@ -59,42 +61,8 @@ public struct PhoneItem: Equatable, Sendable, Decodable {
     public let position: Int
     public let total: Int
 
-    private enum Keys: String, CodingKey { case kind, id, project, task, text, options, recommended, position, total }
-    private struct RawOption: Decodable {
-        let letter: String?
-        let label: String
-        init(from decoder: any Decoder) throws {
-            if let plain = try? decoder.singleValueContainer().decode(String.self) { letter = nil; label = plain; return }
-            enum K: String, CodingKey { case letter, label }
-            let c = try decoder.container(keyedBy: K.self)
-            letter = try c.decodeIfPresent(String.self, forKey: .letter)
-            label = try c.decode(String.self, forKey: .label)
-        }
-    }
-
-    public init(from decoder: any Decoder) throws {
-        let c = try decoder.container(keyedBy: Keys.self)
-        kind = try c.decode(String.self, forKey: .kind)
-        id = try c.decode(UUID.self, forKey: .id)
-        project = try c.decodeIfPresent(String.self, forKey: .project)
-        task = try c.decodeIfPresent(String.self, forKey: .task)
-        text = try c.decode(String.self, forKey: .text)
-        let raw = try c.decodeIfPresent([RawOption].self, forKey: .options) ?? []
-        let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)
-        let options = raw.enumerated().map { i, o in
-            PhoneOption(letter: o.letter ?? (i < letters.count ? letters[i] : "\(i + 1)"), label: o.label)
-        }
-        self.options = options
-        // The sheet leaves the type of `recommended` open: letter, label or index.
-        if let index = try? c.decode(Int.self, forKey: .recommended) {
-            recommended = options.indices.contains(index) ? options[index].letter : nil
-        } else {
-            let value = try? c.decode(String.self, forKey: .recommended)
-            recommended = options.first { $0.letter == value || $0.label == value }?.letter
-        }
-        position = try c.decodeIfPresent(Int.self, forKey: .position) ?? 0
-        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
-    }
+    /// The entry blocks the work of an agent.
+    public let blocking: Bool
 }
 
 public enum PhoneServerEvent: Equatable, Sendable {
@@ -306,7 +274,7 @@ public protocol PhoneBackend: Sendable {
 
     private func receive() async {
         var attempts = 0
-        while !Task.isCancelled, state.phase != .ended {
+        while !Task.isCancelled {
             do {
                 guard let stream else { throw APIError.invalidResponse }
                 let event = try await stream.receive()
@@ -317,8 +285,10 @@ public protocol PhoneBackend: Sendable {
                 case .error: failure = .actionFailed
                 default: state.apply(event)
                 }
+                // Only `ended` stops listening: the final state (Z8, Z11) arrives before it, with the reason after.
+                if case .ended = event { break }
             } catch {
-                if Task.isCancelled || ending { break }
+                if Task.isCancelled || ending || state.phase == .ended { break }
                 // Konzept Z10: try again for about 10 s, then end.
                 audio.flush()
                 state.apply(.state("Z10"))
@@ -382,7 +352,7 @@ public protocol PhoneBackend: Sendable {
         ending = true
         audio.stop()
         sender?.cancel()
-        if let stream, state.phase != .ended, (try? await stream.send(.end)) != nil {
+        if let stream, state.endReason == nil, (try? await stream.send(.end)) != nil {
             // Give the server a moment for the summary; closing the socket ends the wait.
             let timeout = Task { try? await Task.sleep(for: .seconds(3)); if !Task.isCancelled { await stream.close() } }
             await receiver?.value

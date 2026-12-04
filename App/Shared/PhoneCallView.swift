@@ -179,6 +179,10 @@ struct PhoneCallView: View {
                 Text(item.kind == "review" ? "phone.item.review \(item.position) \(item.total)" : "phone.item.question \(item.position) \(item.total)")
                     .font(.footnote.weight(.semibold)).foregroundStyle(Color.textSecondary)
             }
+            if item.blocking {
+                Label("phone.item.blocking", systemImage: "exclamationmark.octagon.fill")
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Color.dueOverdue)
+            }
             Text(item.text).font(.body.weight(.semibold)).accessibilityIdentifier("phone.item.text")
             if state.itemSaved {
                 Label("phone.saved", systemImage: "checkmark").foregroundStyle(Color.chipTeal)

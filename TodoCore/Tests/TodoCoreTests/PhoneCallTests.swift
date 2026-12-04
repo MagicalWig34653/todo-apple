@@ -10,7 +10,7 @@ private func event(_ json: String) -> PhoneServerEvent { PhoneServerEvent.decode
 
 private let itemJSON = """
 {"type":"item","kind":"question","id":"11111111-1111-1111-1111-111111111111","project":"Todolino","task":"Entschlacken",
- "text":"Welche Variante?","options":["Entschlacken (Empfehlung)","So lassen"],"recommended":"A","position":1,"total":3}
+ "text":"Welche Variante?","options":[{"key":"A","label":"Entschlacken (Empfehlung)"},{"key":"B","label":"So lassen"}],"recommended":"A","blocking":true,"position":1,"total":3}
 """
 
 final class PhoneProtocolTests: XCTestCase {
@@ -23,13 +23,15 @@ final class PhoneProtocolTests: XCTestCase {
         XCTAssertEqual(item.project, "Todolino")
     }
 
-    func testRecommendationMayBeIndexOrLabelAndOptionsObjects() {
-        let objects = #"{"type":"item","kind":"review","id":"11111111-1111-1111-1111-111111111111","text":"T","options":[{"letter":"A","label":"Annehmen"},{"letter":"B","label":"Änderungen anfordern"}],"recommended":"Änderungen anfordern","position":2,"total":2}"#
-        guard case let .item(item) = event(objects) else { return XCTFail() }
-        XCTAssertEqual(item.recommended, "B")
-        let index = #"{"type":"item","kind":"question","id":"11111111-1111-1111-1111-111111111111","text":"T","options":["x","y"],"recommended":1,"position":1,"total":1}"#
-        guard case let .item(second) = event(index) else { return XCTFail() }
-        XCTAssertEqual(second.recommended, "B")
+    /// Field names as the server sends them (AgendaItemDTO, server commit b4d7dfd4).
+    func testServerFieldNames() {
+        let review = #"{"type":"item","kind":"review","id":"11111111-1111-1111-1111-111111111111","project":"P","task":"K","text":"T","options":[{"key":"A","label":"Annehmen"},{"key":"B","label":"Änderungen anfordern"}],"blocking":false,"position":2,"total":2}"#
+        guard case let .item(item) = event(review) else { return XCTFail() }
+        XCTAssertEqual(item.options.map(\.letter), ["A", "B"])
+        XCTAssertNil(item.recommended)
+        XCTAssertFalse(item.blocking)
+        guard case let .item(first) = event(itemJSON) else { return XCTFail() }
+        XCTAssertTrue(first.blocking)
     }
 
     func testClientMessages() throws {
@@ -97,6 +99,7 @@ private actor FakeStream: PhoneStream {
         sent.append(message)
         if message == .end {
             push(.success(.summary("1 beantwortet.")))
+            push(.success(.state("Z11")))
             push(.success(.ended("person")))
         }
     }
@@ -226,6 +229,17 @@ private actor FakeBackend: PhoneBackend {
         let calls = await backend.calls, closed = await stream.closed
         XCTAssertEqual(calls.last, "end")
         XCTAssertTrue(closed)
+    }
+
+    /// The server sends summary, state, then `ended`: the reason must survive.
+    func testLimitReasonArrivesAfterFinalState() async {
+        let (call, _, stream, audio) = await running()
+        await stream.push(.success(.summary("S")))
+        await stream.push(.success(.state("Z8")))
+        await stream.push(.success(.ended("grenze")))
+        await wait("Grund") { call.state.endReason == "grenze" }
+        await wait("freigegeben") { audio.stopped }
+        XCTAssertNil(call.failure)
     }
 
     func testStartFailuresAreExplained() async {

@@ -13375,6 +13375,16 @@
         }
       }
     },
+    "phone.item.blocking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blockiert die Arbeit"
+          }
+        }
+      }
+    },
     "phone.saved": {
       "localizations": {
         "de": {

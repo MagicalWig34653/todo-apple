@@ -43,7 +43,7 @@ private struct PreviewBackend: PhoneBackend {
         let item = """
         {"type":"item","kind":"question","id":"\(UUID().uuidString)","project":"Todolino","task":"Server entschlacken",
          "text":"Sollen wir die alten Sync-Pfade jetzt entfernen?",
-         "options":["Jetzt entfernen (Empfehlung)","Erst nach dem nächsten TestFlight","So lassen"],"recommended":"A","position":1,"total":3}
+         "options":[{"key":"A","label":"Jetzt entfernen (Empfehlung)"},{"key":"B","label":"Erst nach dem nächsten TestFlight"},{"key":"C","label":"So lassen"}],"recommended":"A","blocking":true,"position":1,"total":3}
         """
         let used = scene == "warning" ? (410, true, "4,10 € von 5 €") : (120, false, "1,20 € von 5 €")
         var events: [PhoneServerEvent] = [.state("Z2")]
