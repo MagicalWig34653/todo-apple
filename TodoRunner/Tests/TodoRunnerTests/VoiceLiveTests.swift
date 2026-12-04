@@ -202,9 +202,12 @@ struct VoiceLiveTests {
         for line in log.all where line.hasPrefix("Sprach") { print("LIVE-LOG", line) }
         #expect(log.all.contains("Sprachausgabe: OpenAI über den Server"), "\(log.all)")
         #expect(local.texts.isEmpty, "the local voice did not speak")
-        let reply = try #require(try await messages(admin).last { $0["kind"] as? String == "voice_out" })
-        let attached = String(describing: reply)
-        #expect(attached.contains("audio/mp4"), "\(attached)")
+        let reply = try #require(try await messages(admin).first { $0["kind"] as? String == "voice_out" })
+        var download = URLRequest(url: admin.baseURL.appending(path: "/v1/attachments/\(try #require(reply["attachmentID"] as? String))/download"))
+        download.setValue("Bearer \(admin.session!)", forHTTPHeaderField: "Authorization")
+        let (bytes, response) = try await URLSession.shared.data(for: download)
+        #expect((response as? HTTPURLResponse)?.statusCode == 200 && bytes.dropFirst(4).prefix(4) == Data("ftyp".utf8))
+        print("LIVE-LOG reply audio from the server voice: \(bytes.count) bytes M4A")
     }
 
     @Test func secondRunnerCannotTakeAJobWhileTheFirstHoldsTheLease() async throws {

@@ -238,7 +238,7 @@ extension VoiceSetupCLITests {
         // Review f-034eb903 R3 N2: where the voice names come from.
         #expect(output.out.contains("Stimmnamen nennt die Engine (ihre Stimmenliste); ohne --voice wird „alloy“ gesendet"))
 
-        var engines = try VoiceEngines.make(config: saved, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
+        let engines = try VoiceEngines.make(config: saved, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
         #expect(engines.tts is FallbackTextToSpeech)
         #expect(try await cli.execute(["voice-status"]) == 0)
         // Nothing listens on port 9: the status says so instead of promising the external voice.
