@@ -443,6 +443,19 @@ final class LiveEtappe2Tests: XCTestCase {
                 _ = try await a.answerQuestion(answered.id, answer: "Ja, bitte kürzen. Die Einleitung ist zu lang und wiederholt sich im zweiten Absatz.\n\nZusätzlich sollen die drei Kernaussagen als Liste erscheinen, nicht als Fließtext. Bitte außerdem den Abschnitt zur Firmengeschichte komplett nach unten verschieben, weil ihn kaum jemand liest, und die Überschriften auf maximal sechs Wörter beschränken. Danach noch einmal gegenlesen lassen und die Rechtschreibung prüfen, insbesondere bei den Eigennamen.\n\nUnd bitte nichts am Impressum ändern.")
             }
         }
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_SIDEBAR"] == "1" {
+            // Card 652BCAD4: Gartenhaus 1 blocking + 1 open question + 1 review, Website-Relaunch 1 open question,
+            // Umzug only through its sub-project Kueche (1 review), Sport nothing.
+            let garten = try await a.createProject(name: "Gartenhaus")
+            let base = try await a.createTask(projectID: garten.id, title: "Fundament planen")
+            let paint = try await a.createTask(projectID: garten.id, title: "Farbe aussuchen")
+            let plan = try await a.createTask(projectID: garten.id, title: "Bauplan zeichnen")
+            _ = try await a.askQuestion(taskID: base.id, prompt: "Welches Fundament soll es werden?", options: ["Beton", "Punktfundament"], blocking: true, agentName: "Claude")
+            _ = try await a.askQuestion(taskID: paint.id, prompt: "Welche Farbe gefällt dir?", options: ["Grün", "Grau"], blocking: false, agentName: "Claude")
+            _ = try await a.requestReview(taskID: plan.id, summary: "Bauplan ist fertig.", agentName: "Claude")
+            _ = try await a.askQuestion(taskID: t3.id, prompt: "Soll die Startseite zuerst auf Mobil optimiert werden?", options: ["Ja, mobil zuerst", "Desktop zuerst"], blocking: false, agentName: "Claude")
+            _ = try await a.requestReview(taskID: e5.id, summary: "Drei Fliesen stehen zur Wahl.", agentName: "Claude")
+        }
         if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_W3"] == "1" {
             // Wave 3 demo: criteria, a prerequisite, a milestone, project modes and two agent confirmations.
             let c1 = try await a.createCriterion(taskID: t3.id, text: "Mobil zuerst")
