@@ -23,10 +23,17 @@ public protocol TextToSpeech: Sendable {
     func synthesize(_ text: String, to file: URL) async throws
     /// Speech output of one reply. `allowCloud` is the server's verdict for this reply (`cloudVoice`); local voices ignore it.
     func speak(_ text: String, to file: URL, allowCloud: Bool) async throws
+    /// Set up (e.g. its key is stored), even while the last check found the engine down: a fallback still tries it first.
+    var isConfigured: Bool { get }
+    /// Re-checks what `isReady` depends on outside this process (an engine on this Mac). Called before every capability
+    /// report and by `voice-status`.
+    func refreshReadiness() async
 }
 
 extension TextToSpeech {
     public func speak(_ text: String, to file: URL, allowCloud: Bool) async throws { try await synthesize(text, to: file) }
+    public var isConfigured: Bool { isReady }
+    public func refreshReadiness() async {}
 }
 
 /// Server-side limits for reply audio (contracts/voice.yaml): 120 s and 5 MiB.
