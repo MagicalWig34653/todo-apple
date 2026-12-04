@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 04.12.2026 (7) Telefon T1-4: Nachforderung R4 der Abnahme f-034eb903 (Karte 044F3620), Branch `t3/voice-r4`
+- B2 falscher Schlüssel: Die externe Stimme gilt erst als bereit, wenn die Engine den Schlüssel mit einer echten Antwort angenommen hat (Probe „Test.“ bis zur ersten angenommenen Antwort, höchstens 15 s, Datei sofort gelöscht; danach GET, 2 s). HTTP 401/403 heißt „Schlüssel abgelehnt“: nicht bereit, Rückfall Systemstimme, ohne Systemstimme keine Fähigkeit `sprache`. `voice-status` nennt den Fall mit Abhilfe. N2: Prüfungen mit eigener Session und Ressourcen-Timeout.
+- Tests: rot `bf521e1` (2 von 3, 11 Befunde), grün `swift test` 166/166. Belege: `~/Development/orchestrator/runtime/belege/f-034eb903/runde4/`.
+- B1 (S10, `report_usage`): durch Linos Antwort zu 7C8589C6 entschieden, der Server ruft OpenAI und zählt pro Nutzer; eigener Auftrag, kein Zähler je Mac. B3: altes Bild 711530BA gelöscht (Lino bestätigt).
+
 ## Nachtrag 04.12.2026 (6) Telefon T2: Nachforderung 2 der Abnahme f-d3034000 (Karte 046BF783)
 - Kap. 4.4: Zwei Folgerungen aus Linos Antwort zu 7C8589C6 sind jetzt als Annahme gekennzeichnet: A17 (Realtime über den Server, WebRTC direkt aus Nachtrag 4 entfällt) und A18 (eine gemeinsame Monatsgrenze für die T1-Stimme und die T2-Gespräche).
 - PDF: Bilder höchstens 205 mm hoch, eine Bildunterschrift bleibt beim Bild (Bild 14 nicht mehr über zwei Seiten). Gültige und überholte Anhänge stehen mit IDs im Kartenkommentar 75D71AE7; Lino hat alle 29 Löschanträge am 4.12. bestätigt, an der Karte hängen nur noch die 28 gültigen. Remote-Branch `t3/telefon-t2-konzept` ist nach dem Merge gelöscht (`git ls-remote` leer).

@@ -26,40 +26,70 @@ public struct ExternalTTSConfig: Codable, Sendable, Equatable {
 /// /v1/audio/speech` with `{"model", "input", "voice", "response_format": "wav"}` and `Authorization: Bearer <key>`; the WAV
 /// answer is re-encoded locally to M4A within the server limits. No engine-specific code (VoiceStudio and others are only
 /// candidates; none was tested with this adapter).
-/// Ready only while the engine answered its last check (`refreshReadiness`) or reply: a stored key alone is no voice.
+/// Ready only while the engine answers and has accepted the key with a real reply (a probe in `refreshReadiness` or the last
+/// reply): a stored key alone is no voice, and neither is an engine that answers GET but refuses the key (review f-034eb903 R5 B2).
 public struct HTTPTextToSpeech: TextToSpeech {
     public let config: ExternalTTSConfig
     private let apiKey: String
     private let session: URLSession
-    private let answers = Flag()
+    /// Session of the readiness checks; with `.shared` one with a resource timeout, so a trickling engine cannot hold the
+    /// heartbeat (R5 N2).
+    private let checkSession: URLSession
+    private let state = EngineState()
 
     public init(config: ExternalTTSConfig, apiKey: String, session: URLSession = .shared) throws {
         try LoopbackGuard.validate(config.endpoint)
         self.config = config; self.apiKey = apiKey; self.session = session
+        self.checkSession = session === URLSession.shared ? Self.checks : session
     }
 
-    public var isConfigured: Bool { !apiKey.isEmpty }
-    public var isReady: Bool { isConfigured && answers.value }
+    static let checks: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 2
+        configuration.timeoutIntervalForResource = probeSeconds
+        return URLSession(configuration: configuration)
+    }()
+    /// Upper bound of a probe reply (an engine may load its model on the first request).
+    static let probeSeconds: TimeInterval = 15
 
-    /// Any HTTP answer within 2 s counts: the engine listens (the speech request itself needs the key).
+    public var isConfigured: Bool { !apiKey.isEmpty }
+    public var isReady: Bool { isConfigured && state.answers && state.keyAccepted }
+    /// The engine answered its last check or reply (it listens), whether or not it accepted the key.
+    public var answers: Bool { state.answers }
+    /// HTTP status (401 or 403) with which the engine refused the key on the last probe or reply; nil otherwise.
+    public var refusedKeyStatus: Int? { state.refused }
+
+    /// Until the engine has accepted the key once, a short probe reply checks it (a GET answers without the key) and is
+    /// deleted right away; after that any HTTP answer within 2 s counts: the engine listens.
     public func refreshReadiness() async {
-        guard isConfigured else { answers.value = false; return }
+        guard isConfigured else { state.answers = false; return }
+        guard state.keyAccepted else {
+            let probe = FileManager.default.temporaryDirectory.appendingPathComponent(".voice-probe-\(UUID().uuidString).m4a")
+            defer { try? FileManager.default.removeItem(at: probe) }
+            try? await synthesize("Test.", to: probe, session: checkSession, timeout: Self.probeSeconds)
+            return
+        }
         var request = URLRequest(url: config.endpoint, timeoutInterval: 2)
         request.httpMethod = "GET"
-        answers.value = (try? await session.data(for: request))?.1 is HTTPURLResponse
+        state.answers = (try? await checkSession.data(for: request))?.1 is HTTPURLResponse
     }
 
     public func synthesize(_ text: String, to file: URL) async throws {
+        try await synthesize(text, to: file, session: session, timeout: 120)
+    }
+
+    private func synthesize(_ text: String, to file: URL, session: URLSession, timeout: TimeInterval) async throws {
         guard isConfigured else { throw VoiceEngineError.engineUnavailable }
-        var request = URLRequest(url: config.endpoint.appending(path: "v1/audio/speech"), timeoutInterval: 120)
+        var request = URLRequest(url: config.endpoint.appending(path: "v1/audio/speech"), timeoutInterval: timeout)
         request.httpMethod = "POST"
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.httpBody = try JSONEncoder().encode(["model": config.model, "voice": config.voice, "input": text, "response_format": "wav"])
         let data: Data, response: URLResponse
-        do { (data, response) = try await session.data(for: request) } catch { answers.value = false; throw error }
-        answers.value = true
+        do { (data, response) = try await session.data(for: request) } catch { state.answers = false; throw error }
+        state.answers = true
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if status == 401 || status == 403 { state.refuse(status); throw VoiceEngineError.keyRejected }
         guard status == 200 else { throw VoiceEngineError.synthesisFailed("http \(status)") }
         guard !data.isEmpty else { throw VoiceEngineError.emptyResult }
 
@@ -76,6 +106,7 @@ public struct HTTPTextToSpeech: TextToSpeech {
             try? FileManager.default.removeItem(at: file)
             throw error
         }
+        state.accept()
     }
 
     /// AAC in an M4A container (as the app records), mono at the source rate.
@@ -93,14 +124,18 @@ public struct HTTPTextToSpeech: TextToSpeech {
     }
 }
 
-/// Thread-safe Bool shared by the copies of a voice.
-final class Flag: @unchecked Sendable {
+/// What the last check or reply found, shared by the copies of a voice.
+final class EngineState: @unchecked Sendable {
     private let lock = NSLock()
-    private var stored = false
-    var value: Bool {
-        get { lock.withLock { stored } }
-        set { lock.withLock { stored = newValue } }
+    private var _answers = false, _accepted = false, _refused: Int?
+    var answers: Bool {
+        get { lock.withLock { _answers } }
+        set { lock.withLock { _answers = newValue } }
     }
+    var keyAccepted: Bool { lock.withLock { _accepted } }
+    var refused: Int? { lock.withLock { _refused } }
+    func accept() { lock.withLock { _accepted = true; _refused = nil } }
+    func refuse(_ status: Int) { lock.withLock { _accepted = false; _refused = status } }
 }
 
 /// Tries the external voice first (whenever it is set up, so a restarted engine is used again) and the system voice when it
@@ -128,7 +163,11 @@ public struct FallbackTextToSpeech: TextToSpeech {
             } catch {
                 try? FileManager.default.removeItem(at: file)
                 if Task.isCancelled || !fallback.isReady { throw error }
-                log("Sprachausgabe externe Stimme fehlgeschlagen (\(type(of: error))), Systemstimme")
+                if error as? VoiceEngineError == .keyRejected {
+                    log("Sprachausgabe externe Stimme: Schlüssel abgelehnt, Systemstimme")
+                } else {
+                    log("Sprachausgabe externe Stimme fehlgeschlagen (\(type(of: error))), Systemstimme")
+                }
             }
         } else {
             log("Sprachausgabe: externe Stimme nicht bereit, Systemstimme")

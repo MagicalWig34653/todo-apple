@@ -74,14 +74,16 @@ extension VoiceNetworkTests {
     @Test func externalVoiceIsReadyOnlyWhileTheEngineAnswers() async throws {
         let dir = scratch("http-tts-ready"); defer { try? FileManager.default.removeItem(at: dir) }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        VoiceGuardProtocol.reset(status: 404)
+        VoiceGuardProtocol.reset(body: wavTone(seconds: 0.5))
         let config = ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:8880")!)
         let up = try HTTPTextToSpeech(config: config, apiKey: "k", session: VoiceGuardProtocol.session)
         #expect(!up.isReady, "not checked yet: a stored key alone does not make a voice")
         #expect(up.isConfigured)
         await up.refreshReadiness()
-        #expect(up.isReady, "any HTTP answer: the engine listens")
-        #expect(VoiceGuardProtocol.requests.map(\.httpMethod) == ["GET"])
+        #expect(up.isReady, "the probe reply was accepted (R5 B2: a GET alone does not check the key)")
+        await up.refreshReadiness()
+        #expect(up.isReady, "after that any HTTP answer: the engine listens")
+        #expect(VoiceGuardProtocol.requests.map(\.httpMethod) == ["POST", "GET"])
 
         let down = try HTTPTextToSpeech(config: ExternalTTSConfig(endpoint: URL(string: "http://127.0.0.1:9")!), apiKey: "k")
         await down.refreshReadiness()

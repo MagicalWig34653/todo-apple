@@ -199,6 +199,7 @@ extension RunnerCLI {
         let local = (engines.tts as? CappedCloudTextToSpeech)?.local ?? engines.tts
         let external = local as? FallbackTextToSpeech
         let system = external?.fallback ?? local
+        let engine = external?.primary as? HTTPTextToSpeech
         let installVoice = "Systemeinstellungen > Bedienungshilfen > Gesprochene Inhalte"
         if let setup = config.externalTTS {
             let name = "\(setup.endpoint.absoluteString) (Modell \(setup.model), Stimme \(setup.voice))"
@@ -207,6 +208,11 @@ extension RunnerCLI {
                 context.out("Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt; \(system.isReady ? "es spricht die Systemstimme" : "und es gibt keine deutsche Systemstimme: niemand kann sprechen") \(fix)")
             } else if external?.primary.isReady == true {
                 context.out("Externe Sprachausgabe: \(name), erreichbar, \(system.isReady ? "Rückfall Systemstimme" : "ohne Rückfall (keine deutsche Systemstimme)")")
+            } else if let refused = engine?.refusedKeyStatus {
+                let keyFix = "(`todo-runner voice-setup --http-tts <URL>` mit dem richtigen TODO_RUNNER_VOICE_KEY erneut ausführen)"
+                context.out("Externe Sprachausgabe: \(name), Schlüssel abgelehnt (HTTP \(refused))\(system.isReady ? ": es spricht die Systemstimme" : ", und es gibt keine deutsche Systemstimme: niemand kann sprechen") \(keyFix)")
+            } else if engine?.answers == true {
+                context.out("Externe Sprachausgabe: \(name), antwortet, liefert aber keine Sprachausgabe\(system.isReady ? ": es spricht die Systemstimme" : ", und es gibt keine deutsche Systemstimme: niemand kann sprechen") (Protokoll der Engine prüfen)")
             } else if system.isReady {
                 context.out("Externe Sprachausgabe: \(name), nicht erreichbar: es spricht die Systemstimme")
             } else {
@@ -220,6 +226,10 @@ extension RunnerCLI {
             context.out("Sprachausgabe: bereit (externe Stimme)")
         } else if system.isReady {
             context.out("Sprachausgabe: bereit (deutsche Systemstimme)")
+        } else if engine?.refusedKeyStatus != nil {
+            context.out("Sprachausgabe: keine Stimme bereit (externe Sprachausgabe lehnt den Schlüssel ab, keine deutsche Systemstimme)")
+        } else if engine?.answers == true {
+            context.out("Sprachausgabe: keine Stimme bereit (externe Sprachausgabe liefert keine Sprachausgabe, keine deutsche Systemstimme)")
         } else if config.externalTTS != nil {
             context.out("Sprachausgabe: keine Stimme bereit (externe Sprachausgabe nicht erreichbar, keine deutsche Systemstimme)")
         } else {
