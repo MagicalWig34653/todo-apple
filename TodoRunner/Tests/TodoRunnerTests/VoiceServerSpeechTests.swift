@@ -95,3 +95,42 @@ extension VoiceNetworkTests {
         #expect((try? VoiceConfig.load(from: f.state)) == nil)
     }
 }
+
+/// Acceptance f-af159cb8 B4: `voice-status` says whether the server's voice worked the last time, and if not, why.
+@Suite(.serialized) struct VoiceServerSpeechStatusTests {
+    private func status(after error: RunnerServerError?, attempt: Bool = true) async throws -> String {
+        let f = try Fixture(); defer { f.cleanup() }
+        try VoiceConfig(modelFolder: "/models/x").save(to: f.state)
+        if attempt {
+            let rig = VoiceRig(); defer { rig.cleanup() }
+            await rig.server.set(reply: VoiceBrainReply(intent: "status", replyText: "Zwei Aufgaben laufen.", cloudVoice: true))
+            await rig.server.set(speechAudio: serverWAV(seconds: 0.5))
+            await rig.server.set(speechError: error)
+            await rig.server.enqueue(voiceJob())
+            var settings = VoiceWorkerSettings(workDirectory: rig.work)
+            settings.speechStatusFile = f.state.appendingPathComponent(VoiceWorkerSettings.speechStatusName)
+            #expect(await VoiceWorker(server: rig.server, stt: rig.stt, tts: rig.tts, settings: settings).pollOnce() == .done)
+        }
+        let output = CLITests.Output()
+        let cli = RunnerCLI(context: VoiceSetupCLITests().context(f, output, secrets: MemorySecretStore()))
+        _ = try await cli.execute(["voice-status"])
+        return output.out.split(separator: "\n").first { $0.hasPrefix("OpenAI-Stimme") }.map(String.init) ?? ""
+    }
+
+    @Test func beforeTheFirstRequestItSaysSo() async throws {
+        let line = try await status(after: nil, attempt: false)
+        #expect(line.contains("noch nicht abgerufen"), "\(line)")
+    }
+
+    @Test(arguments: [(RunnerServerError?.none, "bereit"),
+                      (.http(503, "speech_not_configured"), "kein Schlüssel auf dem Server"),
+                      (.http(429, "speech_limit_reached"), "Monatsgrenze erreicht"),
+                      (.http(502, "speech_key_invalid"), "Schlüssel abgelehnt"),
+                      (.http(502, "speech_unreachable"), "OpenAI nicht erreichbar"),
+                      (.notFound, "Server kennt die Stimme noch nicht"),
+                      (.transport("offline"), "Server nicht erreichbar")])
+    func theLastRequestDecidesTheLine(error: RunnerServerError?, expected: String) async throws {
+        let line = try await status(after: error)
+        #expect(line.contains(expected) && line.contains("zuletzt"), "\(line)")
+    }
+}
