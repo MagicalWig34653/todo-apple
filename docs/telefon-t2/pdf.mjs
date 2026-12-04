@@ -92,7 +92,8 @@ tr{break-inside:avoid}
 code{font-family:"SF Mono",Menlo,monospace;font-size:8.6pt;background:#f2f2f4;padding:0 2pt;border-radius:2pt}
 pre{font-family:"SF Mono",Menlo,monospace;font-size:8pt;background:#f6f6f8;padding:6pt;border-radius:4pt;white-space:pre-wrap}
 figure{margin:8pt 0 12pt;break-inside:avoid}
-figure img{width:100%;border:1px solid #ddd;border-radius:4pt}
+p:has(+ figure){break-after:avoid}
+figure img{display:block;width:auto;max-width:100%;max-height:205mm;margin:0 auto;border:1px solid #ddd;border-radius:4pt}
 figcaption{font-size:8.5pt;color:#666;margin-top:2pt}
 figure.mac{break-before:page}
 figure.mac .cap{font-size:10pt;margin-bottom:4pt;break-after:avoid}

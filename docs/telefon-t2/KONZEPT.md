@@ -25,7 +25,7 @@
 - **Mac-Seite:** Die lokale Sprech-Seite läuft in der Menüleisten-App. Die Mac-App aus TestFlight bekommt nur die Oberfläche zum Sprechen, wie das iPhone (Nachtrag 7).
 - **Mehrere Nutzer und Macs:** Recht „Sprache nutzen“ pro Person oder Team. Weg pro Nutzer: OpenAI, ein bestimmter Mac oder automatisch. Der Besitzer legt fest, wer seinen Mac nutzen darf. Kosten werden pro Nutzer gezählt. Der Verlauf ist privat, auch für Lino nicht sichtbar, außer die Person teilt ihn (Nachtrag 8, Berechtigungskonzept 6.3).
 - **Kosten:** Ein Schlüssel des Servers, Grenze je Nutzer 5 € im Monat, je Person änderbar (S1). Für Team LAB ist die Sprache zuerst aus und mit einem Klick einschaltbar (S2).
-- **OpenAI nur vom Server:** Lino (4.12.2026, Frage 7C8589C6 auf Karte 044F3620): „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen.“ Der Weg OpenAI läuft im Gespräch deshalb nie über einen Mac. Der Server öffnet die Verbindung zu OpenAI Realtime selbst und zählt die Kosten pro Nutzer. Ein Mac ist nur für den Weg lokal da.
+- **OpenAI nur vom Server:** Lino (4.12.2026, Frage 7C8589C6 auf Karte 044F3620): „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen.“ Der Weg OpenAI läuft im Gespräch deshalb nie über einen Mac, und der Server zählt die Kosten pro Nutzer. **Annahme (A17):** Auch die App spricht nicht selbst mit OpenAI, der Server hält die Verbindung zu OpenAI Realtime (4.4).
 - **Ansage der Grenze:** Ist die Grenze erreicht, sagt die Sprache das und nennt, wer sie anhebt (6.3).
 - **Riskante Befehle (Klasse C):** per Sprache nie, auch keine Rückfrage zur Bestätigung. Satz: „Das mache ich nicht per Sprache. Du findest es in der Karte.“ (6.3, ADR 0030).
 - **Kubus:** Patientendaten gehen nie an OpenAI (Nachtrag 6). Präzisiert von Lino (4.12.2026, Frage E34C6945): „Patientendaten liegen ja nicht in Todolino. Kann also normal weiter laufen.“ Ein Kubus-Thema läuft im Gespräch über OpenAI deshalb ohne Sonderregel weiter.
@@ -613,9 +613,9 @@ Hinweise zur Messung:
 
 Lino (4.12.2026, 07:18, Frage 7C8589C6 auf Karte 044F3620): „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen.“ Die Antwort weicht von allen drei Optionen der Frage ab: Es gibt keinen Zähler je Mac und keine Meldung des Macs über `report_usage`.
 
-- **Wer ruft OpenAI auf:** nur der Server, mit seinem einen Schlüssel (S1). Das gilt für die OpenAI-Stimme der Sprachnachrichten (T1) und für Gespräche über OpenAI Realtime (T2).
+- **Wer ruft OpenAI auf:** nur der Server, mit seinem einen Schlüssel (S1). Das gilt für die OpenAI-Stimme der Sprachnachrichten (T1). Für Gespräche über OpenAI Realtime (T2) ist es eine **Annahme (A17)**: Linos Wortlaut nennt „die openai Stimme beziehungsweise API“, nicht ausdrücklich das Gespräch. Damit fällt der Weg „WebRTC direkt von der App zu OpenAI mit kurzlebigem Schlüssel“ aus Nachtrag 4 weg; der Ton geht über den Server, was die Wartezeit etwas verlängern kann (in der Probewoche messen, 4.5).
 - **Wer zählt:** der Server, pro Nutzer, aus seinen eigenen Aufrufen. `kosten_openai_cent` je Gespräch stammt aus diesem Zähler, `kosten_quelle` = gemessen. Die Summe je Person und Monat stimmt mit der Anzeige überein.
-- **Was die Anzeige „1,20 € von 5 €“ zeigt:** Gespräche und OpenAI-Stimme aus T1 zusammen, eine Grenze je Person.
+- **Was die Anzeige „1,20 € von 5 €“ zeigt:** Gespräche und OpenAI-Stimme aus T1 zusammen, eine Grenze je Person. **Annahme (A18):** S1 nennt eine Grenze je Nutzer, Linos Antwort sagt aber nicht ausdrücklich, dass T1 und T2 sich diese Grenze teilen.
 - **Folge für T1-4 (044F3620):** Der Zähler je Mac in `todo-runner voice-status` wird überflüssig, weil der Mac OpenAI nicht mehr selbst aufruft. Wie T1-4 das umbaut, entscheidet diese Karte nicht.
 - **Folge für T2:** Der Mac ist nur noch für den Weg lokal da. Fällt er aus, braucht der Weg OpenAI ihn nicht (Szene 03). Die Mac-Seite in Nachtrag 7 bleibt unverändert.
 - **Server-Deploy** für Zähler und OpenAI-Anbindung macht Lino.
@@ -695,6 +695,8 @@ Wird im Review als Variantenwahl gestellt (Bilder in 3.11 und Szene 02).
 | A14 | Preise und Wartezeiten aus den Nachträgen 4 und 5 sind Recherche und ungeprüft | 4.4 |
 | A15 | Die Rückfrage beim Ausfall des Macs spricht die Systemstimme des Geräts; ohne Antwort endet sie nach 10 s | 1.5, 3.5 |
 | A16 | Der Wechsel von OpenAI auf einen freien Mac (Grenze erreicht) läuft ohne Rückfrage, weil er nichts kostet | 1.5, 3.5 |
+| A17 | Gespräche über OpenAI Realtime laufen über den Server, nicht direkt von der App (WebRTC mit kurzlebigem Schlüssel aus Nachtrag 4 entfällt) | Vorgaben, 4.4 |
+| A18 | OpenAI-Stimme (T1) und Gespräche (T2) teilen sich eine Monatsgrenze je Person | 3.4, 4.4 |
 
 ## Anhang: Symbole für die Umsetzung
 

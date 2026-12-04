@@ -1,5 +1,9 @@
 # Apple – Status
 
+## Nachtrag 04.12.2026 (6) Telefon T2: Nachforderung 2 der Abnahme f-d3034000 (Karte 046BF783)
+- Kap. 4.4: Zwei Folgerungen aus Linos Antwort zu 7C8589C6 sind jetzt als Annahme gekennzeichnet: A17 (Realtime über den Server, WebRTC direkt aus Nachtrag 4 entfällt) und A18 (eine gemeinsame Monatsgrenze für die T1-Stimme und die T2-Gespräche).
+- PDF: Bilder höchstens 205 mm hoch, eine Bildunterschrift bleibt beim Bild (Bild 14 nicht mehr über zwei Seiten). Überholte Anhänge an der Karte stehen im Kartenkommentar mit IDs, die Löschung wartet auf Lino. Remote-Branch `t3/telefon-t2-konzept` ist nach dem Merge gelöscht.
+
 ## Nachtrag 04.12.2026 (5) Kostenfrage 7C8589C6 entschieden (Karten 044F3620 und 046BF783), Branch `t3/telefon-t2-konzept`
 - Lino (4.12. 07:18): „Die openai Stimme beziehungsweise API soll direkt vom Server angesprochen werden. Der Mac muss da also nichts zählen.“ Weicht von allen drei Optionen ab. Damit ist B2 aus der Abnahme f-034eb903 entschieden: kein Zähler je Mac, keine `report_usage`-Meldung vom Runner.
 - T1-4: Der Zähler je Mac in `todo-runner voice-status` wird überflüssig, sobald der Server die OpenAI-Stimme selbst aufruft. Umbau als eigener Auftrag, Server-Deploy durch Lino.
