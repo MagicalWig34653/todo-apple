@@ -13,6 +13,9 @@ const pw = process.env.PW_ROOT ?? '/Users/linolaske/Development/PhpstormProjects
 const { chromium } = createRequire(resolve(pw, 'package.json'))('playwright');
 const html = resolve(here, 'html');
 mkdirSync(html, { recursive: true });
+// Für das PDF: Mac-Skizzen je Schema einzeln (volle Seitenbreite statt halber) und die Texte als echte Schrift.
+const pdfDir = resolve(here, 'pdf');
+mkdirSync(pdfDir, { recursive: true });
 
 // ---------- Symbole (Umrisse im Stil der SF Symbols, 24er Raster) ----------
 const P = {
@@ -38,6 +41,8 @@ const P = {
 	dots: '<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
 	wifiEx: '<path d="M2 8.8a15 15 0 0 1 14-3.6M5 12.6a10 10 0 0 1 9.5-2.5M8.5 16.2a5 5 0 0 1 4.5-1.3"/><path d="M20 5v7M20 16h.01" stroke-width="2.4"/><circle cx="11" cy="20" r="1.2" fill="currentColor" stroke="none"/>',
 	phoneOffCircle: '<circle cx="12" cy="12" r="11" fill="currentColor" stroke="none"/><path d="M5.6 13.7c-.3-.3-.3-.9 0-1.2C7.3 10.9 9.6 10 12 10s4.7.9 6.4 2.5c.3.3.3.9 0 1.2l-1 1c-.3.3-.8.3-1.1.1l-1.2-.8c-.3-.2-.4-.5-.4-.8v-1a6 6 0 0 0-3.4 0v1c0 .3-.1.6-.4.8l-1.2.8c-.3.2-.8.2-1.1-.1z" fill="var(--on-fill)" stroke="none"/>',
+	laptopSlash: '<rect x="4" y="4" width="16" height="11" rx="1.5"/><path d="M2 19h20M3 2l18 18"/>',
+	hourglass: '<path d="M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"/>',
 	sparkle: '<path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>',
 	folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
 	cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/>',
@@ -82,7 +87,7 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .callhead h3{font-size:28px;font-weight:700;letter-spacing:-.3px}
 .callhead .t{font-variant-numeric:tabular-nums;color:var(--sec);font-size:17px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:var(--chip);font-size:16px;font-weight:600}
-.pill .i{font-size:18px;color:var(--brand)}
+.pill .i{font-size:18px;color:var(--purple)}
 .pill .c{font-size:13px;color:var(--sec)}
 .pill.warn{background:var(--orangebg);color:var(--orange)}
 .pill.warn .i,.pill.warn .c{color:var(--orange)}
@@ -109,17 +114,16 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .circ{width:44px;height:44px;border-radius:50%;border:1px solid var(--hair);display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg)}
 .callbtn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;background:var(--chip);color:var(--brand);font-weight:600;font-size:16px}
 .callbtn .i{font-size:17px}
-.callbtn.off{color:var(--sec);opacity:.75}
 .bigtitle{font-size:34px;font-weight:700;letter-spacing:-.4px;padding:6px 20px 8px;flex:none}
 .feed{flex:1;padding:4px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-size:16px}
 .bub{max-width:80%;padding:10px 14px;border-radius:18px;line-height:1.35}
 .bub.me{align-self:flex-end;background:var(--brand);color:var(--onbrand)}
 .bub.bot{align-self:flex-start;background:var(--chip)}
-.bub small{display:block;font-size:12px;opacity:.75;margin-top:3px}
+.bub small{display:block;font-size:12px;margin-top:3px}
 .sysline{align-self:center;font-size:13px;color:var(--sec);text-align:center;display:flex;gap:6px;align-items:center}
 .sysline .i{font-size:14px}
 .callrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--hair);border-radius:14px;font-size:14px;color:var(--sec)}
-.callrow .i{font-size:17px;color:var(--brand)}
+.callrow .i{font-size:17px;color:var(--purple)}
 .callrow .grow{flex:1}
 .callrow b{color:var(--text);font-weight:600}
 .box{margin:0 14px 10px;padding:13px 14px;border-radius:16px;background:var(--redbg);display:flex;gap:11px;font-size:15px;line-height:1.38}
@@ -142,7 +146,8 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .sheet p{font-size:16px;line-height:1.4;color:var(--sec)}
 .pbtn{width:100%;padding:14px;border-radius:14px;background:var(--brand);color:var(--onbrand);font-weight:600;font-size:17px}
 .sbtn{width:100%;padding:14px;border-radius:14px;background:var(--chip);color:var(--brand);font-weight:600;font-size:17px}
-.macsheet{position:absolute;left:50%;top:0;transform:translateX(-50%);width:390px;background:var(--bg);border-radius:0 0 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.3);padding:22px 24px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;border:1px solid var(--hair);border-top:none}
+/* Höhe so, dass die Unterkante zwischen zwei Verlaufszeilen liegt und keine Schrift anschneidet. */
+.macsheet{position:absolute;left:50%;top:0;transform:translateX(-50%);width:390px;min-height:254px;justify-content:center;background:var(--bg);border-radius:0 0 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.3);padding:22px 24px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;border:1px solid var(--hair);border-top:none}
 .macsheet .ic{font-size:44px;color:var(--sec)}
 .macsheet h4{font-size:17px}
 .macsheet p{font-size:14px;line-height:1.4;color:var(--sec)}
@@ -156,7 +161,7 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .cells{background:var(--cell);border-radius:12px;overflow:hidden}
 .cell{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--hair);font-size:16px}
 .cell:last-child{border-bottom:none}
-.cell .i.lead{font-size:20px;color:var(--brand)}
+.cell .i.lead{font-size:20px;color:var(--purple)}
 .cell .txt{flex:1}
 .cell .txt small{display:block;font-size:13px;color:var(--sec);margin-top:2px}
 .cell .ok{color:var(--brand);font-size:20px}
@@ -165,20 +170,39 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .meter{padding:14px 16px}
 .meter .big{font-size:22px;font-weight:700}
 .track{height:10px;border-radius:5px;background:var(--chip);margin:10px 0 10px;overflow:hidden}
-.track span{display:block;height:100%;background:var(--brand);border-radius:5px}
+.track span{display:block;height:100%;background:var(--purple);border-radius:5px}
 .meter p{font-size:14px;color:var(--sec);line-height:1.5}
 .navsmall{display:flex;align-items:center;gap:6px;padding:6px 14px 0;color:var(--brand);font-size:17px;flex:none}
 .navsmall .i{font-size:22px}
 .settitle{font-size:30px;font-weight:700;padding:4px 20px 0;background:var(--group);flex:none}
 .macset{flex:1;background:var(--group);padding:6px 24px;overflow:hidden}
+/* Rückfrage Weg (Szene 03) */
+.pill.off .i{color:var(--sec)}
+.ask{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bluebg);max-width:346px;width:100%;font-size:15px;line-height:1.35}
+.ask .q{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.ask .q .i{color:var(--blue);font-size:18px;margin-top:1px}
+.ask small{display:block;font-weight:400;font-size:13px;color:var(--text);margin-top:2px}
+.ask .row{display:flex;gap:8px;margin-top:10px}
+.ask .row span{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-weight:600;font-size:14.5px;background:var(--bg);color:var(--brand)}
+.ask .row span.p{background:var(--brand);color:var(--onbrand)}
+.said small{display:block;font-size:14px;margin-top:4px}
+/* Ausschnitte (mehrere Zustände untereinander) */
+.snip{width:390px;background:var(--group);color:var(--text);border-radius:22px;padding:6px 16px 18px;border:1px solid var(--hair)}
+.snip .slabel{display:inline-block;margin:16px 0 2px;padding:3px 9px;border-radius:6px;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;letter-spacing:.3px}
+.snip .ghead{padding-left:16px}
+.loadrow{display:flex;align-items:center;gap:10px;color:var(--sec);font-size:15px;padding:16px}
+.loadrow .i{font-size:20px}
+.errrow{padding:14px 16px;font-size:15px;line-height:1.4}
+.errrow .lnk{display:block;margin-top:8px;color:var(--brand);font-weight:600}
+.snip .sheet{position:relative;border-radius:22px;margin-top:6px;padding:20px 20px 20px}
 /* Varianten der Anzeige */
 .foot{width:100%;margin-bottom:22px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:15px}
 .foot .l{display:flex;align-items:center;gap:8px;font-weight:600}
-.foot .l .i{color:var(--brand);font-size:18px}
+.foot .l .i{color:var(--purple);font-size:18px}
 .foot .l .c{margin-left:auto;font-weight:400;color:var(--sec);font-size:14px}
 .foot .track{height:6px;margin:9px 0 0}
 .mini{display:inline-flex;align-items:center;gap:5px;font-size:15px;color:var(--sec);margin-left:10px}
-.mini .i{color:var(--brand);font-size:17px}
+.mini .i{color:var(--purple);font-size:17px}
 `;
 
 // ---------- Bausteine ----------
@@ -205,14 +229,14 @@ const feedConv = `
 	<div class="callrow">${I('phone')}<span class="grow"><b>Gespräch</b> · heute, 14:32 · 6 Min. · OpenAI · 0,14 €</span>${I('chev')}</div>
 	<div class="sysline">${I('octagon')}Monatsgrenze für OpenAI erreicht. Weiter mit Text.</div>`;
 
-function brainPhone({ callOff = false, feed = feedConv, box = '', overlay = '' }) {
-	return `<div class="nav"><span class="circ">${I('back')}</span><span class="callbtn ${callOff ? 'off' : ''}">${I('phone')}Gespräch</span></div>
+function brainPhone({ feed = feedConv, box = '', overlay = '' }) {
+	return `<div class="nav"><span class="circ">${I('back')}</span><span class="callbtn">${I('phone')}Gespräch</span></div>
 	<div class="bigtitle">Brain</div><div class="feed">${feed}</div>${box}
 	<div class="composer"><div class="field">Nachricht an das Brain</div><div class="micb">${I('mic')}</div></div>
 	<div class="tabs"><span class="on">${I('sparkle')}Für dich</span><span>${I('folder')}Projekte</span><span>${I('cal')}Planen</span><span>${I('search')}Suche</span></div>${overlay}`;
 }
-function brainMac({ callOff = false, feed = feedConv, box = '', overlay = '' }) {
-	return `<div class="nav" style="padding:12px 18px 0"><span class="bigtitle" style="padding:0">Brain</span><span class="callbtn ${callOff ? 'off' : ''}">${I('phone')}Gespräch</span></div>
+function brainMac({ feed = feedConv, box = '', overlay = '' }) {
+	return `<div class="nav" style="padding:12px 18px 0"><span class="bigtitle" style="padding:0">Brain</span><span class="callbtn">${I('phone')}Gespräch</span></div>
 	<div class="feed" style="padding:14px 22px">${feed}</div>${box}
 	<div class="composer"><div class="field">Nachricht an das Brain</div><div class="micb">${I('mic')}</div></div>${overlay}`;
 }
@@ -255,9 +279,9 @@ const S = [
 		body: () => callScreen({ pillHtml: pill('cloud', 'OpenAI', '1,20&nbsp;€ von 5&nbsp;€'), notes: note('lock', 'lock', 'Über OpenAI bitte keine Patientendaten nennen.'), wave: waveSpeak, st: state('speaker', 'Brain spricht'), said: 'Der Build von heute Mittag ist grün.' }),
 	},
 	{
-		id: '03-weg-wechsel', title: 'Szene 03 · Weg-Wechsel mitten im Gespräch (Mac fällt aus)',
-		check: 'Blauer Hinweis (6 s sichtbar) erklärt den Wechsel, die Plakette zeigt schon den neuen Weg OpenAI mit Verbrauch. Die Stimme sagt denselben Satz.',
-		body: () => callScreen({ pillHtml: pill('cloud', 'OpenAI', '1,20&nbsp;€ von 5&nbsp;€'), notes: note('info', 'swap', 'Dein Mac ist nicht erreichbar. Ich spreche über OpenAI weiter.'), wave: waveSpeak, st: state('speaker', 'Brain spricht'), said: 'Dein Mac ist nicht erreichbar. Ich spreche über OpenAI weiter.' }),
+		id: '03-weg-wechsel', title: 'Szene 03 · Mac fällt aus: Rückfrage vor dem Wechsel auf OpenAI',
+		check: 'Plakette zeigt grau, dass der Mac weg ist. Darunter die Frage „Dein Mac ist weg. Über OpenAI weiter?“ mit Kosten und zwei Knöpfen; die Stimme stellt dieselbe Frage, „Ja“/„Nein“ geht auch. Ohne Antwort endet das Gespräch nach 10 s mit Text.',
+		body: () => callScreen({ pillHtml: `<div class="pill off">${I('laptopSlash')}<span>Mac nicht erreichbar</span></div>`, notes: `<div class="ask"><div class="q">${I('swap')}<span>Dein Mac ist weg. Über OpenAI weiter?<small>Kostet Geld. Diesen Monat 1,20&nbsp;€ von 5&nbsp;€.</small></span></div><div class="row"><span class="p">Über OpenAI weiter</span><span>Mit Text weiter</span></div></div>`, wave: waveQuiet, st: state('speaker', 'Brain fragt'), said: 'Sag „Ja“ oder „Nein“.' }),
 	},
 	{
 		id: '04-deckel-bald', title: 'Szene 04 · Monatsgrenze fast erreicht (ab 80 %)',
@@ -266,8 +290,8 @@ const S = [
 	},
 	{
 		id: '05-deckel-erreicht', title: 'Szene 05 · Monatsgrenze erreicht: weiter nur mit Text',
-		check: 'Nach dem Gespräch: Statuszeile im Verlauf, roter Kasten über dem Textfeld (wer die Grenze anhebt, wie es weitergeht), Knopf „Gespräch“ oben ausgegraut. Schreiben und Mikrofon bleiben.',
-		phone: () => brainPhone({ callOff: true, box: boxLimit }), mac: () => brainMac({ callOff: true, box: boxLimit }),
+		check: 'Nach dem Gespräch: Statuszeile im Verlauf, roter Kasten über dem Textfeld (wer die Grenze anhebt, wie es weitergeht), Knopf „Gespräch“ oben bleibt aktiv wie in Szene 06 (Tippen öffnet das Blatt mit dem Grund). Schreiben und Mikrofon bleiben.',
+		phone: () => brainPhone({ box: boxLimit }), mac: () => brainMac({ box: boxLimit }),
 	},
 	{
 		id: '06-kein-weg', title: 'Szene 06 · Gerade kein Gespräch möglich (Mac aus und Grenze erreicht)',
@@ -296,12 +320,28 @@ const S = [
 		phone: () => brainPhone({ feed: feedText, overlay: sheetLockPhone }), mac: () => brainMac({ feed: feedText, overlay: sheetLockMac }),
 	},
 	{
-		id: '08-variante-b-fusszeile', devices: ['iphone'], title: 'Variante B · Weg und Verbrauch als Leiste über den Knöpfen',
+		id: '13-einstellungen-zustaende', devices: ['ausschnitt'], title: 'Einstellungen „Gespräch“ · Verbrauch leer, Laden und Fehler',
+		check: 'Ausschnitt des Abschnitts „Verbrauch in diesem Monat“ aus Szene 07 in drei Zuständen. Leer zeigt 0,00 € und einen leeren Balken; Laden einen drehenden Kreis; Fehler sagt, was los ist, und bietet „Erneut laden“. Der Abschnitt „Weg“ darüber bleibt jeweils sichtbar.',
+		snip: () => `<div class="slabel">LEER</div><div class="ghead">Verbrauch in diesem Monat</div><div class="cells"><div class="meter"><div class="big">0,00&nbsp;€ von 5&nbsp;€</div><div class="track"></div><p>Noch kein Verbrauch in diesem Monat.<br>Die Monatsgrenze legt Lino fest.</p></div></div>
+		<div class="slabel">LADEN</div><div class="ghead">Verbrauch in diesem Monat</div><div class="cells"><div class="loadrow">${I('spin')}Verbrauch wird geladen …</div></div>
+		<div class="slabel">FEHLER</div><div class="ghead">Verbrauch in diesem Monat</div><div class="cells"><div class="errrow">Der Verbrauch lässt sich gerade nicht laden.<span class="lnk">Erneut laden</span></div></div>`,
+	},
+	{
+		id: '14-kein-weg-faelle', devices: ['ausschnitt'], title: 'Szene 06 · Fälle b, c und e (Blatt nach Tippen auf „Gespräch“)',
+		check: 'Gleicher Aufbau wie Fall a (Szene 06), nur Symbol, Überschrift, Text und Knöpfe wechseln. b: Weg fest auf einen Mac, der aus ist. c: alle Macs belegt und Grenze erreicht. e: kein Netz. Auf dem Mac stehen dieselben Texte im Blatt am Fenster.',
+		snip: () => [
+			['B', 'laptopSlash', 'Linos MacBook Pro ist nicht erreichbar', 'Schalte den Mac ein oder wähle einen anderen Weg.', ['Erneut versuchen', 'Weg ändern']],
+			['C', 'hourglass', 'Gerade kein Gespräch möglich', 'Alle Macs sind beschäftigt, und die Monatsgrenze für OpenAI ist erreicht. Versuch es gleich noch einmal oder schreib dem Brain.', ['Erneut versuchen', 'Nachricht schreiben']],
+			['E', 'wifiEx', 'Keine Verbindung', 'Das Gespräch konnte nicht beginnen. Prüfe dein Netz und versuch es noch einmal.', ['Erneut versuchen']],
+		].map(([k, ic, h, t, b]) => `<div class="slabel">FALL ${k}</div><div class="sheet">${I(ic, 'ic')}<h4>${h}</h4><p>${t}</p><div class="pbtn">${b[0]}</div>${b[1] ? `<div class="sbtn">${b[1]}</div>` : ''}</div>`).join(''),
+	},
+	{
+		id: '08-variante-b-fusszeile', title: 'Variante B · Weg und Verbrauch als Leiste über den Knöpfen',
 		check: 'Gleiche Lage wie Szene 02, aber ohne Plakette oben: Weg und Verbrauch stehen mit Balken unten über den Knöpfen. Vergleiche mit Szene 02 (Variante A, Empfehlung).',
 		body: () => callScreen({ wave: waveSpeak, st: state('speaker', 'Brain spricht'), said: 'Der Build von heute Mittag ist grün.', foot: `<div class="foot"><div class="l">${I('cloud')}OpenAI<span class="c">diesen Monat 1,20&nbsp;€ von 5&nbsp;€</span></div><div class="track"><span style="width:24%"></span></div></div>` }),
 	},
 	{
-		id: '09-variante-c-symbol', devices: ['iphone'], title: 'Variante C · Nur ein kleines Symbol, Verbrauch erst beim Tippen',
+		id: '09-variante-c-symbol', title: 'Variante C · Nur ein kleines Symbol, Verbrauch erst beim Tippen',
 		check: 'Gleiche Lage wie Szene 02, aber nur Wolke und „OpenAI“ klein neben der Zeit. Den Betrag sieht man erst nach Tippen oder in den Einstellungen. Vergleiche mit Szene 02 (Variante A, Empfehlung).',
 		body: () => callScreen({ wave: waveSpeak, st: state('speaker', 'Brain spricht'), said: 'Der Build von heute Mittag ist grün.', head: `<span class="mini">${I('cloud')}OpenAI</span>&nbsp;&nbsp;` }),
 	},
@@ -320,10 +360,11 @@ function macFrame(theme, inner, settings = false) {
 
 function page(s, dev) {
 	const one = (theme) => {
+		if (dev === 'ausschnitt') return `<div class="snip ${theme}">${s.snip()}</div>`;
 		if (dev === 'iphone') return phoneFrame(theme, s.phone ? s.phone() : s.body());
 		return macFrame(theme, s.mac ? s.mac() : s.body(), s.id.startsWith('07'));
 	};
-	const devName = dev === 'iphone' ? 'iPhone' : 'Mac-App';
+	const devName = { iphone: 'iPhone', mac: 'Mac-App', ausschnitt: 'Ausschnitt iPhone' }[dev];
 	return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${s.id}-${dev}</title><style>${CSS}</style></head><body>
 	<div class="sheetwrap" id="shot"><div class="cap"><h1>${s.title} · ${devName}</h1><p><b>Hier prüfen:</b> ${s.check}</p></div>
 	<div class="pair"><div class="col"><h2>Hell</h2>${one('light')}</div><div class="col"><h2>Dunkel</h2>${one('dark')}</div></div></div></body></html>`;
@@ -335,14 +376,20 @@ for (const s of S.filter((x) => !only || x.id.includes(only))) {
 	for (const dev of s.devices ?? ['iphone', 'mac']) {
 		const file = resolve(html, `${s.id}-${dev}.html`);
 		writeFileSync(file, page(s, dev));
-		const p = await browser.newPage({ deviceScaleFactor: dev === 'iphone' ? 2 : 1.5, viewport: { width: 2000, height: 1200 } });
+		const p = await browser.newPage({ deviceScaleFactor: dev === 'mac' ? 1.5 : 2, viewport: { width: 2000, height: 1200 } });
 		await p.goto(pathToFileURL(file).href);
 		// Die Beschriftung darf nicht breiter als das Bildpaar werden.
 		await p.evaluate(() => { const w = document.querySelector('.pair').offsetWidth; document.querySelector('.cap').style.width = w + 'px'; });
 		const out = resolve(here, `${s.id}-${dev}.png`);
 		await (await p.$('#shot')).screenshot({ path: out });
+		if (dev === 'mac') {
+			const cols = await p.$$('.col > .mac');
+			await cols[0].screenshot({ path: resolve(pdfDir, `${s.id}-mac-hell.png`) });
+			await cols[1].screenshot({ path: resolve(pdfDir, `${s.id}-mac-dunkel.png`) });
+		}
 		await p.close();
 		console.log(out);
 	}
 }
 await browser.close();
+if (!only) writeFileSync(resolve(pdfDir, 'texte.json'), JSON.stringify(Object.fromEntries(S.map((x) => [x.id, { title: x.title, check: x.check }])), null, 1) + '\n');

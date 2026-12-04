@@ -1,0 +1,58 @@
+{
+ "01-gespraech-lokal": {
+  "title": "Szene 01 · Gespräch läuft über den Mac (Weg lokal)",
+  "check": "Plakette oben zeigt den Weg „Lokal · Linos MacBook Pro“ (kostet nichts, kein Betrag). Darunter Wellenform, „Ich höre zu“ und die Knöpfe Stumm, Tastatur, Beenden."
+ },
+ "02-gespraech-openai": {
+  "title": "Szene 02 · Gespräch läuft über OpenAI, mit Verbrauch",
+  "check": "Plakette „OpenAI · 1,20 € von 5 €“ zeigt Weg und Monatsverbrauch. Der feste Hinweis darunter erscheint nur für Personen mit Kubus-Projekten."
+ },
+ "03-weg-wechsel": {
+  "title": "Szene 03 · Mac fällt aus: Rückfrage vor dem Wechsel auf OpenAI",
+  "check": "Plakette zeigt grau, dass der Mac weg ist. Darunter die Frage „Dein Mac ist weg. Über OpenAI weiter?“ mit Kosten und zwei Knöpfen; die Stimme stellt dieselbe Frage, „Ja“/„Nein“ geht auch. Ohne Antwort endet das Gespräch nach 10 s mit Text."
+ },
+ "04-deckel-bald": {
+  "title": "Szene 04 · Monatsgrenze fast erreicht (ab 80 %)",
+  "check": "Plakette wird orange mit Warnsymbol, der Hinweis nennt den Restbetrag und was danach passiert. Farbe nie allein: Symbol und Text tragen die Warnung."
+ },
+ "05-deckel-erreicht": {
+  "title": "Szene 05 · Monatsgrenze erreicht: weiter nur mit Text",
+  "check": "Nach dem Gespräch: Statuszeile im Verlauf, roter Kasten über dem Textfeld (wer die Grenze anhebt, wie es weitergeht), Knopf „Gespräch“ oben bleibt aktiv wie in Szene 06 (Tippen öffnet das Blatt mit dem Grund). Schreiben und Mikrofon bleiben."
+ },
+ "06-kein-weg": {
+  "title": "Szene 06 · Gerade kein Gespräch möglich (Mac aus und Grenze erreicht)",
+  "check": "Nach Tippen auf „Gespräch“ erklärt ein Blatt den Grund und bietet „Erneut versuchen“ und „Nachricht schreiben“. Der Knopf ist nie tot."
+ },
+ "07-einstellungen-weg": {
+  "title": "Szene 07 · Einstellungen „Gespräch“: Weg wählen und Verbrauch",
+  "check": "Weg-Auswahl mit Erreichbarkeit (Punkt und Wort), nur freigegebene Macs. Darunter Verbrauch dieses Monats mit Balken; die Grenze legt Lino fest."
+ },
+ "10-verbinden": {
+  "title": "Zustand Laden · Gespräch wird verbunden (Z1)",
+  "check": "Plakette „Weg wird gewählt …“ mit drehendem Kreis, Mitte „Verbinde …“, noch keine Gesprächszeit. Stumm und Tastatur ausgegraut, Beenden geht schon. Nach 8 s ohne Erfolg kommt das Blatt aus Szene 06."
+ },
+ "11-verbindung-unterbrochen": {
+  "title": "Zustand Fehler · Verbindung unterbrochen (Z10)",
+  "check": "Symbol und Text sagen, was los ist und dass die App es von selbst wieder versucht (10 s). Der Weg bleibt stehen. Danach endet das Gespräch mit Hinweis, offene Antworten kommen als Text."
+ },
+ "12-ohne-recht": {
+  "title": "Zustand ohne Recht · Gespräche nicht freigeschaltet (Szene 06, Fall d)",
+  "check": "Wer das Recht „Sprache nutzen“ nicht hat, sieht den Knopf „Gespräch“ trotzdem; nach Tippen erklärt das Blatt, wer freischaltet, und bietet Schreiben an. Kein toter Knopf."
+ },
+ "13-einstellungen-zustaende": {
+  "title": "Einstellungen „Gespräch“ · Verbrauch leer, Laden und Fehler",
+  "check": "Ausschnitt des Abschnitts „Verbrauch in diesem Monat“ aus Szene 07 in drei Zuständen. Leer zeigt 0,00 € und einen leeren Balken; Laden einen drehenden Kreis; Fehler sagt, was los ist, und bietet „Erneut laden“. Der Abschnitt „Weg“ darüber bleibt jeweils sichtbar."
+ },
+ "14-kein-weg-faelle": {
+  "title": "Szene 06 · Fälle b, c und e (Blatt nach Tippen auf „Gespräch“)",
+  "check": "Gleicher Aufbau wie Fall a (Szene 06), nur Symbol, Überschrift, Text und Knöpfe wechseln. b: Weg fest auf einen Mac, der aus ist. c: alle Macs belegt und Grenze erreicht. e: kein Netz. Auf dem Mac stehen dieselben Texte im Blatt am Fenster."
+ },
+ "08-variante-b-fusszeile": {
+  "title": "Variante B · Weg und Verbrauch als Leiste über den Knöpfen",
+  "check": "Gleiche Lage wie Szene 02, aber ohne Plakette oben: Weg und Verbrauch stehen mit Balken unten über den Knöpfen. Vergleiche mit Szene 02 (Variante A, Empfehlung)."
+ },
+ "09-variante-c-symbol": {
+  "title": "Variante C · Nur ein kleines Symbol, Verbrauch erst beim Tippen",
+  "check": "Gleiche Lage wie Szene 02, aber nur Wolke und „OpenAI“ klein neben der Zeit. Den Betrag sieht man erst nach Tippen oder in den Einstellungen. Vergleiche mit Szene 02 (Variante A, Empfehlung)."
+ }
+}

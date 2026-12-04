@@ -8,7 +8,7 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .cap p b{color:#9B2C22}
 .pair{display:inline-flex;gap:32px;align-items:flex-start}
 .col h2{font-size:14px;font-weight:600;color:#555;margin:0 0 8px 4px;text-transform:uppercase;letter-spacing:.6px}
-.light{--bg:#FFFFFF;--raised:#F7F7F7;--group:#F2F2F7;--cell:#FFFFFF;--text:#000;--sec:#666669;--hair:#E8E8E8;--brand:#BD3529;--onbrand:#FFF;--purple:#7152C3;--orange:#C25E00;--orangebg:#FFF1E0;--red:#BF322B;--redbg:#FDECEA;--blue:#0062CC;--bluebg:#E6F0FC;--green:#248A3D;--chip:#EFEFF1;--on-fill:#FFF;--dim:rgba(0,0,0,.28);--side:#F3F3F5}
+.light{--bg:#FFFFFF;--raised:#F7F7F7;--group:#F2F2F7;--cell:#FFFFFF;--text:#000;--sec:#666669;--hair:#E8E8E8;--brand:#BD3529;--onbrand:#FFF;--purple:#7152C3;--orange:#A85100;--orangebg:#FFF1E0;--red:#BF322B;--redbg:#FDECEA;--blue:#0062CC;--bluebg:#E6F0FC;--green:#248A3D;--chip:#EFEFF1;--on-fill:#FFF;--dim:rgba(0,0,0,.28);--side:#F3F3F5}
 .dark{--bg:#1C1C1E;--raised:#262628;--group:#000;--cell:#1C1C1E;--text:#FFF;--sec:#A8A8AB;--hair:#38383A;--brand:#ED6E5E;--onbrand:#1C0D0D;--purple:#A68BEC;--orange:#FF9F0A;--orangebg:#3A2A12;--red:#FF6F63;--redbg:#3B1D1B;--blue:#409CFF;--bluebg:#13283F;--green:#30D158;--chip:#2C2C2E;--on-fill:#1C1C1E;--dim:rgba(0,0,0,.55);--side:#232325}
 .i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 /* Geräte */
@@ -33,7 +33,7 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .callhead h3{font-size:28px;font-weight:700;letter-spacing:-.3px}
 .callhead .t{font-variant-numeric:tabular-nums;color:var(--sec);font-size:17px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;background:var(--chip);font-size:16px;font-weight:600}
-.pill .i{font-size:18px;color:var(--brand)}
+.pill .i{font-size:18px;color:var(--purple)}
 .pill .c{font-size:13px;color:var(--sec)}
 .pill.warn{background:var(--orangebg);color:var(--orange)}
 .pill.warn .i,.pill.warn .c{color:var(--orange)}
@@ -60,17 +60,16 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .circ{width:44px;height:44px;border-radius:50%;border:1px solid var(--hair);display:flex;align-items:center;justify-content:center;font-size:22px;background:var(--bg)}
 .callbtn{display:inline-flex;align-items:center;gap:7px;padding:9px 15px;border-radius:999px;background:var(--chip);color:var(--brand);font-weight:600;font-size:16px}
 .callbtn .i{font-size:17px}
-.callbtn.off{color:var(--sec);opacity:.75}
 .bigtitle{font-size:34px;font-weight:700;letter-spacing:-.4px;padding:6px 20px 8px;flex:none}
 .feed{flex:1;padding:4px 16px;display:flex;flex-direction:column;gap:10px;overflow:hidden;font-size:16px}
 .bub{max-width:80%;padding:10px 14px;border-radius:18px;line-height:1.35}
 .bub.me{align-self:flex-end;background:var(--brand);color:var(--onbrand)}
 .bub.bot{align-self:flex-start;background:var(--chip)}
-.bub small{display:block;font-size:12px;opacity:.75;margin-top:3px}
+.bub small{display:block;font-size:12px;margin-top:3px}
 .sysline{align-self:center;font-size:13px;color:var(--sec);text-align:center;display:flex;gap:6px;align-items:center}
 .sysline .i{font-size:14px}
 .callrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--hair);border-radius:14px;font-size:14px;color:var(--sec)}
-.callrow .i{font-size:17px;color:var(--brand)}
+.callrow .i{font-size:17px;color:var(--purple)}
 .callrow .grow{flex:1}
 .callrow b{color:var(--text);font-weight:600}
 .box{margin:0 14px 10px;padding:13px 14px;border-radius:16px;background:var(--redbg);display:flex;gap:11px;font-size:15px;line-height:1.38}
@@ -93,7 +92,8 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .sheet p{font-size:16px;line-height:1.4;color:var(--sec)}
 .pbtn{width:100%;padding:14px;border-radius:14px;background:var(--brand);color:var(--onbrand);font-weight:600;font-size:17px}
 .sbtn{width:100%;padding:14px;border-radius:14px;background:var(--chip);color:var(--brand);font-weight:600;font-size:17px}
-.macsheet{position:absolute;left:50%;top:0;transform:translateX(-50%);width:390px;background:var(--bg);border-radius:0 0 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.3);padding:22px 24px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;border:1px solid var(--hair);border-top:none}
+/* Höhe so, dass die Unterkante zwischen zwei Verlaufszeilen liegt und keine Schrift anschneidet. */
+.macsheet{position:absolute;left:50%;top:0;transform:translateX(-50%);width:390px;min-height:254px;justify-content:center;background:var(--bg);border-radius:0 0 14px 14px;box-shadow:0 12px 30px rgba(0,0,0,.3);padding:22px 24px 20px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;border:1px solid var(--hair);border-top:none}
 .macsheet .ic{font-size:44px;color:var(--sec)}
 .macsheet h4{font-size:17px}
 .macsheet p{font-size:14px;line-height:1.4;color:var(--sec)}
@@ -107,7 +107,7 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .cells{background:var(--cell);border-radius:12px;overflow:hidden}
 .cell{display:flex;gap:12px;align-items:center;padding:11px 16px;border-bottom:1px solid var(--hair);font-size:16px}
 .cell:last-child{border-bottom:none}
-.cell .i.lead{font-size:20px;color:var(--brand)}
+.cell .i.lead{font-size:20px;color:var(--purple)}
 .cell .txt{flex:1}
 .cell .txt small{display:block;font-size:13px;color:var(--sec);margin-top:2px}
 .cell .ok{color:var(--brand);font-size:20px}
@@ -116,29 +116,48 @@ body{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif;backgro
 .meter{padding:14px 16px}
 .meter .big{font-size:22px;font-weight:700}
 .track{height:10px;border-radius:5px;background:var(--chip);margin:10px 0 10px;overflow:hidden}
-.track span{display:block;height:100%;background:var(--brand);border-radius:5px}
+.track span{display:block;height:100%;background:var(--purple);border-radius:5px}
 .meter p{font-size:14px;color:var(--sec);line-height:1.5}
 .navsmall{display:flex;align-items:center;gap:6px;padding:6px 14px 0;color:var(--brand);font-size:17px;flex:none}
 .navsmall .i{font-size:22px}
 .settitle{font-size:30px;font-weight:700;padding:4px 20px 0;background:var(--group);flex:none}
 .macset{flex:1;background:var(--group);padding:6px 24px;overflow:hidden}
+/* Rückfrage Weg (Szene 03) */
+.pill.off .i{color:var(--sec)}
+.ask{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--bluebg);max-width:346px;width:100%;font-size:15px;line-height:1.35}
+.ask .q{display:flex;gap:10px;align-items:flex-start;font-weight:600}
+.ask .q .i{color:var(--blue);font-size:18px;margin-top:1px}
+.ask small{display:block;font-weight:400;font-size:13px;color:var(--text);margin-top:2px}
+.ask .row{display:flex;gap:8px;margin-top:10px}
+.ask .row span{flex:1;text-align:center;padding:9px 6px;border-radius:10px;font-weight:600;font-size:14.5px;background:var(--bg);color:var(--brand)}
+.ask .row span.p{background:var(--brand);color:var(--onbrand)}
+.said small{display:block;font-size:14px;margin-top:4px}
+/* Ausschnitte (mehrere Zustände untereinander) */
+.snip{width:390px;background:var(--group);color:var(--text);border-radius:22px;padding:6px 16px 18px;border:1px solid var(--hair)}
+.snip .slabel{display:inline-block;margin:16px 0 2px;padding:3px 9px;border-radius:6px;background:var(--text);color:var(--bg);font-size:12px;font-weight:700;letter-spacing:.3px}
+.snip .ghead{padding-left:16px}
+.loadrow{display:flex;align-items:center;gap:10px;color:var(--sec);font-size:15px;padding:16px}
+.loadrow .i{font-size:20px}
+.errrow{padding:14px 16px;font-size:15px;line-height:1.4}
+.errrow .lnk{display:block;margin-top:8px;color:var(--brand);font-weight:600}
+.snip .sheet{position:relative;border-radius:22px;margin-top:6px;padding:20px 20px 20px}
 /* Varianten der Anzeige */
 .foot{width:100%;margin-bottom:22px;padding:12px 14px;border-radius:14px;background:var(--chip);font-size:15px}
 .foot .l{display:flex;align-items:center;gap:8px;font-weight:600}
-.foot .l .i{color:var(--brand);font-size:18px}
+.foot .l .i{color:var(--purple);font-size:18px}
 .foot .l .c{margin-left:auto;font-weight:400;color:var(--sec);font-size:14px}
 .foot .track{height:6px;margin:9px 0 0}
 .mini{display:inline-flex;align-items:center;gap:5px;font-size:15px;color:var(--sec);margin-left:10px}
-.mini .i{color:var(--brand);font-size:17px}
+.mini .i{color:var(--purple);font-size:17px}
 </style></head><body>
 	<div class="sheetwrap" id="shot"><div class="cap"><h1>Zustand ohne Recht · Gespräche nicht freigeschaltet (Szene 06, Fall d) · Mac-App</h1><p><b>Hier prüfen:</b> Wer das Recht „Sprache nutzen“ nicht hat, sieht den Knopf „Gespräch“ trotzdem; nach Tippen erklärt das Blatt, wer freischaltet, und bietet Schreiben an. Kein toter Knopf.</p></div>
 	<div class="pair"><div class="col"><h2>Hell</h2><div class="mac light"><div class="titlebar"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span style="margin-left:14px">Todolino</span></div>
-	<div class="macbody"><div class="side"><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Für dich</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg>Projekte</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Planen</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Suche</div><div class="it on" style="margin-top:10px"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 6v12"/></svg>Brain</div></div><div class="content"><div class="nav" style="padding:12px 18px 0"><span class="bigtitle" style="padding:0">Brain</span><span class="callbtn "><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" fill="currentColor" stroke="none"/></svg>Gespräch</span></div>
+	<div class="macbody"><div class="side"><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Für dich</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg>Projekte</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Planen</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Suche</div><div class="it on" style="margin-top:10px"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 6v12"/></svg>Brain</div></div><div class="content"><div class="nav" style="padding:12px 18px 0"><span class="bigtitle" style="padding:0">Brain</span><span class="callbtn"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" fill="currentColor" stroke="none"/></svg>Gespräch</span></div>
 	<div class="feed" style="padding:14px 22px">
 	<div class="bub me">Wie steht es um den Build von Todolino?</div>
 	<div class="bub bot">Der Build von heute Mittag ist grün. Er liegt seit 13 Uhr in TestFlight.</div></div>
 	<div class="composer"><div class="field">Nachricht an das Brain</div><div class="micb"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" fill="currentColor"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></svg></div></div><div class="dimmer" style="background:rgba(0,0,0,.12)"></div><div class="macsheet"><svg class="i ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2" fill="currentColor" stroke="none"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h4>Gespräche sind für dich nicht freigeschaltet</h4><p>Lino kann das in den Freigaben einschalten. Schreiben kannst du dem Brain jederzeit.</p><div class="row"><span class="mbtn p">Nachricht schreiben</span></div></div></div></div></div></div><div class="col"><h2>Dunkel</h2><div class="mac dark"><div class="titlebar"><span class="dot" style="background:#FF5F57"></span><span class="dot" style="background:#FEBC2E"></span><span class="dot" style="background:#28C840"></span><span style="margin-left:14px">Todolino</span></div>
-	<div class="macbody"><div class="side"><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Für dich</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg>Projekte</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Planen</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Suche</div><div class="it on" style="margin-top:10px"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 6v12"/></svg>Brain</div></div><div class="content"><div class="nav" style="padding:12px 18px 0"><span class="bigtitle" style="padding:0">Brain</span><span class="callbtn "><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" fill="currentColor" stroke="none"/></svg>Gespräch</span></div>
+	<div class="macbody"><div class="side"><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>Für dich</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9L9.6 3.9A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/></svg>Projekte</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>Planen</div><div class="it"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Suche</div><div class="it on" style="margin-top:10px"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 7v10M11 4v16M15 8v8M19 6v12"/></svg>Brain</div></div><div class="content"><div class="nav" style="padding:12px 18px 0"><span class="bigtitle" style="padding:0">Brain</span><span class="callbtn"><svg class="i " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z" fill="currentColor" stroke="none"/></svg>Gespräch</span></div>
 	<div class="feed" style="padding:14px 22px">
 	<div class="bub me">Wie steht es um den Build von Todolino?</div>
 	<div class="bub bot">Der Build von heute Mittag ist grün. Er liegt seit 13 Uhr in TestFlight.</div></div>

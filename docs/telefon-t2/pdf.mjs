@@ -2,7 +2,7 @@
 //   node docs/telefon-t2/pdf.mjs
 // Playwright kommt aus PW_ROOT (Standard: Web-Teil des Hauptrepos).
 import { createRequire } from 'node:module';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -10,9 +10,20 @@ const here = dirname(fileURLToPath(import.meta.url));
 const pw = process.env.PW_ROOT ?? '/Users/linolaske/Development/PhpstormProjects/todo/web';
 const { chromium } = createRequire(resolve(pw, 'package.json'))('playwright');
 
+const texte = JSON.parse(readFileSync(resolve(here, 'skizzen/pdf/texte.json'), 'utf8'));
+// Mac-Skizzen: im PDF hell und dunkel einzeln in voller Breite, Titel und „Hier prüfen“ als echte Schrift
+// (das Bildpaar nebeneinander wäre auf A4 zu klein). Die PNG-Paare an der Karte bleiben unverändert.
+const figure = (alt, src) => {
+	const m = src.match(/^skizzen\/(.+)-mac\.png$/);
+	if (!m || !existsSync(resolve(here, `skizzen/pdf/${m[1]}-mac-hell.png`))) return `<figure><img src="${src}" alt="${alt}"><figcaption>${alt}</figcaption></figure>`;
+	const t = texte[m[1]];
+	return `<figure class="mac"><div class="cap"><strong>${esc(t.title)} · Mac-App</strong><br><span class="hp">Hier prüfen:</span> ${esc(t.check)}</div>`
+		+ `<div class="lbl">Hell</div><img src="skizzen/pdf/${m[1]}-mac-hell.png" alt="${alt}, hell">`
+		+ `<div class="lbl">Dunkel</div><img src="skizzen/pdf/${m[1]}-mac-dunkel.png" alt="${alt}, dunkel"><figcaption>${alt}</figcaption></figure>`;
+};
 const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = (t) => esc(t)
-	.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<figure><img src="$2" alt="$1"><figcaption>$1</figcaption></figure>')
+	.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, (_, alt, src) => figure(alt, src))
 	.replace(/`([^`]+)`/g, '<code>$1</code>')
 	.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
 
@@ -55,6 +66,7 @@ function md(src) {
 			continue;
 		}
 		if (l.trim() === '') { i++; continue; }
+		if (l === '<div class="pb"></div>') { out.push(l); i++; continue; }
 		const buf = [];
 		for (; i < L.length && L[i].trim() !== '' && !/^(#|\||```|\s*([-*]|\d+\.) )/.test(L[i]); i++) buf.push(L[i]);
 		const p = inline(buf.join(' '));
@@ -82,16 +94,27 @@ pre{font-family:"SF Mono",Menlo,monospace;font-size:8pt;background:#f6f6f8;paddi
 figure{margin:8pt 0 12pt;break-inside:avoid}
 figure img{width:100%;border:1px solid #ddd;border-radius:4pt}
 figcaption{font-size:8.5pt;color:#666;margin-top:2pt}
+figure.mac{break-before:page}
+figure.mac .cap{font-size:10pt;margin-bottom:4pt;break-after:avoid}
+figure.mac .hp{color:#9B2C22;font-weight:600}
+figure.mac .lbl{font-size:8.5pt;font-weight:600;color:#555;text-transform:uppercase;letter-spacing:.5pt;margin:6pt 0 2pt;break-after:avoid}
+figure.mac img{display:block;width:auto;max-width:100%;max-height:116mm;margin:0 auto}
+.mermaid svg .nodeLabel,.mermaid svg .edgeLabel{font-size:13px}
 .mermaid{margin:8pt 0;text-align:center;break-inside:avoid}
-.mermaid svg{max-width:100%;height:auto;max-height:235mm}
+.mermaid svg{max-width:100%;height:auto;max-height:200mm}
+.pb{break-before:page}
 .mm-ok .mm-src{display:none}
 .mm-fail .mermaid{display:none}
 `;
 
-const body = md(readFileSync(resolve(here, 'KONZEPT.md'), 'utf8'));
+// <!-- einfuegen: datei --> wird durch den Inhalt der Datei ersetzt (auf GitHub unsichtbar).
+const src = readFileSync(resolve(here, 'KONZEPT.md'), 'utf8')
+	.replace(/^<!-- einfuegen: (\S+) -->$/gm, (_, f) => readFileSync(resolve(here, f), 'utf8'))
+	.replace(/^<!-- seitenumbruch -->$/gm, '<div class="pb"></div>');
+const body = md(src);
 const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Telefon T2: Echtzeit-Gespräch</title><style>${css}</style>
 <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script></head><body>${body}
-<script>(async()=>{try{mermaid.initialize({startOnLoad:false,theme:'neutral',fontFamily:'-apple-system,Helvetica,sans-serif'});await mermaid.run({querySelector:'.mermaid'});document.body.classList.add('mm-ok')}catch(e){document.body.classList.add('mm-fail')}window.__done=true})()</script></body></html>`;
+<script>(async()=>{try{mermaid.initialize({startOnLoad:false,theme:'neutral',fontFamily:'-apple-system,Helvetica,sans-serif',themeVariables:{fontSize:'15px'},state:{useMaxWidth:true}});await mermaid.run({querySelector:'.mermaid'});document.body.classList.add('mm-ok')}catch(e){document.body.classList.add('mm-fail')}window.__done=true})()</script></body></html>`;
 const file = resolve(here, '.konzept.html');
 writeFileSync(file, html);
 
