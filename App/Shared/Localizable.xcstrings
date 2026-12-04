@@ -13174,6 +13174,476 @@
           }
         }
       }
+    },
+    "brain.emptyHintCall": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte das Mikrofon gedrückt und sprich mit dem Brain, oder schreibe eine Nachricht. Für ein Gespräch tippe oben auf „Gespräch“."
+          }
+        }
+      }
+    },
+    "phone.button": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch"
+          }
+        }
+      }
+    },
+    "phone.button.a11y": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch beginnen"
+          }
+        }
+      }
+    },
+    "phone.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch"
+          }
+        }
+      }
+    },
+    "phone.consent.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch über OpenAI"
+          }
+        }
+      }
+    },
+    "phone.consent.message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Gespräch hörst du deine offenen Fragen und antwortest per Stimme. Dein Server schickt den Ton und die Fragetexte an OpenAI, das kostet Geld bis zu deiner Monatsgrenze. Fragen aus Kubus-Projekten werden nicht vorgelesen. Nenne keine Passwörter und keine Patientendaten."
+          }
+        }
+      }
+    },
+    "phone.consent.accept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einverstanden"
+          }
+        }
+      }
+    },
+    "phone.badge.connecting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde mit OpenAI …"
+          }
+        }
+      }
+    },
+    "phone.badge.a11y %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weg: %@"
+          }
+        }
+      }
+    },
+    "phone.hint.limit %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch %@ für diesen Monat. Danach geht es mit Text weiter."
+          }
+        }
+      }
+    },
+    "phone.hint.skipped %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus Kubus-Projekten nicht vorgelesen: %lld. Bitte in der App beantworten."
+          }
+        }
+      }
+    },
+    "phone.hint.actionFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das kam nicht beim Server an. Bitte noch einmal."
+          }
+        }
+      }
+    },
+    "phone.status.muted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stumm. Das Brain hört dich nicht."
+          }
+        }
+      }
+    },
+    "phone.status.connecting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinde …"
+          }
+        }
+      }
+    },
+    "phone.status.listening": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ich höre zu"
+          }
+        }
+      }
+    },
+    "phone.status.speaking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brain spricht"
+          }
+        }
+      }
+    },
+    "phone.status.waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moment …"
+          }
+        }
+      }
+    },
+    "phone.status.reconnecting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung unterbrochen. Ich versuche es wieder …"
+          }
+        }
+      }
+    },
+    "phone.item.question %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage · %lld von %lld"
+          }
+        }
+      }
+    },
+    "phone.item.review %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review · %lld von %lld"
+          }
+        }
+      }
+    },
+    "phone.saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert, Vermerk „per Telefon“"
+          }
+        }
+      }
+    },
+    "phone.yes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ja, speichern"
+          }
+        }
+      }
+    },
+    "phone.no": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nein"
+          }
+        }
+      }
+    },
+    "phone.recommended": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empfehlung"
+          }
+        }
+      }
+    },
+    "phone.next": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weiter"
+          }
+        }
+      }
+    },
+    "phone.later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später"
+          }
+        }
+      }
+    },
+    "phone.explain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erklär genauer"
+          }
+        }
+      }
+    },
+    "phone.mute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stumm"
+          }
+        }
+      }
+    },
+    "phone.mute.on": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stumm schalten"
+          }
+        }
+      }
+    },
+    "phone.mute.off": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stumm aus"
+          }
+        }
+      }
+    },
+    "phone.keyboard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastatur"
+          }
+        }
+      }
+    },
+    "phone.keyboard.a11y": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastatur. Antwort tippen, das Gespräch läuft weiter."
+          }
+        }
+      }
+    },
+    "phone.hangup": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beenden"
+          }
+        }
+      }
+    },
+    "phone.hangup.a11y": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch beenden"
+          }
+        }
+      }
+    },
+    "phone.type.placeholder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort tippen"
+          }
+        }
+      }
+    },
+    "phone.type.send": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschlagen"
+          }
+        }
+      }
+    },
+    "phone.done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "phone.ended.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch beendet"
+          }
+        }
+      }
+    },
+    "phone.ended.limit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Monatsgrenze für OpenAI ist erreicht. Schreib mir bis dahin."
+          }
+        }
+      }
+    },
+    "phone.ended.counts %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeichert: %lld · Später: %lld"
+          }
+        }
+      }
+    },
+    "phone.ended.inBrain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Zusammenfassung steht auch im Brain-Verlauf."
+          }
+        }
+      }
+    },
+    "phone.failure.notAllowed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprache ist für dich nicht freigeschaltet. Eine Administratorin oder ein Administrator kann das ändern."
+          }
+        }
+      }
+    },
+    "phone.failure.noRoute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade ist kein Gespräch möglich: Die Monatsgrenze ist erreicht oder OpenAI ist auf dem Server nicht eingerichtet. Schreib dem Brain."
+          }
+        }
+      }
+    },
+    "phone.failure.serverTooOld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server kann noch keine Gespräche. Er braucht zuerst ein Update."
+          }
+        }
+      }
+    },
+    "phone.failure.microphone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Mikrofon geht kein Gespräch. Erlaube den Zugriff in den Einstellungen."
+          }
+        }
+      }
+    },
+    "phone.failure.unreachable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server ist nicht erreichbar. Prüfe die Verbindung und beginne neu."
+          }
+        }
+      }
+    },
+    "phone.failure.disconnected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gespräch wurde getrennt. Gespeicherte Antworten bleiben erhalten."
+          }
+        }
+      }
     }
   }
 }

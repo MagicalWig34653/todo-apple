@@ -1,0 +1,478 @@
+import Foundation
+import Observation
+
+// MARK: Telefon T2, erster Ausbau: Fragen klären per Gespräch (Karte 48BD0E19)
+//
+// Server-Schnittstelle: Todolino-Server `docs/telefon-t2/FRAGEN-PER-GESPRAECH.md` (contracts/voice.yaml 1.6.0).
+// Der Server führt das Gespräch: Reihenfolge, Zuordnen der Antwort, Wiederholen, Speichern nach dem Ja, Vermerk
+// „per Telefon“, Zusammenfassung in #brain. Die App sortiert und deutet nichts selbst, sie zeigt und steuert.
+
+public struct PhoneUsage: Codable, Equatable, Sendable {
+    public let usedCents: Int
+    public let limitCents: Int
+    public let warning: Bool
+    public let reached: Bool
+    /// Server wording, e.g. „1,20 € von 5 €“.
+    public let label: String?
+    public var remainingCents: Int { max(0, limitCents - usedCents) }
+
+    public init(usedCents: Int, limitCents: Int, warning: Bool = false, reached: Bool = false, label: String? = nil) {
+        self.usedCents = usedCents; self.limitCents = limitCents; self.warning = warning; self.reached = reached; self.label = label
+    }
+}
+
+public struct PhoneStart: Decodable, Equatable, Sendable {
+    public struct Agenda: Decodable, Equatable, Sendable {
+        /// Entries of local-only (Kubus) projects; the OpenAI route does not read them out.
+        public let localOnlySkipped: Int?
+    }
+    public let id: UUID
+    public let streamPath: String
+    public let usage: PhoneUsage?
+    public let kubusNotice: Bool?
+    public let kubusNoticeText: String?
+    public let agenda: Agenda?
+
+    public init(id: UUID, streamPath: String, usage: PhoneUsage? = nil, kubusNotice: Bool? = nil,
+                kubusNoticeText: String? = nil, agenda: Agenda? = nil) {
+        self.id = id; self.streamPath = streamPath; self.usage = usage
+        self.kubusNotice = kubusNotice; self.kubusNoticeText = kubusNoticeText; self.agenda = agenda
+    }
+}
+
+public struct PhoneOption: Equatable, Sendable, Identifiable {
+    public let letter: String
+    public let label: String
+    public var id: String { letter }
+}
+
+/// The current question or review, as the server announces it.
+public struct PhoneItem: Equatable, Sendable, Decodable {
+    public let kind: String
+    public let id: UUID
+    public let project: String?
+    public let task: String?
+    public let text: String
+    public let options: [PhoneOption]
+    /// Letter of the recommended option.
+    public let recommended: String?
+    public let position: Int
+    public let total: Int
+
+    private enum Keys: String, CodingKey { case kind, id, project, task, text, options, recommended, position, total }
+    private struct RawOption: Decodable {
+        let letter: String?
+        let label: String
+        init(from decoder: any Decoder) throws {
+            if let plain = try? decoder.singleValueContainer().decode(String.self) { letter = nil; label = plain; return }
+            enum K: String, CodingKey { case letter, label }
+            let c = try decoder.container(keyedBy: K.self)
+            letter = try c.decodeIfPresent(String.self, forKey: .letter)
+            label = try c.decode(String.self, forKey: .label)
+        }
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        kind = try c.decode(String.self, forKey: .kind)
+        id = try c.decode(UUID.self, forKey: .id)
+        project = try c.decodeIfPresent(String.self, forKey: .project)
+        task = try c.decodeIfPresent(String.self, forKey: .task)
+        text = try c.decode(String.self, forKey: .text)
+        let raw = try c.decodeIfPresent([RawOption].self, forKey: .options) ?? []
+        let letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".map(String.init)
+        let options = raw.enumerated().map { i, o in
+            PhoneOption(letter: o.letter ?? (i < letters.count ? letters[i] : "\(i + 1)"), label: o.label)
+        }
+        self.options = options
+        // The sheet leaves the type of `recommended` open: letter, label or index.
+        if let index = try? c.decode(Int.self, forKey: .recommended) {
+            recommended = options.indices.contains(index) ? options[index].letter : nil
+        } else {
+            let value = try? c.decode(String.self, forKey: .recommended)
+            recommended = options.first { $0.letter == value || $0.label == value }?.letter
+        }
+        position = try c.decodeIfPresent(Int.self, forKey: .position) ?? 0
+        total = try c.decodeIfPresent(Int.self, forKey: .total) ?? 0
+    }
+}
+
+public enum PhoneServerEvent: Equatable, Sendable {
+    case state(String)
+    case audio(Data)
+    /// Barge-in: throw away what is still being played.
+    case stop
+    case item(PhoneItem)
+    case proposed(String)
+    case saved(id: UUID, answer: String?)
+    case later(id: UUID)
+    case usage(PhoneUsage)
+    case summary(String)
+    case ended(String?)
+    case error(String)
+
+    /// `nil` for unknown or broken messages; a newer server must not end the call.
+    public static func decode(_ data: Data) -> PhoneServerEvent? {
+        struct Body: Decodable {
+            let type: String
+            let state, audio, confirm, answer, text, reason, code: String?
+            let id: UUID?
+        }
+        let decoder = JSONDecoder()
+        guard let body = try? decoder.decode(Body.self, from: data) else { return nil }
+        switch body.type {
+        case "state": return body.state.map(PhoneServerEvent.state)
+        case "audio": return body.audio.flatMap { Data(base64Encoded: $0) }.map(PhoneServerEvent.audio)
+        case "stop": return .stop
+        case "item": return (try? decoder.decode(PhoneItem.self, from: data)).map(PhoneServerEvent.item)
+        case "proposed": return body.confirm.map(PhoneServerEvent.proposed)
+        case "saved": return body.id.map { .saved(id: $0, answer: body.answer) }
+        case "later": return body.id.map { .later(id: $0) }
+        case "usage": return (try? decoder.decode(PhoneUsage.self, from: data)).map(PhoneServerEvent.usage)
+        case "summary": return body.text.map(PhoneServerEvent.summary)
+        case "ended": return .ended(body.reason)
+        case "error": return .error(body.code ?? "")
+        default: return nil
+        }
+    }
+}
+
+public enum PhoneControl: String, Sendable { case next, later, explain }
+
+public enum PhoneClientMessage: Equatable, Sendable {
+    /// PCM16, 24 kHz, mono.
+    case audio(Data)
+    case control(PhoneControl)
+    case mute(Bool)
+    case end
+
+    public var json: Data {
+        let object: [String: Any] = switch self {
+        case let .audio(pcm): ["type": "audio", "audio": pcm.base64EncodedString()]
+        case let .control(action): ["type": "control", "action": action.rawValue]
+        case let .mute(on): ["type": "mute", "on": on]
+        case .end: ["type": "end"]
+        }
+        // Only strings and booleans: serialisation cannot fail.
+        return (try? JSONSerialization.data(withJSONObject: object)) ?? Data()
+    }
+}
+
+public enum PhonePhase: Equatable, Sendable { case connecting, listening, speaking, waiting, reconnecting, ended }
+
+/// What the call screen shows; changed only by server events.
+public struct PhoneCallState: Equatable, Sendable {
+    public var phase: PhonePhase = .connecting
+    public var item: PhoneItem?
+    /// Sentence the server wants confirmed. Nothing is saved while it stands.
+    public var proposal: String?
+    public var muted = false
+    public var usage: PhoneUsage?
+    public var summary: String?
+    public var endReason: String?
+    private var saved: Set<UUID> = []
+    private var postponed: Set<UUID> = []
+    public var savedCount: Int { saved.count }
+    public var laterCount: Int { postponed.count }
+    /// The current entry is already answered.
+    public var itemSaved: Bool { item.map { saved.contains($0.id) } ?? false }
+
+    public init() {}
+
+    public mutating func apply(_ event: PhoneServerEvent) {
+        switch event {
+        case let .state(code):
+            guard phase != .ended else { return }
+            switch code {
+            case "Z1": phase = .connecting
+            case "Z2", "Z6", "Z9": phase = .listening
+            case "Z3", "Z5": phase = .speaking
+            case "Z4", "Z7": phase = .waiting
+            case "Z10": phase = .reconnecting
+            case "Z8", "Z11": phase = .ended
+            default: break
+            }
+        case let .item(new):
+            if new.id != item?.id { proposal = nil }
+            item = new
+        case let .proposed(sentence): proposal = sentence
+        case let .saved(id, _):
+            saved.insert(id); postponed.remove(id)
+            if id == item?.id { proposal = nil }
+        case let .later(id):
+            postponed.insert(id)
+            if id == item?.id { proposal = nil }
+        case let .usage(value): usage = value
+        case let .summary(text): summary = text
+        case let .ended(reason): phase = .ended; endReason = reason
+        case .audio, .stop, .error: break
+        }
+    }
+}
+
+public enum PhoneFailure: Error, Equatable, Sendable {
+    /// No right „Sprache nutzen“.
+    case notAllowed
+    /// Monthly limit reached or no OpenAI route configured.
+    case noRoute
+    /// The server does not know the endpoint yet.
+    case serverTooOld
+    case microphone
+    case unreachable
+    case disconnected
+    /// An answer or command did not reach the server; the call goes on.
+    case actionFailed
+}
+
+public protocol PhoneStream: Sendable {
+    func send(_ message: PhoneClientMessage) async throws
+    func receive() async throws -> PhoneServerEvent
+    func close() async
+}
+
+public protocol PhoneBackend: Sendable {
+    func startPhoneCall() async throws -> PhoneStart
+    func openPhoneStream(_ path: String) async throws -> any PhoneStream
+    func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String
+    func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws
+    func endPhoneCall(_ id: UUID) async throws
+}
+
+@MainActor public protocol PhoneAudio: AnyObject {
+    /// Asks for the microphone and delivers PCM16 24 kHz mono chunks. Throws `PhoneFailure.microphone`.
+    func start(onChunk: @escaping @Sendable (Data) -> Void) async throws
+    func play(_ pcm: Data)
+    func flush()
+    func stop()
+}
+
+/// One call from start to end.
+@MainActor @Observable public final class PhoneCall {
+    public private(set) var state = PhoneCallState()
+    public private(set) var failure: PhoneFailure?
+    public private(set) var info: PhoneStart?
+
+    private let backend: any PhoneBackend
+    private let audio: any PhoneAudio
+    private let retryDelay: Duration
+    private var stream: (any PhoneStream)?
+    private var receiver: Task<Void, Never>?
+    private var sender: Task<Void, Never>?
+    private var ending = false
+
+    public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2)) {
+        self.backend = backend; self.audio = audio; self.retryDelay = retryDelay
+    }
+
+    public func start() async {
+        // Microphone first: without it no call is opened (and nothing is billed).
+        let (chunks, feed) = AsyncStream.makeStream(of: Data.self, bufferingPolicy: .bufferingNewest(50))
+        do { try await audio.start { feed.yield($0) } }
+        catch { return fail(.microphone) }
+        do {
+            let info = try await backend.startPhoneCall()
+            self.info = info
+            state.usage = info.usage
+            guard !ending else { try? await backend.endPhoneCall(info.id); return }
+            stream = try await backend.openPhoneStream(info.streamPath)
+        } catch {
+            if let id = info?.id { try? await backend.endPhoneCall(id) }
+            return fail(Self.failure(for: error))
+        }
+        sender = Task { [weak self] in
+            for await chunk in chunks {
+                guard let self, !self.state.muted, self.state.phase != .reconnecting else { continue }
+                // A broken socket is noticed by the receive loop.
+                try? await self.stream?.send(.audio(chunk))
+            }
+        }
+        receiver = Task { [weak self] in await self?.receive() }
+    }
+
+    private static func failure(for error: any Error) -> PhoneFailure {
+        switch error as? APIError {
+        case .forbidden: .notAllowed
+        case .conflict: .noRoute
+        case .notFound: .serverTooOld
+        default: .unreachable
+        }
+    }
+
+    private func fail(_ reason: PhoneFailure) {
+        failure = reason
+        state.phase = .ended
+        audio.stop()
+    }
+
+    private func receive() async {
+        var attempts = 0
+        while !Task.isCancelled, state.phase != .ended {
+            do {
+                guard let stream else { throw APIError.invalidResponse }
+                let event = try await stream.receive()
+                attempts = 0
+                switch event {
+                case let .audio(pcm): audio.play(pcm)
+                case .stop: audio.flush()
+                case .error: failure = .actionFailed
+                default: state.apply(event)
+                }
+            } catch {
+                if Task.isCancelled || ending { break }
+                // Konzept Z10: try again for about 10 s, then end.
+                audio.flush()
+                state.apply(.state("Z10"))
+                await stream?.close()
+                stream = nil
+                while stream == nil, attempts < 5, !Task.isCancelled, !ending {
+                    attempts += 1
+                    try? await Task.sleep(for: retryDelay)
+                    if let path = info?.streamPath { stream = try? await backend.openPhoneStream(path) }
+                }
+                if stream == nil { failure = .disconnected; break }
+                if state.muted { try? await stream?.send(.mute(true)) }
+            }
+        }
+        // The server or the network ended the call: release microphone and call.
+        if !ending { await finish() }
+    }
+
+    public func control(_ action: PhoneControl) async {
+        do { try await stream?.send(.control(action)) } catch { failure = .actionFailed }
+    }
+
+    public func toggleMute() async {
+        state.muted.toggle()
+        do { try await stream?.send(.mute(state.muted)) } catch { failure = .actionFailed }
+    }
+
+    /// Tapped option: the server remembers it and answers with the sentence to confirm.
+    public func choose(_ option: String) async { await propose(option: option, text: nil) }
+
+    /// Typed free text.
+    public func answer(_ text: String) async {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { await propose(option: nil, text: trimmed) }
+    }
+
+    private func propose(option: String?, text: String?) async {
+        guard let info, let item = state.item else { return }
+        failure = nil
+        do {
+            let sentence = try await backend.proposePhoneAnswer(call: info.id, kind: item.kind, item: item.id, option: option, text: text)
+            if state.item?.id == item.id { state.apply(.proposed(sentence)) }
+        } catch { failure = .actionFailed }
+    }
+
+    /// „Ja“: only now the proposal is saved.
+    public func confirm() async {
+        guard let info, let item = state.item, state.proposal != nil else { return }
+        failure = nil
+        do {
+            try await backend.confirmPhoneAnswer(call: info.id, kind: item.kind, item: item.id)
+            state.apply(.saved(id: item.id, answer: nil))
+        } catch { failure = .actionFailed }
+    }
+
+    /// „Nein“: the server saves nothing without a confirmation, so dropping it locally is enough.
+    public func reject() { state.proposal = nil }
+
+    public func end() async {
+        guard !ending else { return }
+        ending = true
+        audio.stop()
+        sender?.cancel()
+        if let stream, state.phase != .ended, (try? await stream.send(.end)) != nil {
+            // Give the server a moment for the summary; closing the socket ends the wait.
+            let timeout = Task { try? await Task.sleep(for: .seconds(3)); if !Task.isCancelled { await stream.close() } }
+            await receiver?.value
+            timeout.cancel()
+        }
+        receiver?.cancel()
+        await finish()
+    }
+
+    private func finish() async {
+        ending = true
+        audio.stop()
+        sender?.cancel()
+        state.phase = .ended
+        state.proposal = nil
+        await stream?.close()
+        stream = nil
+        if let info { try? await backend.endPhoneCall(info.id) }
+    }
+}
+
+// MARK: Server transport
+
+extension APIClient: PhoneBackend {
+    public func startPhoneCall() async throws -> PhoneStart {
+        struct Body: Encodable { let client: String }
+        #if os(macOS)
+        let client = "mac_app"
+        #else
+        let client = "iphone"
+        #endif
+        return try await send("POST", "v1/voice/conversations", body: Body(client: client))
+    }
+
+    private func phonePath(_ call: UUID, _ kind: String, _ item: UUID, _ action: String) -> String {
+        "v1/voice/conversations/\(call.uuidString.lowercased())/agenda/\(kind)/\(item.uuidString.lowercased())/\(action)"
+    }
+
+    public func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String {
+        struct Body: Encodable { let option, text: String? }
+        struct Reply: Decodable { let confirm: String }
+        let reply: Reply = try await send("POST", phonePath(call, kind, item, "propose"), body: Body(option: option, text: text))
+        return reply.confirm
+    }
+
+    public func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws {
+        try await sendNoContent("POST", phonePath(call, kind, item, "confirm"))
+    }
+
+    public func endPhoneCall(_ id: UUID) async throws {
+        try await sendNoContent("POST", "v1/voice/conversations/\(id.uuidString.lowercased())/end")
+    }
+
+    /// WebSocket request on this server only: the session token never goes to another host.
+    func phoneStreamRequest(_ path: String) throws -> URLRequest {
+        guard path.hasPrefix("/"), !path.hasPrefix("//") else { throw APIError.invalidResponse }
+        var request = try makeRequest("GET", String(path.dropFirst()), query: [], body: nil, auth: true)
+        guard let url = request.url, var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
+            throw APIError.invalidResponse
+        }
+        components.scheme = components.scheme == "http" ? "ws" : "wss"
+        request.url = components.url
+        return request
+    }
+
+    public func openPhoneStream(_ path: String) async throws -> any PhoneStream {
+        let task = session.webSocketTask(with: try phoneStreamRequest(path))
+        task.maximumMessageSize = 4 << 20
+        task.resume()
+        return WebSocketPhoneStream(task: task)
+    }
+}
+
+private struct WebSocketPhoneStream: PhoneStream, @unchecked Sendable {
+    let task: URLSessionWebSocketTask
+
+    func send(_ message: PhoneClientMessage) async throws {
+        try await task.send(.string(String(decoding: message.json, as: UTF8.self)))
+    }
+
+    func receive() async throws -> PhoneServerEvent {
+        while true {
+            let data: Data = switch try await task.receive() {
+            case let .string(text): Data(text.utf8)
+            case let .data(data): data
+            @unknown default: Data()
+            }
+            if let event = PhoneServerEvent.decode(data) { return event }
+        }
+    }
+
+    func close() async { task.cancel(with: .normalClosure, reason: nil) }
+}

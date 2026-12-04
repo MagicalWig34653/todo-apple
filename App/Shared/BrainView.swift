@@ -17,6 +17,9 @@ struct BrainView: View {
     var body: some View {
         BrainContent(model: model)
             .navigationTitle("view.brain")
+            #if os(iOS)
+            .modifier(PhoneCallButton())
+            #endif
             .task {
                 await model.load(app)
                 model.startPolling(app)
@@ -40,6 +43,11 @@ struct BrainContent: View {
     @Bindable var model: BrainModel
 
     private var bottomID: String { "brain.bottom" }
+    #if os(iOS)
+    private static let emptyHint: LocalizedStringKey = "brain.emptyHintCall"
+    #else
+    private static let emptyHint: LocalizedStringKey = "brain.emptyHint"
+    #endif
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -70,7 +78,7 @@ struct BrainContent: View {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "brain.failed", message: "brain.failedHint") }
                     else { SkeletonRows(count: 3) }
                 } else if model.isEmpty {
-                    EmptyState(symbol: "waveform", title: "brain.empty", message: "brain.emptyHint", tint: .tilePurple)
+                    EmptyState(symbol: "waveform", title: "brain.empty", message: Self.emptyHint, tint: .tilePurple)
                 }
             }
             .onChange(of: model.thread.messages.first?.id) { _, _ in withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) } }
