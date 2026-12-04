@@ -250,14 +250,6 @@ extension VoiceSetupCLITests {
         #expect(output.out.contains("Externe Sprachausgabe: eingerichtet, aber Schlüssel fehlt; es spricht die Systemstimme (`todo-runner voice-setup --http-tts <URL>` mit TODO_RUNNER_VOICE_KEY erneut ausführen)"))
         try secrets.write("tts-secret-1", account: ExternalTTSConfig.apiKeyAccount)
 
-        // With the OpenAI voice on top, the external voice is the local side (Kubus and blocked replies use it).
-        var both = saved
-        both.cloudTTS = CloudTTSConfig()
-        try secrets.write("sk-x", account: CloudTTSConfig.apiKeyAccount)
-        engines = try VoiceEngines.make(config: both, directory: f.state, secrets: secrets, localVoice: FakeTTS()) { _ in FakeSTT() }
-        let capped = try #require(engines.tts as? CappedCloudTextToSpeech)
-        #expect(capped.local is FallbackTextToSpeech)
-
         #expect(try await cli.execute(["voice-setup", "--http-tts", "off"]) == 0)
         #expect(try VoiceConfig.load(from: f.state).externalTTS == nil)
         #expect(try secrets.read(account: ExternalTTSConfig.apiKeyAccount) == nil)
@@ -405,7 +397,7 @@ struct ExternalVoiceLiveTests {
         let text = "Lage: Zwei Karten warten auf deine Abnahme. Eine Frage ist offen. Den Rest findest du im Kanal."
         let file = f.directory.appendingPathComponent("reply.m4a")
         let start = ContinuousClock.now
-        try await tts.speak(text, to: file, allowCloud: false)
+        try await tts.synthesize(text, to: file)
         let elapsed = ContinuousClock.now - start
         #expect(lines.all == ["Sprachausgabe: externe Stimme"])
         #expect(try await cli.execute(["voice-status"]) == 0)
@@ -425,7 +417,7 @@ struct ExternalVoiceLiveTests {
             try secrets.write("wrong-key", account: ExternalTTSConfig.apiKeyAccount)
             let wrong = try VoiceEngines.make(config: try VoiceConfig.load(from: f.state), directory: f.state, secrets: secrets) { _ in FakeSTT() }
             let fallbackFile = f.directory.appendingPathComponent("fallback.m4a")
-            try await RunnerCLI.logging(wrong.tts) { lines.add($0) }.speak("Kurze Antwort.", to: fallbackFile, allowCloud: false)
+            try await RunnerCLI.logging(wrong.tts) { lines.add($0) }.synthesize("Kurze Antwort.", to: fallbackFile)
             #expect(lines.all.last?.contains("Systemstimme") == true)
             #expect(FileManager.default.fileExists(atPath: fallbackFile.path))
         }

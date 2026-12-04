@@ -32,7 +32,7 @@ public struct VoiceJob: Codable, Sendable, Equatable {
 public struct VoiceBrainReply: Codable, Sendable, Equatable {
     public var intent: String
     public var replyText: String
-    /// The server's verdict whether this reply may be spoken by the cloud voice (contracts/voice.yaml 1.4.0). Missing
+    /// The server's verdict whether this reply may be spoken by the OpenAI voice of the server (contracts/voice.yaml). Missing
     /// (older server) counts as no.
     public var cloudVoice: Bool?
     public init(intent: String, replyText: String, cloudVoice: Bool? = nil) {
@@ -145,7 +145,14 @@ public struct URLSessionVoiceServer: VoiceServer {
         return try decode(data)
     }
 
-    public func speech(jobID: UUID, generation: Int) async throws -> Data { Data() }  // placeholder
+    public func speech(jobID: UUID, generation: Int) async throws -> Data {
+        struct Body: Encodable { var generation: Int }
+        var request = try json("POST", "/v1/runner/voice/jobs/\(jobID.uuidString.lowercased())/speech", Body(generation: generation))
+        request.timeoutInterval = 60
+        request.setValue("audio/wav", forHTTPHeaderField: "Accept")
+        let (data, _) = try await perform(request)
+        return data
+    }
 
     public func uploadReplyAudio(jobID: UUID, generation: Int, audio: Data, mediaType: String) async throws {
         var request = request("PUT", "/v1/runner/voice/jobs/\(jobID.uuidString.lowercased())/reply-audio",

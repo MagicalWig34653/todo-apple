@@ -21,8 +21,6 @@ public protocol TextToSpeech: Sendable {
     var isReady: Bool { get }
     /// Writes M4A or WAV of at most `VoiceLimits.maxSeconds` and `VoiceLimits.maxBytes`. The file extension of `file` selects the container.
     func synthesize(_ text: String, to file: URL) async throws
-    /// Speech output of one reply. `allowCloud` is the server's verdict for this reply (`cloudVoice`); local voices ignore it.
-    func speak(_ text: String, to file: URL, allowCloud: Bool) async throws
     /// Set up (e.g. its key is stored), even while the last check found the engine down: a fallback still tries it first.
     var isConfigured: Bool { get }
     /// Re-checks what `isReady` depends on outside this process (an engine on this Mac). Called before every capability
@@ -31,7 +29,6 @@ public protocol TextToSpeech: Sendable {
 }
 
 extension TextToSpeech {
-    public func speak(_ text: String, to file: URL, allowCloud: Bool) async throws { try await synthesize(text, to: file) }
     public var isConfigured: Bool { isReady }
     public func refreshReadiness() async {}
 }
@@ -67,8 +64,6 @@ public struct VoiceConfig: Codable, Sendable, Equatable {
     public var endpoint: URL?
     /// Optional local whisper.cpp fallback for speech recognition (used when the primary engine is not ready or fails).
     public var whisperCpp: WhisperCppConfig?
-    /// Optional OpenAI speech output with a monthly cap; the local system voice stays the fallback. Off unless set.
-    public var cloudTTS: CloudTTSConfig?
     /// Optional external speech output on this Mac (better voice); the system voice stays the fallback. Off unless set.
     public var externalTTS: ExternalTTSConfig?
 

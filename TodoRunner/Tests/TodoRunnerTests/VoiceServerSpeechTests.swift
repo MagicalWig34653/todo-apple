@@ -67,7 +67,10 @@ func serverWAV(seconds: Double) -> Data {
         #expect(rig.tts.texts == ["Zwei Aufgaben laufen."])
         #expect(await rig.server.uploads == [Data("reply-audio".utf8)])
     }
+}
 
+/// In `VoiceNetworkTests` (serialized): shares the fake network.
+extension VoiceNetworkTests {
     @Test func speechRequestGoesToTheUsersServerWithTheGeneration() async throws {
         VoiceGuardProtocol.reset(body: Data("wav".utf8))
         let server = URLSessionVoiceServer(baseURL: URL(string: "https://todo.example/")!, token: "device-token", session: VoiceGuardProtocol.session)

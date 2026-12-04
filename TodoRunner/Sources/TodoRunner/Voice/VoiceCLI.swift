@@ -31,14 +31,9 @@ public struct VoiceEngines: Sendable {
         case let (nil, fallback?): stt = fallback
         case (nil, nil): throw VoiceEngineError.engineUnavailable
         }
-        var local = localVoice
+        var tts = localVoice
         if let external = config.externalTTS, let key = try secrets.read(account: ExternalTTSConfig.apiKeyAccount), !key.isEmpty {
-            local = FallbackTextToSpeech(primary: try HTTPTextToSpeech(config: external, apiKey: key, session: session), fallback: localVoice)
-        }
-        var tts = local
-        if let cloud = config.cloudTTS, let key = try secrets.read(account: CloudTTSConfig.apiKeyAccount), !key.isEmpty {
-            tts = CappedCloudTextToSpeech(cloud: OpenAITextToSpeech(config: cloud, apiKey: key, session: session), local: local,
-                                          ledger: VoiceUsageLedger(directory: directory), config: cloud)
+            tts = FallbackTextToSpeech(primary: try HTTPTextToSpeech(config: external, apiKey: key, session: session), fallback: localVoice)
         }
         return VoiceEngines(stt: stt, tts: tts)
     }
@@ -60,14 +55,16 @@ extension RunnerCLI {
 
     /// Hands the runner log to the voices that say which voice spoke.
     static func logging(_ tts: any TextToSpeech, _ log: @escaping @Sendable (String) -> Void) -> any TextToSpeech {
-        if var capped = tts as? CappedCloudTextToSpeech { capped.log = log; capped.local = logging(capped.local, log); return capped }
         if var external = tts as? FallbackTextToSpeech { external.log = log; return external }
         return tts
     }
 
     func voiceSetup(_ args: [String]) async throws -> Int32 {
         try FileManager.default.createDirectory(at: context.directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        if let index = args.firstIndex(of: "--cloud-tts") { return try cloudTTSSetup(Array(args[(index + 1)...])) }
+        if args.contains("--cloud-tts") {  // removed (card E0D21E27); must not fall through to the model download
+            context.err("`--cloud-tts` ist entfallen: Die OpenAI-Stimme kommt jetzt vom Todolino-Server (Schlüssel und Monatsgrenze liegen dort). Auf diesem Mac ist dafür nichts einzurichten.")
+            return 1
+        }
         if let index = args.firstIndex(of: "--http-tts") { return try externalTTSSetup(Array(args[(index + 1)...])) }
         if let index = args.firstIndex(of: "--whisper-cpp") {
             guard args.indices.contains(index + 2) else { throw RunnerError.invalidConfiguration }
@@ -113,38 +110,6 @@ extension RunnerCLI {
         return await voiceStatus()
     }
 
-    /// `--cloud-tts [--limit Zeichen] [--voice V] [--model M]` or `--cloud-tts off`. Key from OPENAI_API_KEY, kept in the keychain.
-    func cloudTTSSetup(_ args: [String]) throws -> Int32 {
-        guard var config = try? VoiceConfig.load(from: context.directory) else {
-            context.err("Zuerst `todo-runner voice-setup` ausführen."); return 1
-        }
-        if args.first == "off" {
-            config.cloudTTS = nil
-            try config.save(to: context.directory)
-            try? context.secrets.delete(account: CloudTTSConfig.apiKeyAccount)
-            context.out("OpenAI-Sprachausgabe aus; es spricht nur die lokale Stimme.")
-            return 0
-        }
-        func value(_ flag: String) -> String? { args.firstIndex(of: flag).flatMap { args.indices.contains($0 + 1) ? args[$0 + 1] : nil } }
-        var cloud = config.cloudTTS ?? CloudTTSConfig()
-        if let limit = value("--limit") {
-            guard let number = Int(limit), number >= 0 else { throw RunnerError.invalidConfiguration }
-            cloud.monthlyCharacterLimit = number
-        }
-        if let voice = value("--voice") { cloud.voice = voice }
-        if let model = value("--model") { cloud.model = model }
-        if let key = context.environment["OPENAI_API_KEY"], !key.isEmpty {
-            try context.secrets.write(key, account: CloudTTSConfig.apiKeyAccount)
-        } else if (try? context.secrets.read(account: CloudTTSConfig.apiKeyAccount)) ?? nil == nil {
-            context.err("OPENAI_API_KEY fehlt (wird einmalig im Schlüsselbund gespeichert)."); return 1
-        }
-        config.cloudTTS = cloud
-        try config.save(to: context.directory)
-        context.out("OpenAI-Sprachausgabe an: höchstens \(cloud.monthlyCharacterLimit) Zeichen je Monat, danach lokale Stimme. Laufenden Runner neu starten.")
-        context.out("Nur der Antworttext geht an OpenAI, nie Audio oder Transkript; nur wenn der Server die Antwort freigibt (nie Kubus), nie bei: \(cloud.blockedTerms.joined(separator: ", ")).")
-        return 0
-    }
-
     /// `--http-tts <URL> [--model M] [--voice V]` or `--http-tts off`. Key from TODO_RUNNER_VOICE_KEY, kept in the keychain.
     func externalTTSSetup(_ args: [String]) throws -> Int32 {
         guard var config = try? VoiceConfig.load(from: context.directory) else {
@@ -187,16 +152,10 @@ extension RunnerCLI {
         }
         context.out("Engine: \(config.engine.rawValue), Modell: \(config.model)")
         if let fallback = config.whisperCpp { context.out("Rückfall whisper.cpp: \(fallback.binary) (\(fallback.model))") }
-        if let cloud = config.cloudTTS {
-            let used = VoiceUsageLedger(directory: context.directory).used()
-            let active = engines.tts is CappedCloudTextToSpeech
-            context.out("OpenAI-Sprachausgabe: \(active ? "an" : "eingerichtet, aber Schlüssel fehlt; es spricht die lokale Stimme (`todo-runner voice-setup --cloud-tts` mit OPENAI_API_KEY erneut ausführen)"), diesen Monat \(used) von \(cloud.monthlyCharacterLimit) Zeichen")
-        } else {
-            context.out("OpenAI-Sprachausgabe: aus (nur lokale Stimme)")
-        }
+        context.out("OpenAI-Stimme: kommt vom Todolino-Server, wenn dort ein Schlüssel hinterlegt ist; sonst spricht die lokale Stimme")
         await engines.tts.refreshReadiness()
-        // The OpenAI voice never counts for readiness; the local side is the external voice (if any) and the system voice.
-        let local = (engines.tts as? CappedCloudTextToSpeech)?.local ?? engines.tts
+        // The server's voice never counts for readiness; the local side is the external voice (if any) and the system voice.
+        let local = engines.tts
         let external = local as? FallbackTextToSpeech
         let system = external?.fallback ?? local
         let engine = external?.primary as? HTTPTextToSpeech

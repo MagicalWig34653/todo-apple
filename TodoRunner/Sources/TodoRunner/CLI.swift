@@ -137,7 +137,6 @@ public struct RunnerCLI: Sendable {
       voice-setup --http <URL> [--model M]   OpenAI-kompatible Erkennung auf Loopback (/v1/audio/transcriptions); API-Key aus TODO_RUNNER_VOICE_KEY
       voice-setup --whisper-cpp <whisper-cli> <Modell>   Lokaler Rückfall für die Spracherkennung (whisper.cpp)
       voice-setup --http-tts <URL> [--voice V] [--model M]   Externe Sprachausgabe auf Loopback (/v1/audio/speech, WAV); API-Key aus TODO_RUNNER_VOICE_KEY; `--http-tts off` schaltet sie ab
-      voice-setup --cloud-tts [--limit Zeichen] [--voice V]   OpenAI-Sprachausgabe mit Monatsdeckel (Schlüssel aus OPENAI_API_KEY); `--cloud-tts off` schaltet sie ab
       voice-status                       Sprach-Fähigkeit prüfen (Modell, deutsche Stimme)
       voice-once [--timeout Sekunden]    Genau einen Sprachauftrag annehmen und bearbeiten
     Umgebung: TODO_RUNNER_HOME (Zustand), TODO_RUNNER_CLAUDE (Pfad zur claude-CLI),
