@@ -3,6 +3,9 @@ import Foundation
 import CryptoKit
 
 public struct VoiceWorkerSettings: Sendable {
+    /// What the last request for the server's voice brought; `voice-status` shows it (acceptance f-af159cb8 B4).
+    public var speechStatusFile: URL?
+    public static let speechStatusName = "voice-speech-last.json"
     /// Capability report to the server (it treats a device as reachable for 90 s).
     public var capabilityInterval: Duration = .seconds(30)
     /// Lease extension; the server lease is 60 s.
