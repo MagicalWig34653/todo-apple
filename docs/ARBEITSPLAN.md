@@ -13,7 +13,7 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 
 ## 04.12.2026 Karte 046BF783: Telefon T2 Konzept (Echtzeit-Gespräch)
 - [x] Konzept `docs/telefon-t2/KONZEPT.md` und PDF, Skizzen iPhone/Mac hell/dunkel, Messprotokoll (STATUS).
-- [ ] Lino: vier offene Fragen auf Karte 046BF783 und Review; Frage 7C8589C6 (Kosten pro Nutzer).
+- [ ] Lino: vier offene Fragen auf Karte 046BF783 und Review mit Variantenwahl der Anzeige (A/B/C); Frage 7C8589C6 (Kosten pro Nutzer).
 - [ ] Umsetzung als eigener Auftrag nach dem Review.
 
 ## 30.11.2026 Karte 54B1B960: Bild-Anhaenge zoomen und in Fotos sichern (iOS)

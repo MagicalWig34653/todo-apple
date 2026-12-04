@@ -2,8 +2,8 @@
 
 ## Nachtrag 04.12.2026 (3) Telefon T2: Konzept Echtzeit-Gespräch (Karte 046BF783, Erwartung f-d3034000), Branch `t3/telefon-t2-konzept`
 - Nur Konzept, kein Code: `docs/telefon-t2/KONZEPT.md` und `KONZEPT.pdf`. Gesprächsablauf als zwölf Zustände (Z0 Bereit bis Z11 Beendet) mit Dazwischenreden („stoppt die Stimme, nicht die Arbeit“), Weg-Wechsel, Stille, Abbruch; Kanal #brain (Wortlaut eingeklappt je Gespräch, kein Ton gespeichert als Vorschlag); Anzeige von Weg und Monatsgrenze; Messprotokoll für die Probewoche (erster Ton, Weg, Kosten, ohne Inhalte).
-- Skizzen iPhone und Mac, je hell und dunkel: `docs/telefon-t2/skizzen/*.png` (7 Szenen), Quelle `skizzen/aufnahme.mjs` (Playwright, Farben aus `Assets.xcassets`). PDF: `node docs/telefon-t2/pdf.mjs`.
-- Vorgaben aus Karte 3906D275 (Kommentar 1, Nachträge 2, 3, 6, 7, 8) übernommen, nicht neu entworfen. Kosten pro Nutzer offen (Frage 7C8589C6). Vier offene Entscheidungen als Fragen an Lino auf Karte 046BF783.
+- Skizzen iPhone und Mac, je hell und dunkel: `docs/telefon-t2/skizzen/*.png` (7 Szenen, Zustände Laden, Fehler und ohne Recht, dazu Varianten B und C der Anzeige nur iPhone), Quelle `skizzen/aufnahme.mjs` (Playwright, Farben aus `Assets.xcassets`). PDF: `node docs/telefon-t2/pdf.mjs`.
+- Vorgaben aus Karte 3906D275 (Kommentar 1, Nachträge 2, 3, 6, 7, 8) übernommen, nicht neu entworfen. Kosten pro Nutzer offen (Frage 7C8589C6). Vier offene Entscheidungen als Fragen an Lino auf Karte 046BF783, die fünfte (Anzeige von Weg und Verbrauch, Varianten A/B/C, Skizzen 08 und 09) als Variantenwahl im Review.
 - Umsetzung (Transport, App) folgt als eigener Auftrag nach Linos Review.
 
 ## Nachtrag 04.12.2026 (2) Telefon T1-4 Nachforderung R3 (Abnahme f-034eb903 Runde 3, Karte 044F3620), Branch `t3/voice-r3`
