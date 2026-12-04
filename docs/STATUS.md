@@ -1,5 +1,12 @@
 # Apple – Status
 
+## 4.12.2026: Telefon T2, App-Teil „Fragen klären per Gespräch“ (Karte 48BD0E19, PR #21)
+
+- Gebaut: `TodoCore/PhoneCall.swift` (Protokoll, Ablauf, WebSocket), iOS-Gesprächsbildschirm mit Plakette Variante A, eigene Einwilligung.
+- Schnittstelle: Server-Branch `t3/t2u-server`, Stand `b4d7dfd4`. Der Server führt das Gespräch (siehe `entscheidungen.md`).
+- Offen: Server mergen und deployen, Lauf gegen den echten Server, Ton auf einem echten iPhone, Szene 07, Weg Mac, Mac-App, Bildschirmsperre (kein Hintergrundton).
+- Kein TestFlight, kein Upload.
+
 ## Nachtrag 04.12.2026 (8) Telefon T1-5: OpenAI-Stimme vom Server (Karte E0D21E27), Branch `k8/t1-5-server-stimme`
 - Runner: holt die OpenAI-Stimme per `POST /v1/runner/voice/jobs/{id}/speech` (nur bei `cloudVoice`), jeder Fehler → lokale Stimme. `voice-setup --cloud-tts`, Monatsdeckel je Mac und `voice-usage.json` entfernt. `docs/RUNNER-SPRACHE.md`, `docs/entscheidungen.md`.
 - Tests: rot (6 Tests, 13 Befunde, Commit „Tests rot fuer die OpenAI-Stimme vom Server“), grün `swift test` (TodoRunner) 159/159, `swift test --package-path TodoCore` 631 (43 übersprungen, 0 Fehler). E2E `TodoRunner/scripts/voice-live.sh` gegen echtes Backend mit OpenAI-Stub: 8/8 ohne Schlüssel, `runnerFetchesTheOpenAIVoiceThroughTheServer` mit Stub grün.

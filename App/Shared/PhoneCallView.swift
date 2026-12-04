@@ -83,6 +83,7 @@ struct PhoneCallView: View {
         .padding(Space.l)
         .background(Color.canvas)
         .task { await call.start() }
+        .onChange(of: state.phase) { old, _ in if old == .connecting { began = Date() } }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; Task { await call.end() } }
     }
@@ -91,7 +92,7 @@ struct PhoneCallView: View {
         HStack {
             Text("phone.title").font(.title2.bold()).accessibilityAddTraits(.isHeader)
             Spacer()
-            if !ended {
+            if !ended, state.phase != .connecting {
                 Text(began, style: .timer).monospacedDigit().foregroundStyle(Color.textSecondary)
             }
         }
@@ -111,12 +112,12 @@ struct PhoneCallView: View {
                 ProgressView().controlSize(.small)
             } else {
                 Image(systemName: warning ? "exclamationmark.triangle.fill" : "cloud")
-                    .foregroundStyle(warning ? Color.dueToday : Color.chipPurple)
+                    .foregroundStyle(warning ? Color.orange : Color.chipPurple)
             }
             Text(text).font(.subheadline.weight(.medium))
         }
         .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-        .background(warning ? Color.dueToday.opacity(0.15) : Color.canvasRaised, in: Capsule())
+        .background(warning ? Color.orange.opacity(0.18) : Color.canvasRaised, in: Capsule())
         .overlay(Capsule().stroke(Color.hairline))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(Text("phone.badge.a11y \(text)"))
@@ -193,7 +194,7 @@ struct PhoneCallView: View {
                     Button("phone.yes") { Task { await call.confirm() } }
                         .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.yes")
                     Button("phone.no") { call.reject() }
-                        .buttonStyle(.bordered).accessibilityIdentifier("phone.no")
+                        .buttonStyle(.bordered).tint(.chipPurple).accessibilityIdentifier("phone.no")
                 }
                 .controlSize(.large)
             } else {
@@ -219,7 +220,7 @@ struct PhoneCallView: View {
 
     private func control(_ action: PhoneControl, _ title: LocalizedStringKey, _ symbol: String) -> some View {
         Button { Task { await call.control(action) } } label: { Label(title, systemImage: symbol).font(.footnote) }
-            .tint(.primary)
+            .tint(.chipPurple)
             .accessibilityIdentifier("phone.control.\(action.rawValue)")
     }
 
@@ -237,7 +238,7 @@ struct PhoneCallView: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.bordered).tint(.primary).controlSize(.large)
+        .buttonStyle(.bordered).tint(.chipPurple).controlSize(.large)
         .accessibilityIdentifier("phone.option.\(option.letter)")
     }
 

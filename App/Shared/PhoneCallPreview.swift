@@ -72,7 +72,6 @@ struct PhoneCallPreviewHost: View {
 
     var body: some View {
         PhoneCallView(call: call)
-            .preferredColorScheme(ProcessInfo.processInfo.environment["TODO_DEBUG_PHONE_DARK"] == "1" ? .dark : .light)
     }
 }
 #endif

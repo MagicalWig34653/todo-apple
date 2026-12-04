@@ -6,7 +6,7 @@ final class PhoneCallUITests: XCTestCase {
     private func launch(_ scene: String, dark: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_PHONE_PREVIEW"] = scene
-        app.launchEnvironment["TODO_DEBUG_PHONE_DARK"] = dark ? "1" : "0"
+        XCUIDevice.shared.appearance = dark ? .dark : .light
         app.launch()
         return app
     }
