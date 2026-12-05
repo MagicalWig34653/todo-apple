@@ -1,0 +1,261 @@
+#if os(iOS)
+import AVFoundation
+import CallKit
+import Foundation
+import Intents
+import PushKit
+import TodoCore
+
+/// Seam to the T2-U conversation (card 48BD0E19). When this was built the conversation lived on the branch
+/// k8/t2u-app-fragen and was not on main; it connects here by setting `CallCoordinator.shared.conversation`.
+/// Until then answering (or calling back) ends the call as failed and opens the brain thread (docs/STATUS.md).
+@MainActor protocol CallConversationStarting: AnyObject {
+    /// Starts the conversation with the brain. `callID` is the server call that rang (nil: callback from the recents);
+    /// the conversation hands it to the server (Frage 686E9F8C). Throws if it cannot start.
+    func startConversation(call: UUID, callID: UUID?) async throws
+    /// The person hung up (or CallKit reset).
+    func endConversation(call: UUID) async
+    /// CallKit activated the call's audio session: only now may the conversation start its audio engine.
+    func audioSessionDidActivate()
+}
+
+/// PushKit and CallKit around the pure `CallKitLedger` (TodoCore, card 20B90D05): registers the VoIP token with the
+/// server, rings on a VoIP push, reports the outcome and calls back from the Phone app's recents. iPhone only.
+@MainActor
+final class CallCoordinator: NSObject {
+    static let shared = CallCoordinator()
+
+    /// Set by `TodoApp` before any VoIP push can arrive (a VoIP push may launch the app in the background).
+    weak var model: AppModel?
+    /// The T2-U conversation; nil until 48BD0E19 is on main (see `CallConversationStarting`).
+    var conversation: (any CallConversationStarting)?
+
+    private(set) var ledger = CallKitLedger()
+    private var registration = PushRegistrationState()
+    private var serverUnavailable = false
+    private var registry: PKPushRegistry?
+    private let provider: CXProvider
+    private let controller = CXCallController()
+    private var timeouts: [UUID: Task<Void, Never>] = [:]
+    private let settings = CallProviderSettings.standard
+
+    override private init() {
+        let configuration = CXProviderConfiguration()
+        configuration.includesCallsInRecents = settings.includesCallsInRecents
+        configuration.supportsVideo = settings.supportsVideo
+        configuration.maximumCallGroups = settings.maximumCallGroups
+        configuration.maximumCallsPerCallGroup = settings.maximumCallsPerCallGroup
+        configuration.supportedHandleTypes = [.generic]
+        provider = CXProvider(configuration: configuration)
+        super.init()
+        provider.setDelegate(self, queue: nil)
+    }
+
+    /// From `application(_:didFinishLaunchingWithOptions:)`: PushKit delivers a pending VoIP push only once a registry
+    /// with a delegate exists, so this has to happen at every launch.
+    func start() {
+        guard registry == nil else { return }
+        let registry = PKPushRegistry(queue: .main)
+        registry.delegate = self
+        registry.desiredPushTypes = [.voIP]
+        self.registry = registry
+    }
+
+    // MARK: Token registration (same client state as the alert token, own endpoints)
+
+    /// On sign-in, launch and foreground (`AppModel.pushSync`) and when PushKit hands over a new token.
+    func register() async {
+        guard !serverUnavailable, let model, model.phase == .signedIn, let client = model.client, let userID = model.user?.id,
+              let key = registration.pending(userID: userID), let token = registration.tokenHex else { return }
+        let request = VoIPRegistration(
+            token: token, bundleId: Bundle.main.bundleIdentifier ?? "de.linolaske.todo", environment: PushCoordinator.environment,
+            appVersion: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String)
+        do {
+            let device = try await client.registerVoIPDevice(request)
+            let stale = registration.registered(key: key, device: device.id, previous: Self.deviceID(for: userID))
+            Self.storeDeviceID(device.id, for: userID)
+            if let stale { try? await client.revokeVoIPDevice(stale) }
+        } catch {
+            if registration.failed(error) == .unavailable { serverUnavailable = true }
+        }
+    }
+
+    /// Sign-out: this installation stops ringing for the account; the next sign-in registers again.
+    func accountWillSignOut(client: APIClient?, userID: UUID?) async {
+        registration.reset()
+        serverUnavailable = false
+        guard let client, let userID, let id = Self.deviceID(for: userID) else { return }
+        try? await client.revokeVoIPDevice(id)
+        Self.storeDeviceID(nil, for: userID)
+    }
+
+    private static func deviceID(for user: UUID) -> UUID? {
+        UserDefaults.standard.string(forKey: VoIPRegistration.deviceIDKey(for: user)).flatMap(UUID.init(uuidString:))
+    }
+
+    private static func storeDeviceID(_ id: UUID?, for user: UUID) {
+        UserDefaults.standard.set(id?.uuidString, forKey: VoIPRegistration.deviceIDKey(for: user))
+    }
+
+    // MARK: Incoming VoIP push
+
+    /// PushKit ends the app unless every VoIP push is reported to CallKit right away; the ledger always reports one.
+    /// Also the entry of the debug build's `TODO_DEBUG_VOIP_PUSH` (simulators get no VoIP pushes).
+    func receiveVoIPPush(_ dictionary: [AnyHashable: Any], completion: @escaping () -> Void) {
+        perform(ledger.voipPush(VoIPCallPayload(dictionary: dictionary), call: UUID())[...], pushCompletion: completion)
+    }
+
+    // MARK: Callback from the Phone app's recents
+
+    /// `INStartCallIntent` from a recents entry (or Siri): calls the brain back if the handle is ours.
+    func callBack(_ activity: NSUserActivity) {
+        let handle = (activity.interaction?.intent as? INStartCallIntent)?.contacts?.first?.personHandle?.value
+        guard let effects = ledger.callback(handle: handle, call: UUID()) else { return }
+        perform(effects[...])
+    }
+
+    // MARK: Effects
+
+    /// Runs the ledger's effects in order. Reporting an incoming call is asynchronous; whatever follows it (ending an
+    /// unusable call, the ring timer) waits for CallKit's answer, and `pushCompletion` runs once the call is reported.
+    private func perform(_ effects: ArraySlice<CallKitEffect>, pushCompletion: (() -> Void)? = nil) {
+        guard let effect = effects.first else { pushCompletion?(); return }
+        let rest = effects.dropFirst()
+        switch effect {
+        case .reportIncoming(let call, let callerName):
+            provider.reportNewIncomingCall(with: call, update: update(callerName: callerName)) { error in
+                Task { @MainActor in
+                    if error != nil {
+                        // Do not disturb, blocked or another call: it never rang, which the server counts as missed.
+                        self.perform(self.ledger.ringTimedOut(call)[...], pushCompletion: pushCompletion)
+                    } else {
+                        self.perform(rest, pushCompletion: pushCompletion)
+                    }
+                }
+            }
+            return
+        case .reportEnded(let call, let reason):
+            cancelTimeout(call)
+            provider.reportCall(with: call, endedAt: nil, reason: Self.endedReason(reason))
+        case .scheduleRingTimeout(let call, let seconds):
+            timeouts[call] = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(seconds))
+                guard !Task.isCancelled, let self else { return }
+                self.perform(self.ledger.ringTimedOut(call)[...])
+            }
+        case .reportOutcome(let callID, let outcome):
+            // A late or repeated outcome answers 409; the server keeps what it decided, nothing to correct here.
+            if let client = model?.client { Task { _ = try? await client.reportCallOutcome(callID, outcome) } }
+        case .startConversation(let call, let callID):
+            cancelTimeout(call)
+            Task { await startConversation(call: call, callID: callID) }
+        case .endConversation(let call):
+            cancelTimeout(call)
+            if let conversation { Task { await conversation.endConversation(call: call) } }
+        case .requestStart(let call, let handle):
+            let action = CXStartCallAction(call: call, handle: CXHandle(type: .generic, value: handle))
+            controller.request(CXTransaction(action: action)) { error in
+                guard error != nil else { return }
+                Task { @MainActor in self.perform((self.ledger.end(call) ?? [])[...]) }
+            }
+        case .reportOutgoing(let call, let callerName):
+            provider.reportCall(with: call, updated: update(callerName: callerName))
+            provider.reportOutgoingCall(with: call, startedConnectingAt: nil)
+        case .reportConnected(let call):
+            provider.reportOutgoingCall(with: call, connectedAt: nil)
+        }
+        perform(rest, pushCompletion: pushCompletion)
+    }
+
+    private func startConversation(call: UUID, callID: UUID?) async {
+        guard let conversation else {
+            // Seam: no conversation on main yet. The call ends and the brain thread is what the person sees next.
+            model?.selection = .brain
+            perform(ledger.conversationEnded(call, failed: true)[...])
+            return
+        }
+        do {
+            try await conversation.startConversation(call: call, callID: callID)
+            perform(ledger.conversationStarted(call)[...])
+        } catch {
+            perform(ledger.conversationEnded(call, failed: true)[...])
+        }
+    }
+
+    /// For the conversation: it ended by itself (brain finished, connection lost).
+    func conversationEnded(call: UUID, failed: Bool) {
+        perform(ledger.conversationEnded(call, failed: failed)[...])
+    }
+
+    private func cancelTimeout(_ call: UUID) { timeouts.removeValue(forKey: call)?.cancel() }
+
+    private func update(callerName: String) -> CXCallUpdate {
+        let update = CXCallUpdate()
+        update.remoteHandle = CXHandle(type: .generic, value: settings.handle)
+        update.localizedCallerName = callerName
+        update.hasVideo = false
+        update.supportsHolding = false
+        update.supportsGrouping = false
+        update.supportsUngrouping = false
+        update.supportsDTMF = false
+        return update
+    }
+
+    private static func endedReason(_ reason: CallEndReason) -> CXCallEndedReason {
+        switch reason {
+        case .failed: .failed
+        case .remoteEnded: .remoteEnded
+        case .unanswered: .unanswered
+        }
+    }
+}
+
+extension CallCoordinator: PKPushRegistryDelegate {
+    nonisolated func pushRegistry(_ registry: PKPushRegistry, didUpdate pushCredentials: PKPushCredentials, for type: PKPushType) {
+        let token = pushCredentials.token
+        MainActor.assumeIsolated {
+            guard registration.received(token: token) else { return }
+            Task { await register() }
+        }
+    }
+
+    nonisolated func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType,
+                                  completion: @escaping () -> Void) {
+        nonisolated(unsafe) let dictionary = payload.dictionaryPayload
+        nonisolated(unsafe) let completion = completion
+        MainActor.assumeIsolated { receiveVoIPPush(dictionary, completion: completion) }
+    }
+}
+
+extension CallCoordinator: CXProviderDelegate {
+    nonisolated func providerDidReset(_ provider: CXProvider) {
+        MainActor.assumeIsolated {
+            timeouts.values.forEach { $0.cancel() }
+            timeouts = [:]
+            perform(ledger.reset()[...])
+        }
+    }
+
+    nonisolated func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
+        MainActor.assumeIsolated { fulfil(action, ledger.answer(action.callUUID)) }
+    }
+
+    nonisolated func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        MainActor.assumeIsolated { fulfil(action, ledger.end(action.callUUID)) }
+    }
+
+    nonisolated func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
+        MainActor.assumeIsolated { fulfil(action, ledger.startOutgoing(action.callUUID)) }
+    }
+
+    nonisolated func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+        MainActor.assumeIsolated { conversation?.audioSessionDidActivate() }
+    }
+
+    private func fulfil(_ action: CXCallAction, _ effects: [CallKitEffect]?) {
+        guard let effects else { action.fail(); return }
+        action.fulfill()
+        perform(effects[...])
+    }
+}
+#endif

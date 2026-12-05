@@ -104,6 +104,21 @@ enum DebugLaunch {
         }
     }
 
+    #if os(iOS)
+    /// `TODO_DEBUG_VOIP_PUSH=<payload JSON>` (server format `{"callID":…,"callerName":…}`): hands it to the same entry the
+    /// PushKit delegate uses after `TODO_DEBUG_VOIP_DELAY` seconds (default 3), so CallKit rings in the simulator, which
+    /// never receives VoIP pushes (card 20B90D05).
+    static func deliverVoIPPushIfRequested() {
+        guard let spec = env["TODO_DEBUG_VOIP_PUSH"],
+              let payload = (try? JSONSerialization.jsonObject(with: Data(spec.utf8))) as? [String: Any] else { return }
+        let delay = Double(env["TODO_DEBUG_VOIP_DELAY"] ?? "") ?? 3
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(delay))
+            CallCoordinator.shared.receiveVoIPPush(payload) {}
+        }
+    }
+    #endif
+
     /// One delivery to the real delegate, from whatever queue the caller is on (UserNotifications uses a background one).
     nonisolated static func deliver(_ userInfo: [String: Any], only: String?) {
         let content = UNMutableNotificationContent()
