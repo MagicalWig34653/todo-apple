@@ -544,17 +544,25 @@ struct ProjectRowLabel: View {
         let selected = prominence == .increased
         HStack(spacing: Space.m) {
             Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(selected ? Color.onBrand : color).frame(width: iconColumn)
-            Text(verbatim: name).lineLimit(1)
-            Spacer(minLength: Space.xs)
-            if mark.count > 0 { AttentionBadges(mark: mark, selected: selected) }
-            if count > 0 {
-                HStack(spacing: 2) {
-                    // Beside a mark the bare number reads like a second mark: say that it counts tasks.
-                    if mark.count > 0 { Image(systemName: "checklist").accessibilityHidden(true) }
-                    Text(verbatim: String(count)).monospacedDigit()
+            if mark.count > 0 {
+                // Narrow sidebar (iPad, Mac) or large text: the mark moves below, it never shortens the name.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.m) {
+                        Text(verbatim: name).lineLimit(1).fixedSize()
+                        Spacer(minLength: Space.xs)
+                        trailing(selected)
+                    }
+                    VStack(alignment: .leading, spacing: Space.xs / 2) {
+                        Text(verbatim: name).lineLimit(1)
+                        HStack(spacing: Space.s) { trailing(selected) }
+                    }
+                    .padding(.vertical, Space.xs / 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .font(.caption).foregroundStyle(selected ? Color.onBrand : Color.textSecondary)
-                .padding(.leading, mark.count > 0 ? Space.xs : 0)
+            } else {
+                Text(verbatim: name).lineLimit(1)
+                Spacer(minLength: Space.xs)
+                trailing(selected)
             }
         }
         .frame(minHeight: rowMinHeight)
@@ -562,6 +570,19 @@ struct ProjectRowLabel: View {
         .accessibilityLabel(Text(verbatim: name))
         .accessibilityValue(Text(verbatim: spoken))
         .help(mark.count > 0 ? AttentionBadges.words(mark, total: false) : "")
+    }
+
+    @ViewBuilder private func trailing(_ selected: Bool) -> some View {
+        if mark.count > 0 { AttentionBadges(mark: mark, selected: selected) }
+        if count > 0 {
+            HStack(spacing: 2) {
+                // Beside a mark the bare number reads like a second mark: say that it counts tasks.
+                if mark.count > 0 { Image(systemName: "checklist").accessibilityHidden(true) }
+                Text(verbatim: String(count)).monospacedDigit()
+            }
+            .font(.caption).foregroundStyle(selected ? Color.onBrand : Color.textSecondary)
+            .fixedSize()
+        }
     }
 
     private var spoken: String {

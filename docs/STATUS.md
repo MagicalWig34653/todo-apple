@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 Seitenleiste markiert offene Fragen und Reviews (Karte 652BCAD4)
+- Projektzeilen (iPad/Mac-Seitenleiste, iPhone-Tab „Projekte“, Favoriten) und „Für dich“ in der Seitenleiste: rot mit Warnsymbol nur blockierende, Rest dezent; zugeklappte Eltern zählen Unterprojekte mit; schmal: Markierung unter dem Namen. Quelle `summary.concerningByProject`. Nachladen fehlgeschlagen: „Zahlen nicht aktuell · Neu laden“.
+- Tests: `SidebarAttentionTests` rot -> grün; `swift test --package-path TodoCore` 636 (43 übersprungen, 0 Fehler); `SidebarAttentionUITests` iPhone und iPad, hell und dunkel, grün gegen echtes Backend (3abc23d7); ProjectsTab/TabSwitch/TodoUITests 23 grün, 8 übersprungen (vor der letzten Layout-Änderung).
+- Offen: TestFlight (Bildsichtung und Upload-Tor beim Brain). Nicht per Bild geprüft: Mac (nur gebaut), „Für dich“-Zeile der Seitenleiste, Favoriten, Auswahlzustand, Hinweis „nicht aktuell“, große Schrift. Volle iOS-UI-Suite nicht gelaufen.
+
 ## Nachtrag 04.12.2026 (9) T1-5 Nachforderung nach Abnahme f-af159cb8 (Karte E0D21E27)
 - B4: `voice-status` zeigt das Ergebnis des letzten Abrufs der Serverstimme (`voice-speech-last.json`: Code und Zeit). Rot 8 Befunde, grün `swift test` (TodoRunner) 161/161. B5: veralteter Verweis auf `CappedCloudTextToSpeech` in `docs/RUNNER-SPRACHE.md` entfernt.
 - Offen: B1 (Verbrauchsanzeige, Variante A „Plakette oben“) hier nicht gebaut; sie sitzt auf dem T2-Gesprächsbildschirm, der parallel entsteht (Rückfrage ans Brain).

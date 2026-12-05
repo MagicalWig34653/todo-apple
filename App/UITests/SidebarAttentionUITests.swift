@@ -16,7 +16,10 @@ final class SidebarAttentionUITests: XCTestCase {
         guard env["TODO_UITEST_SERVER"] != nil, env["TODO_UITEST_TOKEN"] != nil else { throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set") }
     }
 
-    override func tearDownWithError() throws { app?.terminate() }
+    override func tearDown() async throws {
+        if let run = testRun, run.totalFailureCount > 0, app != nil { shot("fehler") }
+        app?.terminate()
+    }
 
     func testLight() throws { try run("hell") }
     func testDark() throws { try run("dunkel") }
@@ -27,6 +30,8 @@ final class SidebarAttentionUITests: XCTestCase {
         expect("Gartenhaus", contains: "3 offen, davon 1 blockierend")
         expect("Website-Relaunch", contains: "Fragen und Reviews für dich: 1 offen")
         expect("Umzug", contains: "Fragen und Reviews für dich: 1 offen") // sum of the collapsed sub-project
+        reveal("Sport")
+        XCTAssertTrue(row("Sport").exists, "Sport is listed")
         XCTAssertFalse(value("Sport").contains("Fragen und Reviews"), "nothing open, no mark")
         shot("1-offen")
 
@@ -39,6 +44,8 @@ final class SidebarAttentionUITests: XCTestCase {
         answer("Ja, mobil zuerst")
         showProjects()
         let gone = NSPredicate { [unowned self] _, _ in MainActor.assumeIsolated { !self.value("Website-Relaunch").contains("Fragen und Reviews") } }
+        reveal("Website-Relaunch")
+        XCTAssertTrue(row("Website-Relaunch").exists, "the row is still there")
         wait(for: [expectation(for: gone, evaluatedWith: nil)], timeout: 20)
         shot("3-markierung-weg")
     }
@@ -48,14 +55,27 @@ final class SidebarAttentionUITests: XCTestCase {
     }
     private func value(_ name: String) -> String { row(name).exists ? (row(name).value as? String ?? "") : "" }
 
+    /// The iPad sidebar has more above the projects than fits: rows below the edge exist only once scrolled to.
+    private func reveal(_ name: String) {
+        guard pad else { return }
+        let sidebar = app.collectionViews.containing(NSPredicate(format: "label == 'Für dich'")).firstMatch
+        for _ in 0..<4 where !(row(name).exists && row(name).isHittable) { sidebar.swipeUp(velocity: .slow) }
+    }
+
     private func expect(_ name: String, contains text: String) {
+        reveal(name)
         let match = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value CONTAINS %@", name, text)).firstMatch
         XCTAssertTrue(match.waitForExistence(timeout: 20), "\(name): '\(text)', is '\(value(name))'")
     }
 
     /// Answers one open question with its option button on "Für dich".
     private func answer(_ option: String) {
-        if pad { app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Für dich'")).firstMatch.tap() }
+        if pad {
+            let feed = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Für dich'")).firstMatch
+            let sidebar = app.collectionViews.firstMatch
+            for _ in 0..<4 where !(feed.exists && feed.isHittable) { sidebar.swipeDown() }
+            feed.tap()
+        }
         else { app.tabBars.buttons["Für dich"].tap() }
         let button = app.buttons[option].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 20), "option \(option)")
@@ -79,11 +99,13 @@ final class SidebarAttentionUITests: XCTestCase {
         if pad { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
         // The first launch after an install can answer 401 to its first requests; one fresh start absorbs it.
-        if !row("Gartenhaus").waitForExistence(timeout: 30) {
+        // On iPad the project rows may be below the edge: wait for the sidebar itself.
+        let ready = pad ? app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Für dich'")).firstMatch : row("Gartenhaus")
+        if !ready.waitForExistence(timeout: 30) {
             app.terminate()
             app.launch()
         }
-        XCTAssertTrue(row("Gartenhaus").waitForExistence(timeout: 30), "project list is shown")
+        XCTAssertTrue(ready.waitForExistence(timeout: 30), "project list is shown")
     }
 
     private func shot(_ name: String) {
