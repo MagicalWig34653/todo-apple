@@ -1,5 +1,22 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 (2) Telefon T3 Nachforderung nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r2`
+- B1: `answered` nur bei laufendem Gespräch. Annehmen ohne Gespräch meldet das schon vorhandene Ergebnis `missed` (das Brain schreibt dann als Text), beendet den Anruf und zeigt oben im Brain-Verlauf die Karte „Anruf vom Brain“ mit Grund. Rückruf ohne Gespräch startet keinen Anruf, sondern zeigt den letzten Anruf. Keine neue Logik für verpasste Anrufe (Auftrag: offen): ein nicht angenommener Anruf läuft wie bisher nach 45 s als `missed` aus, ohne Karte.
+- B2: Siri „Brain mit Todolino anrufen“: `BrainCallIntentHandler` in der App, `com.apple.developer.siri`, `INIntentsSupported`, `NSSiriUsageDescription`; Auflösung `BrainCallContact` in TodoCore getestet.
+- B3: Grund und Liste der Anrufe (`GET /v1/calls`, `GET /v1/calls/{id}`): Karte über dem Brain-Verlauf, Blatt „Anrufe“ mit allen Zuständen.
+- B6: Testzahl Runde 1: `CallTests` hatte 22 Tests (STATUS richtig, Fortschrittsnotiz „19“ falsch). Datumsformat in `docs/entscheidungen.md` einheitlich TT.MM.JJJJ.
+- Tests: rot `9529afa` (05.12. 04:59, Exit 1: `APIClient` ohne `listCalls`/`call`), grün `892104e`: `swift test --package-path TodoCore` 664 Tests, 44 übersprungen, 0 Fehler, darin `CallTests` 32. Live-E2E `testLiveVoIPRegistrationAndCallOutcome` gegen lokales Backend (origin/main `073d793f`, SQLite) grün um 08:10 (vor 7 Uhr übersprungen: Nachtruhe). UI `IncomingCallUITests` 10/10 grün (iPhone 18 Pro, iOS 27.0, ohne Wiederholung), darunter echter Anruf des Backends (`testRealCallShowsTheServersReason`), Ausgang `missed`/`declined` über das Proxy-Protokoll, Siri-Weg, leere/fehlerhafte/fehlende Liste, größte Schrift. macOS-Build ok.
+- Bilder (angesehen, hell/dunkel/große Schrift): `docs/screenshots/anrufe-20B90D05/`. Bekannt, nicht neu: leerer Bereich über der Karte ist der Großtitel „Brain“, der bei Anker unten erst beim Scrollen erscheint.
+- Offen B4, Gerätetest durch Lino (Auftrag schließt Gerätebuild, TestFlight und Deploy aus). Schritt für Schritt:
+  1. Server: 385ECBD5 mit APNs-Schlüssel deployen (`.p8`, Key-ID, Team-ID; Umgebung sandbox für den Entwicklerbuild).
+  2. iPhone: Entwicklerbuild aus Xcode (Schema `Todo-iOS`, Gerät wählen, Run). Beim ersten Start anmelden; Mitteilungen erlauben ist für Anrufe nicht nötig.
+  3. Zwischen 7 und 22 Uhr (Nachtruhe des Servers) im Brain „ruf mich an“ auslösen oder MCP `start_call` mit Grund.
+  4. Klingelbildschirm: Systembild „Todolino“ als Anrufer, auch bei gesperrtem iPhone. Ablehnen: der Server zeigt `declined`, das Brain schreibt als Text.
+  5. Annehmen: der Anruf endet gleich wieder; die App öffnet den Brain-Verlauf mit der Karte „Anruf vom Brain“ und dem Grund; der Server zeigt `missed`, das Brain schreibt sein Anliegen als Text.
+  6. Telefon-App, Anrufliste: Eintrag „Todolino“. Antippen öffnet die App mit der Karte „Rückruf ans Brain“ und dem letzten Grund (kein Anruf, solange es kein Gespräch gibt).
+  7. Siri: in der App unter Brain → „Anrufe“ „Siri erlauben“ tippen, dann „Brain mit Todolino anrufen“ sagen: dasselbe Bild wie bei 6. „Mama mit Todolino anrufen“ darf nichts in Todolino auslösen.
+  8. Nicht angenommen: nach 45 s endet das Klingeln, der Server zeigt `missed`, in „Anrufe“ steht „Verpasst“.
+
 ## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 1 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r2`
 - Reiter-Abzeichen rot nur bei Blockierung, dezentes Blau mit Kontrasttest, Aufgabenzahl immer mit Symbol, ein Review-Symbol, UI-Test mit allen Zuständen und beschrifteten Bildern.
 - Dazu gefunden und behoben: ausgewählte Zeile (iPad) unlesbar, langer Name in der iPad-Leiste abgeschnitten.

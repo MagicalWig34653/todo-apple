@@ -150,15 +150,44 @@ final class CallTests: XCTestCase {
         XCTAssertEqual(Array(ledger.calls.keys), [first])
     }
 
-    func testAnswerReportsAnsweredAndStartsTheConversationWithTheCallID() {
+    /// "answered" goes to the server only once the conversation runs (Abnahme f-e98633bf B1): the brain counts on it.
+    func testAnswerStartsTheConversationAndReportsAnsweredOnlyOnceItRuns() {
         var ledger = CallKitLedger()
         let uuid = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
-        XCTAssertEqual(ledger.answer(uuid), [.reportOutcome(callID: callID, .answered), .startConversation(call: uuid, callID: callID)])
+        XCTAssertEqual(ledger.answer(uuid, canConverse: true), [.startConversation(call: uuid, callID: callID)])
         XCTAssertEqual(ledger.calls[uuid]?.phase, .connecting)
-        XCTAssertEqual(ledger.conversationStarted(uuid), [], "CallKit counts an incoming call as connected once answered")
+        XCTAssertEqual(ledger.conversationStarted(uuid), [.reportOutcome(callID: callID, .answered)])
         XCTAssertEqual(ledger.calls[uuid]?.phase, .active)
         XCTAssertEqual(ledger.ringTimedOut(uuid), [], "an answered call does not time out")
+    }
+
+    /// Without a conversation (T2-U not connected) answering must not lose the brain's matter: the server hears "missed",
+    /// so the brain writes it as text, the call ends normally and the app shows the call with its reason.
+    func testAnswerWithoutConversationReportsMissedAndShowsTheCall() {
+        var ledger = CallKitLedger()
+        let uuid = UUID()
+        _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
+        XCTAssertEqual(ledger.answer(uuid, canConverse: false), [
+            .reportOutcome(callID: callID, .missed),
+            .reportEnded(call: uuid, reason: .remoteEnded),
+            .showCall(callID: callID),
+        ])
+        XCTAssertTrue(ledger.calls.isEmpty)
+        XCTAssertFalse(ledger.isBusy)
+    }
+
+    func testConversationThatFailsToStartReportsMissedAndShowsTheCall() {
+        var ledger = CallKitLedger()
+        let uuid = UUID()
+        _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
+        _ = ledger.answer(uuid, canConverse: true)
+        XCTAssertEqual(ledger.conversationEnded(uuid, failed: true), [
+            .reportEnded(call: uuid, reason: .failed),
+            .reportOutcome(callID: callID, .missed),
+            .showCall(callID: callID),
+        ])
+        XCTAssertTrue(ledger.calls.isEmpty)
     }
 
     func testDeclineReportsDeclined() {
@@ -179,11 +208,21 @@ final class CallTests: XCTestCase {
         XCTAssertEqual(ledger.ringTimedOut(uuid), [], "a second timer does nothing")
     }
 
+    /// Hanging up before the conversation ran: nobody talked, so the brain writes (missed).
+    func testHangingUpBeforeTheConversationRunsReportsMissed() {
+        var ledger = CallKitLedger()
+        let uuid = UUID()
+        _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
+        _ = ledger.answer(uuid, canConverse: true)
+        XCTAssertEqual(ledger.end(uuid), [.endConversation(call: uuid), .reportOutcome(callID: callID, .missed)])
+        XCTAssertTrue(ledger.calls.isEmpty)
+    }
+
     func testHangingUpDuringTheConversationEndsIt() {
         var ledger = CallKitLedger()
         let uuid = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
-        _ = ledger.answer(uuid); _ = ledger.conversationStarted(uuid)
+        _ = ledger.answer(uuid, canConverse: true); _ = ledger.conversationStarted(uuid)
         XCTAssertEqual(ledger.end(uuid), [.endConversation(call: uuid)], "no second outcome: answered stays answered")
         XCTAssertTrue(ledger.calls.isEmpty)
         XCTAssertEqual(ledger.conversationEnded(uuid, failed: false), [], "the conversation ending afterwards reports nothing")
@@ -193,30 +232,35 @@ final class CallTests: XCTestCase {
         var ledger = CallKitLedger()
         let a = UUID(), b = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: a)
-        _ = ledger.answer(a); _ = ledger.conversationStarted(a)
+        _ = ledger.answer(a, canConverse: true); _ = ledger.conversationStarted(a)
         XCTAssertEqual(ledger.conversationEnded(a, failed: false), [.reportEnded(call: a, reason: .remoteEnded)])
         _ = ledger.voipPush(VoIPCallPayload(callID: UUID(), callerName: "Brain"), call: b)
-        _ = ledger.answer(b)
-        XCTAssertEqual(ledger.conversationEnded(b, failed: true), [.reportEnded(call: b, reason: .failed)])
+        _ = ledger.answer(b, canConverse: true); _ = ledger.conversationStarted(b)
+        XCTAssertEqual(ledger.conversationEnded(b, failed: true), [.reportEnded(call: b, reason: .failed)], "talked: answered stays")
         XCTAssertTrue(ledger.calls.isEmpty)
     }
 
     func testActionsForUnknownCallsFail() {
         var ledger = CallKitLedger()
-        XCTAssertNil(ledger.answer(UUID()))
+        XCTAssertNil(ledger.answer(UUID(), canConverse: true))
         XCTAssertNil(ledger.end(UUID()))
         XCTAssertNil(ledger.startOutgoing(UUID()))
     }
 
+    /// CallKit dropped every call: running conversations end, and every call nobody talked in counts as missed.
     func testProviderResetForgetsEveryCall() {
         var ledger = CallKitLedger()
         let ringing = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: ringing)
-        XCTAssertEqual(ledger.reset(), [])
+        XCTAssertEqual(ledger.reset(), [.reportOutcome(callID: callID, .missed)])
         XCTAssertTrue(ledger.calls.isEmpty)
+        let connecting = UUID(), other = UUID()
+        _ = ledger.voipPush(VoIPCallPayload(callID: other, callerName: "Brain"), call: connecting)
+        _ = ledger.answer(connecting, canConverse: true)
+        XCTAssertEqual(ledger.reset(), [.endConversation(call: connecting), .reportOutcome(callID: other, .missed)])
         let active = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: UUID(), callerName: "Brain"), call: active)
-        _ = ledger.answer(active)
+        _ = ledger.answer(active, canConverse: true); _ = ledger.conversationStarted(active)
         XCTAssertEqual(ledger.reset(), [.endConversation(call: active)])
     }
 
@@ -225,7 +269,7 @@ final class CallTests: XCTestCase {
     func testCallbackFromRecentsStartsAConversationWithoutCallID() {
         var ledger = CallKitLedger()
         let uuid = UUID()
-        XCTAssertEqual(ledger.callback(handle: "todolino", call: uuid), [.requestStart(call: uuid, handle: "todolino")])
+        XCTAssertEqual(ledger.callback(handle: "todolino", call: uuid, canConverse: true), [.requestStart(call: uuid, handle: "todolino")])
         XCTAssertEqual(ledger.calls[uuid]?.phase, .dialing)
         XCTAssertEqual(ledger.startOutgoing(uuid), [
             .reportOutgoing(call: uuid, callerName: "Todolino"),
@@ -236,19 +280,88 @@ final class CallTests: XCTestCase {
         XCTAssertEqual(ledger.end(uuid), [.endConversation(call: uuid)])
     }
 
+    /// Without a conversation a callback starts no CallKit call that would fail at once: the app opens the brain thread
+    /// with the latest call and its reason instead (Abnahme f-e98633bf B1).
+    func testCallbackWithoutConversationShowsTheLatestCall() {
+        var ledger = CallKitLedger()
+        XCTAssertEqual(ledger.callback(handle: "todolino", call: UUID(), canConverse: false), [.showCall(callID: nil)])
+        XCTAssertTrue(ledger.calls.isEmpty)
+    }
+
+    func testCallbackWhoseConversationFailsShowsTheLatestCall() {
+        var ledger = CallKitLedger()
+        let uuid = UUID()
+        _ = ledger.callback(handle: "todolino", call: uuid, canConverse: true)
+        _ = ledger.startOutgoing(uuid)
+        XCTAssertEqual(ledger.conversationEnded(uuid, failed: true), [.reportEnded(call: uuid, reason: .failed), .showCall(callID: nil)])
+    }
+
     func testCallbackRequestThatIsRefusedForgetsTheCall() {
         var ledger = CallKitLedger()
         let uuid = UUID()
-        _ = ledger.callback(handle: "todolino", call: uuid)
+        _ = ledger.callback(handle: "todolino", call: uuid, canConverse: true)
         XCTAssertEqual(ledger.end(uuid), [], "CallKit refused the start: nothing ran yet")
         XCTAssertTrue(ledger.calls.isEmpty)
     }
 
     func testCallbackWithAForeignHandleOrWhileBusyIsIgnored() {
         var ledger = CallKitLedger()
-        XCTAssertNil(ledger.callback(handle: "+49301234567", call: UUID()))
-        XCTAssertNil(ledger.callback(handle: nil, call: UUID()))
-        XCTAssertEqual(ledger.callback(handle: "TODOLINO", call: UUID())?.count, 1, "handles compare case-insensitively")
-        XCTAssertNil(ledger.callback(handle: "todolino", call: UUID()), "one call at a time")
+        XCTAssertNil(ledger.callback(handle: "+49301234567", call: UUID(), canConverse: true))
+        XCTAssertNil(ledger.callback(handle: nil, call: UUID(), canConverse: true))
+        XCTAssertEqual(ledger.callback(handle: "TODOLINO", call: UUID(), canConverse: true)?.count, 1, "handles compare case-insensitively")
+        XCTAssertNil(ledger.callback(handle: "todolino", call: UUID(), canConverse: true), "one call at a time")
+    }
+
+    // MARK: Siri ("Brain mit Todolino anrufen", Lino 3.12.)
+
+    /// Whom Siri may call through Todolino: only the brain. No name (just "mit Todolino anrufen") means the brain too.
+    func testSiriResolvesTheBrainAndNobodyElse() {
+        for names in [["Brain"], ["brain"], ["das Brain"], ["Todolino"], ["  Brain "], ["dem Brain"], []] {
+            XCTAssertTrue(BrainCallContact.matches(names), "\(names)")
+        }
+        for names in [["Mama"], ["Brainstorm"], ["Brain", "Mama"]] {
+            XCTAssertFalse(BrainCallContact.matches(names), "\(names)")
+        }
+        XCTAssertEqual(BrainCallContact.handle, CallProviderSettings.standard.handle)
+        XCTAssertEqual(BrainCallContact.displayName, "Brain")
+    }
+
+    // MARK: Call list and reason (Abnahme f-e98633bf B3)
+
+    func testListCallsRequestAndDecoding() async throws {
+        reply(200, #"{"items":[{"id":"\#(callID)","status":"missed","callerName":"Todolino","reason":"PR #22 mergen?","startedAt":"2026-12-05T07:10:00Z","outcomeAt":"2026-12-05T07:10:45Z","deliveredDevices":1}]}"#)
+        let calls = try await client.listCalls(limit: 30)
+        XCTAssertEqual(last.httpMethod, "GET"); XCTAssertEqual(last.url?.path, "/v1/calls")
+        XCTAssertEqual(last.url?.query, "limit=30")
+        XCTAssertEqual(calls.map(\.id), [callID]); XCTAssertEqual(calls.first?.reason, "PR #22 mergen?")
+    }
+
+    func testGetCallReadsTheReason() async throws {
+        reply(200, #"{"id":"\#(callID)","status":"ringing","callerName":"Todolino","reason":"Deploy freigeben?","startedAt":"2026-12-05T07:10:00Z","outcomeAt":null,"deliveredDevices":1}"#)
+        let call = try await client.call(callID)
+        XCTAssertEqual(last.httpMethod, "GET"); XCTAssertEqual(last.url?.path, "/v1/calls/\(callID.uuidString.lowercased())")
+        XCTAssertEqual(call.reason, "Deploy freigeben?"); XCTAssertEqual(call.status, .ringing)
+    }
+
+    /// What the call list shows per call; "missed" without any reached device means the phone never rang.
+    func testCallLogStates() {
+        func record(_ status: CallStatus, devices: Int = 1) -> CallRecord {
+            CallRecord(id: UUID(), status: status, callerName: "Todolino", reason: nil, startedAt: Date(), outcomeAt: nil, deliveredDevices: devices)
+        }
+        XCTAssertEqual(record(.ringing).logState, .ringing)
+        XCTAssertEqual(record(.answered).logState, .talked)
+        XCTAssertEqual(record(.declined).logState, .declined)
+        XCTAssertEqual(record(.missed).logState, .missed)
+        XCTAssertEqual(record(.missed, devices: 0).logState, .notReached)
+    }
+
+    /// Which call the brain view shows after a callback without conversation: the latest one.
+    func testFocusedCallIsTheRequestedOrTheLatest() {
+        let old = CallRecord(id: UUID(), status: .missed, callerName: "Todolino", reason: "alt", startedAt: Date(timeIntervalSince1970: 100), outcomeAt: nil, deliveredDevices: 1)
+        let new = CallRecord(id: UUID(), status: .declined, callerName: "Todolino", reason: "neu", startedAt: Date(timeIntervalSince1970: 200), outcomeAt: nil, deliveredDevices: 1)
+        XCTAssertEqual(CallRecord.focused([old, new], id: nil)?.id, new.id)
+        XCTAssertEqual(CallRecord.focused([old, new], id: old.id)?.id, old.id)
+        XCTAssertNil(CallRecord.focused([old], id: UUID()))
+        XCTAssertNil(CallRecord.focused([], id: nil))
     }
 }

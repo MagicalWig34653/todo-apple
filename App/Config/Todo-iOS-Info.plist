@@ -13,5 +13,12 @@
 	<array>
 		<string>INStartCallIntent</string>
 	</array>
+	<!-- Siri: "Brain mit Todolino anrufen" resolves in the app (BrainCallIntentHandler), no Intents extension. -->
+	<key>INIntentsSupported</key>
+	<array>
+		<string>INStartCallIntent</string>
+	</array>
+	<key>NSSiriUsageDescription</key>
+	<string>Mit Siri rufst du das Brain zurück: Sag „Brain mit Todolino anrufen“.</string>
 </dict>
 </plist>
