@@ -7,6 +7,10 @@ extension AppModel {
     func pushSync() async {
         guard phase == .signedIn else { return }
         await PushCoordinator.shared.sync(client: client, userID: user?.id)
+        #if os(iOS)
+        // VoIP calls need no notification permission: the PushKit token is registered for every signed-in account.
+        await CallCoordinator.shared.register()
+        #endif
     }
 
     func pushTokenChanged() async {

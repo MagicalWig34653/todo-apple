@@ -7,8 +7,11 @@
 | 4.12.2026 | Gespräch (T2, Karte 48BD0E19): Reihenfolge, Zuordnen der Antwort, Wiederholen, Speichern nach dem Ja, Vermerk „per Telefon“ und #brain-Zusammenfassung macht nur der Server (`FRAGEN-PER-GESPRAECH.md` im Server-Repo). Die App zeigt und steuert (`TodoCore/PhoneCall.swift`), sie sortiert und deutet nichts. | Keine zweite Lösung für dasselbe. |
 | 4.12.2026 | Gespräch hat eine eigene Einwilligung (OpenAI, Kosten), nicht die der Sprachnachrichten. Abweichung von Konzept 3.1. | Die vorhandene sagt „Audio geht an keine Cloud“; für ein Gespräch wäre das falsch. |
 | 4.12.2026 | Erster Ausbau: Gespräch nur in der iOS-App; Plakette zeigt „OpenAI · Verbrauch“ ohne Antippen (Szene 07 „Weg und Verbrauch“ folgt mit dem Weg Mac). | Auftrag nennt iOS; kein Ziel hinter dem Antippen. |
-
-## 5.12.2026: Telefon T2, Fehler und Monatsgrenze in der App (Karte 48BD0E19)
-
-- Kommt kein Gespräch zustande, erscheint der Grund als Blatt über #brain (Konzept Szene 06), nicht als Endbildschirm.
-- Der Hinweis „Monatsgrenze erreicht“ nennt keine Person, weil der Server keine nennt. Er gilt bis zum Neustart der App oder bis zum nächsten Gespräch.
+| 5.12.2026 | Gespräch: Kommt keins zustande, erscheint der Grund als Blatt über #brain, nicht als Endbildschirm. | Konzept Szene 06; Abnahme f-5ba5a096. |
+| 5.12.2026 | Der Hinweis „Monatsgrenze erreicht“ nennt keine Person und gilt bis zum Neustart der App oder zum nächsten Gespräch. | Der Server nennt keine Person. |
+| 04.12.2026 | Die Markierung offener Fragen und Reviews in der App nutzt `summary.concerningByProject` des Servers (command-center 1.13.0) und die Regeln der PWA (rot nur für blockierende, Rest dezent mit Art-Symbol, zugeklappte Eltern zählen Unterprojekte mit, Deckel „9+“/„99+“). Die App zählt nicht selbst. | Karte 652BCAD4; eine Zählweise für PWA und App, sonst weichen die Zahlen ab. |
+| 4.12.2026 | Anrufe (Telefon T3, Karte 20B90D05): Die Zustände der CallKit-Anrufe stehen als reine Zustandsmaschine in TodoCore (`CallKitLedger` in `TodoCore/Calls.swift`); die App (`App/Shared/CallCoordinator.swift`) setzt nur PushKit und CallKit darum. | Die Zustände sind ohne CallKit testbar; die Hülle bleibt dünn. |
+| 4.12.2026 | Das PushKit-Token läuft über denselben `PushRegistrationState` wie das Alert-Token, nur an `/v1/push/voip-devices`, und braucht keine Mitteilungs-Erlaubnis. | Keine zweite Registrierungslogik; VoIP-Pushes brauchen keine Erlaubnis. |
+| 4.12.2026 | Jeder VoIP-Push wird an CallKit gemeldet, auch ein unbrauchbarer oder ein zweiter während eines Anrufs; diese enden sofort als „fehlgeschlagen“. Ein Anruf, den niemand annimmt, endet nach 45 s (wie der Server) als `unanswered` und meldet `missed`. | PushKit beendet die App sonst. CallKit klingelt ohne eigene Grenze. |
+| 4.12.2026 | Rückruf aus der Anrufliste der Telefon-App: festes Handle `todolino` (generic); `INStartCallIntent` startet einen ausgehenden CallKit-Anruf und darin das Gespräch ohne `callID`. | Lino 3.12. (Nachtrag 3 in 3906D275): Anrufliste und Rückruf. |
+| 4.12.2026 | Naht zum T2-U-Gespräch (48BD0E19, Branch k8/t2u-app-fragen noch nicht auf main): Protokoll `CallConversationStarting`. Solange keins gesetzt ist, endet „Annehmen“ als fehlgeschlagen und die App öffnet den Brain-Verlauf. | Auftrag: nur gegen main bauen und den Anschluss als benannte Naht lassen. |

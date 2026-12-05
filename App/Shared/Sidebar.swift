@@ -25,6 +25,7 @@ struct SidebarList: View {
     @State private var favoritesExpanded = true
     @State private var teamsExpanded = true
     @State private var planExpanded = true
+    @State private var openProjects: Set<UUID> = []
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
 
     private var inboxCount: Int { model.tasks.filter { !$0.isDone && !meta.isSubtask($0.id) && meta.planning(for: $0.id)?.dueAt == nil }.count }
@@ -54,7 +55,7 @@ struct SidebarList: View {
                     .listRowBackground(Color.clear)
                 }
                 Section {
-                    row(.feed, "view.feed", "sparkles", .tileBlue, count: model.attentionCount, badgeTint: .brand)
+                    feedRow
                     row(.commandCenter, "view.commandCenter", "rectangle.3.group.fill", .tilePurple)
                     row(.now, "view.now", "dot.radiowaves.left.and.right", .tileOrange)
                     row(.brain, "view.brain", "waveform", .tileTeal)
@@ -71,7 +72,7 @@ struct SidebarList: View {
             if !favoriteProjects.isEmpty {
                 Section(isExpanded: $favoritesExpanded) {
                     ForEach(favoriteProjects) { p in
-                        projectLabel(p, count: counts[p.id] ?? 0)
+                        projectLabel(p, count: counts[p.id] ?? 0, mark: model.commandSummary?.attentionByProject[p.id] ?? AttentionMark())
                             .contentShape(Rectangle())
                             .onTapGesture { model.selectedProjectID = p.id }
                             .accessibilityAddTraits(.isButton)
@@ -108,18 +109,58 @@ struct SidebarList: View {
     }
 
     @ViewBuilder private func projectRows(_ counts: [UUID: Int]) -> some View {
-        OutlineGroup(model.tree, children: \.children) { node in
-            link(.project(node.id)) { projectLabel(node.project, count: counts[node.id] ?? 0) }
-                .contextMenu { projectMenu(node.project) }
-                .draggable(BoardDrag(kind: .project, id: node.id))
-                .modifier(ProjectDropTarget(project: node.project))
+        if model.attentionStale {
+            Button { Task { await model.refreshCommandSummary() } } label: {
+                Label("attention.stale", systemImage: "arrow.clockwise").font(.footnote).foregroundStyle(Color.textSecondary)
+            }
+            .accessibilityIdentifier("attentionStale")
         }
+        let marks = model.commandSummary?.attentionByProject ?? [:]
+        ForEach(model.tree) { node in projectNode(node, counts, marks) }
         .onDrop(of: [.json], isTargeted: nil) { _ in false }
         if !model.tree.isEmpty {
             RootDropZone()
         }
         if model.tree.isEmpty {
             Text("projects.none").font(.subheadline).foregroundStyle(Color.textSecondary)
+        }
+    }
+
+    /// One project with its sub-projects. Own recursion instead of `OutlineGroup`, which does not tell whether a row is
+    /// open: a closed parent carries the marks of everything below it.
+    private func projectNode(_ node: ProjectNode, _ counts: [UUID: Int], _ marks: [UUID: AttentionMark]) -> AnyView {
+        let open = openProjects.contains(node.id)
+        let mark = AttentionMark.sum(open ? [node.id] : subtree(node), in: marks)
+        let row = link(.project(node.id)) { projectLabel(node.project, count: counts[node.id] ?? 0, mark: mark) }
+            .contextMenu { projectMenu(node.project) }
+            .draggable(BoardDrag(kind: .project, id: node.id))
+            .modifier(ProjectDropTarget(project: node.project))
+        guard let children = node.children, !children.isEmpty else { return AnyView(row) }
+        let expanded = Binding(get: { openProjects.contains(node.id) },
+                               set: { if $0 { openProjects.insert(node.id) } else { openProjects.remove(node.id) } })
+        return AnyView(DisclosureGroup(isExpanded: expanded) {
+            ForEach(children) { projectNode($0, counts, marks) }
+        } label: { row })
+    }
+
+    private func subtree(_ node: ProjectNode) -> [UUID] { [node.id] + (node.children ?? []).flatMap(subtree) }
+
+    private var feedRow: some View {
+        let count = model.attentionCount
+        let blocking = (model.commandSummary?.attentionByProject.values.reduce(0) { $0 + $1.blocking }) ?? 0
+        let mark = AttentionMark(count: count, blocking: min(blocking, count))
+        return link(.feed) {
+            HStack(spacing: Space.m) {
+                IconTile(symbol: "sparkles", tint: .tileBlue, size: SidebarMetrics.iconColumn)
+                Text("view.feed").font(.body.weight(.medium))
+                Spacer(minLength: Space.xs)
+                if count > 0 { AttentionBadges(mark: mark, total: true) }
+            }
+            .frame(minHeight: rowMinHeight)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("view.feed"))
+            .accessibilityValue(Text(verbatim: count > 0 ? AttentionBadges.words(mark, total: true) : ""))
+            .help(count > 0 ? AttentionBadges.words(mark, total: true) : "")
         }
     }
 
@@ -133,8 +174,8 @@ struct SidebarList: View {
         }
     }
 
-    private func projectLabel(_ p: Project, count: Int) -> some View {
-        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count)
+    private func projectLabel(_ p: Project, count: Int, mark: AttentionMark) -> some View {
+        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark)
     }
 
     @ViewBuilder private func projectMenu(_ p: Project) -> some View {
@@ -494,6 +535,7 @@ struct ProjectRowLabel: View {
     let name: String
     let color: Color
     let count: Int
+    var mark = AttentionMark()
     @Environment(\.backgroundProminence) private var prominence
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
     @ScaledMetric(relativeTo: .body) private var iconColumn = SidebarMetrics.iconColumn
@@ -502,14 +544,50 @@ struct ProjectRowLabel: View {
         let selected = prominence == .increased
         HStack(spacing: Space.m) {
             Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(selected ? Color.onBrand : color).frame(width: iconColumn)
-            Text(verbatim: name).lineLimit(1)
-            Spacer(minLength: Space.xs)
-            if count > 0 { Text(verbatim: String(count)).font(.caption).foregroundStyle(selected ? Color.onBrand : Color.textSecondary).monospacedDigit() }
+            if mark.count > 0 {
+                // Narrow sidebar (iPad, Mac) or large text: the mark moves below, it never shortens the name.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.m) {
+                        Text(verbatim: name).lineLimit(1).fixedSize()
+                        Spacer(minLength: Space.xs)
+                        trailing(selected)
+                    }
+                    VStack(alignment: .leading, spacing: Space.xs / 2) {
+                        Text(verbatim: name).lineLimit(1)
+                        HStack(spacing: Space.s) { trailing(selected) }
+                    }
+                    .padding(.vertical, Space.xs / 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                Text(verbatim: name).lineLimit(1)
+                Spacer(minLength: Space.xs)
+                trailing(selected)
+            }
         }
         .frame(minHeight: rowMinHeight)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: name))
-        .accessibilityValue(Text(verbatim: count > 0 ? String(localized: "agenda.openCount \(count)") : ""))
+        .accessibilityValue(Text(verbatim: spoken))
+        .help(mark.count > 0 ? AttentionBadges.words(mark, total: false) : "")
+    }
+
+    @ViewBuilder private func trailing(_ selected: Bool) -> some View {
+        if mark.count > 0 { AttentionBadges(mark: mark, selected: selected) }
+        if count > 0 {
+            HStack(spacing: 2) {
+                // Beside a mark the bare number reads like a second mark: say that it counts tasks.
+                if mark.count > 0 { Image(systemName: "checklist").accessibilityHidden(true) }
+                Text(verbatim: String(count)).monospacedDigit()
+            }
+            .font(.caption).foregroundStyle(selected ? Color.onBrand : Color.textSecondary)
+            .fixedSize()
+        }
+    }
+
+    private var spoken: String {
+        [count > 0 ? String(localized: "agenda.openCount \(count)") : nil, mark.count > 0 ? AttentionBadges.words(mark, total: false) : nil]
+            .compactMap { $0 }.joined(separator: ", ")
     }
 }
 
@@ -535,7 +613,7 @@ private struct SidebarPreviewHost<Content: View>: View {
 #Preview("Help dark") { SidebarPreviewHost { HelpView() }.preferredColorScheme(.dark) }
 #Preview("Help accessibility5") { SidebarPreviewHost { HelpView() }.dynamicTypeSize(.accessibility5) }
 
-#Preview("Project row light") { List { ProjectRowLabel(name: "Website-Relaunch", color: .brand, count: 4) }.preferredColorScheme(.light) }
+#Preview("Project row light") { List { ProjectRowLabel(name: "Website-Relaunch", color: .brand, count: 4, mark: AttentionMark(count: 3, blocking: 1)) }.preferredColorScheme(.light) }
 #Preview("Project row dark") { List { ProjectRowLabel(name: "Website-Relaunch", color: .brand, count: 4) }.preferredColorScheme(.dark) }
 #Preview("Project row accessibility5") { List { ProjectRowLabel(name: "Datenschutzgrundverordnung", color: .brand, count: 12) }.dynamicTypeSize(.accessibility5) }
 // Screen previews (card A6B0D5E3): every screen reachable from the sidebar, light / dark / accessibility5.
