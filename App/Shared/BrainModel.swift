@@ -53,6 +53,8 @@ struct BrainOutgoing: Identifiable, Equatable, Codable {
 final class BrainModel {
     /// Set after a call that used up the monthly OpenAI limit.
     var phoneLimit: PhoneUsage?
+    /// Month state read before any call; `nil` when the server could not say.
+    var phoneAccount: PhoneAccount?
     private(set) var thread = BrainThread()
     private(set) var outgoing: [BrainOutgoing] = []
     private(set) var loading = false

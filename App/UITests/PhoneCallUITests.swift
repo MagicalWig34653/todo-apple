@@ -22,8 +22,8 @@ final class PhoneCallUITests: XCTestCase {
     private func call(_ app: XCUIApplication) {
         XCTAssertTrue(app.buttons["brain.call"].waitForExistence(timeout: 30))
         app.buttons["brain.call"].tap()
-        XCTAssertTrue(app.alerts.buttons["Einverstanden"].waitForExistence(timeout: 5))
-        app.alerts.buttons["Einverstanden"].tap()
+        XCTAssertTrue(app.buttons["phone.consent.accept"].waitForExistence(timeout: 5))
+        app.buttons["phone.consent.accept"].tap()
     }
 
     func testAnswerSaveAndHangUp() {
@@ -31,9 +31,9 @@ final class PhoneCallUITests: XCTestCase {
         XCTAssertTrue(app.buttons["brain.call"].waitForExistence(timeout: 30))
         shot(app, "01-brain")
         app.buttons["brain.call"].tap()
-        XCTAssertTrue(app.alerts.buttons["Einverstanden"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["phone.consent.accept"].waitForExistence(timeout: 5))
         shot(app, "02-einwilligung")
-        app.alerts.buttons["Einverstanden"].tap()
+        app.buttons["phone.consent.accept"].tap()
         XCTAssertTrue(app.buttons["phone.option.A"].waitForExistence(timeout: 10))
         shot(app, "03-frage")
         app.buttons["phone.option.A"].tap()
@@ -45,6 +45,8 @@ final class PhoneCallUITests: XCTestCase {
         app.buttons["Stumm schalten"].tap()
         shot(app, "06-stumm")
         app.buttons["Tastatur. Antwort tippen, das Gespräch läuft weiter."].tap()
+        // A fresh simulator shows the system's keyboard introduction once.
+        for title in ["Continue", "Fortfahren"] where app.buttons[title].exists { app.buttons[title].tap() }
         shot(app, "07-tastatur")
         app.buttons["Gespräch beenden"].tap()
         XCTAssertTrue(app.buttons["phone.done"].waitForExistence(timeout: 10))
@@ -68,12 +70,18 @@ final class PhoneCallUITests: XCTestCase {
         }
     }
 
+    func testLimitIsShownBeforeAnyCall() {
+        let app = launch("limit-before")
+        XCTAssertTrue(app.descendants(matching: .any)["brain.phoneLimit"].waitForExistence(timeout: 30))
+        shot(app, "20-grenze-vorab")
+    }
+
     func testStartFailures() {
         for (scene, name) in [("notallowed", "17-ohne-recht"), ("unreachable", "18-keine-verbindung"), ("failure", "19-server-alt")] {
             let app = launch(scene)
             call(app)
             XCTAssertTrue(app.buttons["phone.write"].waitForExistence(timeout: 10))
-            XCTAssertEqual(app.buttons["phone.retry"].exists, scene != "notallowed")
+            XCTAssertEqual(app.buttons["phone.retry"].exists, scene == "unreachable")
             shot(app, name)
             app.terminate()
         }

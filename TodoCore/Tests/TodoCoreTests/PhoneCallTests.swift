@@ -173,6 +173,23 @@ private actor FakeBackend: PhoneBackend {
     }
 }
 
+/// Abnahme f-5ba5a096 Runde 2 (N10): the month's state is read before any call.
+final class PhoneAccountTests: XCTestCase {
+    func testDecodesRightUsageAndWhoRaisesTheLimit() throws {
+        let json = #"{"allowed":true,"usage":{"usedCents":500,"limitCents":500,"warning":true,"reached":true,"label":"5 € von 5 €"},"limitManagedBy":"Kim"}"#
+        let account = try JSONDecoder().decode(PhoneAccount.self, from: Data(json.utf8))
+        XCTAssertTrue(account.allowed)
+        XCTAssertEqual(account.usage?.reached, true)
+        XCTAssertEqual(account.limitManagedBy, "Kim")
+    }
+
+    func testWithoutTheRightThereIsNoUsage() throws {
+        let account = try JSONDecoder().decode(PhoneAccount.self, from: Data(#"{"allowed":false}"#.utf8))
+        XCTAssertNil(account.usage)
+        XCTAssertNil(account.limitManagedBy)
+    }
+}
+
 @MainActor final class PhoneCallTests: XCTestCase {
     private func wait(_ what: String, _ condition: () async -> Bool) async {
         for _ in 0..<400 { if await condition() { return }; try? await Task.sleep(for: .milliseconds(5)) }

@@ -21,6 +21,14 @@ public struct PhoneUsage: Codable, Equatable, Sendable {
     }
 }
 
+/// `GET /v1/me/voice-conversation`: right, the month's usage and who raises the limit.
+public struct PhoneAccount: Decodable, Equatable, Sendable {
+    public let allowed: Bool
+    public let usage: PhoneUsage?
+    /// `nil`: the person manages the limit themselves.
+    public let limitManagedBy: String?
+}
+
 public struct PhoneStart: Decodable, Equatable, Sendable {
     public struct Agenda: Decodable, Equatable, Sendable {
         /// Entries of local-only (Kubus) projects; the OpenAI route does not read them out.
@@ -382,6 +390,10 @@ public protocol PhoneBackend: Sendable {
 // MARK: Server transport
 
 extension APIClient: PhoneBackend {
+    public func phoneAccount() async throws -> PhoneAccount {
+        try await send("GET", "v1/me/voice-conversation")
+    }
+
     public func startPhoneCall() async throws -> PhoneStart {
         struct Body: Encodable { let client: String }
         #if os(macOS)

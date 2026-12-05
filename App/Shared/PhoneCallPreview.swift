@@ -78,11 +78,20 @@ struct PhoneCallPreviewHost: View {
     @State private var model = BrainModel()
     @State private var account = UUID()
 
+    private static func status(_ scene: String) -> PhoneAccount? {
+        // This scene reaches the limit during the call; a fixed "not reached" would overwrite that.
+        if scene == "limit" { return nil }
+        let json = scene == "limit-before"
+            ? #"{"allowed":true,"usage":{"usedCents":500,"limitCents":500,"warning":true,"reached":true,"label":"5 € von 5 €"},"limitManagedBy":"Kim"}"#
+            : #"{"allowed":true,"usage":{"usedCents":120,"limitCents":500,"warning":false,"reached":false,"label":"1,20 € von 5 €"}}"#
+        return try? JSONDecoder().decode(PhoneAccount.self, from: Data(json.utf8))
+    }
+
     var body: some View {
         NavigationStack {
             BrainContent(model: model)
                 .navigationTitle("view.brain")
-                .modifier(PhoneCallButton(model: model, testCall: { PhoneCall(backend: PreviewBackend(scene: scene), audio: SilentAudio()) }, testAccount: account))
+                .modifier(PhoneCallButton(model: model, testCall: { PhoneCall(backend: PreviewBackend(scene: scene), audio: SilentAudio()) }, testAccount: account, testStatus: Self.status(scene)))
         }
         .environment(app).environment(TaskMeta())
         .onAppear { model.seedPreview([], outgoing: []) }

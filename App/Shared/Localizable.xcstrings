@@ -13277,6 +13277,36 @@
         }
       }
     },
+    "phone.consent.usage %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Monat verbraucht: %@"
+          }
+        }
+      }
+    },
+    "phone.limit.text.by %@ %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ für OpenAI sind verbraucht. %2$@ kann die Grenze anheben. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.limit.text.self %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ für OpenAI sind verbraucht. Bis du die Grenze anhebst, kannst du schreiben."
+          }
+        }
+      }
+    },
     "phone.done" : {
       "localizations" : {
         "de" : {
@@ -13292,7 +13322,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sprache ist für dich nicht freigeschaltet. Eine Administratorin oder ein Administrator kann das ändern."
+            "value" : "Eine Administratorin oder ein Administrator kann dich freischalten. Schreiben kannst du dem Brain jederzeit."
           }
         }
       }
@@ -13412,7 +13442,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deine Monatsgrenze für OpenAI ist erreicht. Schreib mir bis dahin."
+            "value" : "Deine Monatsgrenze für OpenAI ist erreicht. Bis zum nächsten Monat oder bis die Grenze angehoben wird, kannst du dem Brain schreiben."
           }
         }
       }
@@ -13752,7 +13782,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dein Server kann noch keine Gespräche. Er braucht zuerst ein Update."
+            "value" : "Er kann noch keine Gespräche. Wer deinen Server betreibt, muss ihn aktualisieren. Bis dahin kannst du schreiben."
           }
         }
       }

@@ -9,12 +9,14 @@ struct PhoneCallButton: ViewModifier {
     @Environment(AppModel.self) private var app
     @State private var call: PhoneCall?
     @State private var askConsent = false
+    @State private var consented = false
     @State private var shown: PhoneCall?
     @State private var startFailure: PhoneFailure?
     let model: BrainModel
     /// Test double for screenshots and UI tests (debug host); `nil` uses the signed-in server.
     var testCall: (() -> PhoneCall)?
     var testAccount: UUID?
+    var testStatus: PhoneAccount?
     private let consent = UserDefaultsVoiceConsentStore()
 
     /// Own consent: unlike voice messages (processed on the Mac), a call goes to OpenAI.
@@ -29,22 +31,32 @@ struct PhoneCallButton: ViewModifier {
                         if consent.isGranted(account: user, server: consentServer) { begin() } else { askConsent = true }
                     } label: {
                         // Not a `Label`: the toolbar would drop its title (Konzept 3.1: symbol and text).
-                        HStack(spacing: Space.xs) { Image(systemName: "phone.fill"); Text("phone.button") }
+                        HStack(spacing: Space.xs) {
+                            Image(systemName: "phone.fill").foregroundStyle(Color.brand)
+                            // Brand red text on the glass capsule is 3.7:1 in dark mode.
+                            Text("phone.button").foregroundStyle(Color.primary)
+                        }
                     }
                     .tint(.brand)
                     .accessibilityLabel(Text("phone.button.a11y"))
                     .accessibilityIdentifier("brain.call")
                 }
             }
-            .alert("phone.consent.title", isPresented: $askConsent) {
-                Button("phone.consent.accept") {
+            // Own sheet, not a system alert: its grey text on glass stayed below 4.5:1.
+            .sheet(isPresented: $askConsent) {
+                PhoneConsentSheet(usage: model.phoneAccount?.usage?.label, accept: {
+                    askConsent = false
                     if let user = testAccount ?? app.user?.id {
                         consent.save(VoiceConsentRecord(version: VoiceConsent.currentVersion, acceptedAt: Date()), account: user, server: consentServer)
-                        begin()
+                        consented = true
                     }
-                }
-                Button("voice.consent.decline", role: .cancel) {}
-            } message: { Text("phone.consent.message") }
+                }, decline: { askConsent = false })
+            }
+            .onChange(of: askConsent) { _, open in
+                // The call starts after the sheet is gone; two presentations cannot overlap.
+                if !open, consented { consented = false; Task { try? await Task.sleep(for: .milliseconds(600)); begin() } }
+            }
+            .task { await loadAccount() }
             .fullScreenCover(item: $call, onDismiss: ended) { call in
                 PhoneCallView(call: call) { startFailure = $0; self.call = nil }
             }
@@ -57,6 +69,15 @@ struct PhoneCallButton: ViewModifier {
     private func ended() {
         if let state = shown?.state { model.phoneLimit = state.limitReached ? state.usage : nil }
         shown = nil
+        Task { await loadAccount() }
+    }
+
+    /// An older server has no month state (404): then only the call itself can say.
+    private func loadAccount() async {
+        let status: PhoneAccount? = if let testStatus { testStatus } else { try? await app.client?.phoneAccount() }
+        guard let status else { return }
+        model.phoneAccount = status
+        if let usage = status.usage { model.phoneLimit = usage.reached ? usage : nil }
     }
 
     private func begin() {
@@ -68,6 +89,34 @@ struct PhoneCallButton: ViewModifier {
 
 extension PhoneCall: @retroactive Identifiable {}
 extension PhoneFailure: @retroactive Identifiable { public var id: Self { self } }
+
+/// Consent once per server: what goes where, what it costs, what was used this month.
+struct PhoneConsentSheet: View {
+    let usage: String?
+    let accept: () -> Void
+    let decline: () -> Void
+
+    var body: some View {
+        VStack(spacing: Space.m) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.m) {
+                    Text("phone.consent.title").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                    Text("phone.consent.message")
+                    if let usage { Text("phone.consent.usage \(usage)").font(.subheadline.weight(.semibold)) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, Space.l)
+            }
+            Button(action: accept) { Text("phone.consent.accept").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.consent.accept")
+            Button(action: decline) { Text("voice.consent.decline").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered)
+        }
+        .controlSize(.large)
+        .padding(Space.l)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Color.canvas)
+    }
+}
 
 /// Konzept Szene 06: why no call came about, as a sheet over #brain.
 struct PhoneFailureSheet: View {
@@ -95,8 +144,8 @@ struct PhoneFailureSheet: View {
                 }
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, Space.l)
             }
-            // Without the right a retry cannot help.
-            if failure != .notAllowed {
+            // Without the right or against an old server a retry cannot help.
+            if failure != .notAllowed, failure != .serverTooOld {
                 Button(action: retry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.retry")
             }
@@ -106,6 +155,7 @@ struct PhoneFailureSheet: View {
         .controlSize(.large)
         .padding(Space.l)
         .presentationDetents([.medium, .large])
+        .presentationBackground(Color.canvas)
     }
 }
 
@@ -312,6 +362,7 @@ struct PhoneCallView: View {
         Button { Task { await call.control(action) } } label: {
             Label { Text(title).foregroundStyle(Color.primary) } icon: { Image(systemName: symbol).foregroundStyle(Color.chipPurple) }
                 .font(.footnote)
+                .frame(minHeight: 32) // with the bordered padding at least 44 pt
         }
             .tint(.chipPurple)
             .accessibilityIdentifier("phone.control.\(action.rawValue)")

@@ -21,3 +21,4 @@
 | 05.12.2026 | Grund und Liste der Anrufe nur auf dem iPhone (Karte über dem Brain-Verlauf, Blatt „Anrufe“). | Anrufe klingeln nur auf dem iPhone; der Mac hat keinen CallKit-Weg. |
 | 05.12.2026 | Reiter „Für dich“/„Jetzt“ (iPhone): rot „⚠︎ n“ (nur blockierende) solange etwas blockiert, sonst dezent blau die Gesamtzahl. | iOS hat je Reiter nur ein Abzeichen; Abweichung von den zwei Teilen der PWA. Brain-Nachforderung 1. |
 | 05.12.2026 | Reviews haben überall das Symbol `checkmark.seal`; die Aufgabenzahl immer `checklist`. Dezentes Blau und Warnrot kommen aus `AttentionPalette` mit getestetem Kontrast >= 4,5:1. | Ein Ding, ein Zeichen; Kontrast in hell, dunkel und erhöht. |
+| 05.12.2026 | Der Monatsstand für Gespräche wird beim Öffnen von #brain aus `GET /v1/me/voice-conversation` gelesen; die Einwilligung ist ein eigenes Blatt statt eines Systemdialogs. | Kommentar B795C10B; Kontrast (Abnahme N7, N10). Ersetzt „nennt keine Person“. |

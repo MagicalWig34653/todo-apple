@@ -86,7 +86,7 @@ struct BrainContent: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if let usage = model.phoneLimit { PhoneLimitNotice(usage: usage) }
+                if let usage = model.phoneLimit { PhoneLimitNotice(usage: usage, account: model.phoneAccount) }
                 BrainComposer(model: model)
             }
         }
@@ -122,15 +122,22 @@ struct BrainContent: View {
     }
 }
 
-/// Konzept Szene 05. The server names no person who can raise the limit.
+/// Konzept Szene 05.
 private struct PhoneLimitNotice: View {
     let usage: PhoneUsage
+    let account: PhoneAccount?
+    private var message: LocalizedStringKey {
+        let label = usage.label ?? ""
+        guard let account else { return "phone.limit.text \(label)" }
+        if let name = account.limitManagedBy { return "phone.limit.text.by \(label) \(name)" }
+        return "phone.limit.text.self \(label)"
+    }
     var body: some View {
         HStack(alignment: .top, spacing: Space.s) {
             Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Color.dueOverdue).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text("phone.limit.title").font(.subheadline.weight(.semibold))
-                Text("phone.limit.text \(usage.label ?? "")").font(.footnote)
+                Text(message).font(.footnote)
             }
             Spacer(minLength: 0)
         }
