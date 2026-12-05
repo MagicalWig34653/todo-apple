@@ -3,11 +3,18 @@ import XCTest
 /// A brain call through PushKit and CallKit (card 20B90D05). Simulators get no VoIP pushes, so the debug build hands the
 /// server's payload to the PushKit entry (`TODO_DEBUG_VOIP_PUSH`). The simulator's CallKit shows no incoming call and ends
 /// it at once; `TODO_DEBUG_VOIP_ACTION` therefore answers or declines through the same ledger transitions as the system's
-/// buttons. The system's ringing screen itself needs a device (docs/STATUS.md). Until the T2-U conversation (48BD0E19)
-/// is on main, answering ends the call and opens the brain thread (seam `CallConversationStarting`). Needs
-/// `TODO_UITEST_SERVER` and `TODO_UITEST_TOKEN` (`scripts/ui-tests.sh`); optional `TODO_TOUR_OUT` for the screenshots.
+/// buttons, and `siri` runs Siri's "Brain mit Todolino anrufen" through the in-app intent handler. The system's ringing
+/// screen, the Phone app's recents and Siri's voice need a device (docs/STATUS.md).
+///
+/// Until the T2-U conversation (48BD0E19) is on main, answering reports the call as missed (so the brain writes its
+/// matter as text), ends it and shows the call with its reason on top of the brain thread. The scripted calls come from
+/// `scripts/selection-proxy.py` (`calls-list`, `calls-get`), which also logs the outcome the app reports
+/// (`calls-outcome`); one test uses a real call of the backend. Needs `TODO_UITEST_SERVER`, `TODO_UITEST_TOKEN` and
+/// `TODO_UITEST_DELAY_PROXY` (`scripts/ui-tests.sh`); optional `TODO_TOUR_OUT` for the screenshots.
+@MainActor
 final class IncomingCallUITests: XCTestCase {
-    private var server = "", token = "", out: String?
+    private var server = "", token = "", proxy = "", out: String?
+    private var app: XCUIApplication!
     private let delay = 2.0
 
     override func setUpWithError() throws {
@@ -16,49 +23,233 @@ final class IncomingCallUITests: XCTestCase {
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
             throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
         }
-        self.server = server; self.token = token; out = env["TODO_TOUR_OUT"]
+        guard let proxy = env["TODO_UITEST_DELAY_PROXY"] else { throw XCTSkip("TODO_UITEST_DELAY_PROXY not set (run through scripts/ui-tests.sh)") }
+        self.server = server; self.token = token; self.proxy = proxy; out = env["TODO_TOUR_OUT"]
     }
 
-    func testAnsweredBrainCallOpensTheBrainLight() throws { try answer(dark: false) }
-    func testAnsweredBrainCallOpensTheBrainDark() throws { try answer(dark: true) }
+    override func tearDownWithError() throws { app?.terminate() }
 
-    func testDeclinedBrainCallLeavesTheAppWhereItWas() throws {
-        let app = launch(dark: false, action: "decline")
-        XCTAssertFalse(composer(app).waitForExistence(timeout: delay + 4), "declining does not open the brain")
+    // MARK: Answering without a conversation (B1, B3)
+
+    func testAnsweredCallShowsItsReasonAndReportsMissedLight() async throws { try await answered(dark: false) }
+    func testAnsweredCallShowsItsReasonAndReportsMissedDark() async throws { try await answered(dark: true) }
+
+    private func answered(dark: Bool) async throws {
+        let call = UUID()
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]])
+        launch(dark: dark, push: call, action: "answer")
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20), "answering shows the call on top of the brain thread")
+        expectLabel("call.notice.reason", contains: Self.reason)
+        expectLabel("call.notice", contains: "Anruf vom Brain")
+        expectLabel("call.notice", contains: "schreibt dir das Brain sein Anliegen")
+        XCTAssertTrue(element("brain.composer").exists, "the brain thread is open below the card")
+        try await expectOutcomes(["missed"], "no conversation: missed, never answered, so the brain writes its matter as text")
+        shot("anruf-angenommen-grund-\(dark ? "dunkel" : "hell")")
+
+        element("call.notice.all").tap()
+        XCTAssertTrue(row("Verpasst").waitForExistence(timeout: 10))
+        XCTAssertTrue(row(Self.reason).exists, "the list shows the reason")
+        for state in ["Abgelehnt", "Nicht erreicht", "Angenommen", "Klingelt"] {
+            XCTAssertTrue(row(state).exists, "\(state) in the call list")
+        }
+        XCTAssertTrue(row("Kein iPhone hat geklingelt.").exists)
+        XCTAssertTrue(row("Das Brain hat keinen Grund genannt.").exists)
+        XCTAssertTrue(app.staticTexts["Sag zu Siri: „Brain mit Todolino anrufen“."].exists)
+        shot("anrufe-liste-\(dark ? "dunkel" : "hell")")
+        element("calls.siri.allow").tap()
+        XCTAssertTrue(app.staticTexts["Siri ist für Todolino eingeschaltet."].waitForExistence(timeout: 5), "allowing Siri shows it is on")
+        closeSheet()
+        element("call.notice.close").tap()
+        XCTAssertTrue(waitGone(element("call.notice")), "the card closes")
+    }
+
+    /// Accessibility text size: the reason wraps, nothing is cut off, close and "Alle Anrufe" stay reachable.
+    func testCardAndListAtLargestText() async throws {
+        let call = UUID()
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]])
+        launch(dark: false, push: call, action: "answer", largeText: true)
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
+        expectLabel("call.notice.reason", contains: Self.reason)
+        XCTAssertTrue(element("call.notice.close").isHittable, "close stays reachable")
+        shot("anruf-angenommen-grosse-schrift")
+        if !element("call.notice.all").isHittable { element("call.notice").swipeUp() }
+        element("call.notice.all").tap()
+        XCTAssertTrue(row("Verpasst").waitForExistence(timeout: 10))
+        shot("anrufe-liste-grosse-schrift")
+    }
+
+    func testDeclinedCallReportsDeclinedAndLeavesTheAppWhereItWas() async throws {
+        let call = UUID()
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]])
+        launch(dark: false, push: call, action: "decline")
+        XCTAssertFalse(element("brain.composer").waitForExistence(timeout: delay + 4), "declining does not open the brain")
+        XCTAssertFalse(element("call.notice").exists)
         XCTAssertEqual(app.state, .runningForeground)
-        app.terminate()
+        try await expectOutcomes(["declined"], "declining reports declined")
     }
 
     /// The real PushKit path: the push is reported to CallKit (which the simulator ends at once); the app keeps running.
-    func testVoIPPushThroughCallKitKeepsTheAppRunning() throws {
-        let app = launch(dark: false, action: nil)
-        Thread.sleep(forTimeInterval: delay + 4)
+    func testVoIPPushThroughCallKitKeepsTheAppRunning() async throws {
+        try await control([:])
+        launch(dark: false, push: UUID(), action: nil)
+        try await Task.sleep(for: .seconds(delay + 4))
         XCTAssertEqual(app.state, .runningForeground, "every VoIP push is reported, so iOS does not end the app")
-        XCTAssertFalse(composer(app).exists, "a call nobody answered does not open the brain")
-        app.terminate()
+        XCTAssertFalse(element("call.notice").exists, "a call nobody answered shows no card")
+    }
+
+    /// A real call of the backend (no APNs key: it reaches no device and is missed at once): the card shows the reason
+    /// the server stored, read through GET /v1/calls/{id}, and the list says nobody's iPhone rang.
+    func testRealCallShowsTheServersReason() async throws {
+        let reason = "Echter Anruf \(UUID().uuidString.prefix(8))"
+        let call = try await startRealCall(reason: reason)
+        try await control([:])
+        launch(dark: false, push: call, action: "answer")
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
+        expectLabel("call.notice.reason", contains: reason)
+        element("call.notice.all").tap()
+        XCTAssertTrue(row("Nicht erreicht").waitForExistence(timeout: 10))
+        XCTAssertTrue(row(reason).exists)
+        shot("anruf-echter-server-liste")
+    }
+
+    // MARK: Callback (B1, B2)
+
+    func testSiriCallBackShowsTheLatestCallLight() async throws { try await siri(dark: false) }
+    func testSiriCallBackShowsTheLatestCallDark() async throws { try await siri(dark: true) }
+
+    private func siri(dark: Bool) async throws {
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]], "calls-outcome": ["body": [:]]])
+        launch(dark: dark, push: nil, action: "siri")
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20), "Siri's callback shows the latest call")
+        expectLabel("call.notice", contains: "Rückruf ans Brain")
+        expectLabel("call.notice.reason", contains: Self.reason)
+        expectLabel("call.notice", contains: "halte das Mikrofon gedrückt")
+        try await expectOutcomes([], "a callback reports nothing")
+        shot("rueckruf-siri-\(dark ? "dunkel" : "hell")")
+    }
+
+    func testSiriIgnoresSomebodyElse() async throws {
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]]])
+        launch(dark: false, push: nil, action: "siri", siriName: "Mama")
+        XCTAssertFalse(element("call.notice").waitForExistence(timeout: delay + 6), "only the brain is ours")
+    }
+
+    // MARK: List states (B3)
+
+    func testCallListEmptyFailedAndUnavailable() async throws {
+        try await control(["calls-list": ["body": ["items": [Any]()]]])
+        launch(dark: false, push: nil, action: nil, select: "brain")
+        XCTAssertTrue(element("calls.open").waitForExistence(timeout: 30))
+        element("calls.open").tap()
+        XCTAssertTrue(app.staticTexts["Noch keine Anrufe"].waitForExistence(timeout: 10))
+        shot("anrufe-leer")
+
+        try await control(["calls-list": ["status": 500]])
+        closeSheet()
+        element("calls.open").tap()
+        XCTAssertTrue(app.staticTexts["Anrufe nicht geladen"].waitForExistence(timeout: 10))
+        shot("anrufe-fehler")
+
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]]])
+        element("calls.retry").tap()
+        XCTAssertTrue(row("Abgelehnt").waitForExistence(timeout: 10), "retry loads the calls")
+
+        try await control(["calls-list": ["status": 404]])
+        closeSheet()
+        element("calls.open").tap()
+        XCTAssertTrue(app.staticTexts["Anrufe gibt es hier noch nicht"].waitForExistence(timeout: 10))
     }
 
     // MARK: Helpers
 
-    private func answer(dark: Bool) throws {
-        let app = launch(dark: dark, action: "answer")
-        XCTAssertTrue(composer(app).waitForExistence(timeout: delay + 20), "answering opens the brain thread")
-        shot("anruf-angenommen-\(dark ? "dunkel" : "hell")")
-        app.terminate()
+    static let reason = "Die Abnahme für „Telefon T3“ wartet auf deine Entscheidung."
+
+    /// One call per state, newest first; `ringing` is the call that rings now (missed once the app reported it).
+    private static func sampleCalls(ringing: UUID?) -> [[String: Any]] {
+        let now = Date()
+        func call(_ id: UUID, _ status: String, _ reason: Any, minutesAgo: Double, devices: Int = 1) -> [String: Any] {
+            let started = ISO8601DateFormatter().string(from: now.addingTimeInterval(-minutesAgo * 60))
+            return ["id": id.uuidString.lowercased(), "status": status, "callerName": "Todolino", "reason": reason,
+                    "startedAt": started, "outcomeAt": status == "ringing" ? NSNull() : started as Any, "deliveredDevices": devices]
+        }
+        return [
+            call(ringing ?? UUID(), "missed", reason, minutesAgo: 1),
+            call(UUID(), "ringing", "Der Build 37 ist hochgeladen.", minutesAgo: 30),
+            call(UUID(), "declined", "Der Server antwortet seit zehn Minuten nicht.", minutesAgo: 60 * 20),
+            call(UUID(), "missed", "Deine Wochenplanung ist fertig.", minutesAgo: 60 * 30, devices: 0),
+            call(UUID(), "answered", NSNull(), minutesAgo: 60 * 50),
+        ]
     }
 
-    private func composer(_ app: XCUIApplication) -> XCUIElement { app.descendants(matching: .any)["brain.composer"] }
-
-    private func launch(dark: Bool, action: String?) -> XCUIApplication {
-        let app = XCUIApplication()
-        app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+    private func launch(dark: Bool, push call: UUID?, action: String?, siriName: String? = nil, select: String? = nil, largeText: Bool = false) {
+        app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
-        app.launchEnvironment["TODO_DEBUG_VOIP_PUSH"] = #"{"callID":"\#(UUID().uuidString)","callerName":"Todolino"}"#
+        if let call { app.launchEnvironment["TODO_DEBUG_VOIP_PUSH"] = #"{"callID":"\#(call.uuidString)","callerName":"Todolino"}"# }
         app.launchEnvironment["TODO_DEBUG_VOIP_DELAY"] = "\(delay)"
         if let action { app.launchEnvironment["TODO_DEBUG_VOIP_ACTION"] = action }
+        if let siriName { app.launchEnvironment["TODO_DEBUG_SIRI_NAME"] = siriName }
+        if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
+        app.launchEnvironment["TODO_DEBUG_SIRI_STATUS"] = "notDetermined"
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
+        if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] }
         app.launch()
-        return app
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// A row of the call list whose (combined) label contains `text`.
+    private func row(_ text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "calls.row").matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    private func expectLabel(_ id: String, contains text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let el = element(id)
+        let found = el.label.contains(text) || el.descendants(matching: .any).containing(NSPredicate(format: "label CONTAINS %@", text)).count > 0
+            || el.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).count > 0
+        XCTAssertTrue(found, "\(id) shows „\(text)“ (label: \(el.label))", file: file, line: line)
+    }
+
+    private func closeSheet() {
+        app.buttons["Fertig"].tap()
+        XCTAssertTrue(waitGone(app.navigationBars["Anrufe vom Brain"]), "the call list closes")
+    }
+
+    private func waitGone(_ el: XCUIElement) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: el)
+        return XCTWaiter().wait(for: [gone], timeout: 5) == .completed
+    }
+
+    private func control(_ rules: [String: Any]) async throws {
+        var r = URLRequest(url: URL(string: proxy + "/__control")!)
+        r.httpMethod = "POST"; r.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        _ = try await URLSession.shared.data(for: r)
+    }
+
+    /// The outcomes the app sent (`calls-outcome` in the proxy log), oldest first, after the call settled.
+    private func expectOutcomes(_ expected: [String], _ message: String, file: StaticString = #filePath, line: UInt = #line) async throws {
+        try await Task.sleep(for: .seconds(1.5))
+        let (data, _) = try await URLSession.shared.data(from: URL(string: proxy + "/__log")!)
+        let log = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
+        let sent = log.filter { $0["rule"] as? String == "calls-outcome" }.compactMap { ($0["request"] as? [String: Any])?["status"] as? String }
+        XCTAssertEqual(sent, expected, message, file: file, line: line)
+    }
+
+    /// `POST /v1/calls` on the backend as the brain does it; skips in the server's quiet hours (22:00 to 07:00 Berlin).
+    private func startRealCall(reason: String) async throws -> UUID {
+        var r = URLRequest(url: URL(string: server + "/v1/calls")!)
+        r.httpMethod = "POST"
+        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.httpBody = try JSONSerialization.data(withJSONObject: ["reason": reason])
+        let (data, response) = try await URLSession.shared.data(for: r)
+        let status = (response as? HTTPURLResponse)?.statusCode
+        if status == 409, String(decoding: data, as: UTF8.self).contains("quiet_hours") {
+            throw XCTSkip("server quiet hours (22:00 to 07:00 Berlin): no real call can be started now")
+        }
+        XCTAssertEqual(status, 201, String(decoding: data, as: UTF8.self))
+        let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        return try XCTUnwrap((json?["id"] as? String).flatMap(UUID.init(uuidString:)))
     }
 
     private func shot(_ name: String) {

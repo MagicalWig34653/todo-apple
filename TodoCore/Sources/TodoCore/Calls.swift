@@ -45,7 +45,33 @@ public struct CallRecord: Decodable, Equatable, Sendable, Identifiable {
     public let outcomeAt: Date?
     /// Devices APNs accepted the push for; 0 means nobody was rung (the brain writes text instead).
     public let deliveredDevices: Int
+
+    public init(id: UUID, status: CallStatus, callerName: String, reason: String?, startedAt: Date, outcomeAt: Date?,
+                deliveredDevices: Int) {
+        self.id = id; self.status = status; self.callerName = callerName; self.reason = reason
+        self.startedAt = startedAt; self.outcomeAt = outcomeAt; self.deliveredDevices = deliveredDevices
+    }
+
+    /// How the app's call list names the call; "missed" without a reached device means the phone never rang.
+    public enum LogState: Equatable, Sendable { case ringing, talked, declined, missed, notReached }
+
+    public var logState: LogState {
+        switch status {
+        case .ringing: .ringing
+        case .answered: .talked
+        case .declined: .declined
+        case .missed: deliveredDevices == 0 ? .notReached : .missed
+        }
+    }
+
+    /// The call the brain view shows: the one with `id`, or the latest one without (callback from the recents).
+    public static func focused(_ calls: [CallRecord], id: UUID?) -> CallRecord? {
+        if let id { return calls.first { $0.id == id } }
+        return calls.max { $0.startedAt < $1.startedAt }
+    }
 }
+
+private struct CallList: Decodable { let items: [CallRecord] }
 
 /// The VoIP push: only `callID` and `callerName`, the reason never travels through APNs.
 public struct VoIPCallPayload: Equatable, Sendable {
@@ -76,6 +102,17 @@ extension APIClient {
         try await sendNoContent("DELETE", "v1/push/voip-devices/\(id.uuidString.lowercased())")
     }
 
+    /// The account's call log, newest first (`GET /v1/calls`).
+    public func listCalls(limit: Int = 50) async throws -> [CallRecord] {
+        let list: CallList = try await send("GET", "v1/calls", query: [URLQueryItem(name: "limit", value: String(limit))])
+        return list.items
+    }
+
+    /// One call with its reason (`GET /v1/calls/{id}`): the push carries only the id. 404 for an unknown or foreign call.
+    public func call(_ id: UUID) async throws -> CallRecord {
+        try await send("GET", "v1/calls/\(id.uuidString.lowercased())")
+    }
+
     /// Same outcome again is idempotent; 409 `call_not_ringing` once the call ended otherwise (or was missed after 45 s).
     public func reportCallOutcome(_ id: UUID, _ outcome: CallOutcome) async throws -> CallRecord {
         try await send("POST", "v1/calls/\(id.uuidString.lowercased())/outcome", body: ["status": outcome.rawValue])
@@ -98,6 +135,24 @@ public struct CallProviderSettings: Equatable, Sendable {
         includesCallsInRecents: true, supportsVideo: false, maximumCallGroups: 1, maximumCallsPerCallGroup: 1, handle: "todolino")
 }
 
+/// The only person Siri may call through Todolino (Lino 3.12.: „Brain mit Todolino anrufen“).
+public enum BrainCallContact {
+    public static let handle = CallProviderSettings.standard.handle
+    public static let displayName = "Brain"
+    private static let names: Set<String> = ["brain", "todolino"]
+    private static let articles = ["das ", "dem ", "den ", "the "]
+
+    /// Every spoken name must mean the brain; no name at all ("mit Todolino anrufen") means the brain as well.
+    public static func matches(_ spoken: [String]) -> Bool {
+        spoken.allSatisfy { raw in
+            var name = raw.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if let article = articles.first(where: { name.hasPrefix($0) }) { name = String(name.dropFirst(article.count)) }
+            return names.contains(name)
+        }
+    }
+}
+
 /// Why CallKit is told that a call ended without a user action (`CXCallEndedReason`).
 public enum CallEndReason: Equatable, Sendable { case failed, remoteEnded, unanswered }
 
@@ -118,6 +173,8 @@ public enum CallKitEffect: Equatable, Sendable {
     case reportOutgoing(call: UUID, callerName: String)
     /// Outgoing call: `reportOutgoingCall(connectedAt:)`.
     case reportConnected(call: UUID)
+    /// Open the brain thread with this call and its reason (nil: the latest call), because no conversation took place.
+    case showCall(callID: UUID?)
 }
 
 /// The calls CallKit knows and how they move: one brain call at a time, rung by a VoIP push or started from the recents.
@@ -158,11 +215,17 @@ public struct CallKitLedger: Equatable, Sendable {
         return [.reportIncoming(call: uuid, callerName: name), .scheduleRingTimeout(call: uuid, seconds: Self.ringTimeout)]
     }
 
-    /// `CXAnswerCallAction`.
-    public mutating func answer(_ uuid: UUID) -> [CallKitEffect]? {
+    /// `CXAnswerCallAction`. "answered" goes to the server only once the conversation runs (`conversationStarted`):
+    /// the brain writes its matter as text for every call nobody talked in (missed). Without a conversation
+    /// (`canConverse` false) the call ends at once and the app shows it with its reason (Abnahme f-e98633bf B1).
+    public mutating func answer(_ uuid: UUID, canConverse: Bool) -> [CallKitEffect]? {
         guard let call = calls[uuid], call.phase == .ringing, let callID = call.callID else { return nil }
+        guard canConverse else {
+            calls[uuid] = nil
+            return [.reportOutcome(callID: callID, .missed), .reportEnded(call: uuid, reason: .remoteEnded), .showCall(callID: callID)]
+        }
         calls[uuid]?.phase = .connecting
-        return [.reportOutcome(callID: callID, .answered), .startConversation(call: uuid, callID: callID)]
+        return [.startConversation(call: uuid, callID: callID)]
     }
 
     /// `CXEndCallAction`: declining a ringing call, hanging up, or a refused callback request.
@@ -171,7 +234,8 @@ public struct CallKitLedger: Equatable, Sendable {
         switch call.phase {
         case .ringing: return call.callID.map { [.reportOutcome(callID: $0, .declined)] } ?? []
         case .dialing: return []
-        case .connecting, .active: return [.endConversation(call: uuid)]
+        case .connecting: return [.endConversation(call: uuid)] + Self.missed(call)
+        case .active: return [.endConversation(call: uuid)]
         }
     }
 
@@ -181,10 +245,12 @@ public struct CallKitLedger: Equatable, Sendable {
         return [.reportEnded(call: uuid, reason: .unanswered)] + (call.callID.map { [.reportOutcome(callID: $0, .missed)] } ?? [])
     }
 
-    /// Tapping a brain call in the Phone app's recents. nil for a foreign handle or while a call runs.
-    public mutating func callback(handle: String?, call uuid: UUID) -> [CallKitEffect]? {
+    /// Tapping a brain call in the Phone app's recents, or Siri. nil for a foreign handle or while a call runs. Without a
+    /// conversation no CallKit call starts (it could only fail): the app shows the latest call instead.
+    public mutating func callback(handle: String?, call uuid: UUID, canConverse: Bool) -> [CallKitEffect]? {
         let ours = CallProviderSettings.standard.handle
         guard let handle, handle.caseInsensitiveCompare(ours) == .orderedSame, !isBusy else { return nil }
+        guard canConverse else { return [.showCall(callID: nil)] }
         calls[uuid] = Call(callID: nil, callerName: VoIPCallPayload.defaultCallerName, outgoing: true, phase: .dialing)
         return [.requestStart(call: uuid, handle: ours)]
     }
@@ -199,19 +265,34 @@ public struct CallKitLedger: Equatable, Sendable {
     public mutating func conversationStarted(_ uuid: UUID) -> [CallKitEffect] {
         guard let call = calls[uuid], call.phase == .connecting else { return [] }
         calls[uuid]?.phase = .active
-        return call.outgoing ? [.reportConnected(call: uuid)] : []
+        if call.outgoing { return [.reportConnected(call: uuid)] }
+        return call.callID.map { [.reportOutcome(callID: $0, .answered)] } ?? []
     }
 
     /// The conversation ended by itself (brain finished, connection lost) or could not start.
+    /// Before it ran (phase connecting) nobody talked: missed, and the app shows the call.
     public mutating func conversationEnded(_ uuid: UUID, failed: Bool) -> [CallKitEffect] {
-        guard calls.removeValue(forKey: uuid) != nil else { return [] }
-        return [.reportEnded(call: uuid, reason: failed ? .failed : .remoteEnded)]
+        guard let call = calls.removeValue(forKey: uuid) else { return [] }
+        let ended: [CallKitEffect] = [.reportEnded(call: uuid, reason: failed ? .failed : .remoteEnded)]
+        guard call.phase == .connecting else { return ended }
+        return ended + Self.missed(call) + [.showCall(callID: call.callID)]
     }
 
-    /// `providerDidReset`: CallKit dropped every call.
+    /// `providerDidReset`: CallKit dropped every call. Running conversations end; a call nobody talked in is missed.
     public mutating func reset() -> [CallKitEffect] {
-        let running = calls.filter { $0.value.phase == .connecting || $0.value.phase == .active }.keys.sorted { $0.uuidString < $1.uuidString }
+        let dropped = calls.sorted { $0.key.uuidString < $1.key.uuidString }
         calls = [:]
-        return running.map { .endConversation(call: $0) }
+        return dropped.flatMap { uuid, call -> [CallKitEffect] in
+            switch call.phase {
+            case .ringing: Self.missed(call)
+            case .dialing: []
+            case .connecting: [.endConversation(call: uuid)] + Self.missed(call)
+            case .active: [.endConversation(call: uuid)]
+            }
+        }
+    }
+
+    private static func missed(_ call: Call) -> [CallKitEffect] {
+        call.callID.map { [.reportOutcome(callID: $0, .missed)] } ?? []
     }
 }

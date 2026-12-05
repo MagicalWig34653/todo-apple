@@ -52,7 +52,7 @@ final class AppModel {
             if serverURL != oldValue {
                 sessionGeneration = UUID()
                 recoveryToken = nil
-                reviewUndo = nil; reviewUndoClosed = []
+                reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
                 capabilities = nil
                 phase = .signedOut
             }
@@ -74,6 +74,8 @@ final class AppModel {
     var newProjectRequests = 0
     /// Detail navigation path (task details pushed on the detail stack).
     var path: [TodoTask] = []
+    /// Calls from the brain and the card after a call without a conversation (card 20B90D05, iPhone).
+    let callLog = CallLog()
     /// True while the open task is shown as a sheet (compact width, iPad accessibility text sizes), false for the inspector.
     /// Written by `MainView`. The presentation bindings read it here, live: SwiftUI reports a dismissal only after the
     /// animation, to a closure that still sees the text size of an older body.
@@ -426,7 +428,7 @@ final class AppModel {
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
-        reviewUndo = nil; reviewUndoClosed = []
+        reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }

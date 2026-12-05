@@ -8,7 +8,8 @@ import TodoCore
 
 /// Seam to the T2-U conversation (card 48BD0E19). When this was built the conversation lived on the branch
 /// k8/t2u-app-fragen and was not on main; it connects here by setting `CallCoordinator.shared.conversation`.
-/// Until then answering (or calling back) ends the call as failed and opens the brain thread (docs/STATUS.md).
+/// Until then answering reports the call as missed (so the brain writes its matter as text), ends it and shows the call
+/// with its reason on top of the brain thread; calling back shows the latest call there (docs/STATUS.md).
 @MainActor protocol CallConversationStarting: AnyObject {
     /// Starts the conversation with the brain. `callID` is the server call that rang (nil: callback from the recents);
     /// the conversation hands it to the server (Frage 686E9F8C). Throws if it cannot start.
@@ -118,7 +119,7 @@ final class CallCoordinator: NSObject {
         let call = UUID()
         perform(ledger.voipPush(VoIPCallPayload(dictionary: dictionary), call: call)[...])
         switch action {
-        case "answer": perform((ledger.answer(call) ?? [])[...])
+        case "answer": perform((ledger.answer(call, canConverse: conversation != nil) ?? [])[...])
         case "decline": perform((ledger.end(call) ?? [])[...])
         default: break
         }
@@ -127,10 +128,14 @@ final class CallCoordinator: NSObject {
 
     // MARK: Callback from the Phone app's recents
 
-    /// `INStartCallIntent` from a recents entry (or Siri): calls the brain back if the handle is ours.
+    /// `INStartCallIntent` from a recents entry, or from Siri once `BrainCallIntentHandler` resolved "Brain mit
+    /// Todolino anrufen" (`.continueInApp`): calls the brain back if the handle is ours.
     func callBack(_ activity: NSUserActivity) {
-        let handle = (activity.interaction?.intent as? INStartCallIntent)?.contacts?.first?.personHandle?.value
-        guard let effects = ledger.callback(handle: handle, call: UUID()) else { return }
+        callBack(handle: (activity.interaction?.intent as? INStartCallIntent)?.contacts?.first?.personHandle?.value)
+    }
+
+    func callBack(handle: String?) {
+        guard let effects = ledger.callback(handle: handle, call: UUID(), canConverse: conversation != nil) else { return }
         perform(effects[...])
     }
 
@@ -189,15 +194,18 @@ final class CallCoordinator: NSObject {
             provider.reportOutgoingCall(with: call, startedConnectingAt: nil)
         case .reportConnected(let call):
             provider.reportOutgoingCall(with: call, connectedAt: nil)
+        case .showCall(let callID):
+            guard let model else { break }
+            model.path = []
+            model.selection = .brain
+            model.callLog.show(callID: callID, app: model)
         }
         perform(rest, pushCompletion: pushCompletion)
     }
 
     private func startConversation(call: UUID, callID: UUID?) async {
         guard let conversation else {
-            // Seam: no conversation on main yet. The call ends and the brain thread is what the person sees next.
-            model?.path = []
-            model?.selection = .brain
+            // The conversation went away between answering and starting: same as failing to start (missed, shows the call).
             perform(ledger.conversationEnded(call, failed: true)[...])
             return
         }
@@ -264,7 +272,7 @@ extension CallCoordinator: CXProviderDelegate {
     }
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
-        MainActor.assumeIsolated { fulfil(action, ledger.answer(action.callUUID)) }
+        MainActor.assumeIsolated { fulfil(action, ledger.answer(action.callUUID, canConverse: conversation != nil)) }
     }
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
@@ -283,6 +291,36 @@ extension CallCoordinator: CXProviderDelegate {
         guard let effects else { action.fail(); return }
         action.fulfill()
         perform(effects[...])
+    }
+}
+#endif
+
+#if os(iOS)
+/// Siri: "Brain mit Todolino anrufen" (Lino's wording, card 20B90D05). Resolves only the brain; the call itself starts in
+/// the app (`.continueInApp` hands the intent to `CallCoordinator.callBack` like a recents entry).
+final class BrainCallIntentHandler: NSObject, INStartCallIntentHandling {
+    private static var brain: INPerson {
+        INPerson(personHandle: INPersonHandle(value: BrainCallContact.handle, type: .unknown), nameComponents: nil,
+                 displayName: BrainCallContact.displayName, image: nil, contactIdentifier: nil, customIdentifier: BrainCallContact.handle)
+    }
+
+    /// The brain for what Siri heard (`BrainCallContact.matches`), nil for anybody else.
+    static func resolve(_ contacts: [INPerson]?) -> INPerson? {
+        let spoken = (contacts ?? []).map { $0.personHandle?.value == BrainCallContact.handle ? BrainCallContact.displayName : $0.displayName }
+        return BrainCallContact.matches(spoken) ? brain : nil
+    }
+
+    func resolveContacts(for intent: INStartCallIntent) async -> [INStartCallContactResolutionResult] {
+        Self.resolve(intent.contacts).map { [.success(with: $0)] } ?? [.unsupported()]
+    }
+
+    func resolveCallCapability(for intent: INStartCallIntent) async -> INStartCallCallCapabilityResolutionResult {
+        .success(with: .audioCall)
+    }
+
+    func handle(intent: INStartCallIntent) async -> INStartCallIntentResponse {
+        let activity = NSUserActivity(activityType: String(describing: INStartCallIntent.self))
+        return INStartCallIntentResponse(code: .continueInApp, userActivity: activity)
     }
 }
 #endif

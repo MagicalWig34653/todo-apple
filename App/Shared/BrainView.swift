@@ -90,6 +90,26 @@ struct BrainContent: View {
                 BrainComposer(model: model)
             }
         }
+        #if os(iOS)
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if app.callLog.notice != nil {
+                // At large text sizes the card scrolls on its own instead of pushing the thread off the screen.
+                ViewThatFits(in: .vertical) {
+                    CallNoticeCard(log: app.callLog)
+                    ScrollView { CallNoticeCard(log: app.callLog) }
+                }
+                .frame(maxHeight: 340)
+                .padding(.bottom, Space.s).frame(maxWidth: .infinity).background(Color.canvas)
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button { app.callLog.showList = true } label: { Label("calls.open", systemImage: "phone") }
+                    .accessibilityIdentifier("calls.open")
+            }
+        }
+        .sheet(isPresented: Bindable(app.callLog).showList) { CallLogSheet(log: app.callLog) }
+        #endif
         .sheet(isPresented: $model.showConsent) {
             VoiceConsentSheet(
                 onAccept: { model.consent.grant(app); model.showConsent = false },
