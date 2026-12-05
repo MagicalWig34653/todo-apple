@@ -306,10 +306,10 @@ struct PhoneTabs: View {
         TabView(selection: $tab) {
             stack(.forYou) { FeedView(showsAgentOverview: true, showsSystemStatus: true) }
                 .tabItem { Label("view.feed", systemImage: "sparkles") }.tag(PhoneTab.forYou)
-                .badge(model.attentionCount)
+                .badge(model.attentionMark.tabBadge.map { Text(verbatim: $0) })
             stack(.now) { OverviewNowView() }
                 .tabItem { Label("view.now", systemImage: "dot.radiowaves.left.and.right") }.tag(PhoneTab.now)
-                .badge(model.attentionCount)
+                .badge(model.attentionMark.tabBadge.map { Text(verbatim: $0) })
             stack(.projects) { ProjectsHome() }
                 .tabItem { Label("view.projects", systemImage: "folder") }.tag(PhoneTab.projects)
             stack(.plan) { PlanView(section: $planSection) }
@@ -319,6 +319,11 @@ struct PhoneTabs: View {
                 .tabItem { Label("view.search", systemImage: "magnifyingglass") }.tag(PhoneTab.search)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { SyncStatusBar() }
+        #if os(iOS)
+        .background(TabBadgeColors(blocking: model.attentionMark.blocking > 0,
+                                   refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count)",
+                                   tabs: [0, 1]))
+        #endif
         .onAppear { syncFromSelection(model.selection) }
         .onChange(of: model.selection) { _, new in syncFromSelection(new) }
         .onChange(of: tab) { _, new in reportSelection(of: new) }
