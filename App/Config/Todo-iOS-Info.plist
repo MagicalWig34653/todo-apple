@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Keys the generated Info.plist cannot express; merged with GENERATE_INFOPLIST_FILE (card 20B90D05). -->
+	<!-- VoIP pushes (PushKit) for brain calls through CallKit. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>voip</string>
+	</array>
+	<!-- Calling back from the Phone app's recents arrives as INStartCallIntent. -->
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INStartCallIntent</string>
+	</array>
+</dict>
+</plist>

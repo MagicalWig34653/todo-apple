@@ -37,6 +37,18 @@ Benachrichtigungen eines Projekts stapeln sich als eine Gruppe, statt einzeln zu
 - **Nicht umgesetzt:** `summary-arg` (Projektname in der Zusammenfassung) braucht Server oder Notification Service Extension; nicht Teil dieser Karte.
 - **Tests:** `PushGroupingTests` (TodoCore, 8 Tests); `PushGroupingUITests` (Simulator, echter `NotificationDelegate` über `TODO_DEBUG_DELIVER_RESPONSE` mit `TODO_DEBUG_DELIVER_ACTION=TODO_SNOOZE`): Thread der "Später"-Kopie mit und ohne Server-Thread, und `summaries=7/7` aus `getNotificationCategories`. Grenze: Der Simulator kann die Benachrichtigungserlaubnis nicht erteilen, die Probe meldet deshalb die gebaute Anfrage, nicht den Systemspeicher; das tatsächliche Stapeln auf dem Sperrbildschirm macht iOS und ist nicht automatisiert geprüft.
 
+## Anrufe: PushKit und CallKit (Telefon T3, Karte 20B90D05)
+
+Server-Teil: Karte 385ECBD5, Vertrag `contracts/calls.yaml` im Hauptrepo. Nur iPhone.
+
+- **Token:** `PKPushRegistry` (Typ `.voIP`) entsteht bei jedem Start in `AppDelegate` (`CallCoordinator.start()`), sonst stellt iOS einen wartenden VoIP-Push nicht zu. Das Token geht über denselben `PushRegistrationState` wie das Alert-Token an `POST /v1/push/voip-devices` (eigene Tabelle auf dem Server), bei jeder `pushSync` und bei neuem Token, ohne Mitteilungs-Erlaubnis. Geräte-ID je Konto unter `voip.deviceID.<user>`; Abmelden widerruft sie (`PushCoordinator.accountWillSignOut`).
+- **Klingeln:** Der Push trägt nur `callID` und `callerName`. `CallKitLedger` (TodoCore) meldet jeden Push an CallKit, ein unbrauchbarer oder ein zweiter während eines Anrufs endet sofort. Nach 45 s ohne Antwort endet der Anruf als `unanswered` und meldet `missed`.
+- **Ausgang:** Annehmen → `answered`, Ablehnen → `declined` an `POST /v1/calls/{id}/outcome`; ein 409 `call_not_ringing` (Server war schneller) bleibt folgenlos.
+- **Anrufliste und Rückruf:** `includesCallsInRecents`, Handle `todolino` (generic). Ein Eintrag in der Telefon-App kommt als `INStartCallIntent` (`NSUserActivityTypes` in `App/Config/Todo-iOS-Info.plist`, dort auch `UIBackgroundModes` `voip`) und startet einen ausgehenden CallKit-Anruf mit dem Gespräch ohne `callID`.
+- **Gespräch:** Naht `CallConversationStarting` in `App/Shared/CallCoordinator.swift`. Solange das T2-U-Gespräch (48BD0E19) nicht auf main ist, endet „Annehmen“ als fehlgeschlagen und die App öffnet den Brain-Verlauf. Anschluss: `CallCoordinator.shared.conversation` setzen, Audio erst in `audioSessionDidActivate()` starten, Ende mit `conversationEnded(call:failed:)` melden.
+- **Nicht gebaut (offen für später):** Schwelle, Nachtruhe, eigene CallKit-Texte, Verhalten bei verpasstem Anruf.
+- **Tests:** `TodoCore/Tests/TodoCoreTests/CallTests.swift` (Registrierung, Zustände, Rückruf), live `LiveCallTests.swift` (`testLiveVoIPRegistrationAndCallOutcome`), UI `App/UITests/IncomingCallUITests.swift` (Simulator: `TODO_DEBUG_VOIP_PUSH` statt echtem Push). CallKit zeigt im Simulator keinen eingehenden Anruf und beendet ihn sofort; `TODO_DEBUG_VOIP_ACTION=answer|decline` umgeht dort CallKit und fährt dieselben Übergänge wie die Knöpfe des Systems. Klingelbildschirm, Anrufliste und Rückruf brauchen ein Gerät und den APNs-Schlüssel des Servers.
+
 ## Einstellungen
 
 Kategorien Erinnerungen, Rückfragen, Reviews, Zuweisungen (Standard aus, wie in der PWA; ausgelöst wird sie erst von einem Server mit Zuständigkeit, push.yaml 1.4.0), Kommentare, Bestätigungen, Tagesbericht, "Inhalt anzeigen" (Standard aus: generische Texte ohne Aufgabentitel), "Zähler am App-Symbol". Werte gelten pro Konto, nicht pro Gerät. Systemstatus mit Link in die Systemeinstellungen bei "Nicht erlaubt".

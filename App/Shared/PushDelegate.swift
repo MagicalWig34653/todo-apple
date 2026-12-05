@@ -148,6 +148,9 @@ enum PushActions {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NotificationDelegate.shared.install()
+        #if os(iOS)
+        CallCoordinator.shared.start()
+        #endif
         return true
     }
 
