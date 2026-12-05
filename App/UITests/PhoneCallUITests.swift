@@ -1,54 +1,81 @@
 import XCTest
 
-/// The call screen in the real app, driven by the real `PhoneCall` against the debug test double
+/// The call from the #brain screen in the real app, driven by the real `PhoneCall` against the debug test double
 /// (`TODO_DEBUG_PHONE_PREVIEW`, no server, no microphone). The server part is card 47829A7A.
+/// Light or dark comes from the simulator (`simctl ui <id> appearance`); run once per appearance.
 final class PhoneCallUITests: XCTestCase {
-    private func launch(_ scene: String, dark: Bool = false) -> XCUIApplication {
+    private func launch(_ scene: String) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_PHONE_PREVIEW"] = scene
-        XCUIDevice.shared.appearance = dark ? .dark : .light
         app.launch()
         return app
     }
 
     private func shot(_ app: XCUIApplication, _ name: String) {
+        Thread.sleep(forTimeInterval: 1) // let sheets and alerts settle
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
     }
 
+    private func call(_ app: XCUIApplication) {
+        XCTAssertTrue(app.buttons["brain.call"].waitForExistence(timeout: 30))
+        app.buttons["brain.call"].tap()
+        XCTAssertTrue(app.alerts.buttons["Einverstanden"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Einverstanden"].tap()
+    }
+
     func testAnswerSaveAndHangUp() {
-        for dark in [false, true] {
-            let mode = dark ? "dunkel" : "hell"
-            let app = launch("run", dark: dark)
-            XCTAssertTrue(app.buttons["phone.option.A"].waitForExistence(timeout: 20))
-            XCTAssertTrue(app.descendants(matching: .any)["phone.badge"].exists)
-            shot(app, "1-frage-\(mode)")
-            app.buttons["phone.option.A"].tap()
-            XCTAssertTrue(app.buttons["phone.yes"].waitForExistence(timeout: 5))
-            shot(app, "2-rueckfrage-\(mode)")
-            app.buttons["phone.yes"].tap()
-            XCTAssertTrue(app.descendants(matching: .any)["phone.saved"].waitForExistence(timeout: 5))
-            shot(app, "3-gespeichert-\(mode)")
-            app.buttons["Gespräch beenden"].tap()
-            XCTAssertTrue(app.buttons["phone.done"].waitForExistence(timeout: 10))
-            XCTAssertTrue(app.descendants(matching: .any)["phone.summary"].exists)
-            shot(app, "4-zusammenfassung-\(mode)")
+        let app = launch("run")
+        XCTAssertTrue(app.buttons["brain.call"].waitForExistence(timeout: 30))
+        shot(app, "01-brain")
+        app.buttons["brain.call"].tap()
+        XCTAssertTrue(app.alerts.buttons["Einverstanden"].waitForExistence(timeout: 5))
+        shot(app, "02-einwilligung")
+        app.alerts.buttons["Einverstanden"].tap()
+        XCTAssertTrue(app.buttons["phone.option.A"].waitForExistence(timeout: 10))
+        shot(app, "03-frage")
+        app.buttons["phone.option.A"].tap()
+        XCTAssertTrue(app.buttons["phone.yes"].waitForExistence(timeout: 5))
+        shot(app, "04-rueckfrage")
+        app.buttons["phone.yes"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["phone.saved"].waitForExistence(timeout: 5))
+        shot(app, "05-gespeichert")
+        app.buttons["Stumm schalten"].tap()
+        shot(app, "06-stumm")
+        app.buttons["Tastatur. Antwort tippen, das Gespräch läuft weiter."].tap()
+        shot(app, "07-tastatur")
+        app.buttons["Gespräch beenden"].tap()
+        XCTAssertTrue(app.buttons["phone.done"].waitForExistence(timeout: 10))
+        shot(app, "08-zusammenfassung")
+    }
+
+    func testCallStates() {
+        for (scene, name) in [("connecting", "10-verbinden"), ("speaking", "11-spricht"), ("waiting", "12-moment"),
+                              ("warning", "13-warnung"), ("kubus", "14-kubus"), ("limit", "15-grenze")] {
+            let app = launch(scene)
+            call(app)
+            let wanted = scene == "limit" ? app.buttons["phone.done"] : scene == "connecting" ? app.staticTexts["phone.status"] : app.buttons["phone.option.A"]
+            XCTAssertTrue(wanted.waitForExistence(timeout: 10))
+            shot(app, name)
+            if scene == "limit" {
+                app.buttons["phone.done"].tap()
+                XCTAssertTrue(app.descendants(matching: .any)["brain.phoneLimit"].waitForExistence(timeout: 5))
+                shot(app, "16-grenze-brain")
+            }
             app.terminate()
         }
     }
 
-    func testOtherStates() {
-        for scene in ["connecting", "warning", "failure"] {
-            for dark in [false, true] {
-                let app = launch(scene, dark: dark)
-                XCTAssertTrue(app.staticTexts["Gespräch"].waitForExistence(timeout: 20))
-                if scene == "warning" { XCTAssertTrue(app.buttons["phone.option.A"].waitForExistence(timeout: 5)) }
-                if scene == "failure" { XCTAssertTrue(app.buttons["phone.done"].waitForExistence(timeout: 5)) }
-                shot(app, "\(scene)-\(dark ? "dunkel" : "hell")")
-                app.terminate()
-            }
+    func testStartFailures() {
+        for (scene, name) in [("notallowed", "17-ohne-recht"), ("unreachable", "18-keine-verbindung"), ("failure", "19-server-alt")] {
+            let app = launch(scene)
+            call(app)
+            XCTAssertTrue(app.buttons["phone.write"].waitForExistence(timeout: 10))
+            XCTAssertEqual(app.buttons["phone.retry"].exists, scene != "notallowed")
+            shot(app, name)
+            app.terminate()
         }
     }
 }

@@ -18,7 +18,7 @@ struct BrainView: View {
         BrainContent(model: model)
             .navigationTitle("view.brain")
             #if os(iOS)
-            .modifier(PhoneCallButton())
+            .modifier(PhoneCallButton(model: model))
             #endif
             .task {
                 await model.load(app)
@@ -84,7 +84,12 @@ struct BrainContent: View {
             .onChange(of: model.thread.messages.first?.id) { _, _ in withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) } }
             .onChange(of: model.outgoing.count) { _, _ in withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) } }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { BrainComposer(model: model) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if let usage = model.phoneLimit { PhoneLimitNotice(usage: usage) }
+                BrainComposer(model: model)
+            }
+        }
         .sheet(isPresented: $model.showConsent) {
             VoiceConsentSheet(
                 onAccept: { model.consent.grant(app); model.showConsent = false },
@@ -94,6 +99,28 @@ struct BrainContent: View {
             Button("brain.permission.open") { PlatformSettings.openMicrophoneSettings() }
             Button("cancel", role: .cancel) {}
         } message: { Text("brain.permission.message") }
+    }
+}
+
+/// Konzept Szene 05. The server names no person who can raise the limit.
+private struct PhoneLimitNotice: View {
+    let usage: PhoneUsage
+    var body: some View {
+        HStack(alignment: .top, spacing: Space.s) {
+            Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Color.dueOverdue).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("phone.limit.title").font(.subheadline.weight(.semibold))
+                Text("phone.limit.text \(usage.label ?? "")").font(.footnote)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Space.m)
+        .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.dueOverdue))
+        .padding(.horizontal, Space.m).padding(.bottom, Space.xs)
+        .background(Color.canvas)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("brain.phoneLimit")
     }
 }
 

@@ -2,7 +2,7 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|warning|failure`
+// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable`
 
 private actor PreviewStream: PhoneStream {
     private var queue: [PhoneServerEvent]
@@ -37,7 +37,10 @@ private struct PreviewBackend: PhoneBackend {
     func startPhoneCall() async throws -> PhoneStart {
         if scene == "connecting" { try await Task.sleep(for: .seconds(600)) }
         if scene == "failure" { throw APIError.notFound }
-        return PhoneStart(id: UUID(), streamPath: "/preview")
+        if scene == "notallowed" { throw APIError.forbidden }
+        if scene == "unreachable" { throw APIError.invalidResponse }
+        let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(#"{"localOnlySkipped":2}"#.utf8))
+        return PhoneStart(id: UUID(), streamPath: "/preview", agenda: scene == "kubus" ? agenda : nil)
     }
     func openPhoneStream(_ path: String) async throws -> any PhoneStream {
         let item = """
@@ -46,9 +49,12 @@ private struct PreviewBackend: PhoneBackend {
          "options":[{"key":"A","label":"Jetzt entfernen (Empfehlung)"},{"key":"B","label":"Erst nach dem nächsten TestFlight"},{"key":"C","label":"So lassen"}],"recommended":"A","blocking":true,"position":1,"total":3}
         """
         let used = scene == "warning" ? (410, true, "4,10 € von 5 €") : (120, false, "1,20 € von 5 €")
-        var events: [PhoneServerEvent] = [.state("Z2")]
+        var events: [PhoneServerEvent] = [.state(scene == "speaking" ? "Z3" : scene == "waiting" ? "Z4" : "Z2")]
         events.append(.usage(PhoneUsage(usedCents: used.0, limitCents: 500, warning: used.1, label: used.2)))
         if let decoded = PhoneServerEvent.decode(Data(item.utf8)) { events.append(decoded) }
+        if scene == "limit" {
+            events += [.usage(PhoneUsage(usedCents: 500, limitCents: 500, warning: true, reached: true, label: "5 € von 5 €")), .state("Z8"), .ended("grenze")]
+        }
         return PreviewStream(events)
     }
     func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String {
@@ -65,13 +71,21 @@ private struct PreviewBackend: PhoneBackend {
     func stop() {}
 }
 
+/// The #brain screen with the real button, consent and call flow on top of the test double.
 struct PhoneCallPreviewHost: View {
-    @State private var call: PhoneCall
-
-    init(scene: String) { _call = State(initialValue: PhoneCall(backend: PreviewBackend(scene: scene), audio: SilentAudio())) }
+    let scene: String
+    @State private var app = AppModel()
+    @State private var model = BrainModel()
+    @State private var account = UUID()
 
     var body: some View {
-        PhoneCallView(call: call)
+        NavigationStack {
+            BrainContent(model: model)
+                .navigationTitle("view.brain")
+                .modifier(PhoneCallButton(model: model, testCall: { PhoneCall(backend: PreviewBackend(scene: scene), audio: SilentAudio()) }, testAccount: account))
+        }
+        .environment(app).environment(TaskMeta())
+        .onAppear { model.seedPreview([], outgoing: []) }
     }
 }
 #endif

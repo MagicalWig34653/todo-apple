@@ -9,6 +9,12 @@ struct PhoneCallButton: ViewModifier {
     @Environment(AppModel.self) private var app
     @State private var call: PhoneCall?
     @State private var askConsent = false
+    @State private var shown: PhoneCall?
+    @State private var startFailure: PhoneFailure?
+    let model: BrainModel
+    /// Test double for screenshots and UI tests (debug host); `nil` uses the signed-in server.
+    var testCall: (() -> PhoneCall)?
+    var testAccount: UUID?
     private let consent = UserDefaultsVoiceConsentStore()
 
     /// Own consent: unlike voice messages (processed on the Mac), a call goes to OpenAI.
@@ -19,7 +25,7 @@ struct PhoneCallButton: ViewModifier {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
-                        guard let user = app.user?.id else { return }
+                        guard let user = testAccount ?? app.user?.id else { return }
                         if consent.isGranted(account: user, server: consentServer) { begin() } else { askConsent = true }
                     } label: {
                         Label("phone.button", systemImage: "phone.fill").labelStyle(.titleAndIcon)
@@ -31,26 +37,87 @@ struct PhoneCallButton: ViewModifier {
             }
             .alert("phone.consent.title", isPresented: $askConsent) {
                 Button("phone.consent.accept") {
-                    if let user = app.user?.id {
+                    if let user = testAccount ?? app.user?.id {
                         consent.save(VoiceConsentRecord(version: VoiceConsent.currentVersion, acceptedAt: Date()), account: user, server: consentServer)
                         begin()
                     }
                 }
                 Button("voice.consent.decline", role: .cancel) {}
             } message: { Text("phone.consent.message") }
-            .fullScreenCover(item: $call) { PhoneCallView(call: $0) }
+            .fullScreenCover(item: $call, onDismiss: ended) { call in
+                PhoneCallView(call: call) { startFailure = $0; self.call = nil }
+            }
+            .sheet(item: $startFailure) { failure in
+                PhoneFailureSheet(failure: failure, retry: { startFailure = nil; begin() }, close: { startFailure = nil })
+            }
+    }
+
+    /// Konzept Szene 05: after a call that hit the limit, #brain says so above the text field.
+    private func ended() {
+        if let state = shown?.state { model.phoneLimit = state.limitReached ? state.usage : nil }
+        shown = nil
     }
 
     private func begin() {
-        guard let client = app.client else { return }
-        call = PhoneCall(backend: client, audio: PhoneAudioEngine())
+        if let testCall { call = testCall() }
+        else if let client = app.client { call = PhoneCall(backend: client, audio: PhoneAudioEngine()) }
+        shown = call
     }
 }
 
 extension PhoneCall: @retroactive Identifiable {}
+extension PhoneFailure: @retroactive Identifiable { public var id: Self { self } }
+
+/// Konzept Szene 06: why no call came about, as a sheet over #brain.
+struct PhoneFailureSheet: View {
+    let failure: PhoneFailure
+    let retry: () -> Void
+    let close: () -> Void
+
+    private var content: (symbol: String, title: LocalizedStringKey, text: LocalizedStringKey) {
+        switch failure {
+        case .notAllowed: ("lock", "phone.start.notAllowed.title", "phone.failure.notAllowed")
+        case .noRoute: ("phone.down.circle", "phone.start.noRoute.title", "phone.failure.noRoute")
+        case .serverTooOld: ("arrow.down.circle", "phone.start.serverTooOld.title", "phone.failure.serverTooOld")
+        case .microphone: ("mic.slash", "phone.start.microphone.title", "phone.failure.microphone")
+        case .unreachable, .disconnected, .actionFailed: ("wifi.exclamationmark", "phone.start.unreachable.title", "phone.failure.unreachable")
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: Space.m) {
+            ScrollView {
+                VStack(spacing: Space.m) {
+                    Image(systemName: content.symbol).font(.system(size: 44)).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+                    Text(content.title).font(.headline).accessibilityAddTraits(.isHeader)
+                    Text(content.text).accessibilityIdentifier("phone.failure")
+                }
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, Space.l)
+            }
+            // Without the right a retry cannot help.
+            if failure != .notAllowed {
+                Button(action: retry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.retry")
+            }
+            Button(action: close) { Text("phone.write").frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered).tint(.brand).foregroundStyle(.primary).accessibilityIdentifier("phone.write")
+        }
+        .controlSize(.large)
+        .padding(Space.l)
+        .presentationDetents([.medium, .large])
+    }
+}
+
+private struct Breathing: ViewModifier {
+    let active: Bool
+    func body(content: Content) -> some View {
+        if #available(iOS 18, *) { content.symbolEffect(.breathe.plain, isActive: active) } else { content }
+    }
+}
 
 struct PhoneCallView: View {
     let call: PhoneCall
+    var onStartFailure: (PhoneFailure) -> Void = { _ in }
     @Environment(\.dismiss) private var dismiss
     @State private var began = Date()
     @State private var typing = false
@@ -63,7 +130,8 @@ struct PhoneCallView: View {
     var body: some View {
         VStack(spacing: Space.m) {
             header
-            if !ended { badge; hints }
+            if !ended || state.limitReached { badge }
+            if !ended { hints }
             ScrollView {
                 VStack(spacing: Space.l) {
                     if ended { endSummary } else { statusLine; if let item = state.item { card(item) } }
@@ -72,7 +140,7 @@ struct PhoneCallView: View {
                 .padding(.vertical, Space.s)
             }
             if ended {
-                Button { dismiss() } label: { Text("phone.done").frame(maxWidth: .infinity) }
+                Button { dismiss() } label: { Text("phone.done").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand)
                     .accessibilityIdentifier("phone.done")
             } else {
@@ -82,7 +150,10 @@ struct PhoneCallView: View {
         }
         .padding(Space.l)
         .background(Color.canvas)
-        .task { await call.start() }
+        .task {
+            await call.start()
+            if let failure = call.failure, failure.preventsStart { onStartFailure(failure) }
+        }
         .onChange(of: state.phase) { old, _ in if old == .connecting { began = Date() } }
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false; Task { await call.end() } }
@@ -101,32 +172,46 @@ struct PhoneCallView: View {
     // MARK: Plakette
 
     private var badge: some View {
+        let reached = state.limitReached
         let warning = state.usage?.warning == true
-        let text: String = if state.phase == .connecting {
+        let label = state.usage?.label
+        let text: String = if reached {
+            [String(localized: "phone.badge.reached"), label].compactMap { $0 }.joined(separator: " · ")
+        } else if state.phase == .connecting {
             String(localized: "phone.badge.connecting")
-        } else if let label = state.usage?.label {
-            "OpenAI · \(label)"
-        } else { "OpenAI" }
+        } else {
+            ["OpenAI", label].compactMap { $0 }.joined(separator: " · ")
+        }
+        // Konzept 3.10: orange from 80 %, error red only for "limit reached".
+        let tint: Color? = reached ? .dueOverdue : warning ? .orange : nil
         return HStack(spacing: Space.s) {
             if state.phase == .connecting {
                 ProgressView().controlSize(.small)
             } else {
-                Image(systemName: warning ? "exclamationmark.triangle.fill" : "cloud")
-                    .foregroundStyle(warning ? Color.orange : Color.chipPurple)
+                Image(systemName: reached ? "exclamationmark.octagon.fill" : warning ? "exclamationmark.triangle.fill" : "cloud")
+                    .foregroundStyle(tint ?? Color.chipPurple)
             }
             Text(text).font(.subheadline.weight(.medium))
         }
         .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-        .background(warning ? Color.orange.opacity(0.18) : Color.canvasRaised, in: Capsule())
+        .background(tint?.opacity(0.14) ?? Color.canvasRaised, in: Capsule())
         .overlay(Capsule().stroke(Color.hairline))
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("phone.badge.a11y \(text)"))
+        .accessibilityLabel(badgeSpoken(text))
         .accessibilityIdentifier("phone.badge")
     }
 
+    /// Konzept 3.4/3.6: VoiceOver says the sentence, not the abbreviation.
+    private func badgeSpoken(_ text: String) -> Text {
+        guard let usage = state.usage, !state.limitReached, state.phase != .connecting else { return Text(text) }
+        let used = Self.euro(usage.usedCents), limit = Self.euro(usage.limitCents)
+        return usage.warning ? Text("phone.badge.a11y.warning \(used) \(limit) \(Self.euro(usage.remainingCents))")
+            : Text("phone.badge.a11y.usage \(used) \(limit)")
+    }
+
     @ViewBuilder private var hints: some View {
-        if state.usage?.warning == true, let usage = state.usage {
-            hint("exclamationmark.triangle.fill", "phone.hint.limit \(Self.euro(usage.remainingCents))")
+        if state.usage?.warning == true, !state.limitReached, let usage = state.usage {
+            hint("exclamationmark.triangle.fill", "phone.hint.limit \(Self.euro(usage.remainingCents))", symbolColor: .orange)
         }
         if call.info?.kubusNotice == true, let notice = call.info?.kubusNoticeText {
             hint("lock.fill", "\(notice)")
@@ -137,8 +222,9 @@ struct PhoneCallView: View {
         if call.failure == .actionFailed { hint("wifi.exclamationmark", "phone.hint.actionFailed") }
     }
 
-    private func hint(_ symbol: String, _ text: LocalizedStringKey) -> some View {
-        Label(text, systemImage: symbol).font(.footnote).foregroundStyle(Color.textSecondary)
+    private func hint(_ symbol: String, _ text: LocalizedStringKey, symbolColor: Color = .textSecondary) -> some View {
+        Label { Text(text) } icon: { Image(systemName: symbol).foregroundStyle(symbolColor) }
+            .font(.footnote).foregroundStyle(Color.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -164,7 +250,8 @@ struct PhoneCallView: View {
         VStack(spacing: Space.s) {
             Image(systemName: status.symbol)
                 .font(.system(size: 44)).foregroundStyle(Color.chipPurple)
-                .symbolEffect(.variableColor, isActive: !state.muted && (state.phase == .listening || state.phase == .speaking))
+                // Scales only: effects that dim layers fall below 3:1 in dark mode.
+                .modifier(Breathing(active: !state.muted && (state.phase == .listening || state.phase == .speaking)))
                 .frame(height: 56)
                 .accessibilityHidden(true)
             Text(status.key).font(.headline).multilineTextAlignment(.center)
@@ -188,13 +275,15 @@ struct PhoneCallView: View {
             if state.itemSaved {
                 Label("phone.saved", systemImage: "checkmark").foregroundStyle(Color.chipTeal)
                     .accessibilityIdentifier("phone.saved")
+                Text(item.position < item.total ? "phone.saved.next" : "phone.saved.last")
+                    .font(.footnote).foregroundStyle(Color.textSecondary)
             } else if let proposal = state.proposal {
                 Text(proposal).accessibilityIdentifier("phone.proposal")
                 HStack {
-                    Button("phone.yes") { Task { await call.confirm() } }
+                    Button { Task { await call.confirm() } } label: { Text("phone.yes").foregroundStyle(Color.onBrand) }
                         .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.yes")
                     Button("phone.no") { call.reject() }
-                        .buttonStyle(.bordered).tint(.chipPurple).accessibilityIdentifier("phone.no")
+                        .buttonStyle(.bordered).tint(.chipPurple).foregroundStyle(.primary).accessibilityIdentifier("phone.no")
                 }
                 .controlSize(.large)
             } else {
@@ -219,7 +308,10 @@ struct PhoneCallView: View {
     }
 
     private func control(_ action: PhoneControl, _ title: LocalizedStringKey, _ symbol: String) -> some View {
-        Button { Task { await call.control(action) } } label: { Label(title, systemImage: symbol).font(.footnote) }
+        Button { Task { await call.control(action) } } label: {
+            Label { Text(title).foregroundStyle(.primary) } icon: { Image(systemName: symbol).foregroundStyle(Color.chipPurple) }
+                .font(.footnote)
+        }
             .tint(.chipPurple)
             .accessibilityIdentifier("phone.control.\(action.rawValue)")
     }
@@ -236,6 +328,7 @@ struct PhoneCallView: View {
                 }
                 Spacer(minLength: 0)
             }
+            .foregroundStyle(.primary)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered).tint(.chipPurple).controlSize(.large)
@@ -247,7 +340,7 @@ struct PhoneCallView: View {
     private var endSummary: some View {
         VStack(spacing: Space.m) {
             Image(systemName: call.failure == nil ? "phone.down.circle.fill" : "exclamationmark.triangle.fill")
-                .font(.system(size: 44)).foregroundStyle(Color.chipPurple).accessibilityHidden(true)
+                .font(.system(size: 44)).foregroundStyle(call.failure == nil ? Color.chipPurple : .orange).accessibilityHidden(true)
             Text("phone.ended.title").font(.headline)
             if let failure = call.failure, failure != .actionFailed {
                 Text(Self.explanation(failure)).multilineTextAlignment(.center).accessibilityIdentifier("phone.failure")

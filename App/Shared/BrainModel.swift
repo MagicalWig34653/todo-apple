@@ -51,6 +51,8 @@ struct BrainOutgoing: Identifiable, Equatable, Codable {
 /// State of the #brain screen: the thread, what is on its way, recording and playback.
 @MainActor @Observable
 final class BrainModel {
+    /// Set after a call that used up the monthly OpenAI limit.
+    var phoneLimit: PhoneUsage?
     private(set) var thread = BrainThread()
     private(set) var outgoing: [BrainOutgoing] = []
     private(set) var loading = false
