@@ -210,11 +210,14 @@ final class IncomingCallUITests: XCTestCase {
 
     private func listStates(dark: Bool) async throws {
         let look = dark ? "dunkel" : "hell"
-        try await control(["calls-list": ["body": ["items": [Any]()]]])
+        // The first load from a slow server shows placeholders (later opens keep the calls already loaded), then empty.
+        try await control(["calls-list": ["delay": 6, "body": ["items": [Any]()]]])
         launch(dark: dark, push: nil, action: nil, select: "brain")
         XCTAssertTrue(element("calls.open").waitForExistence(timeout: 30))
         element("calls.open").tap()
-        XCTAssertTrue(app.staticTexts["Noch keine Anrufe"].waitForExistence(timeout: 10))
+        XCTAssertTrue(element("calls.loading").waitForExistence(timeout: 3), "loading shows placeholders")
+        shot("anrufe-laden-\(look)")
+        XCTAssertTrue(app.staticTexts["Noch keine Anrufe"].waitForExistence(timeout: 15))
         shot("anrufe-leer-\(look)")
 
         try await control(["calls-list": ["status": 500]])
@@ -235,15 +238,6 @@ final class IncomingCallUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Anrufe gibt es hier noch nicht"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["Dein Server kennt noch keine Anrufe vom Brain."].exists)
         shot("anrufe-nicht-verfuegbar-\(look)")
-
-        // A slow server: placeholders while loading, then the calls.
-        try await control(["calls-list": ["delay": 6, "body": ["items": Self.sampleCalls(ringing: nil)]]])
-        closeSheet()
-        element("calls.open").tap()
-        XCTAssertTrue(element("calls.loading").waitForExistence(timeout: 3), "loading shows placeholders")
-        XCTAssertFalse(row("Abgelehnt").exists)
-        shot("anrufe-laden-\(look)")
-        XCTAssertTrue(row("Abgelehnt").waitForExistence(timeout: 15), "then the calls")
     }
 
     // MARK: Helpers

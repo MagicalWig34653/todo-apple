@@ -72,8 +72,8 @@ struct CallNoticeCard: View {
     let log: CallLog
 
     private var isCallback: Bool { log.notice == .callback }
-    /// At accessibility sizes the card stays short (title, the start of the reason, one button) so the thread stays
-    /// usable; "Ganzen Grund lesen" opens the list with the whole reason and the hint.
+    /// At accessibility sizes the card stays short (title, the start of the reason, a short hint, one button) so the
+    /// thread stays usable; "Ganzen Grund lesen" opens the list with the whole reason.
     private var compact: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
@@ -96,6 +96,11 @@ struct CallNoticeCard: View {
             }
             reason
             if compact {
+                Text(isCallback ? LocalizedStringKey("call.notice.callbackShortHint") : LocalizedStringKey("call.notice.shortHint"))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("call.notice.shortHint")
                 Button { log.showList = true } label: {
                     Text("call.notice.more").fixedSize(horizontal: false, vertical: true)
                 }
@@ -179,7 +184,7 @@ struct CallLogSheet: View {
     @ViewBuilder private var content: some View {
         switch log.load {
         case .idle, .loading where log.calls.isEmpty:
-            SkeletonRows(count: 3).listRowInsets(EdgeInsets())
+            SkeletonRows(count: 3).listRowInsets(EdgeInsets()).accessibilityIdentifier("calls.loading")
         case .failed where log.calls.isEmpty:
             VStack(spacing: Space.s) {
                 EmptyState(symbol: "wifi.exclamationmark", title: "calls.failed.title", message: "calls.failed.message", tint: .dueOverdue)
@@ -233,7 +238,7 @@ struct CallRow: View {
         case .ringing: ("phone.badge.waveform", .tileBlue, "calls.state.ringing")
         case .talked: ("phone.fill", .tileGreen, "calls.state.answered")
         case .declined: ("phone.down.fill", .tileOrange, "calls.state.declined")
-        case .missed: ("phone.arrow.down.left", .tileOrange, "calls.state.missed")
+        case .missed: ("phone.arrow.down.left", .tileTeal, "calls.state.missed")
         case .notReached: ("iphone.slash", .tileGray, "calls.state.notReached")
         }
     }
