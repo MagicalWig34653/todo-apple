@@ -116,8 +116,7 @@ final class SidebarAttentionUITests: XCTestCase {
     private func feed(blocking: Bool, name: String) {
         let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : "Ohne blockierende Frage ist „Für dich“ nicht mehr rot, nur dezent blau."
         if pad {
-            showSidebar()
-            for _ in 0..<6 where !(row("Für dich").exists && row("Für dich").isHittable) { list.swipeDown() }
+            showFeedEntry()
             XCTAssertEqual((row("Für dich").value as? String ?? "").contains("blockierend"), blocking, "Für dich: \(row("Für dich").value ?? "")")
             shot(name, caption, [row("Für dich")])
         } else {
@@ -140,11 +139,18 @@ final class SidebarAttentionUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 1)
     }
 
+    /// All the way to the top: a row half under the account header counts as hittable, but a tap opens the account menu.
+    private func showFeedEntry() {
+        showSidebar()
+        for _ in 0..<3 { list.swipeDown(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(row("Für dich").waitForExistence(timeout: 10), "Für dich in the sidebar")
+    }
+
     /// Answers one open question with its option button on "Für dich".
     private func answer(_ option: String) {
         if pad {
-            showSidebar()
-            for _ in 0..<6 where !(row("Für dich").exists && row("Für dich").isHittable) { list.swipeDown() }
+            showFeedEntry()
             row("Für dich").tap()
         } else { app.tabBars.buttons["Für dich"].tap() }
         let button = app.buttons[option].firstMatch

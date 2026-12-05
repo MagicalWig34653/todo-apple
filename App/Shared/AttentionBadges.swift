@@ -11,20 +11,26 @@ struct AttentionBadges: View {
     let mark: AttentionMark
     var total = false
     var selected = false
+    /// macOS raises this on the solid selected row; the iPad sidebar does not, there the caller passes `selected`.
+    @Environment(\.backgroundProminence) private var prominence
 
     private var cap: Int { total ? 99 : 9 }
 
     var body: some View {
+        let selected = self.selected || prominence == .increased
         HStack(spacing: Space.xs / 2) {
             if mark.blocking > 0 {
                 part(mark.blocking, symbols: ["exclamationmark.octagon.fill"])
-                    .foregroundStyle(selected ? Color.brand : Color.white)
-                    .background(selected ? Color.white : Color.attentionBlocking, in: Capsule())
+                    .foregroundStyle(Color.white)
+                    .background(Color.attentionBlocking, in: Capsule())
+                    // On the accent-coloured selected row a white ring keeps the red apart from the red around it.
+                    .overlay(Capsule().strokeBorder(Color.white, lineWidth: selected ? 1.5 : 0))
             }
             if mark.open > 0 {
                 part(mark.open, symbols: total ? [] : symbols)
-                    .foregroundStyle(selected ? Color.onBrand : Color.attentionQuiet)
-                    .overlay(Capsule().strokeBorder(selected ? Color.onBrand : Color.attentionQuiet, lineWidth: 1))
+                    .foregroundStyle(selected ? Color(rgb: AttentionPalette.quietFill) : Color.attentionQuiet)
+                    .background(selected ? Color.white : Color.clear, in: Capsule())
+                    .overlay(Capsule().strokeBorder(selected ? Color.white : Color.attentionQuiet, lineWidth: selected ? 0 : 1))
             }
         }
         .fixedSize()
