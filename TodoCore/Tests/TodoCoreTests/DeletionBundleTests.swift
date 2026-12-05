@@ -188,10 +188,22 @@ final class DeletionBundleTests: XCTestCase {
                        "Schon entschieden. Du musst nichts weiter tun.")
         XCTAssertEqual(text(BundleRules.outcome(.init(decision: .confirm, done: 3, failed: 1, codes: ["already_decided"]))),
                        "3 gelöscht. Das ist nicht rückgängig zu machen.")
-        XCTAssertEqual(german("bundle.listLegend"), "Nimm den Haken weg, was jetzt nicht entschieden werden soll.")
+        XCTAssertEqual(german("bundle.listLegend"), "Mit Haken: wird entschieden. Ohne Haken: bleibt offen.")
         XCTAssertEqual(german("confirm.reason"), "Begründung (Zitat)")
         XCTAssertEqual(text(BundleText("bundle.final %@", [.text("11.12.2026")])), "Löschen ist nicht rückgängig zu machen. Läuft ab: 11.12.2026")
         XCTAssertEqual(text(BundleRules.sendError("Keine Verbindung.")),
                        "Deine Entscheidung ist nicht durchgegangen: Keine Verbindung. Tippe noch einmal auf deine Wahl.")
+    }
+
+    func testADecidedCardSaysWhatIsStillOpenAndItemsCarryTheAttachment() throws {
+        XCTAssertNil(BundleRules.leftOpen(total: 3, decided: 3))
+        XCTAssertEqual(BundleRules.leftOpen(total: 42, decided: 40), BundleText("bundle.left.other", [.number(2)]))
+        XCTAssertEqual(BundleRules.leftOpen(total: 2, decided: 1), BundleText("bundle.left.one", [.number(1)]))
+        let json = #"{"id":"6F1B7D0E-0000-4000-8000-000000000001","name":"a.png","attachmentID":"6F1B7D0E-0000-4000-8000-000000000002","mediaType":"image/png"}"#
+        let item = try JSONDecoder().decode(ConfirmationBundle.Item.self, from: Data(json.utf8))
+        XCTAssertEqual(item.attachmentID?.uuidString, "6F1B7D0E-0000-4000-8000-000000000002")
+        XCTAssertTrue(item.isImage)
+        let plain = try JSONDecoder().decode(ConfirmationBundle.Item.self, from: Data(#"{"id":"6F1B7D0E-0000-4000-8000-000000000001","name":"x"}"#.utf8))
+        XCTAssertNil(plain.attachmentID)
     }
 }

@@ -190,7 +190,13 @@ public struct ConfirmationBundle: Codable, Sendable, Equatable, Hashable, Identi
         public let id: UUID
         public let name: String
         public let createdAt: Date?
-        public init(id: UUID, name: String, createdAt: Date?) { self.id = id; self.name = name; self.createdAt = createdAt }
+        /// Only for attachments (server contract feed 1.4.0): what to show as a preview.
+        public let attachmentID: UUID?
+        public let mediaType: String?
+        public var isImage: Bool { mediaType?.hasPrefix("image/") == true }
+        public init(id: UUID, name: String, createdAt: Date?, attachmentID: UUID? = nil, mediaType: String? = nil) {
+            self.id = id; self.name = name; self.createdAt = createdAt; self.attachmentID = attachmentID; self.mediaType = mediaType
+        }
     }
 
     public let key: String
@@ -294,6 +300,12 @@ public enum BundleRules {
     public static func title(tool: String, count: Int, taskTitle: String) -> BundleText {
         let kind = ["delete_attachment", "delete_comment", "delete_criterion"].contains(tool) ? tool : "other"
         return BundleText("bundle.title.\(kind).\(plural(count))", [.number(count), .text(taskTitle)])
+    }
+
+    /// What a decided card says about the entries the person left open; nil when all were decided.
+    public static func leftOpen(total: Int, decided: Int) -> BundleText? {
+        let open = total - decided
+        return open <= 0 ? nil : BundleText("bundle.left.\(plural(open))", [.number(open)])
     }
 
     public static func showList(_ count: Int) -> BundleText { BundleText("bundle.list.show", [.number(count)]) }

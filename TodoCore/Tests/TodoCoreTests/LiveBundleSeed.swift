@@ -1,10 +1,30 @@
 import XCTest
+#if canImport(AppKit)
+import AppKit
+#endif
 @testable import TodoCore
 
 /// Card E0BAE513: seeds a fresh backend with bundled deletion requests of one agent for `App/UITests/DeletionBundleUITests.swift`
 /// (42 attachments on "Startseite", 3 comments on "Preisseite") and runs the wire contract against it. Env: `TODO_LIVE_BASE_URL`,
 /// `TODO_LIVE_SEED_BUNDLES=<file>` (receives the session token of the seeded account).
 final class LiveBundleSeed: XCTestCase {
+    /// A small page mock with its number, so thumbnails can be told apart.
+    private static func picture(_ index: Int) -> Data? {
+        #if canImport(AppKit)
+        let size = NSSize(width: 160, height: 110)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSColor(hue: CGFloat(index % 11) / 11, saturation: 0.35, brightness: 0.95, alpha: 1).setFill(); rect.fill()
+            NSColor(hue: CGFloat(index % 11) / 11, saturation: 0.7, brightness: 0.55, alpha: 1).setFill()
+            NSRect(x: 0, y: 78, width: 160, height: 32).fill()
+            ("\(index + 1)" as NSString).draw(at: NSPoint(x: 52, y: 14), withAttributes: [.font: NSFont.boldSystemFont(ofSize: 48), .foregroundColor: NSColor.black])
+            return true
+        }
+        return image.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0) }?.representation(using: .png, properties: [:])
+        #else
+        return nil
+        #endif
+    }
+
     func testSeedDeletionBundles() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let out = env["TODO_LIVE_SEED_BUNDLES"] else { throw XCTSkip("TODO_LIVE_SEED_BUNDLES not set") }
@@ -29,7 +49,7 @@ final class LiveBundleSeed: XCTestCase {
         var files: [String] = []
         for index in 0..<42 {
             let name = "startseite-\(views[index % views.count])-entwurf-\(index / views.count + 1).png"
-            let file = try await a.uploadAttachment(taskID: start.id, filename: name, mediaType: "image/png", data: png)
+            let file = try await a.uploadAttachment(taskID: start.id, filename: name, mediaType: "image/png", data: Self.picture(index) ?? png)
             files.append(file.id.uuidString)
         }
         let asked = try await mcp.call("delete_attachments", ["attachmentIDs": files, "reason": "Alte Bildstände; die gültigen hängen an der Karte."])

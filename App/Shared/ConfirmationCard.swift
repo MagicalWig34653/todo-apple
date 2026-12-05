@@ -154,9 +154,19 @@ struct BundleCard: View {
                     .foregroundStyle(BundleRules.failed(outcome) ? Color.dueOverdue : Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("bundle.outcome")
+                if let left = BundleRules.leftOpen(total: bundle.count, decided: outcome.done + outcome.failed) {
+                    Text(verbatim: left.localized)
+                        .font(.subheadline).foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("bundle.left")
+                }
             } else {
                 listToggle
-                if expanded { itemList }
+                if expanded {
+                    Text("bundle.listLegend").font(.caption).foregroundStyle(Color.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("bundle.hint")
+                    itemList
+                }
                 decision
             }
         }
@@ -178,7 +188,7 @@ struct BundleCard: View {
                 .scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text("bundle.kind").font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue)
-                Text(verbatim: BundleRules.title(tool: bundle.tool, count: bundle.count, taskTitle: bundle.taskTitle).localized)
+                Text(verbatim: BundleRules.title(tool: bundle.tool, count: outcome.map { $0.done + $0.failed } ?? bundle.count, taskTitle: bundle.taskTitle).localized)
                     .font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("bundle.title")
                 Text(verbatim: bundle.projectName).font(.caption).foregroundStyle(Color.textSecondary)
@@ -219,6 +229,7 @@ struct BundleCard: View {
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(bundle.items) { item in
                 let ticked = !deselected.contains(item.id)
+                HStack(spacing: Space.s) {
                 Button {
                     if ticked { deselected.insert(item.id) } else { deselected.remove(item.id) }
                 } label: {
@@ -238,6 +249,8 @@ struct BundleCard: View {
                 .disabled(busy)
                 .accessibilityAddTraits(ticked ? .isSelected : [])
                 .accessibilityIdentifier("bundle.item")
+                if item.attachmentID != nil { BundleThumb(item: item) }
+                }
             }
         }
     }
@@ -272,6 +285,55 @@ struct BundleCard: View {
                     .accessibilityIdentifier("bundle.remaining")
             }
         }
+    }
+}
+
+/// Preview of an attachment that would be deleted; a tap shows it large.
+private struct BundleThumb: View {
+    let item: ConfirmationBundle.Item
+    @Environment(AppModel.self) private var app: AppModel?
+    @State private var data: Data?
+    @State private var shown = false
+
+    var body: some View {
+        Button { shown = true } label: {
+            Group {
+                if let image { image.resizable().scaledToFill() }
+                else { Image(systemName: item.isImage ? "photo" : "doc").foregroundStyle(Color.textSecondary) }
+            }
+            .frame(width: 64, height: TapTarget.minimum)
+            .clipShape(RoundedRectangle(cornerRadius: Radius.l / 2, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: Radius.l / 2, style: .continuous).strokeBorder(Color.hairline))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(image == nil)
+        .accessibilityLabel(Text("bundle.preview \(item.name)"))
+        .accessibilityIdentifier("bundle.preview")
+        .task(id: item.id) {
+            guard item.isImage, let id = item.attachmentID, let client = app?.client else { return }
+            data = try? await client.previewAttachment(id)
+        }
+        .sheet(isPresented: $shown) {
+            NavigationStack {
+                Group { if let image { image.resizable().scaledToFit().padding(Space.page) } }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .navigationTitle(item.name)
+                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("bundle.preview.close") { shown = false } } }
+            }
+            #if os(macOS)
+            .frame(minWidth: 480, minHeight: 360)
+            #endif
+        }
+    }
+
+    private var image: Image? {
+        guard let data else { return nil }
+        #if canImport(UIKit)
+        return UIImage(data: data).map { Image(uiImage: $0) }
+        #else
+        return NSImage(data: data).map { Image(nsImage: $0) }
+        #endif
     }
 }
 

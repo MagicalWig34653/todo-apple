@@ -41,7 +41,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nimm den Haken weg, was jetzt nicht entschieden werden soll."
+            "value": "Mit Haken: wird entschieden. Ohne Haken: bleibt offen."
           }
         }
       }
@@ -152,6 +152,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld Einträge an „%@“ löschen"
+          }
+        }
+      }
+    },
+    "bundle.left.one": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weiterer ist noch offen und steht darunter."
+          }
+        }
+      }
+    },
+    "bundle.left.other": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weitere sind noch offen und stehen darunter."
+          }
+        }
+      }
+    },
+    "bundle.preview %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ansehen"
+          }
+        }
+      }
+    },
+    "bundle.preview.close": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
           }
         }
       }

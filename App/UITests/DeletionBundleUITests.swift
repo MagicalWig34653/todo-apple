@@ -49,6 +49,8 @@ final class DeletionBundleUITests: XCTestCase {
         items.element(boundBy: 0).tap()
         items.element(boundBy: 1).tap()
         XCTAssertFalse(items.element(boundBy: 0).isSelected)
+        XCTAssertTrue(app.staticTexts["Mit Haken: wird entschieden. Ohne Haken: bleibt offen."].exists)
+        XCTAssertTrue(app.buttons.matching(identifier: "bundle.preview").firstMatch.exists)
         Thread.sleep(forTimeInterval: 1)
         shot("2-aufgeklappt")
 
@@ -64,6 +66,7 @@ final class DeletionBundleUITests: XCTestCase {
         XCTAssertTrue(outcome.waitForExistence(timeout: 30), "outcome stays on the card")
         XCTAssertTrue(app.buttons["2 löschen"].waitForExistence(timeout: 10), "the unticked two stay open as a bundle")
         for _ in 0..<20 where !outcome.isHittable { app.swipeDown() }
+        XCTAssertTrue(app.staticTexts["2 weitere sind noch offen und stehen darunter."].exists)
         Thread.sleep(forTimeInterval: 2)
         shot("4-nachher")
     }
