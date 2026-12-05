@@ -76,7 +76,7 @@ final class CommandCenterModel {
             let (c, q) = try await (center, open)
             if data != c { data = c }
             if questions != q { questions = q }
-            if projectID == nil { app.commandSummary = c.summary }
+            if projectID == nil { app.commandSummary = c.summary; app.attentionStale = false }
             unsupported = false; loadFailed = false
             loadedMode = mode
         } catch APIError.notFound {

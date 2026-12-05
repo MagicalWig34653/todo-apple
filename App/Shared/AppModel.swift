@@ -427,7 +427,7 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; teams = []; teamInvitations = []; commandSummary = nil; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
@@ -828,6 +828,15 @@ final class AppModel {
     /// Lage-Ampel of the watcher (bar on "Für dich" and in the sidebar).
     let systemStatus = SystemStatusModel()
 
+    /// "Für dich" as a whole: everything that waits, with the blocking questions among it.
+    var attentionMark: AttentionMark {
+        let blocking = commandSummary?.attentionByProject.values.reduce(0) { $0 + $1.blocking } ?? 0
+        return AttentionMark(count: attentionCount, blocking: min(blocking, attentionCount))
+    }
+
+    /// The last reload of `commandSummary` failed: the sidebar marks may be out of date.
+    var attentionStale = false
+
     /// Up to three cards of the "Läuft" lane for the agent overview on "Für dich".
     var runningCards: [CommandCard] = []
 
@@ -837,12 +846,19 @@ final class AppModel {
         let generation = sessionGeneration
         var options = CommandCenterOptions(view: .kanban)
         options.laneLimit = 3; options.updatesLimit = 0
-        if let center = try? await client.commandCenter(options) {
+        do {
+            let center = try await client.commandCenter(options)
             guard generation == sessionGeneration else { return }
             commandSummary = center.summary
+            attentionStale = false
             let running = center.lanes?.first { $0.lane == .running }?.cards ?? []
             if running != runningCards { runningCards = running }
             PushCoordinator.shared.updateBadge(attentionCount)
+        } catch is CancellationError {
+        } catch APIError.notFound {
+            // Older server without a command center: no marks, nothing to warn about.
+        } catch {
+            if generation == sessionGeneration { attentionStale = true }
         }
     }
 

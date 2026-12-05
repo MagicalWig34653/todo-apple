@@ -4822,6 +4822,58 @@
         }
       }
     },
+    "attention.open %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragen und Reviews für dich: %lld offen"
+          }
+        }
+      }
+    },
+    "attention.blocking %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragen und Reviews für dich: %1$lld offen, davon %2$lld blockierend"
+          }
+        }
+      }
+    },
+    "attention.all %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": { "stringUnit": { "state": "translated", "value": "%lld wartet auf dich" } },
+              "other": { "stringUnit": { "state": "translated", "value": "%lld warten auf dich" } }
+            }
+          }
+        }
+      }
+    },
+    "attention.allBlocking %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf dich: %1$lld, davon %2$lld blockierend"
+          }
+        }
+      }
+    },
+    "attention.stale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlen nicht aktuell · Neu laden"
+          }
+        }
+      }
+    },
     "agenda.openCount %lld": {
       "localizations": {
         "de": {

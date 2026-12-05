@@ -20,7 +20,7 @@ enum LanePresentation {
         switch key {
         case "running": "bolt.fill"
         case "question": "questionmark.bubble.fill"
-        case "review": "eye.fill"
+        case "review": "checkmark.seal.fill"
         case "ready": "tray.full.fill"
         case "blocked": "hand.raised.fill"
         case "done": "checkmark.circle.fill"
@@ -124,7 +124,7 @@ enum CommandFormat {
 
     static func updateSymbol(_ kind: String) -> String {
         if kind.hasPrefix("question") { return "questionmark.bubble" }
-        if kind.hasPrefix("review") { return "eye" }
+        if kind.hasPrefix("review") { return "checkmark.seal" }
         if kind.hasPrefix("progress") { return "chart.bar" }
         if PipelineActivity.isPipelineKind(kind) { return "list.clipboard" }
         if kind.hasPrefix("build") { return "photo" }
@@ -429,7 +429,7 @@ struct ReviewDecisionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                Image(systemName: "eye.fill").foregroundStyle(Color.chipPurple).accessibilityHidden(true)
+                Image(systemName: "checkmark.seal.fill").foregroundStyle(Color.chipPurple).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     if let taskTitle { Text(verbatim: taskTitle).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1) }
                     Text("cc.review.title").font(.subheadline.weight(.semibold))

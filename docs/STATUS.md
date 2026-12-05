@@ -17,6 +17,17 @@
   7. Siri: in der App unter Brain → „Anrufe“ „Siri erlauben“ tippen, dann „Brain mit Todolino anrufen“ sagen: dasselbe Bild wie bei 6. „Mama mit Todolino anrufen“ darf nichts in Todolino auslösen.
   8. Nicht angenommen: nach 45 s endet das Klingeln, der Server zeigt `missed`, in „Anrufe“ steht „Verpasst“.
 
+## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 1 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r2`
+- Reiter-Abzeichen rot nur bei Blockierung, dezentes Blau mit Kontrasttest, Aufgabenzahl immer mit Symbol, ein Review-Symbol, UI-Test mit allen Zuständen und beschrifteten Bildern.
+- Dazu gefunden und behoben: ausgewählte Zeile (iPad) unlesbar, langer Name in der iPad-Leiste abgeschnitten.
+- Tests: `swift test --package-path TodoCore` 661 (44 übersprungen, 0 Fehler); `SidebarAttentionUITests` iPhone/iPad hell/dunkel grün; ProjectsTab/TabSwitch/TodoUITests 23 grün, 8 übersprungen; macOS `build-for-testing` grün.
+- Offen: Abnahme, danach TestFlight. Mac nicht im Bild (App-Start öffnet immer ein Fenster, in der Session verboten). Volle iOS-UI-Suite nicht gelaufen.
+
+## Nachtrag 05.12.2026 Seitenleiste markiert offene Fragen und Reviews (Karte 652BCAD4)
+- Projektzeilen (iPad/Mac-Seitenleiste, iPhone-Tab „Projekte“, Favoriten) und „Für dich“ in der Seitenleiste: rot mit Warnsymbol nur blockierende, Rest dezent; zugeklappte Eltern zählen Unterprojekte mit; schmal: Markierung unter dem Namen. Quelle `summary.concerningByProject`. Nachladen fehlgeschlagen: „Zahlen nicht aktuell · Neu laden“.
+- Tests: `SidebarAttentionTests` rot -> grün; `swift test --package-path TodoCore` 636 (43 übersprungen, 0 Fehler); `SidebarAttentionUITests` iPhone und iPad, hell und dunkel, grün gegen echtes Backend (3abc23d7); ProjectsTab/TabSwitch/TodoUITests 23 grün, 8 übersprungen (vor der letzten Layout-Änderung).
+- Offen: TestFlight (Bildsichtung und Upload-Tor beim Brain). Nicht per Bild geprüft: Mac (nur gebaut), „Für dich“-Zeile der Seitenleiste, Favoriten, Auswahlzustand, Hinweis „nicht aktuell“, große Schrift. Volle iOS-UI-Suite nicht gelaufen.
+
 ## Nachtrag 05.12.2026 Telefon T3 App: PushKit und CallKit (Karte 20B90D05, Erwartung f-e98633bf), Branch `t3/telefon-app`
 - Gebaut gegen die Server-Schnittstelle aus 385ECBD5 (`contracts/calls.yaml`): VoIP-Token über `PushRegistrationState` an `POST /v1/push/voip-devices`, Widerruf beim Abmelden; CallKit-Provider mit reinem Zustandsautomaten `CallKitLedger` (TodoCore, `Calls.swift`), dünne Hülle `App/Shared/CallCoordinator.swift`; Ausgang `answered`/`declined`/`missed` an `POST /v1/calls/{id}/outcome`, 45 s Klingelzeit; `includesCallsInRecents` mit Handle `todolino`, Rückruf über `INStartCallIntent`. Doku: `docs/PUSH.md` (Abschnitt Anrufe), `docs/entscheidungen.md`.
 - Naht zum T2-U-Gespräch (48BD0E19, Branch `k8/t2u-app-fragen`, nicht auf main): Protokoll `CallConversationStarting`. Bis zum Anschluss endet „Annehmen“ als fehlgeschlagen und die App öffnet den Brain-Verlauf.
