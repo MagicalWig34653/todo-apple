@@ -6930,7 +6930,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Halte das Mikrofon gedrückt und sprich mit dem Brain, oder schreibe eine Nachricht."
+            "value": "Halte das Mikrofon gedrückt für eine Sprachnachricht an das Brain, oder schreib eine Nachricht."
           }
         }
       }
@@ -13613,6 +13613,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht angenommen oder ohne Gespräch beendet."
+          }
+        }
+      }
+    },
+    "call.notice.shortHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonieren geht noch nicht, darum ist der Anruf beendet. Antworte unten mit einer Nachricht oder Sprachnachricht."
+          }
+        }
+      }
+    },
+    "call.notice.callbackShortHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonieren geht noch nicht. Antworte unten mit einer Nachricht oder Sprachnachricht."
           }
         }
       }
