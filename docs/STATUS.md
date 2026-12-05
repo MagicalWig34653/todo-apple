@@ -1,5 +1,12 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 Telefon T3 App: PushKit und CallKit (Karte 20B90D05, Erwartung f-e98633bf), Branch `t3/telefon-app`
+- Gebaut gegen die Server-Schnittstelle aus 385ECBD5 (`contracts/calls.yaml`): VoIP-Token über `PushRegistrationState` an `POST /v1/push/voip-devices`, Widerruf beim Abmelden; CallKit-Provider mit reinem Zustandsautomaten `CallKitLedger` (TodoCore, `Calls.swift`), dünne Hülle `App/Shared/CallCoordinator.swift`; Ausgang `answered`/`declined`/`missed` an `POST /v1/calls/{id}/outcome`, 45 s Klingelzeit; `includesCallsInRecents` mit Handle `todolino`, Rückruf über `INStartCallIntent`. Doku: `docs/PUSH.md` (Abschnitt Anrufe), `docs/entscheidungen.md`.
+- Naht zum T2-U-Gespräch (48BD0E19, Branch `k8/t2u-app-fragen`, nicht auf main): Protokoll `CallConversationStarting`. Bis zum Anschluss endet „Annehmen“ als fehlgeschlagen und die App öffnet den Brain-Verlauf.
+- Tests: rot `8e9bbb3` (`cannot find type 'CallRecord'`), grün `1488c78`: `swift test --package-path TodoCore` 654 (44 übersprungen, 0 Fehler), darin `CallTests` (22 Tests). Live-E2E `testLiveVoIPRegistrationAndCallOutcome` gegen lokales Backend (origin/main, SQLite) grün. UI `IncomingCallUITests` 4/4 (`6077307`), Bilder Brain nach Annehmen hell und dunkel.
+- Simulator: CallKit zeigt dort keinen eingehenden Anruf und beendet ihn sofort (erster UI-Lauf 0/3). `TODO_DEBUG_VOIP_ACTION=answer|decline` umgeht CallKit nur im Debug-Simulatorweg.
+- Offen: Gerätetest durch Lino (Klingelbildschirm, Anrufliste, Rückruf; braucht APNs-Schlüssel und Server-Deploy von 385ECBD5). Nicht gebaut laut Auftrag: Schwelle, Nachtruhe, CallKit-Texte, verpasster Anruf.
+
 ## Nachtrag 04.12.2026 (9) T1-5 Nachforderung nach Abnahme f-af159cb8 (Karte E0D21E27)
 - B4: `voice-status` zeigt das Ergebnis des letzten Abrufs der Serverstimme (`voice-speech-last.json`: Code und Zeit). Rot 8 Befunde, grün `swift test` (TodoRunner) 161/161. B5: veralteter Verweis auf `CappedCloudTextToSpeech` in `docs/RUNNER-SPRACHE.md` entfernt.
 - Offen: B1 (Verbrauchsanzeige, Variante A „Plakette oben“) hier nicht gebaut; sie sitzt auf dem T2-Gesprächsbildschirm, der parallel entsteht (Rückfrage ans Brain).
