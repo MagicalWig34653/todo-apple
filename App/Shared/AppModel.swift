@@ -215,6 +215,9 @@ final class AppModel {
         DebugLaunch.seedSession(model: self)
         Task { await DebugLaunch.scheduleLocalPushIfRequested() }
         DebugLaunch.deliverResponseIfRequested()
+        #if os(iOS)
+        DebugLaunch.deliverVoIPPushIfRequested()
+        #endif
         #if os(macOS)
         DebugLaunch.snapshotIfRequested()
         if DebugLaunch.renderRequested { Task { await DebugLaunch.renderIfRequested(model: self) } }
