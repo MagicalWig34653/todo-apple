@@ -114,7 +114,7 @@ final class SidebarAttentionUITests: XCTestCase {
 
     /// The "Für dich" entry itself: phone tab badge, iPad sidebar row.
     private func feed(blocking: Bool, name: String) {
-        let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : "Ohne blockierende Frage ist „Für dich“ nicht mehr rot, nur dezent blau."
+        let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : (pad ? "Ohne blockierende Frage ist in der Zeile „Für dich“ nichts rot: Markierung dezent blau, eine ausgewählte Zeile neutral grau." : "Ohne blockierende Frage ist der Reiter „Für dich“ nicht mehr rot, nur dezent blau.")
         if pad {
             showFeedEntry()
             XCTAssertEqual((row("Für dich").value as? String ?? "").contains("blockierend"), blocking, "Für dich: \(row("Für dich").value ?? "")")

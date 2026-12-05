@@ -67,3 +67,22 @@ final class AttentionStyleTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(p.contrast(0xFFFFFF, p.blockingFill), 4.5)
     }
 }
+
+/// Acceptance round 2: the selected sidebar row has its own neutral ground, so red stays reserved for what blocks and
+/// the name and both marks keep 4.5:1 on it.
+final class SidebarSelectionStyleTests: XCTestCase {
+    func testSelectedRowIsNeutralAndReadable() {
+        let p = AttentionPalette.self
+        for (ground, name, quiets) in [(p.selectedLight, UInt32(0x000000), [p.quietLight, p.quietLightHighContrast]),
+                                       (p.selectedDark, UInt32(0xFFFFFF), [p.quietDark, p.quietDarkHighContrast])] {
+            let channels = [16, 8, 0].map { Int((ground >> UInt32($0)) & 0xFF) }
+            XCTAssertLessThanOrEqual(channels.max()! - channels.min()!, 12, "neutral, not the accent colour")
+            for text in [name] + quiets {
+                let ratio = p.contrast(text, ground)
+                print(String(format: "contrast %06X on selected %06X = %.2f", text, ground, ratio))
+                XCTAssertGreaterThanOrEqual(ratio, 4.5)
+            }
+            print(String(format: "contrast blocking %06X on selected %06X = %.2f", p.blockingFill, ground, p.contrast(p.blockingFill, ground)))
+        }
+    }
+}

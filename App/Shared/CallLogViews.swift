@@ -72,6 +72,9 @@ struct CallNoticeCard: View {
     let log: CallLog
 
     private var isCallback: Bool { log.notice == .callback }
+    /// At accessibility sizes the card stays short (title, the start of the reason, a short hint, one button) so the
+    /// thread stays usable; "Ganzen Grund lesen" opens the list with the whole reason.
+    private var compact: Bool { typeSize.isAccessibilitySize }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
@@ -81,6 +84,7 @@ struct CallNoticeCard: View {
                 }
                 Text(isCallback ? LocalizedStringKey("call.notice.callbackTitle") : LocalizedStringKey("call.notice.title"))
                     .font(.sectionTitle)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: Space.s)
                 Button { log.dismiss() } label: {
@@ -91,15 +95,28 @@ struct CallNoticeCard: View {
                 .accessibilityIdentifier("call.notice.close")
             }
             reason
-            Text(isCallback ? LocalizedStringKey("call.notice.callbackHint") : LocalizedStringKey("call.notice.hint"))
-                .font(.subheadline)
-                .foregroundStyle(Color.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Button("calls.all") { log.showList = true }
-                .buttonStyle(.bordered)
-                .accessibilityIdentifier("call.notice.all")
+            if compact {
+                Text(isCallback ? LocalizedStringKey("call.notice.callbackShortHint") : LocalizedStringKey("call.notice.shortHint"))
+                    .font(.subheadline)
+                    .foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("call.notice.shortHint")
+                Button { log.showList = true } label: {
+                    Text("call.notice.more").fixedSize(horizontal: false, vertical: true)
+                }
+                    .callButton()
+                    .accessibilityIdentifier("call.notice.more")
+            } else {
+                CallNoticeHint(isCallback: isCallback)
+                Button("calls.all") { log.showList = true }
+                    .callButton()
+                    .accessibilityIdentifier("call.notice.all")
+            }
         }
         .padding(Space.m)
+        // The short card grows up to the second accessibility size and wraps there, so title and button stay whole;
+        // the list behind "Ganzen Grund lesen" shows everything at the full size.
+        .dynamicTypeSize(compact ? ...DynamicTypeSize.accessibility2 : ...DynamicTypeSize.accessibility5)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface(radius: Radius.l)
         .pageMargins().padding(.top, Space.s)
@@ -115,7 +132,8 @@ struct CallNoticeCard: View {
                 let header: LocalizedStringKey = isCallback ? "call.notice.last \(time)" : "call.notice.reason \(time)"
                 Text(header)
                     .font(.rowMeta).foregroundStyle(Color.textSecondary)
-                CallReasonText(reason: call.reason)
+                    .fixedSize(horizontal: false, vertical: true)
+                CallReasonText(reason: call.reason, lineLimit: compact ? 2 : nil)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("call.notice.reason")
@@ -149,6 +167,9 @@ struct CallLogSheet: View {
     var body: some View {
         NavigationStack {
             List {
+                if let notice = log.notice {
+                    Section { CallNoticeHint(isCallback: notice == .callback).accessibilityIdentifier("calls.notice.hint") }
+                }
                 Section("calls.section.siri") { SiriCallHint() }
                 Section("calls.section.recent") { content }
             }
@@ -163,11 +184,11 @@ struct CallLogSheet: View {
     @ViewBuilder private var content: some View {
         switch log.load {
         case .idle, .loading where log.calls.isEmpty:
-            SkeletonRows(count: 3).listRowInsets(EdgeInsets())
+            SkeletonRows(count: 3).listRowInsets(EdgeInsets()).accessibilityIdentifier("calls.loading")
         case .failed where log.calls.isEmpty:
             VStack(spacing: Space.s) {
                 EmptyState(symbol: "wifi.exclamationmark", title: "calls.failed.title", message: "calls.failed.message", tint: .dueOverdue)
-                Button("calls.retry") { Task { await log.refresh(app) } }.buttonStyle(.bordered).accessibilityIdentifier("calls.retry")
+                Button("calls.retry") { Task { await log.refresh(app) } }.callButton().accessibilityIdentifier("calls.retry")
             }
         case .unavailable:
             EmptyState(symbol: "phone.badge.waveform", title: "calls.unavailable.title", message: "calls.unavailable.message", tint: .tileGray)
@@ -201,6 +222,9 @@ struct CallRow: View {
                 CallReasonText(reason: call.reason)
                 if call.logState == .notReached {
                     Text("calls.state.notReached.hint").font(.rowMeta).foregroundStyle(Color.textSecondary)
+                } else if call.logState == .missed {
+                    // The server says missed for both: nobody answered, or answered while the app cannot talk yet.
+                    Text("calls.state.missed.hint").font(.rowMeta).foregroundStyle(Color.textSecondary)
                 }
             }
         }
@@ -214,7 +238,7 @@ struct CallRow: View {
         case .ringing: ("phone.badge.waveform", .tileBlue, "calls.state.ringing")
         case .talked: ("phone.fill", .tileGreen, "calls.state.answered")
         case .declined: ("phone.down.fill", .tileOrange, "calls.state.declined")
-        case .missed: ("phone.arrow.down.left", .dueOverdue, "calls.state.missed")
+        case .missed: ("phone.arrow.down.left", .tileTeal, "calls.state.missed")
         case .notReached: ("iphone.slash", .tileGray, "calls.state.notReached")
         }
     }
@@ -230,13 +254,13 @@ struct SiriCallHint: View {
             switch status {
             case .notDetermined:
                 Button("calls.siri.allow") { SiriAccess.request { status = $0 } }
-                .buttonStyle(.bordered)
+                .callButton()
                 .accessibilityIdentifier("calls.siri.allow")
             case .denied, .restricted:
                 Text("calls.siri.denied").font(.subheadline).foregroundStyle(Color.textSecondary)
                 // Opens the app's page in Settings, where the Siri switch lives too.
                 Button("calls.siri.settings") { PlatformSettings.openMicrophoneSettings() }
-                    .buttonStyle(.bordered)
+                    .callButton()
                     .accessibilityIdentifier("calls.siri.settings")
             case .authorized:
                 Text("calls.siri.ready").font(.subheadline).foregroundStyle(Color.textSecondary)
@@ -248,15 +272,37 @@ struct SiriCallHint: View {
     }
 }
 
-/// The server's reason as written (never localized or read as Markdown), or that the brain gave none.
+/// The server's reason as written (never localized or read as Markdown), or that the brain gave none; with a line limit
+/// it ends in "…".
 struct CallReasonText: View {
     let reason: String?
+    var lineLimit: Int?
     var body: some View {
         Group {
             if let reason, !reason.isEmpty { Text(verbatim: reason) } else { Text("calls.noReason").foregroundStyle(Color.textSecondary) }
         }
         .font(.body)
+        .lineLimit(lineLimit)
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Calling the brain does not work yet, a voice message does: what to do instead, without promising an answer.
+struct CallNoticeHint: View {
+    let isCallback: Bool
+    var body: some View {
+        Text(isCallback ? LocalizedStringKey("call.notice.callbackHint") : LocalizedStringKey("call.notice.hint"))
+            .font(.subheadline)
+            .foregroundStyle(Color.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+extension View {
+    /// The call views' buttons: solid brand with `onBrand` text (at least 4.5:1 light and dark; the tinted
+    /// `.bordered` style measured 3.2 to 4.3:1).
+    func callButton() -> some View {
+        buttonStyle(.borderedProminent).tint(Color.brand).foregroundStyle(Color.onBrand)
     }
 }
 

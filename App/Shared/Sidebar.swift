@@ -1,5 +1,8 @@
 import SwiftUI
 import TodoCore
+#if os(macOS)
+import AppKit
+#endif
 
 /// Shared metrics so tile rows and project rows have the same height and icon column (scaled with Dynamic Type at the use site).
 enum SidebarMetrics {
@@ -143,15 +146,6 @@ struct SidebarList: View {
         } label: { row })
     }
 
-    /// The iPad sidebar paints its selected row in the accent colour without raising `backgroundProminence`.
-    private func highlighted(_ item: SidebarItem) -> Bool {
-        #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad && model.selection == item
-        #else
-        false // macOS raises backgroundProminence, and only while the selection is drawn solid.
-        #endif
-    }
-
     private func subtree(_ node: ProjectNode) -> [UUID] { [node.id] + (node.children ?? []).flatMap(subtree) }
 
     private var feedRow: some View {
@@ -162,7 +156,7 @@ struct SidebarList: View {
                 IconTile(symbol: "sparkles", tint: .tileBlue, size: SidebarMetrics.iconColumn)
                 Text("view.feed").font(.body.weight(.medium))
                 Spacer(minLength: Space.xs)
-                if count > 0 { AttentionBadges(mark: mark, total: true, selected: highlighted(.feed)) }
+                if count > 0 { AttentionBadges(mark: mark, total: true) }
             }
             .frame(minHeight: rowMinHeight)
             .accessibilityElement(children: .ignore)
@@ -183,7 +177,7 @@ struct SidebarList: View {
     }
 
     private func projectLabel(_ p: Project, count: Int, mark: AttentionMark) -> some View {
-        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark, highlighted: highlighted(.project(p.id)))
+        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark)
     }
 
     @ViewBuilder private func projectMenu(_ p: Project) -> some View {
@@ -197,7 +191,7 @@ struct SidebarList: View {
 
     /// Sidebar rows select through the list; on iPhone (Browse tab) they push through NavigationLink.
     @ViewBuilder private func link<Content: View>(_ item: SidebarItem, @ViewBuilder _ content: () -> Content) -> some View {
-        if linking { NavigationLink(value: item) { content() } } else { content().tag(item) }
+        if linking { NavigationLink(value: item) { content() } } else { content().sidebarSelection(model.selection == item).tag(item) }
     }
 
     private func row(_ item: SidebarItem, _ title: LocalizedStringKey, _ symbol: String, _ tint: Color, count: Int = 0, badgeTint: Color = Color.textSecondary) -> some View {
@@ -398,6 +392,40 @@ struct SidebarScreen: View {
     }
 }
 
+/// The selected row of the iPad and Mac sidebar has its own neutral ground instead of the accent colour (red here): on
+/// accent red a red blocking mark was the weaker one and "Für dich" looked blocked all the time (card 652BCAD4).
+private extension View {
+    func sidebarSelection(_ selected: Bool) -> some View {
+        foregroundStyle(Color.primary)
+            .environment(\.backgroundProminence, .standard)
+        #if os(macOS)
+            .background(NoSystemHighlight())
+        #endif
+            .listRowBackground(RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                .fill(selected ? Color.sidebarSelected : Color.clear)
+                .padding(.horizontal, Space.s))
+    }
+}
+
+#if os(macOS)
+/// SwiftUI has no way to recolour the sidebar selection on the Mac, so the table stops drawing its own.
+private struct NoSystemHighlight: NSViewRepresentable {
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) { view.apply() }
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); apply() }
+        func apply() {
+            DispatchQueue.main.async { [weak self] in
+                var view = self?.superview
+                while let v = view, !(v is NSTableView) { view = v.superview }
+                (view as? NSTableView)?.selectionHighlightStyle = .none
+            }
+        }
+    }
+}
+#endif
+
 // MARK: Filter und Etiketten
 
 struct LabelsView: View {
@@ -538,22 +566,19 @@ struct RootDropZone: View {
     }
 }
 
-/// Sidebar project row; on a selected (solid accent) row glyph and count switch to white so they stay legible.
+/// Sidebar project row; selected or not it looks the same, only the ground differs.
 struct ProjectRowLabel: View {
     let name: String
     let color: Color
     let count: Int
     var mark = AttentionMark()
-    var highlighted = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.backgroundProminence) private var prominence
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
     @ScaledMetric(relativeTo: .body) private var iconColumn = SidebarMetrics.iconColumn
 
     var body: some View {
-        let selected = highlighted || prominence == .increased
         HStack(spacing: Space.m) {
-            Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(selected ? Color.onBrand : color).frame(width: iconColumn)
+            Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(color).frame(width: iconColumn)
             if mark.count > 0 {
                 // Narrow sidebar (iPad, Mac) or large text: the mark moves below, it never shortens the name.
                 // There the name takes as many lines as it needs.
@@ -561,11 +586,11 @@ struct ProjectRowLabel: View {
                     HStack(spacing: Space.m) {
                         Text(verbatim: name).lineLimit(1).fixedSize()
                         Spacer(minLength: Space.xs)
-                        trailing(selected)
+                        trailing
                     }
                     VStack(alignment: .leading, spacing: Space.xs / 2) {
                         Text(verbatim: name).fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: Space.s) { trailing(selected) }
+                        HStack(spacing: Space.s) { trailing }
                     }
                     .padding(.vertical, Space.xs / 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -573,7 +598,7 @@ struct ProjectRowLabel: View {
             } else {
                 Text(verbatim: name).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 Spacer(minLength: Space.xs)
-                trailing(selected)
+                trailing
             }
         }
         .frame(minHeight: rowMinHeight)
@@ -583,15 +608,15 @@ struct ProjectRowLabel: View {
         .help(mark.count > 0 ? AttentionBadges.words(mark, total: false) : "")
     }
 
-    @ViewBuilder private func trailing(_ selected: Bool) -> some View {
-        if mark.count > 0 { AttentionBadges(mark: mark, selected: selected) }
+    @ViewBuilder private var trailing: some View {
+        if mark.count > 0 { AttentionBadges(mark: mark) }
         if count > 0 {
             HStack(spacing: 2) {
                 // Always with its own symbol, as in the PWA: a bare number reads like a mark.
                 Image(systemName: "checklist").accessibilityHidden(true)
                 Text(verbatim: String(count)).monospacedDigit()
             }
-            .font(.caption).foregroundStyle(selected ? Color.onBrand : Color.textSecondary)
+            .font(.caption).foregroundStyle(Color.textSecondary)
             .fixedSize()
         }
     }

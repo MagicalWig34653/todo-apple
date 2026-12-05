@@ -395,7 +395,8 @@ struct EmptyState: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label { Text(title) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
+            // The system view keeps the title on one line and cuts it ("Anrufe gibt es hier noch nic…"): it wraps instead.
+            Label { Text(title).lineLimit(nil).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: symbol).foregroundStyle(tint) }
         } description: {
             if let message { Text(message).foregroundStyle(Color.textSecondary) }
         }
