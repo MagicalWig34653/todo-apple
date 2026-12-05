@@ -30,16 +30,17 @@ const more = `<div class="head">Weitere Ansichten</div><div class="card">${['Üb
 const title = `<h1>Für dich</h1><div class="sub">Was dich braucht und was in deinen Projekten passiert.</div>`;
 const status = `<div class="status"><span>09:41</span><span>●●● ▮</span></div>`;
 const top = `<div class="top"><span class="round">+</span><span class="round me">A</span></div>`;
-const tabs = `<div class="tabs"><div class="on"><i>✦ <span class="badge">! 1</span> <span class="badge" style="background:var(--acc)">1</span></i>Für dich</div><div><i>☑</i>Aufgaben</div><div><i>▤</i>Projekte</div><div><i>⌕</i>Suche</div></div>`;
+const tabs = `<div class="tabs"><div class="on"><i>✦ <span class="badge">!1</span> <span class="badge" style="background:var(--acc)">1</span></i>Für dich</div><div><i>☑</i>Aufgaben</div><div><i>▤</i>Projekte</div><div><i>⌕</i>Suche</div></div>`;
 const phone = body => status + top + `<main>${title}${body}</main>` + tabs;
-const side = `<aside><p><b>Todolino</b> <span class="sub">🔔 ◧</span></p><p class="add">⊕ Aufgabe erstellen</p><p class="on">✦ Für dich <span><span class="badge">! 1</span> <span class="badge" style="background:var(--acc)">1</span></span></p><p>☑ Aufgaben</p><p>▤ Projekte</p><p>⌕ Suche</p><p class="sub">Meine Projekte <span>＋</span></p><p># Umzug <span class="sub">3</span></p><p># Garten <span class="sub">1</span></p><p># Website-Relaunch <span class="badge">! 1</span></p><p>&nbsp;&nbsp;&nbsp;# Shop <span class="sub">1</span></p><p class="acc">Alex <span class="sub">⚙</span></p></aside>`;
+const side = `<aside><p><b>Todolino</b> <span class="sub">🔔 ◧</span></p><p class="add">⊕ Aufgabe erstellen</p><p class="on">✦ Für dich <span><span class="badge">!1</span> <span class="badge" style="background:var(--acc)">1</span></span></p><p>☑ Aufgaben</p><p>▤ Projekte</p><p>⌕ Suche</p><p class="sub">Meine Projekte <span>＋</span></p><p># Umzug <span class="sub">3</span></p><p># Garten <span class="sub">1</span></p><p># Website-Relaunch <span class="badge">!1</span></p><p>&nbsp;&nbsp;&nbsp;# Shop <span class="sub">1</span></p><p class="acc">Alex <span class="sub">⚙</span></p></aside>`;
 const skel = `<div class="card"><div class="skel" style="width:30%"></div><div class="skel"></div><div class="skel" style="width:60%"></div></div>`;
 const note = (t, s, btn) => `<div class="card"><b class="t">${t}</b><span class="sub">${s}</span><div class="btns"><span class="btn p">${btn}</span></div></div>`;
 const states = {
 	leer: head + note('Gerade braucht dich nichts', 'Neue Rückfragen, Reviews und Fälliges stehen hier.', 'Aufgabe erstellen'),
 	laden: head + `<div class="sub" style="margin-top:8px">Wird geladen …</div>` + skel,
-	fehler: head + note('Nicht geladen', 'Der Server antwortet nicht. Zahlen sind nicht aktuell.', 'Neu laden'),
-	offline: `<div class="card"><b class="t" style="color:var(--amber)">⚠ Offline · Stand 14:02</b><span class="sub">Antworten geht, sobald du wieder online bist.</span></div><div class="card" style="color:var(--sub)"><span class="kind" style="color:var(--sub)">Rückfrage</span><b class="t">Welches Titelbild soll auf die Startseite?</b>Website-Relaunch</div>`,
+	fehler: head.replace('Braucht dich<', 'Braucht dich · 3<') + note('Nicht geladen', 'Der Server antwortet nicht. Die Zahl ist von 14:02.', 'Neu laden'),
+	rechte: head + `<div class="card"><span class="kind">Review</span><b class="t">Impressum ist auf dem neuen Stand.</b><span class="sub">Du darfst hier nur lesen. Entscheiden kann, wer das Projekt bearbeiten darf.</span><div class="btns"><span class="btn p">Karte öffnen</span></div></div>`,
+	offline: `<div class="card"><b class="t" style="color:var(--amber)">⚠ Offline · Stand 14:02</b><span class="sub">Du kannst antworten, sobald du wieder online bist.</span></div><div class="card" style="color:var(--sub)"><span class="kind" style="color:var(--sub)">Rückfrage</span><b class="t">Welches Titelbild soll auf die Startseite?</b>Website-Relaunch</div>`,
 };
 const b = await chromium.launch();
 for (const dark of [false, true]) {
@@ -50,8 +51,22 @@ for (const dark of [false, true]) {
 		await p.screenshot({ path: `${out}${name}-${mode}.jpg`, quality: 85 });
 		await p.close();
 	};
-	await shoot('ziel-iphone', 402, 874, 2, phone(now + head + cards));
+	await shoot('ziel-iphone', 402, 874, 2, phone(now + head + cards + more));
 	await shoot('ziel-ipad', 834, 1210, 1.5, side + `<main>${title}${now}${head}${cards}${more}</main>`, 'pad');
 	for (const [n, html] of Object.entries(states)) await shoot(`zustand-${n}`, 402, 220, 2.5, `<main style="padding-top:2px">${html}</main>`);
 }
+// Belege: je ein Bild mit deutschen Unterschriften, so breit wie sein Inhalt
+const { mkdirSync, readFileSync } = await import('node:fs');
+const beleg = async (file, h, cols, items) => {
+	const p = await b.newPage({ viewport: { width: 400, height: 300 } });
+	await p.setContent(`<meta charset="utf-8"><body style="margin:0"><div id="g" style="display:inline-grid;grid-template-columns:repeat(${cols},auto);gap:12px;padding:12px;background:#777;font:600 15px -apple-system,sans-serif;color:#fff;text-align:center">${items.map(([n, t]) => `<div>${t}<br><img style="height:${h}px;margin-top:4px" src="data:image/jpeg;base64,${readFileSync(out + n + '.jpg').toString('base64')}"></div>`).join('')}</div>`);
+	await p.locator('#g').screenshot({ path: new URL(`belege/${file}.png`, import.meta.url).pathname });
+	await p.close();
+};
+mkdirSync(new URL('belege/', import.meta.url), { recursive: true });
+const both = [['hell', 'hell'], ['dunkel', 'dunkel']];
+await beleg('ziel-iphone', 874, 2, both.map(([m, t]) => [`ziel-iphone-${m}`, `Ziel iPhone · ${t} (Entwurf)`]));
+await beleg('ziel-ipad', 900, 2, both.map(([m, t]) => [`ziel-ipad-${m}`, `Ziel iPad · ${t} (Entwurf)`]));
+const names = [['leer', 'Leer'], ['laden', 'Laden'], ['fehler', 'Fehler'], ['offline', 'Offline'], ['rechte', 'Ohne Rechte']];
+await beleg('zustaende', 220, 5, both.flatMap(([m, t]) => names.map(([k, n]) => [`zustand-${k}-${m}`, `${n} · ${t}`])));
 await b.close();

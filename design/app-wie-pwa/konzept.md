@@ -1,6 +1,6 @@
 ## 1 · Zielbild: Aufbau der PWA in iOS-Optik {h=165}
 
-> Entwurf, noch nichts gebaut (Karte 1B8D2CE0). Reiter, Wörter, Reihenfolge und Knöpfe wie in der PWA; Schrift, Leisten, Blätter und Wischen wie in iOS. Farbe hier: Konto-Akzent (Blau). Das iPhone zeigt den ersten Bildschirm, „Weitere Ansichten“ folgt darunter.
+> Entwurf, noch nichts gebaut (Karte 1B8D2CE0). Reiter, Wörter, Reihenfolge und Knöpfe wie in der PWA; Schrift, Leisten, Blätter und Wischen wie in iOS. Farbe hier: Konto-Akzent (Blau). Das iPhone zeigt den ersten Bildschirm: „Weitere Ansichten“ beginnt unten mit Überblick und Aktivität; Brain, Plätze und Kosteneffizienz erst nach Scrollen. Symbole sind Platzhalter, gebaut wird mit SF Symbols.
 
 ![Ziel iPhone · hell](bilder/ziel-iphone-hell.jpg)
 ![Ziel iPhone · dunkel](bilder/ziel-iphone-dunkel.jpg)
@@ -27,7 +27,7 @@
 | 1. Gliederung unten und links genau wie PWA (dieses Zielbild)? | ja |
 | 2. „Jetzt“ nur noch als Zeile in „Für dich“, kein eigener Reiter (S. 2)? | ja |
 | 3. Akzentfarbe aus deinem Konto statt App-Rot? | Konto-Farbe |
-| 4. „Weitere Ansichten“ wie PWA am Ende von „Für dich“ (am iPhone erst nach Scrollen)? | wie PWA |
+| 4. „Weitere Ansichten“ wie PWA am Ende von „Für dich“ (Plätze am iPhone erst nach Scrollen)? | wie PWA |
 | 5. Mac mit umbauen? Er nutzt denselben Code (App/Shared) und damit dieselbe Seitenleiste. | ja, je Schritt mitprüfen |
 
 **Geltungsbereich:** iPhone, iPad und Mac. Die Watch-App (eigener Code) bleibt unverändert.
@@ -132,7 +132,7 @@
 ![PWA · iPad](bilder/seats-ipad-pwa.jpg#0-0.6)
 ![App heute · iPad](bilder/seats-ipad-app.jpg#0-0.6)
 
-**Hier prüfen:** Felder oben kompakt (iPhone) bzw. rechts (iPad) und der Chat darunter, wie in der PWA?
+**Hier prüfen:** Felder oben kompakt (iPhone) bzw. rechts (iPad) und der Chat darunter, wie in der PWA? Den Chat zeigt das iPad-Bild; am iPhone liegt er unter den gezeigten Feldern.
 
 +++open
 
@@ -170,19 +170,21 @@
 ![PWA · iPad](bilder/settings-ipad-pwa.jpg#0-0.6)
 ![App heute · iPad](bilder/settings-ipad-app.jpg#0-0.6)
 
-![Leer · hell](bilder/zustand-leer-hell.jpg){54}
-![Laden · hell](bilder/zustand-laden-hell.jpg){54}
-![Fehler · hell](bilder/zustand-fehler-hell.jpg){54}
-![Offline · hell](bilder/zustand-offline-hell.jpg){54}
+![Leer · hell](bilder/zustand-leer-hell.jpg){42}
+![Laden · hell](bilder/zustand-laden-hell.jpg){42}
+![Fehler · hell](bilder/zustand-fehler-hell.jpg){42}
+![Offline · hell](bilder/zustand-offline-hell.jpg){42}
+![Ohne Rechte · hell](bilder/zustand-rechte-hell.jpg){42}
 
-![Leer · dunkel](bilder/zustand-leer-dunkel.jpg){54}
-![Laden · dunkel](bilder/zustand-laden-dunkel.jpg){54}
-![Fehler · dunkel](bilder/zustand-fehler-dunkel.jpg){54}
-![Offline · dunkel](bilder/zustand-offline-dunkel.jpg){54}
+![Leer · dunkel](bilder/zustand-leer-dunkel.jpg){42}
+![Laden · dunkel](bilder/zustand-laden-dunkel.jpg){42}
+![Fehler · dunkel](bilder/zustand-fehler-dunkel.jpg){42}
+![Offline · dunkel](bilder/zustand-offline-dunkel.jpg){42}
+![Ohne Rechte · dunkel](bilder/zustand-rechte-dunkel.jpg){42}
 
-**Hier prüfen:** Sagen die vier Zustände klar, was los ist und was du tun kannst? **Einstellungen:** durchsuchbare Liste mit den Gruppen der PWA in derselben Reihenfolge (Profil, Sicherheit, Darstellung, Benachrichtigungen & E-Mail, Berechtigungen, Verbundene Apps & Agenten, Daten, Verwaltung), iPad zweispaltig. Passkey, Mitteilungen und Siri nutzen die iOS-Dialoge; reine Web-Seiten öffnen die PWA mit Hinweis.
+**Hier prüfen:** Sagen die fünf Zustände klar, was los ist und was du tun kannst? **Einstellungen:** durchsuchbare Liste mit den Gruppen der PWA in derselben Reihenfolge (Profil, Sicherheit, Darstellung, Benachrichtigungen & E-Mail, Berechtigungen, Verbundene Apps & Agenten, Daten, Verwaltung), iPad zweispaltig. Passkey, Mitteilungen und Siri nutzen die iOS-Dialoge; reine Web-Seiten öffnen die PWA mit Hinweis.
 
-**Zustände in jeder neuen Ansicht:** leer = was hier erscheint plus ein Knopf; Laden = Text und Platzhalter, Aufbau springt nicht; Fehler = was los ist plus „Neu laden“, Zähler nie als aktuell zeigen (652BCAD4); offline = letzter Stand mit Uhrzeit, Aktionen gesperrt. Dynamische Schrift bis zur größten Stufe, VoiceOver und 4,5 : 1 hell und dunkel gehören zur Abnahme jedes Schritts.
+**Zustände in jeder neuen Ansicht:** leer = was hier erscheint plus ein Knopf; Laden = Text und Platzhalter, Aufbau springt nicht; Fehler = was los ist plus „Neu laden“, Zähler nie als aktuell zeigen (652BCAD4); offline = letzter Stand mit Uhrzeit, Aktionen gesperrt; ohne Rechte = sagen warum, kein toter Knopf. Dynamische Schrift bis zur größten Stufe, VoiceOver und 4,5 : 1 hell und dunkel gehören zur Abnahme jedes Schritts.
 
 ## 6 · Negativliste, Schritte, offene Karten
 
@@ -200,7 +202,7 @@
 | 1.12. | „Nur bitte nicht das aussehen übernehmen, das ist halt das AI Slop.“ | Aufbau übernehmen, Optik bleibt iOS (S. 1) |
 | 3.12. | Offene Reviews und Fragen kennzeichnen, „stärker wenn es was blockierendes ist“ | Marken wie PWA an Reiter, Leiste, Projekt |
 | 4.12. | „209 Anhänge sind bodenlos“, Belege direkt ans Review | wenige Belege, je mit „Hier prüfen“ |
-| Review | „Jeder Benutzer soll auch akzentfarben anpassen können.“ | App folgt der Konto-Farbe (Frage 3) |
+| Review 07956C5D | „Jeder Benutzer soll auch akzentfarben anpassen können.“ | App folgt der Konto-Farbe (Frage 3) |
 | 5.12. | „Die Todolino iOS-App nervt. Am besten wird sie im Aufbau so wie die PWA.“ | dieses Konzept |
 | Abnahmen | Anruftexte versprachen Dinge, die nicht gingen; Kontrast zu schwach; Zähler ohne Zeichen | nur sagen, was geht; hell und dunkel mit 4,5 : 1 |
 
@@ -229,4 +231,4 @@
 | 98722EC1 | PDF-Vorschau | iOS bleibt bei QuickLook, kein App-Umbau |
 | 20B90D05 · 48BD0E19 (mit 18C85554, 046BF783, E0D21E27) | Telefonie | außen vor; Einstieg bleibt unter Brain |
 
-Quellen: Repo, Notizen des Orchestrators und die im Abnahmebericht zitierten Review-Notizen. Die Karten-Chats selbst sind noch nicht ausgewertet (Sitzung ohne Board-Anmeldung). Die Zeitleiste kommt als 5. Reiter erst, wenn die PWA sie hat. Widgets gibt es noch keine; sie sind nicht Teil dieses Umbaus.
+Quellen: Repo, Notizen des Orchestrators und die im Abnahmebericht zitierten Review-Notizen. **Noch offen:** die Karten-Chats (1B8D2CE0, 03BA5012, 1786DB8B, 652BCAD4, 65124E26, 330C57F8, 54B1B960 und abgelehnte Reviews) sind nicht ausgewertet, weil diese Sitzung das Board nicht lesen kann; die Liste kann dadurch unvollständig sein. Die Zeitleiste kommt als 5. Reiter erst, wenn die PWA sie hat. Widgets gibt es noch keine; sie sind nicht Teil dieses Umbaus.
