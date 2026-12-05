@@ -23,7 +23,7 @@ struct AttentionBadges: View {
             if mark.open > 0 {
                 part(mark.open, symbols: total ? [] : symbols)
                     .foregroundStyle(Color.attentionQuiet)
-                    .overlay(Capsule().strokeBorder(Color.attentionQuiet, lineWidth: 1))
+                    .overlay(Capsule(style: .circular).strokeBorder(Color.attentionQuiet, lineWidth: 1))
             }
         }
         .fixedSize()

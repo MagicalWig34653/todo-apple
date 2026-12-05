@@ -56,6 +56,11 @@
   7. Siri: in der App unter Brain → „Anrufe“ „Siri erlauben“ tippen, dann „Brain mit Todolino anrufen“ sagen: dasselbe Bild wie bei 6. „Mama mit Todolino anrufen“ darf nichts in Todolino auslösen.
   8. Nicht angenommen: nach 45 s endet das Klingeln, der Server zeigt `missed`, in „Anrufe“ steht „Kein Gespräch“ mit „Nicht angenommen oder ohne Gespräch beendet.“ (ebenso nach 5).
 
+## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 3 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r4`
+- iPad: Fokusrahmen grau (`.tint` der Seitenleisten-Liste). Auswahlgrund hell `E5E5EA`, Aufgabenzahl darauf 4,5:1 oder mehr. Mac-Bilder beschriftet, mit Rahmen und Aufgabenzahlen; Pfeiltaste wechselt die Auswahl (Offscreen-Fenster).
+- Tests: rot `fffa4d8` (Kontrast 4,43; 938 rote Pixel am iPad-Zeilenrand). Grün: `swift test --package-path TodoCore` 672 (44 übersprungen), `SidebarSelectionMacTests` 3/0, `SidebarAttentionUITests` iPad hell (zweimal) und dunkel.
+- Offen: Mac-Klick und -Tastatur im echten Fenster (Fensterverbot). Kein TestFlight.
+
 ## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 2 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r3`
 - Ausgewählte Zeile (iPad, Mac) neutral statt akzentrot, Markierungen überall gleich; Mac ohne System-Hervorhebung der Tabelle. Test-Host der Mac-Tests öffnet kein Fenster.
 - Tests: rot `7a9735a`; `SidebarSelectionMacTests` 2/0 (Offscreen, hell und dunkel), `swift test --package-path TodoCore` 672 (44 übersprungen, 0 Fehler). Auf ausgewählter Zeile: blaue Markierung 5,48 (hell) / 5,11 (dunkel), rote Pille 4,61 / 1,91 (weißer Text darauf über 4,5).
