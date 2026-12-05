@@ -103,6 +103,10 @@ struct SidebarList: View {
             }
         }
         .listStyle(.sidebar)
+        #if os(iOS)
+        // The iPad draws its focus ring around a row in the list's tint: grey, because red is for blocking only.
+        .tint(linking ? Color.brand : Color.gray)
+        #endif
         .scrollContentBackground(.hidden)
         .background(Color.canvasRaised)
         .safeAreaInset(edge: .top, spacing: 0) { if !projectsOnly { AccountHeader() } }

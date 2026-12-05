@@ -61,7 +61,7 @@ public enum AttentionPalette {
     public static let darkGrounds: [UInt32] = [0x1C1C1E, 0x262628, 0x2C2C2E]
 
     /// Ground of the selected sidebar row (iPad, Mac): neutral, so red stays reserved for what blocks.
-    public static let selectedLight: UInt32 = 0xE2E2E7
+    public static let selectedLight: UInt32 = 0xE5E5EA
     public static let selectedDark: UInt32 = 0x3A3A3C
 
     /// WCAG 2 contrast ratio.
