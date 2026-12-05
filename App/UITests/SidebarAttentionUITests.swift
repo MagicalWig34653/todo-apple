@@ -1,23 +1,29 @@
 import XCTest
 
-/// Card 652BCAD4: project rows (iPhone tab "Projekte", iPad sidebar) mark open questions and reviews, blocking ones
-/// separately; the mark follows an answer. Real app against the real backend, fresh seed per look:
+/// Card 652BCAD4: project rows and "Für dich" mark open questions and reviews, blocking ones separately; the marks follow
+/// an answer, say when they are out of date, and stay readable when selected or with large text. Real app against the real
+/// backend through `scripts/selection-proxy.py`, fresh seed per look:
 /// `TODO_UITEST_SEEDS=SIDEBAR scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/SidebarAttentionUITests/testLight`
-/// (then `testDark`). With `TODO_TOUR_OUT=<dir>` the pictures are written as `markierung-<device>-<look>-<name>.png`.
+/// (then `testDark`). With `TODO_TOUR_OUT=<dir>` upright pictures are written with a frame around what to look at and a
+/// line "Hier prüfen: …"; on iPad cut to the sidebar.
 @MainActor
 final class SidebarAttentionUITests: XCTestCase {
     private var app: XCUIApplication!
     private var look = "hell"
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private var proxy = ""
+    private let long = "Vereinssatzung und Datenschutzerklärung überarbeiten"
 
     override func setUpWithError() throws {
         continueAfterFailure = false
         let env = ProcessInfo.processInfo.environment
-        guard env["TODO_UITEST_SERVER"] != nil, env["TODO_UITEST_TOKEN"] != nil else { throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set") }
+        guard env["TODO_UITEST_DELAY_PROXY"] != nil, env["TODO_UITEST_TOKEN"] != nil else { throw XCTSkip("TODO_UITEST_DELAY_PROXY / TODO_UITEST_TOKEN not set") }
+        proxy = env["TODO_UITEST_DELAY_PROXY"]!
+        XCUIDevice.shared.orientation = .portrait
     }
 
     override func tearDown() async throws {
-        if let run = testRun, run.totalFailureCount > 0, app != nil { shot("fehler") }
+        if let run = testRun, run.totalFailureCount > 0, app != nil { shot("fehler", "Fehlerbild", []) }
         app?.terminate()
     }
 
@@ -26,41 +32,79 @@ final class SidebarAttentionUITests: XCTestCase {
 
     private func run(_ look: String) throws {
         self.look = look
+        try rules([:])
         launch()
         expect("Gartenhaus", contains: "3 offen, davon 1 blockierend")
         expect("Website-Relaunch", contains: "Fragen und Reviews für dich: 1 offen")
         expect("Umzug", contains: "Fragen und Reviews für dich: 1 offen") // sum of the collapsed sub-project
         reveal("Sport")
-        XCTAssertTrue(row("Sport").exists, "Sport is listed")
         XCTAssertFalse(value("Sport").contains("Fragen und Reviews"), "nothing open, no mark")
-        shot("1-offen")
+        reveal("Gartenhaus")
+        shot("1-offen", "Gartenhaus: rot = 1 blockierende Frage, blau = 2 weitere; Sport ohne Markierung.", [row("Gartenhaus")])
+        feed(blocking: true, name: "4-fuerdich-blockierend")
+
+        if pad {
+            reveal("Gartenhaus")
+            row("Gartenhaus").tap()
+            Thread.sleep(forTimeInterval: 2)
+            showProjects()
+            shot("7-ausgewaehlt", "Gartenhaus ist ausgewählt: ist die blockierende Markierung noch klar erkennbar?", [row("Gartenhaus")])
+        }
+
+        // Out of date: the reload on return to the app fails, the marks stay and say so.
+        showProjects()
+        try rules(["command-center": ["status": 500]])
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 1)
+        app.activate()
+        showProjects()
+        let stale = app.buttons["attentionStale"]
+        reveal(stale)
+        XCTAssertTrue(stale.waitForExistence(timeout: 20), "stale hint")
+        shot("6-nicht-aktuell", "Nachladen fehlgeschlagen: Hinweis „Zahlen nicht aktuell · Neu laden“ über den Projekten.", [stale])
+        try rules([:])
+        stale.tap()
+        XCTAssertTrue(stale.waitForNonExistence(timeout: 20), "reloaded")
 
         answer("Beton")
         showProjects()
         expect("Gartenhaus", contains: "Fragen und Reviews für dich: 2 offen")
         XCTAssertFalse(value("Gartenhaus").contains("blockierend"), "the blocking question is answered")
-        shot("2-blockierende-beantwortet")
+        shot("2-beantwortet", "Nach der Antwort: bei Gartenhaus ist Rot weg, nur noch blau 2.", [row("Gartenhaus")])
+        feed(blocking: false, name: "5-fuerdich-ohne-blockierung")
 
         answer("Ja, mobil zuerst")
         showProjects()
-        let gone = NSPredicate { [unowned self] _, _ in MainActor.assumeIsolated { !self.value("Website-Relaunch").contains("Fragen und Reviews") } }
         reveal("Website-Relaunch")
         XCTAssertTrue(row("Website-Relaunch").exists, "the row is still there")
+        let gone = NSPredicate { [unowned self] _, _ in MainActor.assumeIsolated { !self.value("Website-Relaunch").contains("Fragen und Reviews") } }
         wait(for: [expectation(for: gone, evaluatedWith: nil)], timeout: 20)
-        shot("3-markierung-weg")
+        shot("3-weg", "Website-Relaunch: Frage beantwortet, Markierung weg, Aufgabenzahl bleibt.", [row("Website-Relaunch")])
+
+        app.terminate()
+        launch(largeText: true)
+        reveal(long)
+        expect(long, contains: "Fragen und Reviews für dich: 1 offen")
+        // The whole row above the floating tab bar, not behind it.
+        for _ in 0..<6 where row(long).frame.maxY > XCUIScreen.main.screenshot().image.size.height - 110 { list.swipeUp(velocity: .slow) }
+        XCTAssertLessThanOrEqual(row(long).frame.maxY, XCUIScreen.main.screenshot().image.size.height - 90, "long row fully visible")
+        shot("8-grosse-schrift", "Große Schrift: langer Name vollständig, Markierung darunter.", [row(long)])
     }
 
+    private func element(_ label: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
     private func row(_ name: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ AND value != ''", name)).firstMatch
     }
     private func value(_ name: String) -> String { row(name).exists ? (row(name).value as? String ?? "") : "" }
 
-    /// The iPad sidebar has more above the projects than fits: rows below the edge exist only once scrolled to.
-    private func reveal(_ name: String) {
-        guard pad else { return }
-        let sidebar = app.collectionViews.containing(NSPredicate(format: "label == 'Für dich'")).firstMatch
-        for _ in 0..<4 where !(row(name).exists && row(name).isHittable) { sidebar.swipeUp(velocity: .slow) }
+    private var list: XCUIElement { app.collectionViews.firstMatch }
+
+    /// Rows below the edge exist only once scrolled to (iPad sidebar, large text).
+    private func reveal(_ element: XCUIElement) {
+        for _ in 0..<6 where !(element.exists && element.isHittable) { list.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !(element.exists && element.isHittable) { list.swipeDown(velocity: .slow) }
     }
+    private func reveal(_ name: String) { reveal(row(name)) }
 
     private func expect(_ name: String, contains text: String) {
         reveal(name)
@@ -68,15 +112,47 @@ final class SidebarAttentionUITests: XCTestCase {
         XCTAssertTrue(match.waitForExistence(timeout: 20), "\(name): '\(text)', is '\(value(name))'")
     }
 
+    /// The "Für dich" entry itself: phone tab badge, iPad sidebar row.
+    private func feed(blocking: Bool, name: String) {
+        let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : "Ohne blockierende Frage ist „Für dich“ nicht mehr rot, nur dezent blau."
+        if pad {
+            showFeedEntry()
+            XCTAssertEqual((row("Für dich").value as? String ?? "").contains("blockierend"), blocking, "Für dich: \(row("Für dich").value ?? "")")
+            shot(name, caption, [row("Für dich")])
+        } else {
+            let tab = app.tabBars.buttons["Für dich"]
+            // "⚠︎" is one character with a variation selector: look for the scalar.
+            let warns = { (tab.value as? String ?? "").unicodeScalars.contains("\u{26A0}") }
+            let end = Date().addingTimeInterval(20)
+            while warns() != blocking && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+            XCTAssertEqual(warns(), blocking, "tab Für dich: label '\(tab.label)', value '\(String(describing: tab.value))'")
+            shot(name, caption, [tab, app.tabBars.buttons["Jetzt"]], oneFrame: true)
+        }
+    }
+
+    /// Upright iPad: the sidebar is an overlay that has to be opened.
+    private func showSidebar() {
+        guard pad, !(list.exists && element("Meine Projekte").isHittable || row("Für dich").exists && row("Für dich").isHittable) else { return }
+        let toggle = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seitenleiste' OR identifier == 'ToggleSidebar'")).firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 15), "sidebar button")
+        toggle.tap()
+        Thread.sleep(forTimeInterval: 1)
+    }
+
+    /// All the way to the top: a row half under the account header counts as hittable, but a tap opens the account menu.
+    private func showFeedEntry() {
+        showSidebar()
+        for _ in 0..<3 { list.swipeDown(velocity: .fast) }
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(row("Für dich").waitForExistence(timeout: 10), "Für dich in the sidebar")
+    }
+
     /// Answers one open question with its option button on "Für dich".
     private func answer(_ option: String) {
         if pad {
-            let feed = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Für dich'")).firstMatch
-            let sidebar = app.collectionViews.firstMatch
-            for _ in 0..<4 where !(feed.exists && feed.isHittable) { sidebar.swipeDown() }
-            feed.tap()
-        }
-        else { app.tabBars.buttons["Für dich"].tap() }
+            showFeedEntry()
+            row("Für dich").tap()
+        } else { app.tabBars.buttons["Für dich"].tap() }
         let button = app.buttons[option].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 20), "option \(option)")
         for _ in 0..<8 where !button.isHittable { app.swipeUp() }
@@ -85,38 +161,71 @@ final class SidebarAttentionUITests: XCTestCase {
     }
 
     private func showProjects() {
-        if !pad { app.tabBars.buttons["Projekte"].tap() }
+        if pad { showSidebar() } else { app.tabBars.buttons["Projekte"].tap() }
     }
 
-    private func launch() {
-        let env = ProcessInfo.processInfo.environment
+    private func rules(_ rules: [String: Any]) throws {
+        var request = URLRequest(url: URL(string: proxy + "/__control")!)
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        let done = expectation(description: "proxy rules")
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+            done.fulfill()
+        }.resume()
+        wait(for: [done], timeout: 10)
+    }
+
+    private func launch(largeText: Bool = false) {
         app = XCUIApplication()
-        app.launchEnvironment["TODO_DEBUG_SERVER"] = env["TODO_UITEST_SERVER"]
-        app.launchEnvironment["TODO_DEBUG_TOKEN"] = env["TODO_UITEST_TOKEN"]
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = ProcessInfo.processInfo.environment["TODO_UITEST_TOKEN"]
         if !pad { app.launchEnvironment["TODO_DEBUG_SELECT"] = "projects" }
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dunkel" ? "dark" : "light",
                                 "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
-        if pad { XCUIDevice.shared.orientation = .landscapeLeft }
+        if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
         app.launch()
         // The first launch after an install can answer 401 to its first requests; one fresh start absorbs it.
-        // On iPad the project rows may be below the edge: wait for the sidebar itself.
-        let ready = pad ? app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Für dich'")).firstMatch : row("Gartenhaus")
+        let ready = pad ? app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seitenleiste' OR identifier == 'ToggleSidebar' OR label == 'Für dich'")).firstMatch : app.tabBars.buttons["Projekte"]
         if !ready.waitForExistence(timeout: 30) {
             app.terminate()
             app.launch()
         }
-        XCTAssertTrue(ready.waitForExistence(timeout: 30), "project list is shown")
+        XCTAssertTrue(ready.waitForExistence(timeout: 30), "app is signed in")
+        showProjects()
     }
 
-    private func shot(_ name: String) {
+    /// Upright screenshot, a frame around the elements and the line what to check; on iPad cut to the sidebar.
+    private func shot(_ name: String, _ caption: String, _ elements: [XCUIElement], oneFrame: Bool = false) {
         let full = "markierung-\(pad ? "ipad" : "iphone")-\(look)-\(name)"
-        let picture = XCUIScreen.main.screenshot()
-        let attachment = XCTAttachment(screenshot: picture)
+        Thread.sleep(forTimeInterval: 1)
+        let screen = XCUIScreen.main.screenshot().image
+        var frames = elements.filter(\.exists).map(\.frame)
+        // Neighbouring tabs get one frame: two would run through the badge between them.
+        if oneFrame, let first = frames.first { frames = [frames.reduce(first) { $0.union($1) }] }
+        let width = pad ? min(screen.size.width, max(420, (frames.map(\.maxX).max() ?? 0) + 40)) : screen.size.width
+        let text = NSAttributedString(string: "Hier prüfen: " + caption, attributes: [.font: UIFont.boldSystemFont(ofSize: 17), .foregroundColor: UIColor.black])
+        let head = ceil(text.boundingRect(with: CGSize(width: width - 24, height: 400), options: .usesLineFragmentOrigin, context: nil).height) + 24
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = screen.scale
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: width, height: screen.size.height + head), format: format).image { context in
+            UIColor(red: 1, green: 0.93, blue: 0.55, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: head))
+            text.draw(with: CGRect(x: 12, y: 12, width: width - 24, height: head - 24), options: .usesLineFragmentOrigin, context: nil)
+            screen.draw(at: CGPoint(x: 0, y: head))
+            UIColor.systemGreen.setStroke()
+            for frame in frames {
+                let path = UIBezierPath(roundedRect: frame.insetBy(dx: -4, dy: -4).offsetBy(dx: 0, dy: head), cornerRadius: 10)
+                path.lineWidth = 4
+                path.stroke()
+            }
+        }
+        let attachment = XCTAttachment(image: picture)
         attachment.name = full
         attachment.lifetime = .keepAlways
         add(attachment)
         guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { return }
         try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
-        try? picture.pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(full).png"))
+        try? picture.pngData()?.write(to: URL(fileURLWithPath: "\(out)/\(full).png"))
     }
 }

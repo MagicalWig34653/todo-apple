@@ -13,6 +13,12 @@
 - Offen: Server mergen und deployen, Lauf gegen den echten Server, Ton auf einem echten iPhone, Szene 07, Weg Mac, Mac-App, Bildschirmsperre (kein Hintergrundton).
 - Kein TestFlight, kein Upload.
 
+## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 1 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r2`
+- Reiter-Abzeichen rot nur bei Blockierung, dezentes Blau mit Kontrasttest, Aufgabenzahl immer mit Symbol, ein Review-Symbol, UI-Test mit allen Zuständen und beschrifteten Bildern.
+- Dazu gefunden und behoben: ausgewählte Zeile (iPad) unlesbar, langer Name in der iPad-Leiste abgeschnitten.
+- Tests: `swift test --package-path TodoCore` 661 (44 übersprungen, 0 Fehler); `SidebarAttentionUITests` iPhone/iPad hell/dunkel grün; ProjectsTab/TabSwitch/TodoUITests 23 grün, 8 übersprungen; macOS `build-for-testing` grün.
+- Offen: Abnahme, danach TestFlight. Mac nicht im Bild (App-Start öffnet immer ein Fenster, in der Session verboten). Volle iOS-UI-Suite nicht gelaufen.
+
 ## Nachtrag 05.12.2026 Seitenleiste markiert offene Fragen und Reviews (Karte 652BCAD4)
 - Projektzeilen (iPad/Mac-Seitenleiste, iPhone-Tab „Projekte“, Favoriten) und „Für dich“ in der Seitenleiste: rot mit Warnsymbol nur blockierende, Rest dezent; zugeklappte Eltern zählen Unterprojekte mit; schmal: Markierung unter dem Namen. Quelle `summary.concerningByProject`. Nachladen fehlgeschlagen: „Zahlen nicht aktuell · Neu laden“.
 - Tests: `SidebarAttentionTests` rot -> grün; `swift test --package-path TodoCore` 636 (43 übersprungen, 0 Fehler); `SidebarAttentionUITests` iPhone und iPad, hell und dunkel, grün gegen echtes Backend (3abc23d7); ProjectsTab/TabSwitch/TodoUITests 23 grün, 8 übersprungen (vor der letzten Layout-Änderung).

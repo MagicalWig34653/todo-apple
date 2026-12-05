@@ -36,8 +36,42 @@ public struct AttentionMark: Sendable, Equatable {
         }
     }
 
+    /// Phone tab badge (one per tab on iOS): while something blocks only that number, with the warning sign, on red;
+    /// otherwise the total on the quiet colour. So red never stands for more than what blocks.
+    public var tabBadge: String? {
+        if blocking > 0 { return "⚠︎ " + Self.capped(blocking, max: 9) }
+        return count > 0 ? Self.capped(count, max: 9) : nil
+    }
+
     /// Above `max` a mark reads "max+" so it keeps its width; spoken words keep the exact number.
     public static func capped(_ n: Int, max: Int) -> String { n > max ? "\(max)+" : String(n) }
+}
+
+/// Colours of the marks as 0xRRGGBB, here so their contrast is tested.
+public enum AttentionPalette {
+    public static let blockingFill: UInt32 = 0xC2211C
+    /// Quiet tab badge behind white text.
+    public static let quietFill: UInt32 = 0x0A56B0
+    public static let quietLight: UInt32 = 0x0A56B0
+    public static let quietLightHighContrast: UInt32 = 0x003F88
+    public static let quietDark: UInt32 = 0x6CB2FF
+    public static let quietDarkHighContrast: UInt32 = 0x9CCBFF
+    /// Row, canvas and sidebar grounds the quiet mark sits on.
+    public static let lightGrounds: [UInt32] = [0xFFFFFF, 0xF7F7F7, 0xF2F2F7]
+    public static let darkGrounds: [UInt32] = [0x1C1C1E, 0x262628, 0x2C2C2E]
+
+    /// WCAG 2 contrast ratio.
+    public static func contrast(_ a: UInt32, _ b: UInt32) -> Double {
+        func luminance(_ c: UInt32) -> Double {
+            let l = [16, 8, 0].map { shift -> Double in
+                let v = Double((c >> UInt32(shift)) & 0xFF) / 255
+                return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]
+        }
+        let (x, y) = (luminance(a), luminance(b))
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
 }
 
 extension CommandSummary {

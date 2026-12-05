@@ -42,3 +42,28 @@ final class SidebarAttentionTests: XCTestCase {
         XCTAssertEqual(try summary(nil).attentionByProject, [:])
     }
 }
+
+/// Acceptance round 1: phone tab badge follows the row rule; the quiet colour is readable (WCAG 1.4.3).
+final class AttentionStyleTests: XCTestCase {
+    func testTabBadgeShowsWarningOnlyWhileSomethingBlocks() {
+        XCTAssertEqual(AttentionMark(count: 5, blocking: 1).tabBadge, "⚠︎ 1")
+        XCTAssertEqual(AttentionMark(count: 4).tabBadge, "4")
+        XCTAssertEqual(AttentionMark(count: 12, blocking: 11).tabBadge, "⚠︎ 9+")
+        XCTAssertEqual(AttentionMark(count: 12).tabBadge, "9+")
+        XCTAssertNil(AttentionMark().tabBadge)
+    }
+
+    func testQuietColourContrast() {
+        let p = AttentionPalette.self
+        for (text, grounds) in [(p.quietLight, p.lightGrounds), (p.quietLightHighContrast, p.lightGrounds),
+                                (p.quietDark, p.darkGrounds), (p.quietDarkHighContrast, p.darkGrounds)] {
+            for ground in grounds {
+                let ratio = p.contrast(text, ground)
+                print(String(format: "contrast %06X on %06X = %.2f", text, ground, ratio))
+                XCTAssertGreaterThanOrEqual(ratio, 4.5)
+            }
+        }
+        XCTAssertGreaterThanOrEqual(p.contrast(0xFFFFFF, p.quietFill), 4.5, "white on the quiet tab badge")
+        XCTAssertGreaterThanOrEqual(p.contrast(0xFFFFFF, p.blockingFill), 4.5)
+    }
+}
