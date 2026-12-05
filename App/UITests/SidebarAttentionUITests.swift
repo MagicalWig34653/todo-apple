@@ -126,7 +126,7 @@ final class SidebarAttentionUITests: XCTestCase {
             let end = Date().addingTimeInterval(20)
             while warns() != blocking && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
             XCTAssertEqual(warns(), blocking, "tab Für dich: label '\(tab.label)', value '\(String(describing: tab.value))'")
-            shot(name, caption, [tab, app.tabBars.buttons["Jetzt"]])
+            shot(name, caption, [tab, app.tabBars.buttons["Jetzt"]], oneFrame: true)
         }
     }
 
@@ -196,11 +196,13 @@ final class SidebarAttentionUITests: XCTestCase {
     }
 
     /// Upright screenshot, a frame around the elements and the line what to check; on iPad cut to the sidebar.
-    private func shot(_ name: String, _ caption: String, _ elements: [XCUIElement]) {
+    private func shot(_ name: String, _ caption: String, _ elements: [XCUIElement], oneFrame: Bool = false) {
         let full = "markierung-\(pad ? "ipad" : "iphone")-\(look)-\(name)"
         Thread.sleep(forTimeInterval: 1)
         let screen = XCUIScreen.main.screenshot().image
-        let frames = elements.filter(\.exists).map(\.frame)
+        var frames = elements.filter(\.exists).map(\.frame)
+        // Neighbouring tabs get one frame: two would run through the badge between them.
+        if oneFrame, let first = frames.first { frames = [frames.reduce(first) { $0.union($1) }] }
         let width = pad ? min(screen.size.width, max(420, (frames.map(\.maxX).max() ?? 0) + 40)) : screen.size.width
         let text = NSAttributedString(string: "Hier prüfen: " + caption, attributes: [.font: UIFont.boldSystemFont(ofSize: 17), .foregroundColor: UIColor.black])
         let head = ceil(text.boundingRect(with: CGSize(width: width - 24, height: 400), options: .usesLineFragmentOrigin, context: nil).height) + 24
