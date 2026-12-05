@@ -284,6 +284,7 @@ struct BoardCard: View {
                             .multilineTextAlignment(.leading)
                     }
                     metaLine
+                    TaskTimesLine(created: task.createdAt, updated: task.updatedAt)
                 }
                 .padding(.top, 3)
                 .contentShape(Rectangle())
@@ -332,6 +333,7 @@ struct BoardCard: View {
         if let sub = meta.subtaskProgress[task.id] { parts.append(String(localized: "a11y.subtasks \(sub.done) \(sub.total)")) }
         let labels = meta.labels(for: task.id).map(\.name)
         if !labels.isEmpty { parts.append(labels.joined(separator: ", ")) }
+        if let times = TaskTimesLine.spoken(created: task.createdAt, updated: task.updatedAt) { parts.append(times) }
         return parts.joined(separator: ", ")
     }
 

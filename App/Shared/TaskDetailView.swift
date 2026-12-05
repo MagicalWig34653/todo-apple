@@ -556,7 +556,7 @@ struct TaskDetailView: View {
                 // Classic projects keep the short detail, except for a review with variants (the default for new projects is
                 // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
                 if let context = model.context, AgentContextCard.hasContent(context),
-                   management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || focused != nil {
+                   management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || !context.answeredQuestions.isEmpty || focused != nil {
                     AgentContextCard(context: context, busy: model.agentBusy,
                                      onAnswer: { q, text in Task { await model.answer(q, with: text, app) } },
                                      onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
@@ -700,8 +700,10 @@ struct TaskDetailView: View {
                         .accessibilityIdentifier("task.description")
                 }
                 AdaptiveStack(spacing: Space.s) {
-                    AuditTimeText(date: model.context?.task.createdAt ?? model.task.createdAt, label: "time.created", identifier: "audit.created")
-                    AuditTimeText(date: model.context?.task.updatedAt ?? model.task.updatedAt, label: "time.updated", identifier: "audit.updated")
+                    // With a question or review on the card, "erstellt" would read like theirs: name the task (PWA, card 330C57F8 B3).
+                    let ofTask = model.context?.namesTaskTimes == true
+                    AuditTimeText(date: model.context?.task.createdAt ?? model.task.createdAt, label: ofTask ? "time.taskCreated" : "time.created", identifier: "audit.created")
+                    AuditTimeText(date: model.context?.task.updatedAt ?? model.task.updatedAt, label: ofTask ? "time.taskUpdated" : "time.updated", identifier: "audit.updated")
                 }
                 .font(.caption).foregroundStyle(Color.textSecondary)
             }

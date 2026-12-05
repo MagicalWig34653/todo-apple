@@ -34,7 +34,7 @@ final class AuditTimesServerE2E: XCTestCase {
         let requested = element(app, "audit.requested")
         XCTAssertTrue(requested.waitForExistence(timeout: 20), "'angefragt' line of the review")
         XCTAssertTrue(requested.label.hasPrefix("angefragt"), "label: \(requested.label)")
-        XCTAssertEqual((requested.value as? String)?.range(of: #"^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}:\d{2} GMT\+[12]$"#, options: .regularExpression) != nil, true, "exact moment shape: \(String(describing: requested.value))")
+        XCTAssertEqual((requested.value as? String)?.range(of: #"^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}:\d{2} (MEZ|MESZ)$"#, options: .regularExpression) != nil, true, "exact moment shape: \(String(describing: requested.value))")
         app.terminate()
     }
 
@@ -46,8 +46,7 @@ final class AuditTimesServerE2E: XCTestCase {
         let zone = TimeZone(identifier: "Europe/Berlin")!
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = zone; f.dateFormat = "dd.MM.yyyy, HH:mm:ss"
-        let hours = zone.secondsFromGMT(for: date) / 3600
-        return "\(f.string(from: date)) GMT\(hours >= 0 ? "+" : "-")\(abs(hours))"
+        return "\(f.string(from: date)) \(zone.isDaylightSavingTime(for: date) ? "MESZ" : "MEZ")"
     }
 
     private func serverTimes(server: String, token: String) throws -> (Date, Date) {

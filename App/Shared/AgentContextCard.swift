@@ -53,7 +53,7 @@ struct AgentContextCard: View {
 
     static func hasContent(_ c: TaskContext) -> Bool {
         c.workflow.claimedLabel != nil || c.workflow.blockedReason?.isEmpty == false || !c.progressNotes.isEmpty
-            || c.questions.contains(where: \.isOpen) || c.review != nil || !c.builds.isEmpty
+            || !c.questions.isEmpty || c.review != nil || !c.builds.isEmpty
     }
 
     private var openQuestions: [Question] { context.questions.filter(\.isOpen) }
@@ -76,6 +76,9 @@ struct AgentContextCard: View {
                                        busy: busy) { onAnswer(q, $0) }
                 }
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
+            }
+            ForEach(context.answeredQuestions) { q in
+                focusTarget(q.id, "question") { answeredQuestion(q) }
             }
             if let review = context.review {
                 focusTarget(review.id, "review") {
@@ -107,6 +110,26 @@ struct AgentContextCard: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(focused == id ? "card.focus.\(kind)" : "card.\(kind).\(id.uuidString)")
             .id(Self.anchor(id))
+    }
+
+    /// Answered question: what was asked and when, then the answer and when it came (like the PWA's answered card).
+    private func answeredQuestion(_ q: Question) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Label { Text("agent.question.answered") } icon: { Image(systemName: "checkmark.bubble.fill").foregroundStyle(Color.tileGreen) }
+                .font(.subheadline.weight(.semibold))
+            FlowLayout(spacing: Space.s) {
+                if let who = q.askerDisplay { Text(verbatim: who) }
+                AuditTimeText(date: q.createdAt, label: "time.asked", identifier: "audit.asked")
+                AuditTimeText(date: q.answeredAt, label: "time.answered", identifier: "audit.answered")
+            }
+            .font(.caption).foregroundStyle(Color.textSecondary)
+            MarkdownText(q.prompt).font(.subheadline).lineLimit(6).fixedSize(horizontal: false, vertical: true)
+            if let answer = q.answer, !answer.isEmpty {
+                Text(verbatim: answer).font(.subheadline.weight(.semibold))
+                    .padding(.leading, Space.s)
+                    .overlay(alignment: .leading) { Capsule().fill(Color.hairline).frame(width: Space.xxs) }
+            }
+        }
     }
 
     private var header: some View {

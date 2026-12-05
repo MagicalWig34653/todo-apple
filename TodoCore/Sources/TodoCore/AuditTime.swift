@@ -1,8 +1,8 @@
 import Foundation
 
-/// Audit timestamps ("erstellt", "gestellt", "entschieden", ...) show the exact moment in Berlin time, whatever the device
-/// zone or locale is. Same shape as the PWA tooltip: `22.11.2026, 10:18:17 GMT+1`. The relative text next to it comes from the
-/// system formatter.
+/// Audit timestamps ("erstellt", "gestellt", "beantwortet", ...) show the exact moment in Berlin time, whatever the device
+/// zone or locale is. Same shape as the PWA tooltip: `22.11.2026, 10:18:17 MEZ` (summer: MESZ), never a technical `GMT+1`.
+/// The zone name tells the two 02:30 of the autumn clock change apart. The relative text next to it comes from the system formatter.
 public enum AuditTime {
     public static let zone = TimeZone(identifier: "Europe/Berlin") ?? .gmt
 
@@ -12,7 +12,22 @@ public enum AuditTime {
         f.calendar = Calendar(identifier: .gregorian)
         f.timeZone = zone
         f.dateFormat = "dd.MM.yyyy, HH:mm:ss"
-        let hours = zone.secondsFromGMT(for: date) / 3600
-        return "\(f.string(from: date)) GMT\(hours >= 0 ? "+" : "-")\(abs(hours))"
+        return "\(f.string(from: date)) \(zone.secondsFromGMT(for: date) >= 7200 ? "MESZ" : "MEZ")"
+    }
+
+    /// Board card: "geändert" only shows when the card changed at least a second after it was created (PWA `TaskTimes`).
+    public static func showsChange(created: Date?, updated: Date?) -> Bool {
+        guard let created, let updated else { return false }
+        return updated.timeIntervalSince(created) >= 1
+    }
+}
+
+extension TaskContext {
+    /// With a question or review on the card the task's own times read "Aufgabe erstellt" / "Aufgabe zuletzt geändert".
+    public var namesTaskTimes: Bool { !questions.isEmpty || review != nil }
+
+    /// Answered questions in the order they were answered.
+    public var answeredQuestions: [Question] {
+        questions.filter { $0.state == "answered" }.sorted { ($0.answeredAt ?? .distantPast) < ($1.answeredAt ?? .distantPast) }
     }
 }

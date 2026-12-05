@@ -4342,6 +4342,16 @@
         }
       }
     },
+    "time.changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geändert"
+          }
+        }
+      }
+    },
     "time.created": {
       "localizations": {
         "de": {
@@ -4368,6 +4378,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "angefragt"
+          }
+        }
+      }
+    },
+    "time.taskCreated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe erstellt"
+          }
+        }
+      }
+    },
+    "time.taskUpdated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe zuletzt geändert"
           }
         }
       }
@@ -6020,6 +6050,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Änderungen angefordert"
+          }
+        }
+      }
+    },
+    "agent.question.answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage beantwortet"
           }
         }
       }
