@@ -41,6 +41,9 @@ struct BrainView: View {
 struct BrainContent: View {
     @Environment(AppModel.self) private var app
     @Bindable var model: BrainModel
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Height of the call card, so its scroll area is exactly as tall as the card (at most 340 pt).
+    @State private var callCardHeight: CGFloat = 0
 
     private var bottomID: String { "brain.bottom" }
     #if os(iOS)
@@ -77,7 +80,9 @@ struct BrainContent: View {
                 if !model.thread.loaded {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "brain.failed", message: "brain.failedHint") }
                     else { SkeletonRows(count: 3) }
-                } else if model.isEmpty {
+                } else if model.isEmpty, !(app.callLog.notice != nil && typeSize.isAccessibilitySize) {
+                    // At accessibility sizes there is no room for it between the call card and the input: the card
+                    // says what to do, and the empty state would be cut off.
                     EmptyState(symbol: "waveform", title: "brain.empty", message: Self.emptyHint, tint: .tilePurple)
                 }
             }
@@ -93,15 +98,30 @@ struct BrainContent: View {
         #if os(iOS)
         .safeAreaInset(edge: .top, spacing: 0) {
             if app.callLog.notice != nil {
-                // At large text sizes the card scrolls on its own instead of pushing the thread off the screen.
-                ViewThatFits(in: .vertical) {
-                    CallNoticeCard(log: app.callLog)
-                    ScrollView { CallNoticeCard(log: app.callLog) }
+                Group {
+                    if typeSize.isAccessibilitySize {
+                        // The short card (title, start of the reason, "Ganzen Grund lesen") at its own height: nothing
+                        // hides inside it.
+                        CallNoticeCard(log: app.callLog)
+                    } else {
+                        // A long reason scrolls inside the card, with a visible scroll bar, instead of pushing the thread
+                        // off the screen. The area is as tall as the card (a flexible frame centred it in 340 pt and
+                        // left an empty band above).
+                        ScrollView {
+                            CallNoticeCard(log: app.callLog)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { callCardHeight = $0 }
+                        }
+                        .frame(height: min(callCardHeight, 340))
+                        .scrollBounceBehavior(.basedOnSize)
+                        .scrollIndicators(.visible).scrollIndicatorsFlash(onAppear: true)
+                    }
                 }
-                .frame(maxHeight: 340)
                 .padding(.bottom, Space.s).frame(maxWidth: .infinity).background(Color.canvas)
             }
         }
+        // A conversation keeps its title in the bar (like Messages): with the call card on top, the large title was
+        // hidden and only "Nachricht an das Brain" said where one is.
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button { app.callLog.showList = true } label: { Label("calls.open", systemImage: "phone") }
