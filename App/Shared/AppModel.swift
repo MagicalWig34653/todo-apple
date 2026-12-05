@@ -826,6 +826,12 @@ final class AppModel {
     /// Lage-Ampel of the watcher (bar on "Für dich" and in the sidebar).
     let systemStatus = SystemStatusModel()
 
+    /// "Für dich" as a whole: everything that waits, with the blocking questions among it.
+    var attentionMark: AttentionMark {
+        let blocking = commandSummary?.attentionByProject.values.reduce(0) { $0 + $1.blocking } ?? 0
+        return AttentionMark(count: attentionCount, blocking: min(blocking, attentionCount))
+    }
+
     /// The last reload of `commandSummary` failed: the sidebar marks may be out of date.
     var attentionStale = false
 

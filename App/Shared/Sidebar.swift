@@ -143,18 +143,26 @@ struct SidebarList: View {
         } label: { row })
     }
 
+    /// The iPad sidebar paints its selected row in the accent colour without raising `backgroundProminence`.
+    private func highlighted(_ item: SidebarItem) -> Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad && model.selection == item
+        #else
+        false // macOS raises backgroundProminence, and only while the selection is drawn solid.
+        #endif
+    }
+
     private func subtree(_ node: ProjectNode) -> [UUID] { [node.id] + (node.children ?? []).flatMap(subtree) }
 
     private var feedRow: some View {
-        let count = model.attentionCount
-        let blocking = (model.commandSummary?.attentionByProject.values.reduce(0) { $0 + $1.blocking }) ?? 0
-        let mark = AttentionMark(count: count, blocking: min(blocking, count))
+        let mark = model.attentionMark
+        let count = mark.count
         return link(.feed) {
             HStack(spacing: Space.m) {
                 IconTile(symbol: "sparkles", tint: .tileBlue, size: SidebarMetrics.iconColumn)
                 Text("view.feed").font(.body.weight(.medium))
                 Spacer(minLength: Space.xs)
-                if count > 0 { AttentionBadges(mark: mark, total: true) }
+                if count > 0 { AttentionBadges(mark: mark, total: true, selected: highlighted(.feed)) }
             }
             .frame(minHeight: rowMinHeight)
             .accessibilityElement(children: .ignore)
@@ -175,7 +183,7 @@ struct SidebarList: View {
     }
 
     private func projectLabel(_ p: Project, count: Int, mark: AttentionMark) -> some View {
-        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark)
+        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark, highlighted: highlighted(.project(p.id)))
     }
 
     @ViewBuilder private func projectMenu(_ p: Project) -> some View {
@@ -536,16 +544,19 @@ struct ProjectRowLabel: View {
     let color: Color
     let count: Int
     var mark = AttentionMark()
+    var highlighted = false
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.backgroundProminence) private var prominence
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
     @ScaledMetric(relativeTo: .body) private var iconColumn = SidebarMetrics.iconColumn
 
     var body: some View {
-        let selected = prominence == .increased
+        let selected = highlighted || prominence == .increased
         HStack(spacing: Space.m) {
             Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(selected ? Color.onBrand : color).frame(width: iconColumn)
             if mark.count > 0 {
                 // Narrow sidebar (iPad, Mac) or large text: the mark moves below, it never shortens the name.
+                // There the name takes as many lines as it needs.
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Space.m) {
                         Text(verbatim: name).lineLimit(1).fixedSize()
@@ -553,14 +564,14 @@ struct ProjectRowLabel: View {
                         trailing(selected)
                     }
                     VStack(alignment: .leading, spacing: Space.xs / 2) {
-                        Text(verbatim: name).lineLimit(1)
+                        Text(verbatim: name).fixedSize(horizontal: false, vertical: true)
                         HStack(spacing: Space.s) { trailing(selected) }
                     }
                     .padding(.vertical, Space.xs / 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
-                Text(verbatim: name).lineLimit(1)
+                Text(verbatim: name).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 Spacer(minLength: Space.xs)
                 trailing(selected)
             }
@@ -576,8 +587,8 @@ struct ProjectRowLabel: View {
         if mark.count > 0 { AttentionBadges(mark: mark, selected: selected) }
         if count > 0 {
             HStack(spacing: 2) {
-                // Beside a mark the bare number reads like a second mark: say that it counts tasks.
-                if mark.count > 0 { Image(systemName: "checklist").accessibilityHidden(true) }
+                // Always with its own symbol, as in the PWA: a bare number reads like a mark.
+                Image(systemName: "checklist").accessibilityHidden(true)
                 Text(verbatim: String(count)).monospacedDigit()
             }
             .font(.caption).foregroundStyle(selected ? Color.onBrand : Color.textSecondary)

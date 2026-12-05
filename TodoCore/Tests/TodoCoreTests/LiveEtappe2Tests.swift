@@ -455,6 +455,10 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await a.requestReview(taskID: plan.id, summary: "Bauplan ist fertig.", agentName: "Claude")
             _ = try await a.askQuestion(taskID: t3.id, prompt: "Soll die Startseite zuerst auf Mobil optimiert werden?", options: ["Ja, mobil zuerst", "Desktop zuerst"], blocking: false, agentName: "Claude")
             _ = try await a.requestReview(taskID: e5.id, summary: "Drei Fliesen stehen zur Wahl.", agentName: "Claude")
+            // Long name, for large text.
+            let long = try await a.createProject(name: "Vereinssatzung und Datenschutzerklärung überarbeiten")
+            let draft = try await a.createTask(projectID: long.id, title: "Entwurf lesen")
+            _ = try await a.requestReview(taskID: draft.id, summary: "Entwurf liegt vor.", agentName: "Claude")
         }
         if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_W3"] == "1" {
             // Wave 3 demo: criteria, a prerequisite, a milestone, project modes and two agent confirmations.

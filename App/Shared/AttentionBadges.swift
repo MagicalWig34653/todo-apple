@@ -5,23 +5,32 @@ import TodoCore
 /// blocking ones, a quiet outlined part for the rest. `total` is the "Für dich" row: it counts more than questions and
 /// reviews of one project, so its quiet part carries no kind symbol.
 struct AttentionBadges: View {
+    /// The one symbol for a waiting review, in the sidebar and on "Für dich".
+    static let reviewSymbol = "checkmark.seal"
+
     let mark: AttentionMark
     var total = false
     var selected = false
+    /// macOS raises this on the solid selected row; the iPad sidebar does not, there the caller passes `selected`.
+    @Environment(\.backgroundProminence) private var prominence
 
     private var cap: Int { total ? 99 : 9 }
 
     var body: some View {
+        let selected = self.selected || prominence == .increased
         HStack(spacing: Space.xs / 2) {
             if mark.blocking > 0 {
                 part(mark.blocking, symbols: ["exclamationmark.octagon.fill"])
-                    .foregroundStyle(selected ? Color.brand : Color.white)
-                    .background(selected ? Color.white : Color.attentionBlocking, in: Capsule())
+                    .foregroundStyle(Color.white)
+                    .background(Color.attentionBlocking, in: Capsule())
+                    // On the accent-coloured selected row a white ring keeps the red apart from the red around it.
+                    .overlay(Capsule().strokeBorder(Color.white, lineWidth: selected ? 1.5 : 0))
             }
             if mark.open > 0 {
                 part(mark.open, symbols: total ? [] : symbols)
-                    .foregroundStyle(selected ? Color.onBrand : Color.tileBlue)
-                    .overlay(Capsule().strokeBorder(selected ? Color.onBrand : Color.tileBlue, lineWidth: 1))
+                    .foregroundStyle(selected ? Color(rgb: AttentionPalette.quietFill) : Color.attentionQuiet)
+                    .background(selected ? Color.white : Color.clear, in: Capsule())
+                    .overlay(Capsule().strokeBorder(selected ? Color.white : Color.attentionQuiet, lineWidth: selected ? 0 : 1))
             }
         }
         .fixedSize()
@@ -32,8 +41,8 @@ struct AttentionBadges: View {
     private var symbols: [String] {
         switch mark.openKind {
         case .question: ["questionmark.bubble"]
-        case .review: ["checkmark.rectangle"]
-        case .mixed: ["questionmark.bubble", "checkmark.rectangle"]
+        case .review: [Self.reviewSymbol]
+        case .mixed: ["questionmark.bubble", Self.reviewSymbol]
         }
     }
 
@@ -57,8 +66,66 @@ struct AttentionBadges: View {
 
 extension Color {
     /// Dark enough for white text in both appearances.
-    static let attentionBlocking = Color(red: 0.76, green: 0.13, blue: 0.11)
+    static let attentionBlocking = Color(rgb: AttentionPalette.blockingFill)
+    /// Text and outline of the quiet part: 4.5:1 or more in light, dark and increased contrast (`AttentionStyleTests`).
+    static let attentionQuiet: Color = {
+        #if os(iOS)
+        Color(uiColor: UIColor { t in
+            let high = t.accessibilityContrast == .high
+            let dark = t.userInterfaceStyle == .dark
+            return UIColor(Color(rgb: dark ? (high ? AttentionPalette.quietDarkHighContrast : AttentionPalette.quietDark)
+                                           : (high ? AttentionPalette.quietLightHighContrast : AttentionPalette.quietLight)))
+        })
+        #else
+        Color(nsColor: NSColor(name: nil) { a in
+            let match = a.bestMatch(from: [.aqua, .darkAqua, .accessibilityHighContrastAqua, .accessibilityHighContrastDarkAqua])
+            let value: UInt32 = switch match {
+            case .darkAqua?: AttentionPalette.quietDark
+            case .accessibilityHighContrastAqua?: AttentionPalette.quietLightHighContrast
+            case .accessibilityHighContrastDarkAqua?: AttentionPalette.quietDarkHighContrast
+            default: AttentionPalette.quietLight
+            }
+            return NSColor(Color(rgb: value))
+        })
+        #endif
+    }()
+
+    init(rgb: UInt32) {
+        self.init(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
+    }
 }
+
+#if os(iOS)
+/// SwiftUI draws every tab badge red; the colour per tab is only settable on the UIKit item. Text stays SwiftUI's.
+struct TabBadgeColors: UIViewRepresentable {
+    let blocking: Bool
+    /// Changes whenever SwiftUI may have rebuilt the items.
+    let refresh: String
+    let tabs: [Int]
+
+    func makeUIView(context: Context) -> Probe { Probe() }
+    func updateUIView(_ view: Probe, context: Context) {
+        view.color = UIColor(blocking ? Color.attentionBlocking : Color(rgb: AttentionPalette.quietFill))
+        view.tabs = tabs
+        view.apply()
+    }
+
+    final class Probe: UIView {
+        var color = UIColor.systemRed
+        var tabs: [Int] = []
+        override func didMoveToWindow() { super.didMoveToWindow(); apply() }
+        func apply() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let root = window?.rootViewController, let items = Self.tabs(in: root)?.tabBar.items else { return }
+                for i in tabs where i < items.count { items[i].badgeColor = color }
+            }
+        }
+        private static func tabs(in c: UIViewController) -> UITabBarController? {
+            (c as? UITabBarController) ?? c.children.lazy.compactMap { tabs(in: $0) }.first
+        }
+    }
+}
+#endif
 
 #if DEBUG
 private struct AttentionPreview: View {
