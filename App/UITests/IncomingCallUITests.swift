@@ -47,6 +47,9 @@ final class IncomingCallUITests: XCTestCase {
         XCTAssertFalse(element("call.notice").label.contains("schreibt dir das Brain"), "no promise the app cannot keep")
         XCTAssertTrue(app.navigationBars.staticTexts["Brain"].firstMatch.isHittable, "the title Brain stays above the card")
         XCTAssertTrue(element("brain.composer").exists, "the brain thread is open below the card")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Sprachnachricht an das Brain")).firstMatch.exists,
+                      "the empty thread below speaks of voice messages, not of talking")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sprich mit dem Brain")).firstMatch.exists)
         try await expectOutcomes(["missed"], "no conversation: reported as missed, never answered")
         frames("anruf-angenommen-grund-\(dark ? "dunkel" : "hell")", ["call.notice.all"])
 
@@ -83,6 +86,10 @@ final class IncomingCallUITests: XCTestCase {
         XCTAssertTrue(element("call.notice.more").waitForExistence(timeout: 5), "a button says that there is more")
         frames("anruf-angenommen-grosse-schrift-\(dark ? "dunkel" : "hell")", ["call.notice.more"])
         expectLabel("call.notice.reason", contains: Self.reason)
+        // Why the call ended and how to answer stays on the short card, not only behind the button.
+        XCTAssertTrue(element("call.notice.shortHint").isHittable, "the short hint is on the screen")
+        expectLabel("call.notice.shortHint", contains: "Telefonieren geht noch nicht, darum ist der Anruf beendet")
+        expectLabel("call.notice.shortHint", contains: "Nachricht oder Sprachnachricht")
         XCTAssertTrue(element("call.notice.close").isHittable, "close is reachable")
         XCTAssertTrue(element("call.notice.more").isHittable, "and is on the screen without scrolling inside the card")
         XCTAssertTrue(element("brain.composer").isHittable, "the thread's input stays usable below the card")
@@ -150,6 +157,46 @@ final class IncomingCallUITests: XCTestCase {
         frames("rueckruf-siri-\(dark ? "dunkel" : "hell")", ["call.notice.all"])
     }
 
+    func testCallbackCardAtLargestTextLight() async throws { try await callbackLargest(dark: false) }
+    func testCallbackCardAtLargestTextDark() async throws { try await callbackLargest(dark: true) }
+
+    private func callbackLargest(dark: Bool) async throws {
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]], "calls-outcome": ["body": [:]]])
+        launch(dark: dark, push: nil, action: "siri", largeText: true)
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
+        expectLabel("call.notice", contains: "Rückruf ans Brain")
+        XCTAssertTrue(element("call.notice.more").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("call.notice.shortHint").isHittable, "the short hint is on the screen")
+        expectLabel("call.notice.shortHint", contains: "Telefonieren geht noch nicht")
+        expectLabel("call.notice.shortHint", contains: "Nachricht oder Sprachnachricht")
+        XCTAssertTrue(element("call.notice.more").isHittable)
+        XCTAssertTrue(element("brain.composer").isHittable)
+        frames("rueckruf-grosse-schrift-\(dark ? "dunkel" : "hell")", ["call.notice.more"])
+    }
+
+    /// "Siri erlauben" is shown above (not decided yet); here Siri was switched off, and on.
+    func testSiriSwitchedOffAndOnLight() async throws { try await siriStates(dark: false) }
+    func testSiriSwitchedOffAndOnDark() async throws { try await siriStates(dark: true) }
+
+    private func siriStates(dark: Bool) async throws {
+        let look = dark ? "dunkel" : "hell"
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]]])
+        launch(dark: dark, push: nil, action: nil, select: "brain", siriStatus: "denied")
+        XCTAssertTrue(element("calls.open").waitForExistence(timeout: 30))
+        element("calls.open").tap()
+        XCTAssertTrue(app.staticTexts["Siri ist für Todolino ausgeschaltet."].waitForExistence(timeout: 10))
+        XCTAssertTrue(element("calls.siri.settings").isHittable, "a way to switch it on")
+        frames("anrufe-siri-aus-\(look)", ["calls.siri.settings"])
+        app.terminate()
+
+        launch(dark: dark, push: nil, action: nil, select: "brain", siriStatus: "authorized")
+        XCTAssertTrue(element("calls.open").waitForExistence(timeout: 30))
+        element("calls.open").tap()
+        XCTAssertTrue(app.staticTexts["Siri ist für Todolino eingeschaltet."].waitForExistence(timeout: 10))
+        XCTAssertFalse(element("calls.siri.allow").exists, "nothing left to allow")
+        shot("anrufe-siri-an-\(look)")
+    }
+
     func testSiriIgnoresSomebodyElse() async throws {
         try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]]])
         launch(dark: false, push: nil, action: "siri", siriName: "Mama")
@@ -163,11 +210,14 @@ final class IncomingCallUITests: XCTestCase {
 
     private func listStates(dark: Bool) async throws {
         let look = dark ? "dunkel" : "hell"
-        try await control(["calls-list": ["body": ["items": [Any]()]]])
+        // The first load from a slow server shows placeholders (later opens keep the calls already loaded), then empty.
+        try await control(["calls-list": ["delay": 6, "body": ["items": [Any]()]]])
         launch(dark: dark, push: nil, action: nil, select: "brain")
         XCTAssertTrue(element("calls.open").waitForExistence(timeout: 30))
         element("calls.open").tap()
-        XCTAssertTrue(app.staticTexts["Noch keine Anrufe"].waitForExistence(timeout: 10))
+        XCTAssertTrue(element("calls.loading").waitForExistence(timeout: 3), "loading shows placeholders")
+        shot("anrufe-laden-\(look)")
+        XCTAssertTrue(app.staticTexts["Noch keine Anrufe"].waitForExistence(timeout: 15))
         shot("anrufe-leer-\(look)")
 
         try await control(["calls-list": ["status": 500]])
@@ -186,6 +236,8 @@ final class IncomingCallUITests: XCTestCase {
         closeSheet()
         element("calls.open").tap()
         XCTAssertTrue(app.staticTexts["Anrufe gibt es hier noch nicht"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Dein Server kennt noch keine Anrufe vom Brain."].exists)
+        shot("anrufe-nicht-verfuegbar-\(look)")
     }
 
     // MARK: Helpers
@@ -209,7 +261,8 @@ final class IncomingCallUITests: XCTestCase {
         ]
     }
 
-    private func launch(dark: Bool, push call: UUID?, action: String?, siriName: String? = nil, select: String? = nil, largeText: Bool = false) {
+    private func launch(dark: Bool, push call: UUID?, action: String?, siriName: String? = nil, select: String? = nil, largeText: Bool = false,
+                        siriStatus: String = "notDetermined") {
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
@@ -218,7 +271,7 @@ final class IncomingCallUITests: XCTestCase {
         if let action { app.launchEnvironment["TODO_DEBUG_VOIP_ACTION"] = action }
         if let siriName { app.launchEnvironment["TODO_DEBUG_SIRI_NAME"] = siriName }
         if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
-        app.launchEnvironment["TODO_DEBUG_SIRI_STATUS"] = "notDetermined"
+        app.launchEnvironment["TODO_DEBUG_SIRI_STATUS"] = siriStatus
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
         if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()

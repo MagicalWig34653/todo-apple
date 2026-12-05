@@ -1,5 +1,9 @@
 # Apple – Status
 
+## 5.12.2026 (Nachforderung R3, Karte 48BD0E19, PR #21)
+- R3-1: Kopfzeile Brain: „Gespräch“ (roter Hörer) und „Anrufe“ (Uhr-Symbol), beide mit Wort. UI-Test `PhoneCallUITests/testHeaderButtonsAreTold` rot (Zeile 36), danach grün, `PhoneCallUITests` hell und dunkel 5/5. Bilder `docs/screenshots/telefon-t2-r4/`.
+- R3-4, R3-6, R3-7: unverändert, begründet in `entscheidungen.md`. R3-5 betrifft nur das Bildlabel an der Karte.
+- Offen: Mac-Bilder (R3-3) brauchen den Gesprächsbildschirm auf dem Mac (`#if os(iOS)`), Entscheidung des Brains; Karte nicht beschreibbar (Todolino nicht angemeldet).
 ## 5.12.2026: Telefon T2, Nachforderung der Abnahme (PR #21)
 
 - Behoben: Kontrast der Knöpfe, Knopf „Gespräch“ mit Wort, „Monatsgrenze erreicht“ (Plakette und Hinweis in #brain), Fehler vor Gesprächsbeginn als Blatt mit „Erneut versuchen“, nächster Schritt nach dem Speichern.
@@ -12,6 +16,22 @@
 - Schnittstelle: Server-Branch `t3/t2u-server`, Stand `b4d7dfd4`. Der Server führt das Gespräch (siehe `entscheidungen.md`).
 - Offen: Server mergen und deployen, Lauf gegen den echten Server, Ton auf einem echten iPhone, Szene 07, Weg Mac, Mac-App, Bildschirmsperre (kein Hintergrundton).
 - Kein TestFlight, kein Upload.
+## Nachtrag 05.12.2026 (5) Telefon T3 Nachforderung Runde 3 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r4`
+- B1: Kurze Karte bei Bedienhilfen-Schriftgrößen zeigt jetzt einen kurzen Hinweis: warum der Anruf beendet ist und dass man unten per Nachricht oder Sprachnachricht antwortet (Anruf und Rückruf).
+- B2: Leertext im Brain-Verlauf: „Halte das Mikrofon gedrückt für eine Sprachnachricht an das Brain, oder schreib eine Nachricht.“
+- B3: Die 10 alten Bilder aus Runde 2 hängen noch an der Karte (Löschen bei Lino angefragt); Unterschriften lassen sich nicht ändern.
+- B4: „Kein Gespräch“ in Türkis, „Abgelehnt“ in Orange.
+- Neu mit Bild: Rückrufkarte bei größter Schrift, Siri aus/an, „Server kennt keine Anrufe“, Laden (je hell/dunkel).
+- Leerzustände (`EmptyState`) brechen den Titel jetzt um statt ihn abzuschneiden („Anrufe gibt es hier noch nic…“ bei „Server kennt keine Anrufe“).
+- B5 (Platzhalter „Nachricht an…“ bei größter Schrift gekürzt): bestehende Eingabe, nicht geändert; das Mikrofon und „Nachricht“ bleiben erkennbar, der Hinweis auf der Karte nennt beides.
+- Tests: rot `b6e9106` (05.12. 13:08–13:15, 8 von 16 rot). Grün: UI `IncomingCallUITests` 16/16 (13:36, iPhone 18 Pro, iOS 27.0, ohne Wiederholung), `swift test --package-path TodoCore` 671 Tests, 44 übersprungen, 0 Fehler (14:04), Live-E2E `testLiveVoIPRegistrationAndCallOutcome` gegen lokales Backend (origin/main `30e99864`) grün (14:05), macOS- und iOS-Build ok. Kontrast der Knöpfe am Bild: hell 5,7:1, dunkel 6,3:1. Bilder in `docs/screenshots/anrufe-20B90D05/` neu (25, angesehen).
+
+## Nachtrag 05.12.2026 (4) Konzept „App wie PWA“ (Karte 1B8D2CE0), Branch `konzept/app-wie-pwa`
+- Nur Konzept, kein Code geändert, keine Testläufe. Quelle `design/app-wie-pwa/konzept.md`, PDF `Todolino-App-wie-PWA.pdf` (6 Seiten), neu erzeugen mit `pdf.py` und Chromium-Druck der HTML-Datei.
+- Bilder (hell) aus dem Simulator (main `ddc3cd8`) und der PWA (web wie origin/main `009b12d3`) gegen dasselbe Wegwerf-Backend.
+- Nachforderung nach Abnahme f-9492fe15: S. 1 Zielbild (Entwurf aus `zielbild.mjs`, kein App-Code; iPhone/iPad hell und dunkel) mit allen offenen Fragen und Geltungsbereich (iPhone, iPad, Mac; Watch unverändert), Zustände auf S. 5, nicht übernommene PWA-Schwächen auf S. 3, Negativliste ergänzt, Bilder größer als Ausschnitte. Bilder von PWA und App heute weiterhin nur hell.
+- Abnahme Runde 2: iPhone-Zielbild mit „Weitere Ansichten“, fünfter Zustand „ohne Rechte“, Belege mit deutschen Unterschriften (jetzt aus `zielbild.mjs`). Offen beim Brain: alte Anhänge an 1B8D2CE0 entfernen, Karten-Chats liefern.
+- Offen: Linos Blick aufs PDF (inkl. Frage Akzentfarbe Konto oder App-Rot), danach Schritt 1. Karten-Chats nicht ausgewertet (kein Board-Zugriff in der Sitzung). Doku im Hauptrepo nicht angefasst.
 
 ## Nachtrag 05.12.2026 (3) Telefon T3 Nachforderung Runde 2 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r3`
 - B1: Karte sagt „Telefonieren mit dem Brain geht noch nicht … halte das Mikrofon gedrückt für eine Sprachnachricht“ (Sprechen am Telefon vs. Sprachnachricht getrennt). Anrufliste nennt `missed` „Kein Gespräch“ mit „Nicht angenommen oder ohne Gespräch beendet.“, nicht mehr „Verpasst“.
