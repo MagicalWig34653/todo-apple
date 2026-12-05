@@ -4847,8 +4847,18 @@
         "de": {
           "variations": {
             "plural": {
-              "one": { "stringUnit": { "state": "translated", "value": "%lld wartet auf dich" } },
-              "other": { "stringUnit": { "state": "translated", "value": "%lld warten auf dich" } }
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wartet auf dich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld warten auf dich"
+                }
+              }
             }
           }
         }
@@ -13232,7 +13242,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zurückrufen mit Sprache geht in der App noch nicht. Schreib dem Brain hier unten oder halte das Mikrofon gedrückt."
+            "value": "Telefonieren mit dem Brain geht noch nicht. Schreib dem Brain hier eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
           }
         }
       }
@@ -13272,7 +13282,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sprechen mit dem Brain geht in der App noch nicht. Darum schreibt dir das Brain sein Anliegen hier in den Verlauf."
+            "value": "Telefonieren mit dem Brain geht noch nicht, darum ist der Anruf schon beendet. Antworte hier: Schreib eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
           }
         }
       }
@@ -13502,7 +13512,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Verpasst"
+            "value": "Kein Gespräch"
           }
         }
       }
@@ -13583,6 +13593,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anrufe gibt es hier noch nicht"
+          }
+        }
+      }
+    },
+    "call.notice.more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzen Grund lesen"
+          }
+        }
+      }
+    },
+    "calls.state.missed.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht angenommen oder ohne Gespräch beendet."
           }
         }
       }
