@@ -1,5 +1,9 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 1 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r2`
+- Reiter-Abzeichen rot nur bei Blockierung, dezentes Blau mit Kontrasttest, Aufgabenzahl immer mit Symbol, ein Review-Symbol, UI-Test mit allen Zuständen und beschrifteten Bildern.
+- Offen: Testläufe, Bilder, Merge; TestFlight erst nach Abnahme.
+
 ## Nachtrag 05.12.2026 Seitenleiste markiert offene Fragen und Reviews (Karte 652BCAD4)
 - Projektzeilen (iPad/Mac-Seitenleiste, iPhone-Tab „Projekte“, Favoriten) und „Für dich“ in der Seitenleiste: rot mit Warnsymbol nur blockierende, Rest dezent; zugeklappte Eltern zählen Unterprojekte mit; schmal: Markierung unter dem Namen. Quelle `summary.concerningByProject`. Nachladen fehlgeschlagen: „Zahlen nicht aktuell · Neu laden“.
 - Tests: `SidebarAttentionTests` rot -> grün; `swift test --package-path TodoCore` 636 (43 übersprungen, 0 Fehler); `SidebarAttentionUITests` iPhone und iPad, hell und dunkel, grün gegen echtes Backend (3abc23d7); ProjectsTab/TabSwitch/TodoUITests 23 grün, 8 übersprungen (vor der letzten Layout-Änderung).

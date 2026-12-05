@@ -85,6 +85,9 @@ final class SidebarAttentionUITests: XCTestCase {
         launch(largeText: true)
         reveal(long)
         expect(long, contains: "Fragen und Reviews für dich: 1 offen")
+        // The whole row above the floating tab bar, not behind it.
+        for _ in 0..<6 where row(long).frame.maxY > XCUIScreen.main.screenshot().image.size.height - 110 { list.swipeUp(velocity: .slow) }
+        XCTAssertLessThanOrEqual(row(long).frame.maxY, XCUIScreen.main.screenshot().image.size.height - 90, "long row fully visible")
         shot("8-grosse-schrift", "Große Schrift: langer Name vollständig, Markierung darunter.", [row(long)])
     }
 
@@ -111,7 +114,7 @@ final class SidebarAttentionUITests: XCTestCase {
 
     /// The "Für dich" entry itself: phone tab badge, iPad sidebar row.
     private func feed(blocking: Bool, name: String) {
-        let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : "„Für dich“ ohne blockierende Frage: nichts Rotes, nur die dezente Zahl."
+        let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : "Ohne blockierende Frage ist „Für dich“ nicht mehr rot, nur dezent blau."
         if pad {
             showSidebar()
             for _ in 0..<6 where !(row("Für dich").exists && row("Für dich").isHittable) { list.swipeDown() }
@@ -119,8 +122,11 @@ final class SidebarAttentionUITests: XCTestCase {
             shot(name, caption, [row("Für dich")])
         } else {
             let tab = app.tabBars.buttons["Für dich"]
-            let shows = NSPredicate { _, _ in MainActor.assumeIsolated { (tab.value as? String ?? "").contains("⚠") == blocking } }
-            wait(for: [expectation(for: shows, evaluatedWith: nil)], timeout: 20)
+            // "⚠︎" is one character with a variation selector: look for the scalar.
+            let warns = { (tab.value as? String ?? "").unicodeScalars.contains("\u{26A0}") }
+            let end = Date().addingTimeInterval(20)
+            while warns() != blocking && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+            XCTAssertEqual(warns(), blocking, "tab Für dich: label '\(tab.label)', value '\(String(describing: tab.value))'")
             shot(name, caption, [tab, app.tabBars.buttons["Jetzt"]])
         }
     }
