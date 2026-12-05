@@ -15,6 +15,9 @@ extension LiveEtappe2Tests {
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode
         if status == 404 { throw XCTSkip("server without calls (before card 385ECBD5)") }
+        if status == 409, String(decoding: data, as: UTF8.self).contains("quiet_hours") {
+            throw XCTSkip("server quiet hours (22:00 to 07:00 Berlin): no call can be started now")
+        }
         XCTAssertEqual(status, 201, String(decoding: data, as: UTF8.self))
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .custom { d in
@@ -43,6 +46,17 @@ extension LiveEtappe2Tests {
         XCTAssertEqual(call.deliveredDevices, 0); XCTAssertEqual(call.status, .missed)
         do { _ = try await a.reportCallOutcome(call.id, .answered); XCTFail("call is no longer ringing") }
         catch { XCTAssertEqual(error as? APIError, .conflict(reason: "call_not_ringing")) }
+        // What the app reports when answering finds no conversation (Abnahme f-e98633bf B1): missed, accepted as is.
+        let missed = try await a.reportCallOutcome(call.id, .missed)
+        XCTAssertEqual(missed.status, .missed)
+
+        // The reason reaches the app only through the session, never through the push (B3).
+        let read = try await a.call(call.id)
+        XCTAssertEqual(read.reason, "Live-Test \(f.suffix)")
+        let list = try await a.listCalls(limit: 5)
+        XCTAssertEqual(list.first?.id, call.id, "newest first")
+        XCTAssertEqual(list.first?.reason, "Live-Test \(f.suffix)")
+        do { _ = try await f.bob.call(call.id); XCTFail("foreign call") } catch { XCTAssertEqual(error as? APIError, .notFound) }
         do { _ = try await f.bob.reportCallOutcome(call.id, .declined); XCTFail("foreign call") }
         catch { XCTAssertEqual(error as? APIError, .notFound) }
 
