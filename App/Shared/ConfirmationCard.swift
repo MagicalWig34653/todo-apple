@@ -54,7 +54,7 @@ struct ConfirmationCard: View {
             } else if step == .ask {
                 FlowLayout(spacing: Space.s) {
                     Button { step = .confirm } label: { Text("confirm.confirm") }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.brand).foregroundStyle(Color.onBrand)
+                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.brand).modifier(ProminentLabelColor())
                         .accessibilityIdentifier("confirm.confirm")
                     Button { decide(false) } label: { Text("confirm.reject") }
                         .buttonStyle(AnswerChipStyle())
@@ -97,7 +97,7 @@ struct ConfirmationCard: View {
             }
             FlowLayout(spacing: Space.s) {
                 Button(role: .destructive) { decide(true) } label: { Text(busy ? "confirm.busy" : "confirm.run") }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).foregroundStyle(Color.onBrand)
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).modifier(ProminentLabelColor())
                     .disabled(!ready || busy)
                     .accessibilityIdentifier("confirm.run")
                 Button { step = .ask; typed = ""; ticked = false } label: { Text("confirm.cancel") }
@@ -275,7 +275,7 @@ struct BundleCard: View {
                 Button(role: .destructive) { decide(.confirm) } label: {
                     Text(verbatim: busy ? String(localized: "confirm.busy") : BundleRules.deleteButton(selection.ids.count).localized)
                 }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).foregroundStyle(Color.onBrand)
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).modifier(ProminentLabelColor())
                     .accessibilityIdentifier("bundle.delete")
                 Button { decide(.reject) } label: {
                     Text(verbatim: BundleRules.rejectButton(selected: selection.ids.count, total: selection.total).localized)
@@ -291,6 +291,19 @@ struct BundleCard: View {
             }
         }
     }
+}
+
+/// Label colour on the prominent buttons (contrast on the light dark-mode tint). On the Mac an inactive window draws
+/// these buttons grey, where `onBrand` would be unreadable, so the label then follows the system text colour.
+private struct ProminentLabelColor: ViewModifier {
+    #if os(macOS)
+    @Environment(\.controlActiveState) private var activeState
+    func body(content: Content) -> some View {
+        content.foregroundStyle(activeState == .inactive ? Color.primary : Color.onBrand)
+    }
+    #else
+    func body(content: Content) -> some View { content.foregroundStyle(Color.onBrand) }
+    #endif
 }
 
 /// Preview of an attachment that would be deleted; a tap shows it large.
