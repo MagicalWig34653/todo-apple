@@ -17,6 +17,11 @@
   7. Siri: in der App unter Brain → „Anrufe“ „Siri erlauben“ tippen, dann „Brain mit Todolino anrufen“ sagen: dasselbe Bild wie bei 6. „Mama mit Todolino anrufen“ darf nichts in Todolino auslösen.
   8. Nicht angenommen: nach 45 s endet das Klingeln, der Server zeigt `missed`, in „Anrufe“ steht „Verpasst“.
 
+## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 2 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r3`
+- Ausgewählte Zeile (iPad, Mac) neutral statt akzentrot, Markierungen überall gleich; Mac ohne System-Hervorhebung der Tabelle. Test-Host der Mac-Tests öffnet kein Fenster.
+- Tests: rot `7a9735a`; `SidebarSelectionMacTests` 2/0 (Offscreen, hell und dunkel), `swift test --package-path TodoCore` 672 (44 übersprungen, 0 Fehler). Auf ausgewählter Zeile: blaue Markierung 5,48 (hell) / 5,11 (dunkel), rote Pille 4,61 / 1,91 (weißer Text darauf über 4,5).
+- Offen: iPad-Prüfung (`SidebarAttentionUITests`) vor dem Merge; Mac-Klick und Tastaturbedienung im echten Fenster ungeprüft; Bilder an die Karte. Kein TestFlight.
+
 ## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 1 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r2`
 - Reiter-Abzeichen rot nur bei Blockierung, dezentes Blau mit Kontrasttest, Aufgabenzahl immer mit Symbol, ein Review-Symbol, UI-Test mit allen Zuständen und beschrifteten Bildern.
 - Dazu gefunden und behoben: ausgewählte Zeile (iPad) unlesbar, langer Name in der iPad-Leiste abgeschnitten.

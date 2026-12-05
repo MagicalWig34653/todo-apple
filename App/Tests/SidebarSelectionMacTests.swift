@@ -81,8 +81,10 @@ final class SidebarSelectionMacTests: XCTestCase {
         let frame = host.convert(row.bounds, from: row)
         let scale = CGFloat(rep.pixelsWide) / host.bounds.width
         let y = host.isFlipped ? frame.midY : host.bounds.height - frame.midY
-        let color = try XCTUnwrap(rep.colorAt(x: Int((frame.minX + 14) * scale), y: Int(y * scale))?.usingColorSpace(.sRGB))
-        let got = [color.redComponent, color.greenComponent, color.blueComponent].map { Int(($0 * 255).rounded()) }
+        // Raw samples: `colorAt` converts the colour space and shifts dark greys.
+        var pixel = [Int](repeating: 0, count: 5)
+        rep.getPixel(&pixel, atX: Int((frame.minX + 14) * scale), y: Int(y * scale))
+        let got = Array(pixel[0..<3])
         let want = [16, 8, 0].map { Int((ground >> UInt32($0)) & 0xFF) }
         print("\(name): selected row ground \(got), expected \(want)")
         for (g, w) in zip(got, want) { XCTAssertEqual(g, w, accuracy: 8, "\(name): ground \(got), expected \(want)") }
