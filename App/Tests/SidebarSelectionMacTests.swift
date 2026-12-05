@@ -1,0 +1,94 @@
+import SwiftUI
+import XCTest
+import TodoCore
+@testable import TodoApp
+
+/// Card 652BCAD4 on the Mac: the real `SidebarList` with sample data in a window that is never shown. The selected row is
+/// drawn as in the focused front window (`isEmphasized`), the strongest system highlight there is. Pictures (light and
+/// dark) are attached to the result. Not covered: the server round trip and a real click.
+@MainActor
+final class SidebarSelectionMacTests: XCTestCase {
+    private let garden = UUID(), web = UUID(), sport = UUID()
+    private let size = NSSize(width: 300, height: 900)
+
+    func testLight() async throws { try await run(dark: false) }
+    func testDark() async throws { try await run(dark: true) }
+
+    private func run(dark: Bool) async throws {
+        let look = dark ? "dunkel" : "hell"
+        let model = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        model.serverURL = ""
+        model.projects = [Project(id: garden, parentID: nil, name: "Gartenhaus", version: 1),
+                          Project(id: web, parentID: nil, name: "Website-Relaunch", version: 1),
+                          Project(id: sport, parentID: nil, name: "Sport", version: 1)]
+        let ground = dark ? AttentionPalette.selectedDark : AttentionPalette.selectedLight
+
+        try summary(model, blocking: 1)
+        model.selection = .feed
+        try await picture(model, dark: dark, ground: ground, "mac-\(look)-1-offen-fuerdich-blockierend-ausgewaehlt")
+        model.selection = .project(garden)
+        try await picture(model, dark: dark, ground: ground, "mac-\(look)-2-projekt-blockierend-ausgewaehlt")
+
+        try summary(model, blocking: 0)
+        model.selection = .feed
+        try await picture(model, dark: dark, ground: ground, "mac-\(look)-3-beantwortet-fuerdich-ohne-blockierung-ausgewaehlt")
+        model.selection = .project(garden)
+        try await picture(model, dark: dark, ground: ground, "mac-\(look)-4-beantwortet-projekt-ausgewaehlt")
+
+        model.attentionStale = true
+        try await picture(model, dark: dark, ground: ground, "mac-\(look)-5-zahlen-nicht-aktuell")
+    }
+
+    private func summary(_ model: AppModel, blocking: Int) throws {
+        let questions = 2 + blocking
+        let json = """
+        {"running":0,"question":0,"review":0,"ready":0,"blocked":0,"done":0,"backlog":0,"openQuestions":\(questions),
+        "pendingReviews":1,"features":0,"activeAgents":0,"concerningByProject":[
+        {"projectID":"\(garden)","questions":\(1 + blocking),"reviews":1,"blocking":\(blocking)},
+        {"projectID":"\(web)","questions":1,"reviews":0,"blocking":0}]}
+        """
+        model.commandSummary = try JSONDecoder().decode(CommandSummary.self, from: Data(json.utf8))
+    }
+
+    private func picture(_ model: AppModel, dark: Bool, ground: UInt32, _ name: String) async throws {
+        let host = NSHostingView(rootView: SidebarList(linking: false)
+            .environment(model).environment(TaskMeta()).tint(.brand)
+            .environment(\.controlActiveState, .key)
+            .frame(width: size.width, height: size.height))
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
+                              styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        window.contentView = host
+        window.orderBack(nil)
+        defer { window.close() }
+        try await Task.sleep(for: .seconds(1))
+        let table = try XCTUnwrap(find(host), "sidebar table")
+        XCTAssertGreaterThanOrEqual(table.selectedRow, 0, "\(name): a row is selected")
+        let row = try XCTUnwrap(table.rowView(atRow: table.selectedRow, makeIfNecessary: true))
+        row.isEmphasized = true
+        row.needsDisplay = true
+        try await Task.sleep(for: .milliseconds(500))
+        host.layoutSubtreeIfNeeded()
+        let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds), "no picture")
+        host.cacheDisplay(in: host.bounds, to: rep)
+        let attachment = XCTAttachment(data: try XCTUnwrap(rep.representation(using: .png, properties: [:])), uniformTypeIdentifier: "public.png")
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+
+        // Left edge of the selected row, inside its highlight and before the icon.
+        let frame = host.convert(row.bounds, from: row)
+        let scale = CGFloat(rep.pixelsWide) / host.bounds.width
+        let y = host.isFlipped ? frame.midY : host.bounds.height - frame.midY
+        let color = try XCTUnwrap(rep.colorAt(x: Int((frame.minX + 14) * scale), y: Int(y * scale))?.usingColorSpace(.sRGB))
+        let got = [color.redComponent, color.greenComponent, color.blueComponent].map { Int(($0 * 255).rounded()) }
+        let want = [16, 8, 0].map { Int((ground >> UInt32($0)) & 0xFF) }
+        print("\(name): selected row ground \(got), expected \(want)")
+        for (g, w) in zip(got, want) { XCTAssertEqual(g, w, accuracy: 8, "\(name): ground \(got), expected \(want)") }
+    }
+
+    private func find(_ view: NSView) -> NSTableView? {
+        (view as? NSTableView) ?? view.subviews.lazy.compactMap { self.find($0) }.first
+    }
+}

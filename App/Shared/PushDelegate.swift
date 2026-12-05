@@ -178,7 +178,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         // Offscreen rendering run (TODO_DEBUG_RENDER): no window, no activation, no Dock icon.
         let env = ProcessInfo.processInfo.environment
-        if env["TODO_DEBUG_RENDER"] != nil || env["TODO_DEBUG_WINDOW_SHOTS"] != nil { NSApp.setActivationPolicy(.prohibited) }
+        // The unit-test host (XCTest) runs the same way: the tests draw into their own windows off screen.
+        if env["TODO_DEBUG_RENDER"] != nil || env["TODO_DEBUG_WINDOW_SHOTS"] != nil || env["XCTestConfigurationFilePath"] != nil { NSApp.setActivationPolicy(.prohibited) }
         #endif
     }
 
