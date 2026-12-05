@@ -10,6 +10,15 @@ struct TodoApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     #endif
 
+    #if os(iOS)
+    init() {
+        // A VoIP push can launch the app in the background without a scene: the calls need the model (session) before that.
+        let m = AppModel()
+        _model = State(initialValue: m)
+        CallCoordinator.shared.model = m
+    }
+    #endif
+
     #if DEBUG && os(macOS)
     init() {
         // TODO_DEBUG_RENDER runs without any window (activation policy .prohibited), so `.task { start() }` never fires.
@@ -22,6 +31,10 @@ struct TodoApp: App {
     var body: some Scene {
         WindowGroup("app.title") {
             RootView().environment(model).hapticHost().task { await model.start() }
+                #if os(iOS)
+                // Tapping a brain call in the Phone app's recents (or Siri) calls back (card 20B90D05).
+                .onContinueUserActivity("INStartCallIntent") { CallCoordinator.shared.callBack($0) }
+                #endif
                 #if DEBUG
                 .overlay(alignment: .topLeading) { DebugProbeView() }
                 #endif

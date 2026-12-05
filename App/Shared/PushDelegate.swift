@@ -4,6 +4,9 @@ import TodoCore
 import UserNotifications
 #if canImport(UIKit)
 import UIKit
+#if os(iOS)
+import Intents
+#endif
 #elseif canImport(AppKit)
 import AppKit
 #endif
@@ -148,8 +151,18 @@ enum PushActions {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NotificationDelegate.shared.install()
+        #if os(iOS)
+        CallCoordinator.shared.start()
+        #endif
         return true
     }
+
+    #if os(iOS)
+    /// Siri's "Brain mit Todolino anrufen" is handled in the app (no Intents extension).
+    func application(_ application: UIApplication, handlerFor intent: INIntent) -> Any? {
+        intent is INStartCallIntent ? BrainCallIntentHandler() : nil
+    }
+    #endif
 
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {
         Task { @MainActor in PushCoordinator.shared.didRegister(deviceToken: deviceToken) }

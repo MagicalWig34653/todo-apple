@@ -5141,6 +5141,68 @@
         }
       }
     },
+    "attention.open %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragen und Reviews für dich: %lld offen"
+          }
+        }
+      }
+    },
+    "attention.blocking %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragen und Reviews für dich: %1$lld offen, davon %2$lld blockierend"
+          }
+        }
+      }
+    },
+    "attention.all %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld wartet auf dich"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld warten auf dich"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "attention.allBlocking %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warten auf dich: %1$lld, davon %2$lld blockierend"
+          }
+        }
+      }
+    },
+    "attention.stale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zahlen nicht aktuell · Neu laden"
+          }
+        }
+      }
+    },
     "agenda.openCount %lld": {
       "localizations": {
         "de": {
@@ -13490,6 +13552,386 @@
           "stringUnit": {
             "state": "translated",
             "value": "Die Dateien liegen in einem neuen Branch, der Pull Request ließ sich aber nicht öffnen. Öffne ihn bei GitHub."
+          }
+        }
+      }
+    },
+    "call.notice.callbackHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonieren mit dem Brain geht noch nicht. Schreib dem Brain hier eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
+          }
+        }
+      }
+    },
+    "call.notice.callbackTitle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückruf ans Brain"
+          }
+        }
+      }
+    },
+    "call.notice.close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweis schließen"
+          }
+        }
+      }
+    },
+    "call.notice.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Grund konnte die App gerade nicht laden."
+          }
+        }
+      }
+    },
+    "call.notice.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Telefonieren mit dem Brain geht noch nicht, darum ist der Anruf schon beendet. Antworte hier: Schreib eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
+          }
+        }
+      }
+    },
+    "call.notice.last %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Anruf · %@"
+          }
+        }
+      }
+    },
+    "call.notice.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grund wird geladen …"
+          }
+        }
+      }
+    },
+    "call.notice.missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Anruf findet die App nicht mehr."
+          }
+        }
+      }
+    },
+    "call.notice.reason %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grund des Anrufs · %@"
+          }
+        }
+      }
+    },
+    "call.notice.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anruf vom Brain"
+          }
+        }
+      }
+    },
+    "calls.all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Anrufe"
+          }
+        }
+      }
+    },
+    "calls.empty.message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ruft dich das Brain an, steht der Anruf hier mit seinem Grund."
+          }
+        }
+      }
+    },
+    "calls.empty.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Anrufe"
+          }
+        }
+      }
+    },
+    "calls.failed.message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe die Verbindung und versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "calls.failed.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anrufe nicht geladen"
+          }
+        }
+      }
+    },
+    "calls.noReason": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Brain hat keinen Grund genannt."
+          }
+        }
+      }
+    },
+    "calls.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anrufe"
+          }
+        }
+      }
+    },
+    "calls.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "calls.section.recent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Anrufe"
+          }
+        }
+      }
+    },
+    "calls.section.siri": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Siri zurückrufen"
+          }
+        }
+      }
+    },
+    "calls.siri.allow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri erlauben"
+          }
+        }
+      }
+    },
+    "calls.siri.denied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri ist für Todolino ausgeschaltet."
+          }
+        }
+      }
+    },
+    "calls.siri.phrase": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sag zu Siri: „Brain mit Todolino anrufen“."
+          }
+        }
+      }
+    },
+    "calls.siri.ready": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siri ist für Todolino eingeschaltet."
+          }
+        }
+      }
+    },
+    "calls.siri.settings": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen öffnen"
+          }
+        }
+      }
+    },
+    "calls.state.answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angenommen"
+          }
+        }
+      }
+    },
+    "calls.state.declined": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abgelehnt"
+          }
+        }
+      }
+    },
+    "calls.state.missed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Gespräch"
+          }
+        }
+      }
+    },
+    "calls.state.notReached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht erreicht"
+          }
+        }
+      }
+    },
+    "calls.state.notReached.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein iPhone hat geklingelt."
+          }
+        }
+      }
+    },
+    "calls.state.ringing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klingelt"
+          }
+        }
+      }
+    },
+    "calls.time.today %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute, %@"
+          }
+        }
+      }
+    },
+    "calls.time.yesterday %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestern, %@"
+          }
+        }
+      }
+    },
+    "calls.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anrufe vom Brain"
+          }
+        }
+      }
+    },
+    "calls.unavailable.message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server kennt noch keine Anrufe vom Brain."
+          }
+        }
+      }
+    },
+    "calls.unavailable.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anrufe gibt es hier noch nicht"
+          }
+        }
+      }
+    },
+    "call.notice.more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzen Grund lesen"
+          }
+        }
+      }
+    },
+    "calls.state.missed.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht angenommen oder ohne Gespräch beendet."
           }
         }
       }

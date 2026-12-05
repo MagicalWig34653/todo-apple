@@ -6,6 +6,9 @@ import UserNotifications
 import AppKit
 import SwiftUI
 #endif
+#if os(iOS)
+import Intents
+#endif
 
 /// Debug builds only: lets a simulator run start signed in and on a given screen without passkey hardware
 /// (`SIMCTL_CHILD_TODO_DEBUG_SERVER`, `..._TOKEN`, `..._SELECT`). Never compiled into release/TestFlight builds.
@@ -103,6 +106,48 @@ enum DebugLaunch {
             deliver(userInfo, only: only)
         }
     }
+
+    #if os(iOS)
+    /// `TODO_DEBUG_VOIP_PUSH=<payload JSON>` (server format `{"callID":…,"callerName":…}`): after `TODO_DEBUG_VOIP_DELAY`
+    /// seconds (default 3) hands it to the same entry the PushKit delegate uses (simulators get no VoIP pushes, card
+    /// 20B90D05). The simulator's CallKit shows no incoming call and ends it at once; with `TODO_DEBUG_VOIP_ACTION`
+    /// (`answer`, `decline`) the call skips CallKit and is answered or declined like the system's buttons would.
+    /// `TODO_DEBUG_VOIP_ACTION=siri` needs no push: Siri's "Brain mit Todolino anrufen" with the spoken name
+    /// `TODO_DEBUG_SIRI_NAME` (default "Brain") goes through `BrainCallIntentHandler` and then the recents callback.
+    static func deliverVoIPPushIfRequested() {
+        let action = env["TODO_DEBUG_VOIP_ACTION"]
+        let delay = Double(env["TODO_DEBUG_VOIP_DELAY"] ?? "") ?? 3
+        if action == "siri" {
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(delay))
+                await siriCallBack(spoken: env["TODO_DEBUG_SIRI_NAME"] ?? "Brain")
+            }
+            return
+        }
+        guard let spec = env["TODO_DEBUG_VOIP_PUSH"],
+              let payload = (try? JSONSerialization.jsonObject(with: Data(spec.utf8))) as? [String: Any] else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(delay))
+            if let action {
+                CallCoordinator.shared.debugRing(payload, action: action)
+            } else {
+                CallCoordinator.shared.receiveVoIPPush(payload) {}
+            }
+        }
+    }
+
+    /// What Siri does with the in-app handler: resolve the spoken contact, handle it (continue in the app), then call back
+    /// with the resolved contact's handle, as the system's user activity would carry it.
+    private static func siriCallBack(spoken: String) async {
+        let said = INPerson(personHandle: INPersonHandle(value: nil, type: .unknown), nameComponents: nil, displayName: spoken,
+                            image: nil, contactIdentifier: nil, customIdentifier: nil)
+        guard let person = BrainCallIntentHandler.resolve([said]) else { return }  // not the brain: Siri says it cannot
+        let intent = INStartCallIntent(callRecordFilter: nil, callRecordToCallBack: nil, audioRoute: .unknown,
+                                       destinationType: .normal, contacts: [person], callCapability: .audioCall)
+        guard await BrainCallIntentHandler().handle(intent: intent).code == .continueInApp else { return }
+        CallCoordinator.shared.callBack(handle: person.personHandle?.value)
+    }
+    #endif
 
     /// One delivery to the real delegate, from whatever queue the caller is on (UserNotifications uses a background one).
     nonisolated static func deliver(_ userInfo: [String: Any], only: String?) {

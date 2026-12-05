@@ -202,6 +202,9 @@ final class PushCoordinator {
             try? await client.revokePushDevice(id)
             Self.storeDeviceID(nil, for: userID)
         }
+        #if os(iOS)
+        await CallCoordinator.shared.accountWillSignOut(client: client, userID: userID)
+        #endif
         await system.setBadge(0)
     }
 
