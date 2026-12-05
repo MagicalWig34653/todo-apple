@@ -80,15 +80,19 @@ final class IncomingCallUITests: XCTestCase {
         try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]])
         launch(dark: dark, push: call, action: "answer", largeText: true)
         XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
+        XCTAssertTrue(element("call.notice.more").waitForExistence(timeout: 5), "a button says that there is more")
+        frames("anruf-angenommen-grosse-schrift-\(dark ? "dunkel" : "hell")", ["call.notice.more"])
         expectLabel("call.notice.reason", contains: Self.reason)
         XCTAssertTrue(element("call.notice.close").isHittable, "close is reachable")
-        XCTAssertTrue(element("call.notice.more").waitForExistence(timeout: 5), "a button says that there is more")
         XCTAssertTrue(element("call.notice.more").isHittable, "and is on the screen without scrolling inside the card")
         XCTAssertTrue(element("brain.composer").isHittable, "the thread's input stays usable below the card")
-        frames("anruf-angenommen-grosse-schrift-\(dark ? "dunkel" : "hell")", ["call.notice.more"])
+        XCTAssertFalse(app.staticTexts["Noch keine Nachrichten"].exists,
+                       "no empty-thread text cut off between card and input; the card says what to do")
         element("call.notice.more").tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Telefonieren mit dem Brain geht noch nicht")).firstMatch
             .waitForExistence(timeout: 10), "the hint is in the list")
+        // The hint and Siri come first; at this size the calls start further down.
+        for _ in 0..<6 where !row(Self.reason).exists { app.collectionViews.firstMatch.swipeUp() }
         XCTAssertTrue(row(Self.reason).waitForExistence(timeout: 10), "the whole reason is in the list")
         XCTAssertTrue(row("Kein Gespräch").exists)
         shot("anrufe-liste-grosse-schrift-\(dark ? "dunkel" : "hell")")

@@ -1,21 +1,32 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 (3) Telefon T3 Nachforderung Runde 2 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r3`
+- B1: Karte sagt „Telefonieren mit dem Brain geht noch nicht … halte das Mikrofon gedrückt für eine Sprachnachricht“ (Sprechen am Telefon vs. Sprachnachricht getrennt). Anrufliste nennt `missed` „Kein Gespräch“ mit „Nicht angenommen oder ohne Gespräch beendet.“, nicht mehr „Verpasst“.
+- B2: Knöpfe der Anrufansichten (`callButton()`: gefüllt in Markenfarbe, Text `onBrand`). Am Bild gemessen: hell 5,7:1, dunkel 6,3:1 (vorher 3,2 bis 4,3:1).
+- B3: Ab Bedienungshilfen-Schriftgröße kurze Karte: Titel, Anfang des Grunds (2 Zeilen, endet mit „…“), Knopf „Ganzen Grund lesen“ öffnet die Liste mit Hinweis und ganzem Grund. Karte wächst bis AX2 und bricht dort um, nichts abgeschnitten. Der Leerzustand „Noch keine Nachrichten“ entfällt dann, solange die Karte steht (passte nicht mehr zwischen Karte und Eingabe).
+- B5: Kein Versprechen mehr, dass das Brain schreibt (Karte, Liste, Geräteanleitung).
+- B6: Titel „Brain“ steht im Verlauf immer klein in der Leiste; der Bereich der Karte ist so hoch wie die Karte (vorher mittig in 340 pt, daher leerer Streifen).
+- B7: Bilder an der Karte ersetzt (alte zum Löschen angefragt bzw. als veraltet markiert); Bilder in `docs/screenshots/anrufe-20B90D05/` neu.
+- B8: Liste in den Bildern zeigt „Klingelt“ nur für einen Anruf von gerade eben.
+- B4: weiter offen bis zum Gerätetest durch Lino (Freigabe des Brain 05.12.: „Der Auftrag schließt TestFlight und Deploy aus, eine Geräteprüfung ist darin also nicht machbar.“), Anleitung unten angepasst.
+- Tests: rot `371a8e6` (05.12. 10:27, 6/12 rot). Zweites Rot 10:56 (Leerzustand unter der kurzen Karte abgeschnitten). Grün: UI `IncomingCallUITests` 12/12 (11:01, iPhone 18 Pro, iOS 27.0, ohne Wiederholung), `swift test --package-path TodoCore` 671 Tests, 44 übersprungen, 0 Fehler (darin `CallTests` 32), Live-E2E `testLiveVoIPRegistrationAndCallOutcome` gegen lokales Backend grün (11:49), macOS-Build ok. Kontrast am Bild gemessen (UI-Test legt die Knopfrahmen ab).
+
 ## Nachtrag 05.12.2026 (2) Telefon T3 Nachforderung nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r2`
 - B1: `answered` nur bei laufendem Gespräch. Annehmen ohne Gespräch meldet das schon vorhandene Ergebnis `missed` (das Brain schreibt dann als Text), beendet den Anruf und zeigt oben im Brain-Verlauf die Karte „Anruf vom Brain“ mit Grund. Rückruf ohne Gespräch startet keinen Anruf, sondern zeigt den letzten Anruf. Keine neue Logik für verpasste Anrufe (Auftrag: offen): ein nicht angenommener Anruf läuft wie bisher nach 45 s als `missed` aus, ohne Karte.
 - B2: Siri „Brain mit Todolino anrufen“: `BrainCallIntentHandler` in der App, `com.apple.developer.siri`, `INIntentsSupported`, `NSSiriUsageDescription`; Auflösung `BrainCallContact` in TodoCore getestet.
 - B3: Grund und Liste der Anrufe (`GET /v1/calls`, `GET /v1/calls/{id}`): Karte über dem Brain-Verlauf, Blatt „Anrufe“ mit allen Zuständen.
 - B6: Testzahl Runde 1: `CallTests` hatte 22 Tests (STATUS richtig, Fortschrittsnotiz „19“ falsch). Datumsformat in `docs/entscheidungen.md` einheitlich TT.MM.JJJJ.
 - Tests: rot `9529afa` (05.12. 04:59, Exit 1: `APIClient` ohne `listCalls`/`call`), grün `892104e`: `swift test --package-path TodoCore` 664 Tests, 44 übersprungen, 0 Fehler, darin `CallTests` 32. Live-E2E `testLiveVoIPRegistrationAndCallOutcome` gegen lokales Backend (origin/main `073d793f`, SQLite) grün um 08:10 (vor 7 Uhr übersprungen: Nachtruhe). UI `IncomingCallUITests` 10/10 grün (iPhone 18 Pro, iOS 27.0, ohne Wiederholung), darunter echter Anruf des Backends (`testRealCallShowsTheServersReason`), Ausgang `missed`/`declined` über das Proxy-Protokoll, Siri-Weg, leere/fehlerhafte/fehlende Liste, größte Schrift. macOS-Build ok.
-- Bilder (angesehen, hell/dunkel/große Schrift): `docs/screenshots/anrufe-20B90D05/`. Bekannt, nicht neu: leerer Bereich über der Karte ist der Großtitel „Brain“, der bei Anker unten erst beim Scrollen erscheint.
+- Bilder (angesehen, hell/dunkel/große Schrift): `docs/screenshots/anrufe-20B90D05/`. (Stand Runde 2; ersetzt durch Runde 3 oben.)
 - Offen B4, Gerätetest durch Lino (Auftrag schließt Gerätebuild, TestFlight und Deploy aus). Schritt für Schritt:
   1. Server: 385ECBD5 mit APNs-Schlüssel deployen (`.p8`, Key-ID, Team-ID; Umgebung sandbox für den Entwicklerbuild).
   2. iPhone: Entwicklerbuild aus Xcode (Schema `Todo-iOS`, Gerät wählen, Run). Beim ersten Start anmelden; Mitteilungen erlauben ist für Anrufe nicht nötig.
   3. Zwischen 7 und 22 Uhr (Nachtruhe des Servers) im Brain „ruf mich an“ auslösen oder MCP `start_call` mit Grund.
-  4. Klingelbildschirm: Systembild „Todolino“ als Anrufer, auch bei gesperrtem iPhone. Ablehnen: der Server zeigt `declined`, das Brain schreibt als Text.
-  5. Annehmen: der Anruf endet gleich wieder; die App öffnet den Brain-Verlauf mit der Karte „Anruf vom Brain“ und dem Grund; der Server zeigt `missed`, das Brain schreibt sein Anliegen als Text.
+  4. Klingelbildschirm: Systembild „Todolino“ als Anrufer, auch bei gesperrtem iPhone. Ablehnen: der Server zeigt `declined`.
+  5. Annehmen: der Anruf endet gleich wieder; die App öffnet den Brain-Verlauf mit der Karte „Anruf vom Brain“, dem Grund und dem Satz „Telefonieren mit dem Brain geht noch nicht …“; der Titel „Brain“ steht oben in der Leiste. Der Server zeigt `missed`. Ob das Brain danach schreibt, entscheidet das Brain; die App verspricht es nicht.
   6. Telefon-App, Anrufliste: Eintrag „Todolino“. Antippen öffnet die App mit der Karte „Rückruf ans Brain“ und dem letzten Grund (kein Anruf, solange es kein Gespräch gibt).
   7. Siri: in der App unter Brain → „Anrufe“ „Siri erlauben“ tippen, dann „Brain mit Todolino anrufen“ sagen: dasselbe Bild wie bei 6. „Mama mit Todolino anrufen“ darf nichts in Todolino auslösen.
-  8. Nicht angenommen: nach 45 s endet das Klingeln, der Server zeigt `missed`, in „Anrufe“ steht „Verpasst“.
+  8. Nicht angenommen: nach 45 s endet das Klingeln, der Server zeigt `missed`, in „Anrufe“ steht „Kein Gespräch“ mit „Nicht angenommen oder ohne Gespräch beendet.“ (ebenso nach 5).
 
 ## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 1 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r2`
 - Reiter-Abzeichen rot nur bei Blockierung, dezentes Blau mit Kontrasttest, Aufgabenzahl immer mit Symbol, ein Review-Symbol, UI-Test mit allen Zuständen und beschrifteten Bildern.
