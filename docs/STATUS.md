@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 (4) Konzept „App wie PWA“ (Karte 1B8D2CE0), Branch `konzept/app-wie-pwa`
+- Nur Konzept, kein Code geändert, keine Testläufe. Quelle `design/app-wie-pwa/konzept.md`, PDF `Todolino-App-wie-PWA.pdf` (6 Seiten), neu erzeugen mit `pdf.py` und Chromium-Druck der HTML-Datei.
+- Bilder (hell) aus dem Simulator (main `ddc3cd8`) und der PWA (web wie origin/main `009b12d3`) gegen dasselbe Wegwerf-Backend.
+- Offen: Linos Blick aufs PDF (inkl. Frage Akzentfarbe Konto oder App-Rot), danach Schritt 1. Karten-Chats nicht ausgewertet (kein Board-Zugriff in der Sitzung). Doku im Hauptrepo nicht angefasst.
+
 ## Nachtrag 05.12.2026 (3) Telefon T3 Nachforderung Runde 2 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r3`
 - B1: Karte sagt „Telefonieren mit dem Brain geht noch nicht … halte das Mikrofon gedrückt für eine Sprachnachricht“ (Sprechen am Telefon vs. Sprachnachricht getrennt). Anrufliste nennt `missed` „Kein Gespräch“ mit „Nicht angenommen oder ohne Gespräch beendet.“, nicht mehr „Verpasst“.
 - B2: Knöpfe der Anrufansichten (`callButton()`: gefüllt in Markenfarbe, Text `onBrand`). Am Bild gemessen: hell 5,7:1, dunkel 6,3:1 (vorher 3,2 bis 4,3:1).

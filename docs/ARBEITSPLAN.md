@@ -11,6 +11,11 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 05.12.2026 Karte 1B8D2CE0: App im Aufbau wie die PWA
+- [x] Konzept und PDF `design/app-wie-pwa/`.
+- [ ] Linos Rückmeldung; vorher 65124E26 mergen.
+- [ ] Schritte 1 Gerüst, 2 Für dich, 3 Karte und Chat, 4 Projekte und Board, 5 Plätze, 6 Einstellungen (je ein TestFlight-Build).
+
 ## 04.12.2026 Karte 046BF783: Telefon T2 Konzept (Echtzeit-Gespräch)
 - [x] Konzept `docs/telefon-t2/KONZEPT.md` und PDF, Skizzen iPhone/Mac hell/dunkel, Messprotokoll (STATUS).
 - [x] Lino: vier Fragen auf Karte 046BF783 beantwortet (4.12. 07:13), ins Konzept eingearbeitet; Nachforderung der Abnahme f-d3034000 (Kontrast, Knopf, Farbe, PDF, Anhänge) erledigt (STATUS).
