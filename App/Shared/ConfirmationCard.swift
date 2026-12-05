@@ -97,7 +97,7 @@ struct ConfirmationCard: View {
             }
             FlowLayout(spacing: Space.s) {
                 Button(role: .destructive) { decide(true) } label: { Text(busy ? "confirm.busy" : "confirm.run") }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue)
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).foregroundStyle(Color.onBrand)
                     .disabled(!ready || busy)
                     .accessibilityIdentifier("confirm.run")
                 Button { step = .ask; typed = ""; ticked = false } label: { Text("confirm.cancel") }
@@ -165,7 +165,12 @@ struct BundleCard: View {
                 if expanded {
                     Text("bundle.listLegend").font(.caption).foregroundStyle(Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("bundle.hint")
-                    itemList
+                    // Long lists scroll inside the card (like the PWA), so the decision stays next to them.
+                    if bundle.count > 6 {
+                        ScrollView { itemList }.frame(height: 320).accessibilityIdentifier("bundle.list")
+                    } else {
+                        itemList
+                    }
                 }
                 decision
             }
@@ -192,7 +197,7 @@ struct BundleCard: View {
                     .font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("bundle.title")
                 Text(verbatim: bundle.projectName).font(.caption).foregroundStyle(Color.textSecondary)
-                Text("confirm.by \(agent)").font(.caption).foregroundStyle(Color.textSecondary).padding(.top, Space.xs)
+                Text("bundle.by \(agent)").font(.caption).foregroundStyle(Color.textSecondary).padding(.top, Space.xs)
                 if let reason = bundle.reason, !reason.isEmpty {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("confirm.reason").font(.caption).foregroundStyle(Color.textSecondary)
@@ -270,7 +275,7 @@ struct BundleCard: View {
                 Button(role: .destructive) { decide(.confirm) } label: {
                     Text(verbatim: busy ? String(localized: "confirm.busy") : BundleRules.deleteButton(selection.ids.count).localized)
                 }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue)
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).foregroundStyle(Color.onBrand)
                     .accessibilityIdentifier("bundle.delete")
                 Button { decide(.reject) } label: {
                     Text(verbatim: BundleRules.rejectButton(selected: selection.ids.count, total: selection.total).localized)

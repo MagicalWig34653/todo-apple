@@ -47,7 +47,8 @@ struct FeedView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if showsSystemStatus { SystemStatusBar() }
-                if !Self.debugPostsOnly { ForMeSection(model: forMe) { await reload() } }
+                // "Nothing waits for you" would contradict the open confirmations right below it.
+                if !Self.debugPostsOnly, forMe.phase != .empty || model.decisionCards.isEmpty { ForMeSection(model: forMe) { await reload() } }
                 if showsAgentOverview { AgentOverviewCard() }
                 if model.unsupported {
                     EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)

@@ -24,6 +24,17 @@
         }
       }
     },
+    "bundle.by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angefragt von %@"
+          }
+        }
+      }
+    },
     "bundle.final %@": {
       "extractionState": "manual",
       "localizations": {

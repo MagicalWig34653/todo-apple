@@ -956,4 +956,5 @@ Branch glowup def0e78 hochgeladen: iOS 2611121259 (UUID cbe671cf-646f-4e25-baa7-
 ## E0BAE513 Löschanträge gebündelt (05.12.2026)
 - Zweig k1/loeschantraege-buendeln: Bündelkarte in „Für dich“, Vorschau je Anhang, sichtbare Anleitung, Resthinweis nach Teilentscheidung.
 - Belegt: TodoCore 641 Tests (44 übersprungen) grün; DeletionBundleUITests iPhone hell und dunkel grün, Bilder docs/screenshots/loeschbuendel/. Braucht den Backend-Zweig (PR #44).
-- Offen: iPad-UI-Test (am Zeitlimit abgebrochen), Mac-Build nach der Vorschau-Änderung, Kontrast „löschen“ dunkel (weiß auf Hellrot), „Claude Code möchte:“ ohne Folgetext bei fehlender Begründung, TestFlight.
+- Nachforderung R2 (05.12.): Kontrast „löschen“ dunkel behoben (2,77:1 gemessen im roten UI-Test, jetzt ≥ 4,5:1), „Angefragt von …“ statt abbrechendem Satz, lange Liste scrollt in der Karte, kein „Nichts wartet auf dich“ über offenen Bestätigungen. DeletionBundleUITests iPhone und iPad, hell und dunkel grün (`TODO_UITEST_BUNDLES=1 scripts/ui-tests.sh`).
+- Offen: Mac-Bild, TestFlight.
