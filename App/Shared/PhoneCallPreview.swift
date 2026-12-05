@@ -37,7 +37,7 @@ private struct PreviewBackend: PhoneBackend {
     func startPhoneCall() async throws -> PhoneStart {
         if scene == "connecting" { try await Task.sleep(for: .seconds(600)) }
         if scene == "failure" { throw APIError.notFound }
-        if scene == "notallowed" { throw APIError.forbidden }
+        if scene == "notallowed" { throw APIError.forbidden(reason: nil) }
         if scene == "unreachable" { throw APIError.invalidResponse }
         let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(#"{"localOnlySkipped":2}"#.utf8))
         return PhoneStart(id: UUID(), streamPath: "/preview", agenda: scene == "kubus" ? agenda : nil)

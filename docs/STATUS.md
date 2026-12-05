@@ -1,5 +1,11 @@
 # Apple – Status
 
+## 5.12.2026: Telefon T2, Nachforderung der Abnahme (PR #21)
+
+- Behoben: Kontrast der Knöpfe, Knopf „Gespräch“ mit Wort, „Monatsgrenze erreicht“ (Plakette und Hinweis in #brain), Fehler vor Gesprächsbeginn als Blatt mit „Erneut versuchen“, nächster Schritt nach dem Speichern.
+- UI-Test `PhoneCallUITests` läuft je einmal hell und dunkel (`simctl ui <id> appearance`).
+- Offen: Mac-Oberfläche, Plakette antippbar (Szene 07), Dynamic Type, VoiceOver, Steuerknöpfe unter 44 pt Höhe, Lauf gegen den echten Server.
+
 ## 4.12.2026: Telefon T2, App-Teil „Fragen klären per Gespräch“ (Karte 48BD0E19, PR #21)
 
 - Gebaut: `TodoCore/PhoneCall.swift` (Protokoll, Ablauf, WebSocket), iOS-Gesprächsbildschirm mit Plakette Variante A, eigene Einwilligung.

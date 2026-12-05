@@ -28,7 +28,8 @@ struct PhoneCallButton: ViewModifier {
                         guard let user = testAccount ?? app.user?.id else { return }
                         if consent.isGranted(account: user, server: consentServer) { begin() } else { askConsent = true }
                     } label: {
-                        Label("phone.button", systemImage: "phone.fill").labelStyle(.titleAndIcon)
+                        // Not a `Label`: the toolbar would drop its title (Konzept 3.1: symbol and text).
+                        HStack(spacing: Space.xs) { Image(systemName: "phone.fill"); Text("phone.button") }
                     }
                     .tint(.brand)
                     .accessibilityLabel(Text("phone.button.a11y"))
@@ -99,8 +100,8 @@ struct PhoneFailureSheet: View {
                 Button(action: retry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.retry")
             }
-            Button(action: close) { Text("phone.write").frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered).tint(.brand).foregroundStyle(.primary).accessibilityIdentifier("phone.write")
+            Button(action: close) { Text("phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered).tint(.brand).accessibilityIdentifier("phone.write")
         }
         .controlSize(.large)
         .padding(Space.l)
@@ -282,8 +283,8 @@ struct PhoneCallView: View {
                 HStack {
                     Button { Task { await call.confirm() } } label: { Text("phone.yes").foregroundStyle(Color.onBrand) }
                         .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.yes")
-                    Button("phone.no") { call.reject() }
-                        .buttonStyle(.bordered).tint(.chipPurple).foregroundStyle(.primary).accessibilityIdentifier("phone.no")
+                    Button { call.reject() } label: { Text("phone.no").foregroundStyle(Color.primary) }
+                        .buttonStyle(.bordered).tint(.chipPurple).accessibilityIdentifier("phone.no")
                 }
                 .controlSize(.large)
             } else {
@@ -309,7 +310,7 @@ struct PhoneCallView: View {
 
     private func control(_ action: PhoneControl, _ title: LocalizedStringKey, _ symbol: String) -> some View {
         Button { Task { await call.control(action) } } label: {
-            Label { Text(title).foregroundStyle(.primary) } icon: { Image(systemName: symbol).foregroundStyle(Color.chipPurple) }
+            Label { Text(title).foregroundStyle(Color.primary) } icon: { Image(systemName: symbol).foregroundStyle(Color.chipPurple) }
                 .font(.footnote)
         }
             .tint(.chipPurple)
@@ -328,7 +329,8 @@ struct PhoneCallView: View {
                 }
                 Spacer(minLength: 0)
             }
-            .foregroundStyle(.primary)
+            // `.primary` alone would resolve to the tint (3.6:1 in dark mode).
+            .foregroundStyle(Color.primary)
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered).tint(.chipPurple).controlSize(.large)
