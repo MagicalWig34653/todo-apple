@@ -13,6 +13,7 @@
 ## Nachtrag 05.12.2026 (4) Konzept „App wie PWA“ (Karte 1B8D2CE0), Branch `konzept/app-wie-pwa`
 - Nur Konzept, kein Code geändert, keine Testläufe. Quelle `design/app-wie-pwa/konzept.md`, PDF `Todolino-App-wie-PWA.pdf` (6 Seiten), neu erzeugen mit `pdf.py` und Chromium-Druck der HTML-Datei.
 - Bilder (hell) aus dem Simulator (main `ddc3cd8`) und der PWA (web wie origin/main `009b12d3`) gegen dasselbe Wegwerf-Backend.
+- Nachforderung nach Abnahme f-9492fe15: S. 1 Zielbild (Entwurf aus `zielbild.mjs`, kein App-Code; iPhone/iPad hell und dunkel) mit allen offenen Fragen und Geltungsbereich (iPhone, iPad, Mac; Watch unverändert), Zustände auf S. 5, nicht übernommene PWA-Schwächen auf S. 3, Negativliste ergänzt, Bilder größer als Ausschnitte. Bilder von PWA und App heute weiterhin nur hell.
 - Offen: Linos Blick aufs PDF (inkl. Frage Akzentfarbe Konto oder App-Rot), danach Schritt 1. Karten-Chats nicht ausgewertet (kein Board-Zugriff in der Sitzung). Doku im Hauptrepo nicht angefasst.
 
 ## Nachtrag 05.12.2026 (3) Telefon T3 Nachforderung Runde 2 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r3`
