@@ -1,5 +1,18 @@
 # Apple – Status
 
+## 5.12.2026: Telefon T2, Nachforderung der Abnahme (PR #21)
+
+- Behoben: Kontrast der Knöpfe, Knopf „Gespräch“ mit Wort, „Monatsgrenze erreicht“ (Plakette und Hinweis in #brain), Fehler vor Gesprächsbeginn als Blatt mit „Erneut versuchen“, nächster Schritt nach dem Speichern.
+- UI-Test `PhoneCallUITests` läuft je einmal hell und dunkel (`simctl ui <id> appearance`).
+- Offen: Mac-Oberfläche, Plakette antippbar (Szene 07), Dynamic Type, VoiceOver, Steuerknöpfe unter 44 pt Höhe, Lauf gegen den echten Server.
+
+## 4.12.2026: Telefon T2, App-Teil „Fragen klären per Gespräch“ (Karte 48BD0E19, PR #21)
+
+- Gebaut: `TodoCore/PhoneCall.swift` (Protokoll, Ablauf, WebSocket), iOS-Gesprächsbildschirm mit Plakette Variante A, eigene Einwilligung.
+- Schnittstelle: Server-Branch `t3/t2u-server`, Stand `b4d7dfd4`. Der Server führt das Gespräch (siehe `entscheidungen.md`).
+- Offen: Server mergen und deployen, Lauf gegen den echten Server, Ton auf einem echten iPhone, Szene 07, Weg Mac, Mac-App, Bildschirmsperre (kein Hintergrundton).
+- Kein TestFlight, kein Upload.
+
 ## Nachtrag 05.12.2026 (3) Telefon T3 Nachforderung Runde 2 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r3`
 - B1: Karte sagt „Telefonieren mit dem Brain geht noch nicht … halte das Mikrofon gedrückt für eine Sprachnachricht“ (Sprechen am Telefon vs. Sprachnachricht getrennt). Anrufliste nennt `missed` „Kein Gespräch“ mit „Nicht angenommen oder ohne Gespräch beendet.“, nicht mehr „Verpasst“.
 - B2: Knöpfe der Anrufansichten (`callButton()`: gefüllt in Markenfarbe, Text `onBrand`). Am Bild gemessen: hell 5,7:1, dunkel 6,3:1 (vorher 3,2 bis 4,3:1).
@@ -998,3 +1011,10 @@ Branch glowup def0e78 hochgeladen: iOS 2611121259 (UUID cbe671cf-646f-4e25-baa7-
 - Neues macOS-XCTest-Target muss vom Aufrufer mit XcodeGen erzeugt werden. Ungebundene alte Tokens nicht migriert: erneute Anmeldung nötig. Brain-Manifest zusätzlich, bestehende Sync-/Outbox-Pfade unverändert.
 - `.workspace.local.json` fehlt hier; Originaldatei verweist auf veraltete Documents-Pfade. Hauptrepo unter `~/Development/PhpstormProjects/todo` gelesen.
 - Keine bekannten verbleibenden Implementierungsbefunde aus 1–9; Kompilierung, Testausführung, Gerät/Keychain/Sandbox bleiben ausdrücklich offen. Alle beauftragten Änderungen einschließlich Bericht werden lokal committet. Nächster Schritt: Aufrufer führt Befehle im Bericht und betroffene Apple-Builds aus.
+
+## 05.12.2026 – 48BD0E19 Telefon T2-U App: Abnahme Runde 2
+
+- Monatsstand wird beim Öffnen von #brain aus `GET /v1/me/voice-conversation` gelesen (`PhoneAccount`); die Grenze steht damit schon vor einem Gespräch da, mit Namen aus `limitManagedBy`.
+- Einwilligung als eigenes Blatt, „Gespräch“-Knopf mit Text in Primärfarbe, Gesprächstasten 45 pt, kein „Erneut versuchen“ bei altem Server, Texte nachgezogen.
+- Grün: 691 Core-Tests (44 übersprungen), UI-Tests `PhoneCallUITests` hell und dunkel (4/4), iOS- und macOS-Build.
+- Offen: Mac-Oberfläche (Entscheidung Brain); `CallConversationStarting` (T3) ist noch nicht an `PhoneCall` angeschlossen; neben „Gespräch“ steht seit T3 ein zweites Telefonsymbol („Anrufe“); „Weiter“/„Später“ ohne Erklärung; Plakette nicht antippbar.

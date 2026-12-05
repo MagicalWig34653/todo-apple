@@ -1,0 +1,359 @@
+import Foundation
+import Network
+import XCTest
+@testable import TodoCore
+
+private let itemID = UUID(uuidString: "11111111-1111-1111-1111-111111111111")!
+private let callID = UUID(uuidString: "22222222-2222-2222-2222-222222222222")!
+
+private func event(_ json: String) -> PhoneServerEvent { PhoneServerEvent.decode(Data(json.utf8))! }
+
+private let itemJSON = """
+{"type":"item","kind":"question","id":"11111111-1111-1111-1111-111111111111","project":"Todolino","task":"Entschlacken",
+ "text":"Welche Variante?","options":[{"key":"A","label":"Entschlacken (Empfehlung)"},{"key":"B","label":"So lassen"}],"recommended":"A","blocking":true,"position":1,"total":3}
+"""
+
+final class PhoneProtocolTests: XCTestCase {
+    func testItemKeepsServerOrderLettersAndRecommendation() throws {
+        guard case let .item(item) = event(itemJSON) else { return XCTFail("kein Eintrag") }
+        XCTAssertEqual(item.options.map(\.letter), ["A", "B"])
+        XCTAssertEqual(item.options.map(\.label), ["Entschlacken (Empfehlung)", "So lassen"])
+        XCTAssertEqual(item.recommended, "A")
+        XCTAssertEqual([item.position, item.total], [1, 3])
+        XCTAssertEqual(item.project, "Todolino")
+    }
+
+    /// Field names as the server sends them (AgendaItemDTO, server commit b4d7dfd4).
+    func testServerFieldNames() {
+        let review = #"{"type":"item","kind":"review","id":"11111111-1111-1111-1111-111111111111","project":"P","task":"K","text":"T","options":[{"key":"A","label":"Annehmen"},{"key":"B","label":"Änderungen anfordern"}],"blocking":false,"position":2,"total":2}"#
+        guard case let .item(item) = event(review) else { return XCTFail() }
+        XCTAssertEqual(item.options.map(\.letter), ["A", "B"])
+        XCTAssertNil(item.recommended)
+        XCTAssertFalse(item.blocking)
+        guard case let .item(first) = event(itemJSON) else { return XCTFail() }
+        XCTAssertTrue(first.blocking)
+    }
+
+    func testClientMessages() throws {
+        func object(_ m: PhoneClientMessage) throws -> [String: AnyHashable] {
+            try XCTUnwrap(JSONSerialization.jsonObject(with: m.json) as? [String: AnyHashable])
+        }
+        XCTAssertEqual(try object(.control(.next)), ["type": "control", "action": "next"])
+        XCTAssertEqual(try object(.control(.later)), ["type": "control", "action": "later"])
+        XCTAssertEqual(try object(.control(.explain)), ["type": "control", "action": "explain"])
+        XCTAssertEqual(try object(.mute(true)), ["type": "mute", "on": true])
+        XCTAssertEqual(try object(.audio(Data([1, 2]))), ["type": "audio", "audio": "AQI="])
+        XCTAssertEqual(try object(.end), ["type": "end"])
+    }
+
+    func testProposalIsOnlySavedAfterSavedEvent() {
+        var state = PhoneCallState()
+        state.apply(event(itemJSON))
+        state.apply(event(#"{"type":"proposed","confirm":"Also A, Entschlacken, richtig?"}"#))
+        XCTAssertEqual(state.proposal, "Also A, Entschlacken, richtig?")
+        XCTAssertEqual(state.savedCount, 0)
+        let saved = event(#"{"type":"saved","kind":"question","id":"11111111-1111-1111-1111-111111111111","answer":"Entschlacken"}"#)
+        state.apply(saved)
+        state.apply(saved)
+        XCTAssertNil(state.proposal)
+        XCTAssertEqual(state.savedCount, 1, "doppelt gemeldet zählt einmal")
+    }
+
+    func testStatesLaterSummaryAndUsage() {
+        var state = PhoneCallState()
+        XCTAssertEqual(state.phase, .connecting)
+        for (code, phase) in [("Z2", PhonePhase.listening), ("Z3", .speaking), ("Z4", .waiting), ("Z5", .speaking),
+                              ("Z6", .listening), ("Z10", .reconnecting), ("Z11", .ended)] {
+            state = PhoneCallState()
+            state.apply(.state(code))
+            XCTAssertEqual(state.phase, phase, code)
+        }
+        state = PhoneCallState()
+        state.apply(event(itemJSON))
+        state.apply(event(#"{"type":"later","kind":"question","id":"11111111-1111-1111-1111-111111111111"}"#))
+        XCTAssertEqual(state.laterCount, 1)
+        state.apply(event(#"{"type":"usage","usedCents":410,"limitCents":500,"warning":true,"reached":false,"label":"4,10 € von 5 €"}"#))
+        XCTAssertEqual(state.usage?.remainingCents, 90)
+        state.apply(event(#"{"type":"summary","text":"1 beantwortet, 1 später."}"#))
+        state.apply(event(#"{"type":"ended","reason":"person"}"#))
+        XCTAssertEqual(state.summary, "1 beantwortet, 1 später.")
+        XCTAssertEqual(state.endReason, "person")
+        XCTAssertEqual(state.phase, .ended)
+        state.apply(.state("Z2"))
+        XCTAssertEqual(state.phase, .ended, "ein beendetes Gespräch lebt nicht wieder auf")
+    }
+}
+
+// MARK: Test doubles
+
+private actor FakeStream: PhoneStream {
+    private(set) var sent: [PhoneClientMessage] = []
+    private var queue: [Result<PhoneServerEvent, any Error>] = []
+    private var waiter: CheckedContinuation<PhoneServerEvent, any Error>?
+    private(set) var closed = false
+
+    func push(_ result: Result<PhoneServerEvent, any Error>) {
+        if let waiter { self.waiter = nil; waiter.resume(with: result) } else { queue.append(result) }
+    }
+    func send(_ message: PhoneClientMessage) async throws {
+        sent.append(message)
+        if message == .end {
+            push(.success(.summary("1 beantwortet.")))
+            push(.success(.state("Z11")))
+            push(.success(.ended("person")))
+        }
+    }
+    func receive() async throws -> PhoneServerEvent {
+        if !queue.isEmpty { return try queue.removeFirst().get() }
+        if closed { throw CancellationError() }
+        return try await withCheckedThrowingContinuation { waiter = $0 }
+    }
+    func close() async {
+        closed = true
+        waiter?.resume(throwing: CancellationError()); waiter = nil
+    }
+}
+
+private actor FakeBackend: PhoneBackend {
+    var calls: [String] = []
+    var streams: [FakeStream]
+    var startError: APIError?
+    init(streams: [FakeStream], startError: APIError? = nil) { self.streams = streams; self.startError = startError }
+    func startPhoneCall() async throws -> PhoneStart {
+        if let startError { throw startError }
+        calls.append("start")
+        return PhoneStart(id: callID, streamPath: "/v1/voice/conversations/x/stream")
+    }
+    func openPhoneStream(_ path: String) async throws -> any PhoneStream {
+        calls.append("open")
+        guard !streams.isEmpty else { throw APIError.transport("offline") }
+        return streams.removeFirst()
+    }
+    func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String {
+        calls.append("propose \(kind) \(option ?? "-") \(text ?? "-")")
+        return "Also \(option ?? text ?? ""), richtig?"
+    }
+    func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws { calls.append("confirm") }
+    func endPhoneCall(_ id: UUID) async throws { calls.append("end") }
+}
+
+@MainActor private final class FakeAudio: PhoneAudio {
+    var onChunk: (@Sendable (Data) -> Void)?
+    var played: [Data] = []
+    var flushes = 0
+    var stopped = false
+    var denied = false
+    func start(onChunk: @escaping @Sendable (Data) -> Void) async throws {
+        if denied { throw PhoneFailure.microphone }
+        self.onChunk = onChunk
+    }
+    func play(_ pcm: Data) { played.append(pcm) }
+    func flush() { flushes += 1 }
+    func stop() { stopped = true }
+}
+
+/// Abnahme f-5ba5a096 (B3, B7): limit reached is visible, a call that never started is told apart.
+@MainActor final class PhoneLimitAndStartFailureTests: XCTestCase {
+    func testLimitReachedByUsageOrEndReason() {
+        var state = PhoneCallState()
+        XCTAssertFalse(state.limitReached)
+        state.apply(.usage(PhoneUsage(usedCents: 410, limitCents: 500, warning: true)))
+        XCTAssertFalse(state.limitReached)
+        state.apply(.usage(PhoneUsage(usedCents: 500, limitCents: 500, warning: true, reached: true)))
+        XCTAssertTrue(state.limitReached)
+        var ended = PhoneCallState()
+        ended.apply(.ended("grenze"))
+        XCTAssertTrue(ended.limitReached)
+    }
+
+    func testOnlyFailuresBeforeTheCallCountAsStartFailure() {
+        XCTAssertTrue([PhoneFailure.notAllowed, .noRoute, .serverTooOld, .microphone, .unreachable].allSatisfy(\.preventsStart))
+        XCTAssertFalse(PhoneFailure.disconnected.preventsStart)
+        XCTAssertFalse(PhoneFailure.actionFailed.preventsStart)
+    }
+}
+
+/// Abnahme f-5ba5a096 Runde 2 (N10): the month's state is read before any call.
+final class PhoneAccountTests: XCTestCase {
+    func testDecodesRightUsageAndWhoRaisesTheLimit() throws {
+        let json = #"{"allowed":true,"usage":{"usedCents":500,"limitCents":500,"warning":true,"reached":true,"label":"5 € von 5 €"},"limitManagedBy":"Kim"}"#
+        let account = try JSONDecoder().decode(PhoneAccount.self, from: Data(json.utf8))
+        XCTAssertTrue(account.allowed)
+        XCTAssertEqual(account.usage?.reached, true)
+        XCTAssertEqual(account.limitManagedBy, "Kim")
+    }
+
+    func testWithoutTheRightThereIsNoUsage() throws {
+        let account = try JSONDecoder().decode(PhoneAccount.self, from: Data(#"{"allowed":false}"#.utf8))
+        XCTAssertNil(account.usage)
+        XCTAssertNil(account.limitManagedBy)
+    }
+}
+
+@MainActor final class PhoneCallTests: XCTestCase {
+    private func wait(_ what: String, _ condition: () async -> Bool) async {
+        for _ in 0..<400 { if await condition() { return }; try? await Task.sleep(for: .milliseconds(5)) }
+        XCTFail("Zeit abgelaufen: \(what)")
+    }
+
+    private func running() async -> (PhoneCall, FakeBackend, FakeStream, FakeAudio) {
+        let stream = FakeStream(), audio = FakeAudio()
+        let backend = FakeBackend(streams: [stream])
+        let call = PhoneCall(backend: backend, audio: audio)
+        await call.start()
+        await stream.push(.success(.state("Z2")))
+        await stream.push(.success(event(itemJSON)))
+        await wait("Eintrag") { call.state.item != nil }
+        return (call, backend, stream, audio)
+    }
+
+    func testAudioFlowsBothWaysAndStopDiscardsPlayback() async {
+        let (call, _, stream, audio) = await running()
+        audio.onChunk?(Data([7]))
+        await wait("Ton gesendet") { await stream.sent.contains(.audio(Data([7]))) }
+        await stream.push(.success(.audio(Data([9]))))
+        await stream.push(.success(.stop))
+        await wait("Stopp") { audio.flushes == 1 }
+        XCTAssertEqual(audio.played, [Data([9])])
+        await call.toggleMute()
+        XCTAssertTrue(call.state.muted)
+        audio.onChunk?(Data([8]))
+        try? await Task.sleep(for: .milliseconds(50))
+        let sent = await stream.sent
+        XCTAssertFalse(sent.contains(.audio(Data([8]))), "stumm schickt nichts")
+        XCTAssertTrue(sent.contains(.mute(true)))
+        await call.end()
+    }
+
+    func testControlButtonsGoToServer() async {
+        let (call, _, stream, _) = await running()
+        await call.control(.next); await call.control(.later); await call.control(.explain)
+        let sent = await stream.sent
+        XCTAssertEqual(sent, [.control(.next), .control(.later), .control(.explain)])
+        await call.end()
+    }
+
+    func testOptionIsSavedOnlyAfterYes() async {
+        let (call, backend, _, _) = await running()
+        await call.choose("A")
+        XCTAssertEqual(call.state.proposal, "Also A, richtig?")
+        var calls = await backend.calls
+        XCTAssertFalse(calls.contains("confirm"))
+        await call.confirm()
+        calls = await backend.calls
+        XCTAssertEqual(calls.suffix(2), ["propose question A -", "confirm"])
+        XCTAssertEqual(call.state.savedCount, 1)
+        XCTAssertNil(call.state.proposal)
+        await call.end()
+    }
+
+    func testFreeTextAndNoDiscardsProposal() async {
+        let (call, backend, _, _) = await running()
+        await call.answer("  Beides erst nächste Woche ")
+        call.reject()
+        await call.confirm()
+        let calls = await backend.calls
+        XCTAssertEqual(calls.last, "propose question - Beides erst nächste Woche")
+        XCTAssertEqual(call.state.savedCount, 0)
+        await call.end()
+    }
+
+    func testEndKeepsSummaryAndReleasesEverything() async {
+        let (call, backend, stream, audio) = await running()
+        await call.end()
+        XCTAssertEqual(call.state.phase, .ended)
+        XCTAssertEqual(call.state.summary, "1 beantwortet.")
+        XCTAssertTrue(audio.stopped)
+        let calls = await backend.calls, closed = await stream.closed
+        XCTAssertEqual(calls.last, "end")
+        XCTAssertTrue(closed)
+    }
+
+    /// The server sends summary, state, then `ended`: the reason must survive.
+    func testLimitReasonArrivesAfterFinalState() async {
+        let (call, _, stream, audio) = await running()
+        await stream.push(.success(.summary("S")))
+        await stream.push(.success(.state("Z8")))
+        await stream.push(.success(.ended("grenze")))
+        await wait("Grund") { call.state.endReason == "grenze" }
+        await wait("freigegeben") { audio.stopped }
+        XCTAssertNil(call.failure)
+    }
+
+    func testStartFailuresAreExplained() async {
+        for (error, failure) in [(APIError.forbidden(reason: "voice_not_allowed"), PhoneFailure.notAllowed),
+                                 (.conflict(reason: "no_route"), .noRoute), (.notFound, .serverTooOld),
+                                 (.transport("x"), .unreachable)] {
+            let call = PhoneCall(backend: FakeBackend(streams: [], startError: error), audio: FakeAudio())
+            await call.start()
+            XCTAssertEqual(call.failure, failure)
+            XCTAssertEqual(call.state.phase, .ended)
+        }
+    }
+
+    func testNoMicrophoneStartsNoCallOnServer() async {
+        let audio = FakeAudio(); audio.denied = true
+        let backend = FakeBackend(streams: [FakeStream()])
+        let call = PhoneCall(backend: backend, audio: audio)
+        await call.start()
+        XCTAssertEqual(call.failure, .microphone)
+        let calls = await backend.calls
+        XCTAssertEqual(calls, [])
+    }
+
+    func testDroppedConnectionReconnectsThenGivesUp() async {
+        let first = FakeStream(), second = FakeStream()
+        let call = PhoneCall(backend: FakeBackend(streams: [first, second]), audio: FakeAudio(), retryDelay: .milliseconds(5))
+        await call.start()
+        await first.push(.success(.state("Z2")))
+        await first.push(.failure(APIError.transport("weg")))
+        await second.push(.success(.state("Z5")))
+        await wait("wieder da") { call.state.phase == .speaking }
+        await second.push(.failure(APIError.transport("weg")))
+        await wait("aufgegeben") { call.state.phase == .ended }
+        XCTAssertEqual(call.failure, .disconnected)
+    }
+}
+
+// MARK: Real WebSocket (APIClient transport against a local server on a real socket)
+
+final class PhoneStreamSocketTests: XCTestCase {
+    func testRoundTripOverRealWebSocket() async throws {
+        let parameters = NWParameters.tcp
+        parameters.defaultProtocolStack.applicationProtocols.insert(NWProtocolWebSocket.Options(), at: 0)
+        let listener = try NWListener(using: parameters, on: .any)
+        let ready = expectation(description: "bereit")
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: .global())
+            connection.receiveMessage { data, _, _, _ in
+                // Answer with an event that echoes what the client sent.
+                let echo = String(data: data ?? Data(), encoding: .utf8)?.contains("\"next\"") == true ? "Z5" : "Z0"
+                let context = NWConnection.ContentContext(identifier: "t", metadata: [NWProtocolWebSocket.Metadata(opcode: .text)])
+                connection.send(content: Data(#"{"type":"state","state":"\#(echo)"}"#.utf8), contentContext: context,
+                                isComplete: true, completion: .idempotent)
+            }
+        }
+        listener.start(queue: .global())
+        defer { listener.cancel() }
+        await fulfillment(of: [ready], timeout: 5)
+
+        let client = APIClient(baseURL: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)")!,
+                               tokenStore: InMemoryTokenStore(token: "t0k"))
+        let request = try client.phoneStreamRequest("/v1/voice/conversations/x/stream")
+        XCTAssertEqual(request.url?.scheme, "ws")
+        XCTAssertEqual(request.value(forHTTPHeaderField: "Authorization"), "Bearer t0k")
+        let stream = try await client.openPhoneStream("/v1/voice/conversations/x/stream")
+        try await stream.send(.control(.next))
+        let received = try await stream.receive()
+        XCTAssertEqual(received, .state("Z5"))
+        await stream.close()
+    }
+
+    func testForeignStreamPathNeverGetsTheToken() {
+        let client = APIClient(baseURL: URL(string: "https://todo.example")!, tokenStore: InMemoryTokenStore(token: "t0k"))
+        XCTAssertThrowsError(try client.phoneStreamRequest("https://evil.example/stream"))
+        XCTAssertThrowsError(try client.phoneStreamRequest("//evil.example/stream"))
+        XCTAssertEqual(try client.phoneStreamRequest("/v1/x").url?.absoluteString, "wss://todo.example/v1/x")
+    }
+}
