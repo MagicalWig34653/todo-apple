@@ -1,5 +1,12 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 Zeitanzeige wie die PWA (Karte 65124E26, Unterkarte zu 330C57F8), Branch `k5/zeitanzeige-pwa`
+
+- Neu (gleiche Anzeige wie `formatTimestamp`/`TaskTimes` der PWA): (1) beantwortete Fragen zeigen „gestellt“ und „beantwortet“ (Block „Frage beantwortet“ im Agentenbereich, auch in klassischen Projekten); (2) Board-Karte hat die dezente Zeile „erstellt … · geändert …“ (Änderung erst ab 1 s nach Erstellung); (3) genaue Zeit mit `MEZ`/`MESZ` statt `GMT+1`/`GMT+2` (`AuditTime.exact`); (4) bei Frage/Review heißen die Aufgabenzeiten „Aufgabe erstellt“ / „Aufgabe zuletzt geändert“ (`TaskContext.namesTaskTimes`). Eintrag in `docs/entscheidungen.md`.
+- Tests: `AuditTimeTests` rot (`swift test --filter AuditTimeTests`, Log: `showsChange`/`namesTaskTimes` fehlten), dann grün; `swift test --package-path TodoCore` 676 Tests, 44 übersprungen, 0 Fehler. UI-Tests gegen echtes Scratch-Backend (`ZeitanzeigeServerE2E`, Seed `LiveZeitanzeigeTests.testSeedZeitanzeige`, iPhone 18 Pro iOS 27.0, eigener Simulator danach gelöscht): 2 Tests, 0 Fehler. `AuditTimesServerE2E` auf MEZ/MESZ umgestellt (nicht ausgeführt). Todo-macOS baut (`CODE_SIGNING_ALLOWED=NO`).
+- Bilder (hell, dunkel nur Mac-Detail): `docs/screenshots/zeitanzeige-apple/` `iphone-{board-zeile,frage-beantwortet,review-aufgabenzeiten}-hell.png`, `mac-zeit-board-hell.png`, `mac-detail-{frage,review}-{hell,dunkel}.png` (Mac: Offscreen-Render der echten Ansichten, `TODO_DEBUG_WINDOW_SHOTS`/`TODO_DEBUG_ZEIT_DETAIL`). Die genaue Zeit (MEZ/MESZ) ist nur Tooltip/Kontextmenü, sie ist im UI-Test belegt, nicht im Bild.
+- Nicht geprüft: iPad, Dunkelmodus auf dem iPhone, Backend-Binary war der Hauptrepo-Build vom 03.12.
+
 ## Nachtrag 05.12.2026 (6) Pflege-Runde (Auftrag f-72e39258), Branch `k5/pflege-apple-1205`
 - Nur Bericht `docs/pflege/2026-12-05.md` (Entflechten-Analyse und Ponytail-Audit, lesend), 3 Kartenvorschläge: Datums-Dekodierung, toter Bericht/Statushistorie, Screenshot-Touren. Kein Code, keine Tests, kein TestFlight; kein Board-Zugriff, Karten stehen im Bericht.
 
