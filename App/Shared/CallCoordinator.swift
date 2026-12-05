@@ -38,6 +38,11 @@ final class CallCoordinator: NSObject {
     private let controller = CXCallController()
     private var timeouts: [UUID: Task<Void, Never>] = [:]
     private let settings = CallProviderSettings.standard
+    #if DEBUG
+    /// Simulator UI tests: CallKit shows no incoming call in the simulator (the system ends it at once), so the debug
+    /// ring skips the provider and drives the ledger like the system's answer and end actions would (`debugRing`).
+    private var simulatesCallKit = false
+    #endif
 
     override private init() {
         let configuration = CXProviderConfiguration()
@@ -105,6 +110,21 @@ final class CallCoordinator: NSObject {
         perform(ledger.voipPush(VoIPCallPayload(dictionary: dictionary), call: UUID())[...], pushCompletion: completion)
     }
 
+    #if DEBUG
+    /// `TODO_DEBUG_VOIP_ACTION` (simulator UI tests): rings without CallKit, then answers or declines through the same
+    /// ledger transitions as `CXAnswerCallAction` / `CXEndCallAction`; anything else leaves it ringing until the timeout.
+    func debugRing(_ dictionary: [AnyHashable: Any], action: String) {
+        simulatesCallKit = true
+        let call = UUID()
+        perform(ledger.voipPush(VoIPCallPayload(dictionary: dictionary), call: call)[...])
+        switch action {
+        case "answer": perform((ledger.answer(call) ?? [])[...])
+        case "decline": perform((ledger.end(call) ?? [])[...])
+        default: break
+        }
+    }
+    #endif
+
     // MARK: Callback from the Phone app's recents
 
     /// `INStartCallIntent` from a recents entry (or Siri): calls the brain back if the handle is ours.
@@ -123,6 +143,9 @@ final class CallCoordinator: NSObject {
         let rest = effects.dropFirst()
         switch effect {
         case .reportIncoming(let call, let callerName):
+            #if DEBUG
+            if simulatesCallKit { break }
+            #endif
             provider.reportNewIncomingCall(with: call, update: update(callerName: callerName)) { error in
                 Task { @MainActor in
                     if error != nil {
@@ -136,6 +159,9 @@ final class CallCoordinator: NSObject {
             return
         case .reportEnded(let call, let reason):
             cancelTimeout(call)
+            #if DEBUG
+            if simulatesCallKit { break }
+            #endif
             provider.reportCall(with: call, endedAt: nil, reason: Self.endedReason(reason))
         case .scheduleRingTimeout(let call, let seconds):
             timeouts[call] = Task { [weak self] in
@@ -170,6 +196,7 @@ final class CallCoordinator: NSObject {
     private func startConversation(call: UUID, callID: UUID?) async {
         guard let conversation else {
             // Seam: no conversation on main yet. The call ends and the brain thread is what the person sees next.
+            model?.path = []
             model?.selection = .brain
             perform(ledger.conversationEnded(call, failed: true)[...])
             return
