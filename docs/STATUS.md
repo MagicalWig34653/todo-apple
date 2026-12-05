@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 Umbau Schritt 1 Gerüst (Karte 1B8D2CE0, Erwartung f-fd4bb6d2), Branch `k5/umbau-schritt1-geruest`
+- Neu: vier Reiter (Für dich, Aufgaben, Projekte, Suche), „+“ und Avatar oben rechts statt schwebendem Knopf, Aufgaben mit Liste/Kalender (Heute/Anstehend/Eingang) und Etiketten in der Kopfzeile, „Weitere Ansichten“ in Für dich (Jetzt, Überblick, Aktivität, Brain), iPad-Seitenleiste mit „Aufgabe erstellen“, vier Bereichen, Projekten und Konto unten. Worte wie die PWA („Aufgaben“, „Überblick“).
+- Geprüft: `GeruestUITests` (erst rot, dann grün; jedes bisherige Ziel in höchstens 2 Tipps), TodoCore 678 Tests grün, iOS- und macOS-Build grün (macOS unsigniert), Anlege-Tests, Jetzt/Pipeline/Brain angepasst und grün.
+- Offen/ehrlich: Rest-Suite hat Rotfälle in Zeitanzeige (Audit-Zeitstempel, Server-Binary), PushDeepLink „große Schrift“ (Zeitstempel-Umbruch), SidebarAttention hell (Seed); Warmstart-Test beim Wiederholen grün. iPad-Test nie rot gesehen, keine volle iPad-Suite. Bilder PWA/App und TestFlight-Build noch offen (Maschine ausgelastet, sparsam-Wartezeit über 10 Min.).
+- Lehre: Teststarts wegen belegter Plätze früh planen; Rest-Suite nicht in einem Lauf, sondern je Klasse.
+
 ## Nachtrag 05.12.2026 Pflege-Runde Abend (Auftrag f-1a21d4d6), Branch `k2/pflege-apple-1205b`
 - Nur Bericht `docs/pflege/2026-12-05-abend.md` (Änderungen seit der Vormittags-Pflege), 3 Kartenvorschläge. Kein Code, keine Tests.
 - Offen laut Code-Lektüre: `ZeitanzeigeServerE2E` fehlt in der Skip-Liste von `scripts/ui-tests.sh`, `AuditTimesServerE2E` erwartet noch die alten Labels (Karte 1 im Bericht).
