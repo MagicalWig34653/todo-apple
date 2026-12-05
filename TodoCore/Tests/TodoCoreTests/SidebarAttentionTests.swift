@@ -77,7 +77,9 @@ final class SidebarSelectionStyleTests: XCTestCase {
                                        (p.selectedDark, UInt32(0xFFFFFF), [p.quietDark, p.quietDarkHighContrast])] {
             let channels = [16, 8, 0].map { Int((ground >> UInt32($0)) & 0xFF) }
             XCTAssertLessThanOrEqual(channels.max()! - channels.min()!, 12, "neutral, not the accent colour")
-            for text in [name] + quiets {
+            // The grey task count (`TextSecondary` of the asset catalog) sits on the selected row too.
+            let count: UInt32 = name == 0 ? 0x666669 : 0xA8A8AB
+            for text in [name, count] + quiets {
                 let ratio = p.contrast(text, ground)
                 print(String(format: "contrast %06X on selected %06X = %.2f", text, ground, ratio))
                 XCTAssertGreaterThanOrEqual(ratio, 4.5)
