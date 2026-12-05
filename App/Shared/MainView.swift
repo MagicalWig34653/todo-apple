@@ -381,11 +381,16 @@ struct PlanView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: Space.s) {
-                Picker("plan.mode", selection: $model.planMode) {
-                    ForEach(PlanMode.allCases) { Text($0.title).tag($0) }
+                HStack(spacing: Space.m) {
+                    Picker("plan.mode", selection: $model.planMode) {
+                        ForEach(PlanMode.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    .accessibilityIdentifier("planMode")
+                    // Filter und Etiketten: not in the bar, where "+" and the avatar stand alone.
+                    NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag").labelStyle(.iconOnly).tapTarget() }
+                        .accessibilityIdentifier("plan.labels")
                 }
-                .pickerStyle(.segmented).labelsHidden()
-                .accessibilityIdentifier("planMode")
                 if model.planMode == .list {
                     Picker("view.plan", selection: $model.planSection) {
                         ForEach(PlanSection.allCases) { Text($0.title).tag($0) }
@@ -397,12 +402,6 @@ struct PlanView: View {
             .pageMargins().padding(.vertical, Space.s)
             .readableWidth()
             .background(Color.canvas)
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag") }
-                    .accessibilityIdentifier("plan.labels")
-            }
         }
     }
 }

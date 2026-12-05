@@ -82,6 +82,17 @@ final class PipelineUITests: XCTestCase {
         XCTAssertTrue(app.buttons["quickAddButton"].waitForExistence(timeout: 30))
     }
 
+    /// The debug start (TODO_DEBUG_SELECT) may still switch tabs a moment after launch: tap until "Für dich" stays selected.
+    private func openForYouTab() {
+        let tab = app.tabBars.buttons["Für dich"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 30), "tab Für dich")
+        for _ in 0..<4 {
+            tab.tap()
+            Thread.sleep(forTimeInterval: 2)
+            if tab.isSelected { return }
+        }
+    }
+
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 
     /// The row has to stand still and end above the floating tab bar before the tap (see `TodoUITests`).
@@ -200,10 +211,11 @@ final class PipelineUITests: XCTestCase {
         XCTAssertTrue(app.buttons["quickAddButton"].exists)
         // Schritt 1 des Umbaus: "Jetzt" ist eine Zeile unter "Weitere Ansichten" in "Für dich" (iPad: Seitenleiste Für dich).
         if isPad { let side = app.descendants(matching: .any)["sidebar.forYou"]; XCTAssertTrue(side.waitForExistence(timeout: 30)); side.tap() }
-        else { app.tabBars.buttons["Für dich"].tap() }
+        else { openForYouTab() }
         let row = app.buttons["moreViews.now"]
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "row Jetzt under Weitere Ansichten")
-        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        _ = row.waitForExistence(timeout: 30)
+        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }  // lazy stack: the row exists once scrolled near
+        XCTAssertTrue(row.exists && row.isHittable, "row Jetzt under Weitere Ansichten")
         row.tap()
         XCTAssertTrue(element("now.screen").waitForExistence(timeout: 20))
         let named = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plan freigegeben: \(card.title)")).firstMatch

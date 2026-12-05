@@ -349,13 +349,12 @@ extension View {
 /// Bar of an iPhone tab root: "+" and avatar, top right (like the PWA). The "+" opens the quick-add sheet with the context
 /// the screen below reported (`QuickAddContext`: project, date).
 private struct RootBar: ViewModifier {
-    @State private var context: QuickAddContext?
+    @State private var box = QuickAddContextBox()
     @State private var show = false
 
     func body(content: Content) -> some View {
         content
-            .environment(\.quickAddInRootBar, true)
-            .onPreferenceChange(QuickAddContextKey.self) { context = $0 }
+            .environment(\.quickAddBox, box)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { Haptics.tap(); show = true } label: { Label("task.add", systemImage: "plus") }
@@ -363,7 +362,7 @@ private struct RootBar: ViewModifier {
                     AccountMenuButton()
                 }
             }
-            .sheet(isPresented: $show) { QuickAddSheet(projectID: context?.projectID, dueDate: context?.dueDate) }
+            .sheet(isPresented: $show) { QuickAddSheet(projectID: box.context?.projectID, dueDate: box.context?.dueDate) }
             #if DEBUG
             .task { if DebugLaunch.openQuickAdd { try? await Task.sleep(for: .seconds(4)); show = true } }
             #endif

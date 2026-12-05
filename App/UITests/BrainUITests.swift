@@ -307,8 +307,9 @@ final class BrainUITests: XCTestCase {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone entry")
         launch(consent: "granted", select: "feed")
         let entry = app.buttons["moreViews.brain"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 25), "brain row under Weitere Ansichten on Für dich")
-        for _ in 0..<8 where !entry.isHittable { app.swipeUp() }
+        _ = entry.waitForExistence(timeout: 25)
+        for _ in 0..<10 where !(entry.exists && entry.isHittable) { app.swipeUp() }  // lazy stack
+        XCTAssertTrue(entry.exists && entry.isHittable, "brain row under Weitere Ansichten on Für dich")
         shot("t16-entry-feed")
         entry.tap()
         XCTAssertTrue(mic.waitForExistence(timeout: 10), "brain screen opened")

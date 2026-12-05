@@ -452,17 +452,18 @@ struct SectionHeaderLabel: View {
 /// Screen context of the "+" (project, date), handed up to the bar that shows the button.
 struct QuickAddContext: Equatable { var projectID: UUID?; var dueDate: Date? }
 
-struct QuickAddContextKey: PreferenceKey {
-    static var defaultValue: QuickAddContext? { nil }
-    static func reduce(value: inout QuickAddContext?, nextValue: () -> QuickAddContext?) { value = value ?? nextValue() }
+/// Where the root bar finds the context of the screen below it: the screen fills it when it appears.
+@MainActor final class QuickAddContextBox {
+    var context: QuickAddContext?
+    var owner: UUID?
 }
 
-private struct RootBarKey: EnvironmentKey { static let defaultValue = false }
+private struct QuickAddBoxKey: EnvironmentKey { static let defaultValue: QuickAddContextBox? = nil }
 extension EnvironmentValues {
-    /// True below an iPhone tab root: its bar (`accountMenu()`) shows "+" and avatar together, "+" left of the avatar.
-    var quickAddInRootBar: Bool {
-        get { self[RootBarKey.self] }
-        set { self[RootBarKey.self] = newValue }
+    /// Set below an iPhone tab root: its bar (`accountMenu()`) shows "+" and avatar together, "+" left of the avatar.
+    var quickAddBox: QuickAddContextBox? {
+        get { self[QuickAddBoxKey.self] }
+        set { self[QuickAddBoxKey.self] = newValue }
     }
 }
 
@@ -470,15 +471,20 @@ extension EnvironmentValues {
 /// rows and buttons (Lino 12.11., card 1B8D2CE0). Opens the quick-add sheet with the screen's project and date.
 struct QuickAddButton: ViewModifier {
     @State private var show = false
-    @Environment(\.quickAddInRootBar) private var inRootBar
+    @Environment(\.quickAddBox) private var box
+    @State private var token = UUID()
     var projectID: UUID?
     var dueDate: Date?
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        if inRootBar {
+        if let box {
             // The tab root's bar draws the button; this screen only says where it was opened.
-            content.preference(key: QuickAddContextKey.self, value: QuickAddContext(projectID: projectID, dueDate: dueDate))
+            let context = QuickAddContext(projectID: projectID, dueDate: dueDate)
+            content
+                .onAppear { box.owner = token; box.context = context }
+                .onChange(of: context) { _, new in if box.owner == token { box.context = new } }
+                .onDisappear { if box.owner == token { box.owner = nil; box.context = nil } }
         } else {
             content
                 .toolbar {
