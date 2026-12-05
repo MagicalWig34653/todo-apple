@@ -1,5 +1,9 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 Pflege-Runde Abend (Auftrag f-1a21d4d6), Branch `k2/pflege-apple-1205b`
+- Nur Bericht `docs/pflege/2026-12-05-abend.md` (Änderungen seit der Vormittags-Pflege), 3 Kartenvorschläge. Kein Code, keine Tests.
+- Offen laut Code-Lektüre: `ZeitanzeigeServerE2E` fehlt in der Skip-Liste von `scripts/ui-tests.sh`, `AuditTimesServerE2E` erwartet noch die alten Labels (Karte 1 im Bericht).
+
 ## Nachtrag 05.12.2026 Zeitanzeige wie die PWA (Karte 65124E26, Unterkarte zu 330C57F8), Branch `k5/zeitanzeige-pwa`
 
 - Neu (gleiche Anzeige wie `formatTimestamp`/`TaskTimes` der PWA): (1) beantwortete Fragen zeigen „gestellt“ und „beantwortet“ (Block „Frage beantwortet“ im Agentenbereich, auch in klassischen Projekten); (2) Board-Karte hat die dezente Zeile „erstellt … · geändert …“ (Änderung erst ab 1 s nach Erstellung); (3) genaue Zeit mit `MEZ`/`MESZ` statt `GMT+1`/`GMT+2` (`AuditTime.exact`); (4) bei Frage/Review heißen die Aufgabenzeiten „Aufgabe erstellt“ / „Aufgabe zuletzt geändert“ (`TaskContext.namesTaskTimes`). Eintrag in `docs/entscheidungen.md`.
