@@ -152,6 +152,27 @@ private actor FakeBackend: PhoneBackend {
     func stop() { stopped = true }
 }
 
+/// Abnahme f-5ba5a096 (B3, B7): limit reached is visible, a call that never started is told apart.
+@MainActor final class PhoneLimitAndStartFailureTests: XCTestCase {
+    func testLimitReachedByUsageOrEndReason() {
+        var state = PhoneCallState()
+        XCTAssertFalse(state.limitReached)
+        state.apply(.usage(PhoneUsage(usedCents: 410, limitCents: 500, warning: true)))
+        XCTAssertFalse(state.limitReached)
+        state.apply(.usage(PhoneUsage(usedCents: 500, limitCents: 500, warning: true, reached: true)))
+        XCTAssertTrue(state.limitReached)
+        var ended = PhoneCallState()
+        ended.apply(.ended("grenze"))
+        XCTAssertTrue(ended.limitReached)
+    }
+
+    func testOnlyFailuresBeforeTheCallCountAsStartFailure() {
+        XCTAssertTrue([PhoneFailure.notAllowed, .noRoute, .serverTooOld, .microphone, .unreachable].allSatisfy(\.preventsStart))
+        XCTAssertFalse(PhoneFailure.disconnected.preventsStart)
+        XCTAssertFalse(PhoneFailure.actionFailed.preventsStart)
+    }
+}
+
 @MainActor final class PhoneCallTests: XCTestCase {
     private func wait(_ what: String, _ condition: () async -> Bool) async {
         for _ in 0..<400 { if await condition() { return }; try? await Task.sleep(for: .milliseconds(5)) }

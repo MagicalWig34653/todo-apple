@@ -142,6 +142,8 @@ public struct PhoneCallState: Equatable, Sendable {
     private var postponed: Set<UUID> = []
     public var savedCount: Int { saved.count }
     public var laterCount: Int { postponed.count }
+    /// The monthly limit for OpenAI is used up.
+    public var limitReached: Bool { usage?.reached == true || endReason == "grenze" }
     /// The current entry is already answered.
     public var itemSaved: Bool { item.map { saved.contains($0.id) } ?? false }
 
@@ -190,6 +192,9 @@ public enum PhoneFailure: Error, Equatable, Sendable {
     case disconnected
     /// An answer or command did not reach the server; the call goes on.
     case actionFailed
+
+    /// No call came about; shown as a sheet over #brain instead of an end screen.
+    public var preventsStart: Bool { self != .disconnected && self != .actionFailed }
 }
 
 public protocol PhoneStream: Sendable {
