@@ -449,44 +449,49 @@ struct SectionHeaderLabel: View {
 
 // MARK: Quick-add entry point
 
-/// Floating red "+" on iOS, toolbar button with ⌘N on macOS. Both open the quick-add sheet.
+/// Screen context of the "+" (project, date), handed up to the bar that shows the button.
+struct QuickAddContext: Equatable { var projectID: UUID?; var dueDate: Date? }
+
+struct QuickAddContextKey: PreferenceKey {
+    static var defaultValue: QuickAddContext? { nil }
+    static func reduce(value: inout QuickAddContext?, nextValue: () -> QuickAddContext?) { value = value ?? nextValue() }
+}
+
+private struct RootBarKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    /// True below an iPhone tab root: its bar (`accountMenu()`) shows "+" and avatar together, "+" left of the avatar.
+    var quickAddInRootBar: Bool {
+        get { self[RootBarKey.self] }
+        set { self[RootBarKey.self] = newValue }
+    }
+}
+
+/// "+" in the navigation bar (top right, left of the avatar on iPhone; ⌘N on macOS). No floating button: it covered
+/// rows and buttons (Lino 12.11., card 1B8D2CE0). Opens the quick-add sheet with the screen's project and date.
 struct QuickAddButton: ViewModifier {
     @State private var show = false
-    @ScaledMetric(relativeTo: .title) private var scaledFabSize: CGFloat = 60
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.quickAddInRootBar) private var inRootBar
     var projectID: UUID?
     var dueDate: Date?
 
-    /// Compact from the accessibility sizes on, so the button does not grow over the row text.
-    private var fabSize: CGFloat { typeSize.isAccessibilitySize ? TapTarget.minimum + Space.m : scaledFabSize }
-
     func body(content: Content) -> some View {
         #if os(iOS)
-        content
-            // The floating button sits in the bottom safe area, so scroll content ends above it (never covers the last row)
-            // and still scrolls beneath it; this adds to, instead of replacing, other content margins.
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button { Haptics.tap(); show = true } label: {
-                        Image(systemName: "plus")
-                            .font(.title2.weight(.bold))
-                            .foregroundStyle(Color.onBrand)
-                            .frame(width: fabSize, height: fabSize)
-                            .background(LinearGradient(colors: [Color.brand.opacity(0.92), Color.brand], startPoint: .top, endPoint: .bottom), in: Circle())
-                            .overlay(Circle().strokeBorder(Color.onBrand.opacity(0.25), lineWidth: 1))
-                            .shadow(color: Color.brand.opacity(0.4), radius: Space.m, y: Space.xs + Space.xxs)
+        if inRootBar {
+            // The tab root's bar draws the button; this screen only says where it was opened.
+            content.preference(key: QuickAddContextKey.self, value: QuickAddContext(projectID: projectID, dueDate: dueDate))
+        } else {
+            content
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { Haptics.tap(); show = true } label: { Label("task.add", systemImage: "plus") }
+                            .accessibilityIdentifier("quickAddButton")
                     }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityLabel(Text("task.add"))
-                    .accessibilityIdentifier("quickAddButton")
                 }
-                .padding(.trailing, Space.l).padding(.bottom, Space.s)
-            }
-            .sheet(isPresented: $show) { QuickAddSheet(projectID: projectID, dueDate: dueDate) }
-            #if DEBUG
-            .task { if DebugLaunch.openQuickAdd { try? await Task.sleep(for: .seconds(4)); show = true } }
-            #endif
+                .sheet(isPresented: $show) { QuickAddSheet(projectID: projectID, dueDate: dueDate) }
+                #if DEBUG
+                .task { if DebugLaunch.openQuickAdd { try? await Task.sleep(for: .seconds(4)); show = true } }
+                #endif
+        }
         #else
         content
             .toolbar {

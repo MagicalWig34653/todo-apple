@@ -15,7 +15,7 @@ struct FeedView: View {
     @State private var forMe = ForMeModel()
     @State private var shown: FeedImage?
 
-    /// Today's rows shown inline; the rest is one tap away in "Planen".
+    /// Today's rows shown inline; the rest is one tap away in "Aufgaben".
     private static let todayLimit = 5
 
     /// DEBUG only: `TODO_DEBUG_FEED_POSTS=1` hides the needs-you section so screenshots can reach the posts (no touch input in the simulator).
@@ -62,9 +62,10 @@ struct FeedView: View {
                     if !today.isEmpty { todaySection(today) }
                     if !model.state.posts.isEmpty { posts }
                 }
+                if showsAgentOverview, !Self.debugPostsOnly { moreViews }
             }
             .pageMargins().padding(.top, Space.m)
-            // Extra room below the last card: the floating "+" must never sit on the card's buttons at the end of the scroll.
+            // Room below the last card.
             .padding(.bottom, Space.xl + Space.m)
             .readableWidth()
         }
@@ -79,15 +80,6 @@ struct FeedView: View {
         // Start tab on iPhone: capture from here too, like the PWA's global "+" (it was the only main tab without it).
         .quickAdd()
         .navigationTitle("view.feed")
-        .toolbar {
-            // iPhone: the way into the channel #brain sits on the agent inbox (iPad/Mac have a sidebar entry).
-            if showsAgentOverview {
-                ToolbarItem(placement: .primaryAction) {
-                    Button { app.selection = .brain } label: { Label("view.brain", systemImage: "waveform") }
-                        .accessibilityIdentifier("feed.brain")
-                }
-            }
-        }
         .refreshable { await reload() }
         .task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
         .task { if showsSystemStatus { await app.systemStatus.poll(app) } }
@@ -197,6 +189,39 @@ struct FeedView: View {
                     changed: { await reload() }
             }
         }
+    }
+
+    /// "Weitere Ansichten" like the PWA: the views that are no tab or sidebar entry of their own (step 1 of the rebuild).
+    private var moreViews: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("moreViews.title").font(Font.sectionTitle).foregroundStyle(Color.textSecondary)
+                .accessibilityAddTraits(.isHeader).padding(.top, Space.s)
+            VStack(spacing: 0) {
+                moreRow("moreViews.now", "view.now", .now)
+                Divider().padding(.leading, Space.l)
+                moreRow("moreViews.overview", "view.commandCenter", .commandCenter)
+                Divider().padding(.leading, Space.l)
+                moreRow("moreViews.activity", "view.activity", .activity)
+                Divider().padding(.leading, Space.l)
+                moreRow("moreViews.brain", "view.brain", .brain)
+            }
+            .cardSurface()
+        }
+    }
+
+    private func moreRow(_ id: String, _ title: LocalizedStringKey, _ item: SidebarItem) -> some View {
+        Button { app.selection = item } label: {
+            HStack {
+                Text(title).font(.body).foregroundStyle(Color.primary)
+                Spacer(minLength: Space.s)
+                Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+            }
+            .padding(.horizontal, Space.l)
+            .tapTarget()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(id)
     }
 
     private var posts: some View {

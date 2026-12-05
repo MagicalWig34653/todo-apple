@@ -58,15 +58,13 @@ final class NowBlockUITests: XCTestCase {
 
     /// iPhone: the "Jetzt" tab; iPad and Mac: the sidebar row. Never the debug shortcut: the entry itself is under test.
     private func openNow() {
-        if isPad {
-            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Jetzt")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "sidebar row Jetzt")
-            row.tap()
-        } else {
-            let tab = app.tabBars.buttons["Jetzt"]
-            XCTAssertTrue(tab.waitForExistence(timeout: 30), "tab Jetzt")
-            tab.tap()
-        }
+        // Schritt 1 des Umbaus: "Jetzt" ist eine Zeile unter "Weitere Ansichten" in "Für dich" (iPad: Seitenleiste Für dich).
+        if isPad { let side = app.descendants(matching: .any)["sidebar.forYou"]; XCTAssertTrue(side.waitForExistence(timeout: 30)); side.tap() }
+        else { app.tabBars.buttons["Für dich"].tap() }
+        let row = app.buttons["moreViews.now"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "row Jetzt under Weitere Ansichten")
+        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        row.tap()
         XCTAssertTrue(element("now.screen").waitForExistence(timeout: 20), "Jetzt screen appears")
     }
 

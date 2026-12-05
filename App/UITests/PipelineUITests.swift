@@ -198,15 +198,13 @@ final class PipelineUITests: XCTestCase {
         try await request("POST", "/v1/tasks/\(card.id)/plan/decision", body: ["decision": "approve", "version": 1])
         launch()
         XCTAssertTrue(app.buttons["quickAddButton"].exists)
-        if isPad {
-            let row = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Jetzt")).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 30), "sidebar row Jetzt")
-            row.tap()
-        } else {
-            let tab = app.tabBars.buttons["Jetzt"]
-            XCTAssertTrue(tab.waitForExistence(timeout: 30), "tab Jetzt")
-            tab.tap()
-        }
+        // Schritt 1 des Umbaus: "Jetzt" ist eine Zeile unter "Weitere Ansichten" in "Für dich" (iPad: Seitenleiste Für dich).
+        if isPad { let side = app.descendants(matching: .any)["sidebar.forYou"]; XCTAssertTrue(side.waitForExistence(timeout: 30)); side.tap() }
+        else { app.tabBars.buttons["Für dich"].tap() }
+        let row = app.buttons["moreViews.now"]
+        XCTAssertTrue(row.waitForExistence(timeout: 30), "row Jetzt under Weitere Ansichten")
+        for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+        row.tap()
         XCTAssertTrue(element("now.screen").waitForExistence(timeout: 20))
         let named = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plan freigegeben: \(card.title)")).firstMatch
         for _ in 0..<25 where !named.exists { app.swipeUp(velocity: .slow) }
