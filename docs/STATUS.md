@@ -1,5 +1,8 @@
 # Apple – Status
 
+## Nachtrag 05.12.2026 (6) Pflege-Runde (Auftrag f-72e39258), Branch `k5/pflege-apple-1205`
+- Nur Bericht `docs/pflege/2026-12-05.md` (Entflechten-Analyse und Ponytail-Audit, lesend), 3 Kartenvorschläge: Datums-Dekodierung, toter Bericht/Statushistorie, Screenshot-Touren. Kein Code, keine Tests, kein TestFlight; kein Board-Zugriff, Karten stehen im Bericht.
+
 ## Nachtrag 05.12.2026 (5) Telefon T3 Nachforderung Runde 3 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r4`
 - B1: Kurze Karte bei Bedienhilfen-Schriftgrößen zeigt jetzt einen kurzen Hinweis: warum der Anruf beendet ist und dass man unten per Nachricht oder Sprachnachricht antwortet (Anruf und Rückruf).
 - B2: Leertext im Brain-Verlauf: „Halte das Mikrofon gedrückt für eine Sprachnachricht an das Brain, oder schreib eine Nachricht.“
