@@ -26,6 +26,19 @@ final class PhoneCallUITests: XCTestCase {
         app.buttons["phone.consent.accept"].tap()
     }
 
+    /// R3-1: two phone handsets side by side, one without text. Both header buttons carry their own text and symbol.
+    func testHeaderButtonsAreTold() {
+        let app = launch("run")
+        let talk = app.buttons["brain.call"], list = app.buttons["calls.open"]
+        XCTAssertTrue(talk.waitForExistence(timeout: 30))
+        XCTAssertTrue(list.exists)
+        XCTAssertTrue(talk.staticTexts["Gespräch"].exists, "talk button shows its word")
+        XCTAssertTrue(list.staticTexts["Anrufe"].exists, "list button shows its word, not a bare handset")
+        XCTAssertFalse(list.images["phone"].exists, "the list must not use the same handset as the talk button")
+        XCTAssertFalse(list.images["phone.fill"].exists)
+        XCTAssertLessThan(talk.frame.maxX, list.frame.minX + 1, "no overlap")
+    }
+
     func testAnswerSaveAndHangUp() {
         let app = launch("run")
         XCTAssertTrue(app.buttons["brain.call"].waitForExistence(timeout: 30))

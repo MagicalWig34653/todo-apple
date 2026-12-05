@@ -124,8 +124,15 @@ struct BrainContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { app.callLog.showList = true } label: { Label("calls.open", systemImage: "phone") }
-                    .accessibilityIdentifier("calls.open")
+                Button { app.callLog.showList = true } label: {
+                    // R3-1: not the handset of the "Gespräch" button. A history symbol with its word (a `Label` would lose
+                    // its title in the toolbar), so a new user tells "talk now" from "list of calls".
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: "clock.arrow.circlepath")
+                        Text("calls.open")
+                    }
+                }
+                .accessibilityIdentifier("calls.open")
             }
         }
         .sheet(isPresented: Bindable(app.callLog).showList) { CallLogSheet(log: app.callLog) }
