@@ -118,6 +118,28 @@ final class GeruestUITests: XCTestCase {
         }
     }
 
+    // MARK: Bilder (nur mit TODO_TOUR_OUT)
+
+    /// Je Bereich ein Bild, hell und dunkel: iPhone die vier Reiter, iPad die vier Bereiche der Seitenleiste.
+    func testTourScreens() throws {
+        guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { throw XCTSkip("TODO_TOUR_OUT not set") }
+        try FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        let device = isPad ? "ipad" : "iphone"
+        for look in ["light", "dark"] {
+            app.terminate()
+            if isPad { XCUIDevice.shared.orientation = .portrait }   // im Querformat schneidet der Screenshot ab
+            app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", look]
+            app.launch()
+            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30))
+            for (name, tab, side) in [("fuer-dich", "Für dich", "sidebar.forYou"), ("aufgaben", "Aufgaben", "sidebar.tasks"),
+                                      ("projekte", "Projekte", "sidebar.projects"), ("suche", "Suche", "sidebar.search")] {
+                if isPad { app.descendants(matching: .any)[side].tap() } else { app.tabBars.buttons[tab].tap() }
+                Thread.sleep(forTimeInterval: 2)
+                try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(device)-\(name)-\(look == "light" ? "hell" : "dunkel").png"))
+            }
+        }
+    }
+
     // MARK: helpers
 
     /// The screen is open: its bar title, or its page header where the bar stays empty (Jetzt, Überblick).
