@@ -511,6 +511,24 @@ final class LiveEtappe2Tests: XCTestCase {
                 if i == 8 { _ = try await a.requestReview(taskID: moved.id, summary: "Spalten sind sortiert.", agentName: "Claude") }
             }
         }
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_CHAT"] == "1" {
+            // Card 10a (tab "Chat"): Alice owns "Todolino", Bob may edit and writes. Alice has read the project chat and the cards
+            // "Deploy" and "Akzentfarbe"; "Chat sichtbar machen" has 2 new messages and one open question: "Chat 2 neu".
+            let todolino = try await a.createProject(name: "Todolino")
+            let chat = try await a.createTask(projectID: todolino.id, title: "Chat sichtbar machen")
+            let deploy = try await a.createTask(projectID: todolino.id, title: "Deploy: Vergleich lokal und Server")
+            let accent = try await a.createTask(projectID: todolino.id, title: "Akzentfarbe je Nutzer")
+            _ = try await a.setGrant(projectID: todolino.id, principalType: .person, principalID: f.bobUser.id, role: .edit)
+            _ = try await a.addProjectComment(todolino.id, body: "Ab heute liegt der Chat hier im Reiter. Fragen zu einer Karte bitte mit # verknüpfen.")
+            _ = try await f.bob.addProjectComment(todolino.id, body: "Zu \(ChatRefs.cardToken(title: accent.title, id: accent.id)): Kann ich die neuen Farben schon sehen?")
+            _ = try await a.addComment(taskID: deploy.id, body: "Bitte den Knopf umbenennen.")
+            _ = try await f.bob.addComment(taskID: deploy.id, body: "Mache ich.")
+            _ = try await f.bob.addComment(taskID: accent.id, body: "Danke, passt.")
+            _ = try await f.bob.addComment(taskID: chat.id, body: "Die Mockups sind fertig.")
+            _ = try await f.bob.addComment(taskID: chat.id, body: "Magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
+            _ = try await a.askQuestion(taskID: chat.id, prompt: "Soll der Chat auch auf dem Mac im Reiter liegen?", options: ["Ja", "Nein"], blocking: false, agentName: "Claude")
+            for key in [ChatThread.projectKey, ChatThread.cardKey(deploy.id), ChatThread.cardKey(accent.id)] { try await a.markChatRead(projectID: todolino.id, key: key) }
+        }
         let token = try XCTUnwrap(try f.adminStore.load())
         try JSONSerialization.data(withJSONObject: ["token": token, "displayName": f.adminUser.displayName]).write(to: URL(fileURLWithPath: out))
     }

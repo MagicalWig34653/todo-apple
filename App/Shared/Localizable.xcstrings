@@ -6599,7 +6599,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Noch keine Nachrichten. Schreib die erste."
+            "value": "Noch keine Nachrichten in diesem Projekt. Schreib die erste Nachricht ans Team. Gespräche an Karten erscheinen hier von selbst."
           }
         }
       }
@@ -6619,7 +6619,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nachrichten konnten nicht geladen werden. Erneut versuchen"
+            "value": "Der Chat konnte nicht geladen werden."
           }
         }
       }
@@ -6679,7 +6679,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nachricht senden"
+            "value": "Senden"
           }
         }
       }
@@ -14473,6 +14473,476 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weitere Ansichten"
+          }
+        }
+      }
+    },
+    "chat.tab": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "chat.projectChat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt-Chat"
+          }
+        }
+      }
+    },
+    "chat.cards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräche an Karten"
+          }
+        }
+      }
+    },
+    "chat.filterLabel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräche filtern"
+          }
+        }
+      }
+    },
+    "chat.filter.all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle"
+          }
+        }
+      }
+    },
+    "chat.filter.unread": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur neue"
+          }
+        }
+      }
+    },
+    "chat.noUnread": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine neuen Gespräche an Karten."
+          }
+        }
+      }
+    },
+    "chat.noCards": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräche an Karten erscheinen hier von selbst."
+          }
+        }
+      }
+    },
+    "chat.pickOne": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch wählen"
+          }
+        }
+      }
+    },
+    "chat.readOnly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "nur mitlesen"
+          }
+        }
+      }
+    },
+    "chat.back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat"
+          }
+        }
+      }
+    },
+    "chat.backLabel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zur Gesprächsliste"
+          }
+        }
+      }
+    },
+    "chat.openCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte öffnen"
+          }
+        }
+      }
+    },
+    "chat.cardSub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch an der Karte"
+          }
+        }
+      }
+    },
+    "chat.projectSub": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch mit dem Team"
+          }
+        }
+      }
+    },
+    "chat.me": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
+    "chat.someone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand"
+          }
+        }
+      }
+    },
+    "chat.placeholder.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht an das Team …"
+          }
+        }
+      }
+    },
+    "chat.placeholder.card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentar zu dieser Karte …"
+          }
+        }
+      }
+    },
+    "chat.fieldLabel.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachricht an das Team"
+          }
+        }
+      }
+    },
+    "chat.fieldLabel.card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentar zu dieser Karte"
+          }
+        }
+      }
+    },
+    "chat.fieldHint.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit @ nennst du eine Person, mit # eine Karte. Eingabetaste sendet."
+          }
+        }
+      }
+    },
+    "chat.fieldHint.card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geht als Kommentar an alle Beteiligten der Karte und an den Agenten."
+          }
+        }
+      }
+    },
+    "chat.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräche werden geladen …"
+          }
+        }
+      }
+    },
+    "chat.messagesLoading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nachrichten werden geladen …"
+          }
+        }
+      }
+    },
+    "chat.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "chat.emptyThread": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Nachrichten in diesem Gespräch."
+          }
+        }
+      }
+    },
+    "chat.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendet: Der Server hat nicht geantwortet. Dein Text bleibt hier stehen."
+          }
+        }
+      }
+    },
+    "chat.sending": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesendet …"
+          }
+        }
+      }
+    },
+    "chat.rejected %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendet: %@"
+          }
+        }
+      }
+    },
+    "chat.resend": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut senden"
+          }
+        }
+      }
+    },
+    "chat.discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
+          }
+        }
+      }
+    },
+    "chat.rejected.forbidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafür fehlt dir die Rolle."
+          }
+        }
+      }
+    },
+    "chat.rejected.gone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gespräch gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "chat.rejected.other": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hat die Nachricht abgelehnt."
+          }
+        }
+      }
+    },
+    "chat.question.me %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückfrage von %@ · wartet auf deine Entscheidung"
+          }
+        }
+      }
+    },
+    "chat.question.other %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückfrage von %@ · wartet auf eine Entscheidung"
+          }
+        }
+      }
+    },
+    "chat.question.answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An der Karte beantworten"
+          }
+        }
+      }
+    },
+    "chat.pick.card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte wählen"
+          }
+        }
+      }
+    },
+    "chat.pick.person": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Person nennen"
+          }
+        }
+      }
+    },
+    "chat.prefs.label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitteilungen für alle Nachrichten im Projekt-Chat"
+          }
+        }
+      }
+    },
+    "chat.prefs.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@-Erwähnungen kommen immer."
+          }
+        }
+      }
+    },
+    "chat.prefs.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einstellung konnte nicht gespeichert werden."
+          }
+        }
+      }
+    },
+    "project.tab.tasks": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgaben"
+          }
+        }
+      }
+    },
+    "project.tab.overview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überblick"
+          }
+        }
+      }
+    },
+    "project.tab.deploy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deploy"
+          }
+        }
+      }
+    },
+    "project.tabs": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereiche des Projekts"
           }
         }
       }

@@ -54,6 +54,11 @@ public struct ChatThreads: Codable, Sendable, Equatable {
     public let unreadTotal: Int
     public let notifyProjectChat: Bool?
     public let threads: [ChatThread]
+
+    public init(projectID: UUID, role: ShareRole, canWriteProjectChat: Bool, canWriteCards: Bool, unreadTotal: Int, notifyProjectChat: Bool?, threads: [ChatThread]) {
+        self.projectID = projectID; self.role = role; self.canWriteProjectChat = canWriteProjectChat; self.canWriteCards = canWriteCards
+        self.unreadTotal = unreadTotal; self.notifyProjectChat = notifyProjectChat; self.threads = threads
+    }
 }
 
 public struct ChatPrefs: Codable, Sendable, Equatable {
