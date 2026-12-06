@@ -103,9 +103,13 @@ final class ChatTabUITests: XCTestCase {
 
     private func openProject(_ name: String) {
         if !pad { app.tabBars.buttons["Projekte"].tap() }
-        let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        // iPad: the sidebar header also starts with the account name, so the project row is the last match.
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name))
+        let row = pad ? rows.element(boundBy: max(rows.count - 1, 0)) : rows.firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20), "project \(name) is listed")
-        row.tap()
+        if pad { _ = app.staticTexts["Meine Projekte"].waitForExistence(timeout: 10) }
+        let target = pad ? app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).allElementsBoundByIndex.last ?? row : row
+        target.tap()
     }
 
     private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 15) -> Bool {
