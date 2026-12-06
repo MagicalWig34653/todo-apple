@@ -57,6 +57,10 @@ struct SidebarList: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("sidebar.create")
                     .listRowBackground(Color.clear)
+                    #if os(iOS)
+                    // Card 18ADA170: always there; what is missing (right, limit, Mac) stands right below it.
+                    PhoneEntryButton(look: .row).listRowBackground(Color.clear)
+                    #endif
                 }
                 // The four areas of the PWA; Jetzt, Überblick, Aktivität and Brain are "Weitere Ansichten" in Für dich.
                 Section {

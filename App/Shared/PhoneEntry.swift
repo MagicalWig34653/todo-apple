@@ -1,0 +1,225 @@
+#if os(iOS)
+import SwiftUI
+import TodoCore
+
+// MARK: Einstieg „Mit dem Brain sprechen“ (Karte 18ADA170)
+//
+// Ein Zustand für alle Stellen: Brain-Kopf, feste Leiste über den Tabs (iPhone), Seitenleiste (iPad) und jede offene
+// Frage. Der Einstieg bleibt in jedem Zustand sichtbar; was fehlt (Freigabe, Monatsgrenze, Mac), steht darunter oder in
+// der Erklärung hinter dem Tippen. Der Gesprächsbildschirm selbst ist `PhoneCallView` (Karte 484EFAA9).
+
+@MainActor @Observable
+final class PhoneEntry {
+    var account: PhoneAccount?
+    /// After a call that hit the limit (or when the month is already used up): #brain says so above the text field.
+    var limit: PhoneUsage?
+    var call: PhoneCall?
+    var askConsent = false
+    var explain: PhoneEntryState?
+    var startFailure: PhoneFailure?
+
+    /// Test double for screenshots and UI tests (debug host); `nil` uses the signed-in server.
+    var testCall: ((PhoneFocus?) -> PhoneCall)?
+    var testAccount: UUID?
+    var testStatus: PhoneAccount?
+
+    private var focus: PhoneFocus?
+    private var consented = false
+    private var shown: PhoneCall?
+    private let consent = UserDefaultsVoiceConsentStore()
+
+    var state: PhoneEntryState { account?.entryState ?? .ready }
+    var macOffline: Bool { account?.macOffline ?? false }
+
+    /// The one short line under the button; `nil` when everything is fine.
+    var note: LocalizedStringKey? {
+        switch state {
+        case .notAllowed: "phone.entry.note.notAllowed"
+        case .noRoute: "phone.entry.note.noRoute"
+        case .limitReached: "phone.entry.note.limitReached"
+        case .ready: macOffline ? "phone.entry.note.macOffline" : nil
+        }
+    }
+
+    /// Own consent: unlike voice messages (processed on the Mac), a call goes to OpenAI.
+    private func consentServer(_ app: AppModel) -> String { "\(app.client?.baseURL.absoluteString ?? "")|gespraech" }
+
+    func load(_ app: AppModel) async {
+        let status: PhoneAccount? = if let testStatus { testStatus } else { try? await app.client?.phoneAccount() }
+        guard let status else { return }
+        account = status
+        if let usage = status.usage { limit = usage.reached ? usage : nil }
+    }
+
+    /// The button was tapped; `focus` on a card: only that question.
+    func open(_ app: AppModel, focus: PhoneFocus? = nil) {
+        self.focus = focus
+        Task { await load(app) }
+        guard state == .ready else { explain = state; return }
+        guard let user = testAccount ?? app.user?.id else { return }
+        if consent.isGranted(account: user, server: consentServer(app)) { begin(app) } else { askConsent = true }
+    }
+
+    func accept(_ app: AppModel) {
+        askConsent = false
+        guard let user = testAccount ?? app.user?.id else { return }
+        consent.save(VoiceConsentRecord(version: VoiceConsent.currentVersion, acceptedAt: Date()), account: user, server: consentServer(app))
+        consented = true
+    }
+
+    /// The call starts after the consent sheet is gone; two presentations cannot overlap.
+    func sheetClosed(_ app: AppModel) {
+        guard consented else { return }
+        consented = false
+        Task { try? await Task.sleep(for: .milliseconds(600)); begin(app) }
+    }
+
+    func begin(_ app: AppModel) {
+        if let testCall { call = testCall(focus) }
+        else if let client = app.client { call = PhoneCall(backend: client, audio: PhoneAudioEngine(), focus: focus) }
+        shown = call
+    }
+
+    /// Konzept Szene 05: after a call that hit the limit, #brain says so above the text field.
+    func ended(_ app: AppModel) {
+        if let state = shown?.state { limit = state.limitReached ? state.usage : nil }
+        shown = nil
+        focus = nil
+        Task { await load(app) }
+    }
+}
+
+enum PhoneEntryLook { case bar, row, card, toolbar }
+
+/// "Mit dem Brain sprechen" in four looks: `bar` (iPhone, fixed above the tabs), `row` (iPad sidebar), `card` (on an open
+/// question, about exactly that one), `toolbar` (head of #brain).
+struct PhoneEntryButton: View {
+    @Environment(AppModel.self) private var app
+    let look: PhoneEntryLook
+    var focus: PhoneFocus?
+
+    private var entry: PhoneEntry { app.phone }
+    private var blocked: Bool { entry.state != .ready }
+    private var title: LocalizedStringKey { look == .card ? "phone.button.question" : "phone.button" }
+
+    var body: some View {
+        Group { content }
+            // The state is read once per screen that offers the entry; a tap reads it again before deciding.
+            .task { if entry.account == nil { await entry.load(app) } }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch look {
+        case .toolbar:
+            Button { entry.open(app) } label: {
+                // Not a `Label`: the toolbar would drop its title (Konzept 3.1: symbol and text).
+                HStack(spacing: Space.xs) {
+                    Image(systemName: "phone.fill").foregroundStyle(Color.brand)
+                    // Brand red text on the glass capsule is 3.7:1 in dark mode.
+                    Text(title).foregroundStyle(Color.primary)
+                }
+            }
+            .tint(.brand)
+            .accessibilityLabel(Text("phone.button.a11y"))
+            .accessibilityIdentifier("brain.call")
+        case .bar, .row, .card:
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Button { entry.open(app, focus: focus) } label: {
+                    HStack(spacing: Space.s) {
+                        Image(systemName: "phone.fill").foregroundStyle(Color.brand).accessibilityHidden(true)
+                        Text(title).font(look == .card ? .subheadline.weight(.medium) : .body.weight(.semibold)).foregroundStyle(Color.primary)
+                        if look != .card { Spacer(minLength: 0) }
+                    }
+                    .padding(.horizontal, Space.m)
+                    .frame(maxWidth: look == .card ? nil : .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+                    .background(Color.brand.opacity(0.12), in: Capsule())
+                    .overlay(Capsule().stroke(Color.brand.opacity(0.6), lineWidth: 1))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(look == .card ? "phone.button.question.a11y" : "phone.button.a11y"))
+                .accessibilityIdentifier(look == .card ? "phone.entry.question" : "phone.entry")
+                if look == .card ? blocked : entry.note != nil, let note = entry.note {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                        if blocked { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.dueToday).accessibilityHidden(true) }
+                        Text(note)
+                    }
+                    .font(.caption).foregroundStyle(blocked ? Color.primary : Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Space.xs)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("phone.entry.note")
+                }
+            }
+        }
+    }
+}
+
+/// Consent, explanation, failure and the call itself, once at the root (replaces the former modifier on the #brain title bar).
+struct PhoneEntryHost: ViewModifier {
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        @Bindable var entry = app.phone
+        content
+            // Own sheet, not a system alert: its grey text on glass stayed below 4.5:1.
+            .sheet(isPresented: $entry.askConsent) {
+                PhoneConsentSheet(usage: entry.account?.usage?.label, accept: { entry.accept(app) }, decline: { entry.askConsent = false })
+            }
+            .onChange(of: entry.askConsent) { _, open in if !open { entry.sheetClosed(app) } }
+            .fullScreenCover(item: $entry.call, onDismiss: { entry.ended(app) }) { call in
+                PhoneCallView(call: call) { entry.startFailure = $0; entry.call = nil }
+            }
+            .sheet(item: $entry.startFailure) { failure in
+                PhoneFailureSheet(failure: failure, retry: { entry.startFailure = nil; entry.begin(app) }, close: { entry.startFailure = nil })
+            }
+            .sheet(item: $entry.explain) { state in
+                PhoneEntryExplanation(state: state, account: entry.account, write: { entry.explain = nil; app.selection = .brain }, close: { entry.explain = nil })
+            }
+    }
+}
+
+extension PhoneEntryState: @retroactive Identifiable { public var id: Self { self } }
+
+/// Why a conversation cannot start now, in plain words, with the way out: write to the Brain.
+struct PhoneEntryExplanation: View {
+    let state: PhoneEntryState
+    let account: PhoneAccount?
+    let write: () -> Void
+    let close: () -> Void
+
+    private var content: (symbol: String, title: LocalizedStringKey, text: LocalizedStringKey) {
+        let label = account?.usage?.label ?? ""
+        switch state {
+        case .notAllowed, .ready:
+            if let who = account?.limitManagedBy { return ("lock", "phone.start.notAllowed.title", "phone.entry.notAllowed.by \(who)") }
+            return ("lock", "phone.start.notAllowed.title", "phone.failure.notAllowed")
+        case .noRoute: return ("phone.down.circle", "phone.start.noRoute.title", "phone.failure.noRoute")
+        case .limitReached:
+            if let who = account?.limitManagedBy { return ("exclamationmark.octagon", "phone.limit.title", "phone.limit.text.by \(label) \(who)") }
+            return ("exclamationmark.octagon", "phone.limit.title", "phone.limit.text.self \(label)")
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: Space.m) {
+            ScrollView {
+                VStack(spacing: Space.m) {
+                    Image(systemName: content.symbol).font(.system(size: 44)).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+                    Text(content.title).font(.headline).accessibilityAddTraits(.isHeader)
+                    Text(content.text).accessibilityIdentifier("phone.entry.explain")
+                }
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, Space.l)
+            }
+            Button(action: write) { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.entry.write")
+            Button(action: close) { Text("phone.entry.close").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered)
+        }
+        .controlSize(.large)
+        .padding(Space.l)
+        .presentationDetents([.medium, .large])
+        .presentationBackground(Color.canvas)
+    }
+}
+#endif

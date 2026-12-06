@@ -56,6 +56,9 @@ struct MainView: View {
         Group {
             if compact { PhoneTabs() } else { SplitLayout() }
         }
+        #if os(iOS)
+        .modifier(PhoneEntryHost())
+        #endif
         .reviewUndoBar(model.path.last == nil)
         .tint(.brand)
         .environment(meta)
@@ -327,7 +330,9 @@ struct PhoneTabs: View {
             stack(.search) { SearchView() }
                 .tabItem { Label("view.search", systemImage: "magnifyingglass") }.tag(PhoneTab.search)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { SyncStatusBar() }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            SyncStatusBar()
+        }
         #if os(iOS)
         .background(TabBadgeColors(blocking: model.attentionMark.blocking > 0,
                                    refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count)",
@@ -342,6 +347,12 @@ struct PhoneTabs: View {
     private func stack<Root: View>(_ t: PhoneTab, @ViewBuilder root: () -> Root) -> some View {
         NavigationStack(path: pathBinding(t)) {
             root()
+                #if os(iOS)
+                // Card 18ADA170: fixed on every tab root, inside the tab's own safe area so the floating tab bar never covers it.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    PhoneEntryButton(look: .bar).padding(.horizontal, Space.page).padding(.vertical, Space.xs)
+                }
+                #endif
                 // Tab roots only: pushed screens keep their own toolbar (project actions, command-center mode).
                 .accountMenu()
                 .navigationDestination(for: SidebarItem.self) { SidebarScreen(item: $0) }

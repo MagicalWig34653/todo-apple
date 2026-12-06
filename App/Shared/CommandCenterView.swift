@@ -376,7 +376,7 @@ struct QuestionsSection: View {
                         .font(.caption).foregroundStyle(Color.textSecondary)
                     }
                     QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
-                        taskTitle: q.taskTitle, busy: cc.busy.contains(q.id)) { answer in
+                        taskTitle: q.taskTitle, busy: cc.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
                         Task { await cc.answer(questionID: q.id, with: answer, app) }
                     }
                 }

@@ -119,7 +119,7 @@ private actor FakeBackend: PhoneBackend {
     var streams: [FakeStream]
     var startError: APIError?
     init(streams: [FakeStream], startError: APIError? = nil) { self.streams = streams; self.startError = startError }
-    func startPhoneCall() async throws -> PhoneStart {
+    func startPhoneCall(focus: PhoneFocus?) async throws -> PhoneStart {
         if let startError { throw startError }
         calls.append("start")
         return PhoneStart(id: callID, streamPath: "/v1/voice/conversations/x/stream")

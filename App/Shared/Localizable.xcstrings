@@ -417,7 +417,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gespräch"
+            "value": "Mit dem Brain sprechen"
           }
         }
       }
@@ -597,7 +597,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gespräch beginnen"
+            "value": "Mit dem Brain sprechen"
           }
         }
       }
@@ -14473,6 +14473,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Weitere Ansichten"
+          }
+        }
+      }
+    },
+    "phone.button.question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Brain sprechen"
+          }
+        }
+      }
+    },
+    "phone.button.question.a11y": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Brain über diese Frage sprechen"
+          }
+        }
+      }
+    },
+    "phone.entry.note.macOffline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac offline: Das Brain liest deine Antworten, sobald der Mac wieder online ist."
+          }
+        }
+      }
+    },
+    "phone.entry.note.notAllowed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht freigeschaltet. Tippen für Details."
+          }
+        }
+      }
+    },
+    "phone.entry.note.noRoute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht eingerichtet. Tippen für Details."
+          }
+        }
+      }
+    },
+    "phone.entry.note.limitReached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatsgrenze erreicht. Weiter mit Text."
+          }
+        }
+      }
+    },
+    "phone.entry.close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        }
+      }
+    },
+    "phone.entry.notAllowed.by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann Gespräche für dich freischalten. Schreiben kannst du dem Brain jederzeit."
           }
         }
       }

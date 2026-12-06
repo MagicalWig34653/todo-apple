@@ -62,7 +62,7 @@ struct ForMeSection: View {
                                    taskTitle: q.taskTitle,
                                    responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: q.projectID, assigneeID: q.assigneeID,
                                                                       assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: changed),
-                                   busy: model.busy.contains(q.id)) { answer in
+                                   busy: model.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
                     Task { await model.answer(q, with: answer, app) }
                 }
                 openButton(q.id) { open(q.taskID, q.projectID, q.taskTitle, .question(q.id)) }
