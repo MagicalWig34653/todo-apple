@@ -204,6 +204,8 @@ public struct APIClient: Sendable {
         headers: [String: String] = [:]
     ) throws -> URLRequest {
         var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false)
+        // `appending(path:)` writes ":" as "%3A"; a colon is legal in a path segment and the chat keys (`task:<id>`) need it as is.
+        if let encoded = components?.percentEncodedPath { components?.percentEncodedPath = encoded.replacingOccurrences(of: "%3A", with: ":") }
         if !query.isEmpty { components?.queryItems = query }
         guard let url = components?.url else { throw APIError.invalidResponse }
         var request = URLRequest(url: url)

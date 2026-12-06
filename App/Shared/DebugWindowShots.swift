@@ -44,6 +44,13 @@ enum DebugWindowShots {
             try? await Task.sleep(for: .milliseconds(500))
             if let t = m.tasks.first(where: { $0.projectID == m.selectedProjectID }) ?? m.tasks.first { m.path = [t] }
         },
+        // Card 9D7426AB (tab Chat); seed TODO_LIVE_SEED_CHAT, run with TODO_DEBUG_WINDOW_ONLY=chat and TODO_DEBUG_PROJECT_TAB=chat
+        Step(key: "chat", item: nil, offset: nil) { m in
+            m.path = []; m.selection = .search
+            try? await Task.sleep(for: .milliseconds(500))
+            if let p = m.projects.first(where: { $0.name == "Todolino" }) { m.selectedProjectID = p.id }
+            try? await Task.sleep(for: .seconds(2))
+        },
         Step(key: "account", item: nil, offset: nil) { $0.selection = .account },
         // Card 65124E26 (time display like the PWA); seed `LiveZeitanzeigeTests.testSeedZeitanzeige`, run with TODO_DEBUG_WINDOW_ONLY=zeit-board
         Step(key: "zeit-board", item: nil, offset: nil) { m in

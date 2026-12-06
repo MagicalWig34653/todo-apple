@@ -177,7 +177,7 @@ struct SidebarList: View {
     }
 
     private func projectLabel(_ p: Project, count: Int, mark: AttentionMark) -> some View {
-        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark)
+        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark, unread: model.chatUnread?.unread(forProject: p.id) ?? 0)
     }
 
     @ViewBuilder private func projectMenu(_ p: Project) -> some View {
@@ -612,6 +612,8 @@ struct ProjectRowLabel: View {
     let color: Color
     let count: Int
     var mark = AttentionMark()
+    /// "n neu" of the project chat (card 10a).
+    var unread = 0
     @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
     @ScaledMetric(relativeTo: .body) private var iconColumn = SidebarMetrics.iconColumn
@@ -619,7 +621,7 @@ struct ProjectRowLabel: View {
     var body: some View {
         HStack(spacing: Space.m) {
             Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(color).frame(width: iconColumn)
-            if mark.count > 0 {
+            if mark.count > 0 || unread > 0 {
                 // Narrow sidebar (iPad, Mac) or large text: the mark moves below, it never shortens the name.
                 // There the name takes as many lines as it needs.
                 ViewThatFits(in: .horizontal) {
@@ -649,6 +651,7 @@ struct ProjectRowLabel: View {
     }
 
     @ViewBuilder private var trailing: some View {
+        if let n = ChatWording.newLabel(unread) { NewPill(text: n) }
         if mark.count > 0 { AttentionBadges(mark: mark) }
         if count > 0 {
             HStack(spacing: 2) {
@@ -662,7 +665,7 @@ struct ProjectRowLabel: View {
     }
 
     private var spoken: String {
-        [count > 0 ? String(localized: "agenda.openCount \(count)") : nil, mark.count > 0 ? AttentionBadges.words(mark, total: false) : nil]
+        [count > 0 ? String(localized: "agenda.openCount \(count)") : nil, mark.count > 0 ? AttentionBadges.words(mark, total: false) : nil, ChatWording.newLabel(unread)]
             .compactMap { $0 }.joined(separator: ", ")
     }
 }

@@ -1,114 +1,6 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Project comments sheet (the "Kommentare" toolbar button)
-
-@MainActor @Observable
-final class ProjectCommentsModel {
-    let projectID: UUID
-    var comments: [ProjectComment] = []
-    var loaded = false
-    var offline = false
-    init(projectID: UUID) { self.projectID = projectID }
-
-    func load(_ app: AppModel) async {
-        guard let client = app.client else { return }
-        LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
-        do { let new = try await client.projectComments(projectID); if new != comments { comments = new }; offline = false }
-        catch APIError.transport { offline = true }
-        catch is CancellationError { return }
-        catch { await app.handle(error) }
-        loaded = true
-    }
-
-    func add(_ text: String, _ app: AppModel) async {
-        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let client = app.client, !text.isEmpty else { return }
-        do { _ = try await client.addProjectComment(projectID, body: text); await load(app) }
-        catch { await app.handle(error) }
-    }
-
-    func delete(_ c: ProjectComment, _ app: AppModel) async {
-        guard let client = app.client else { return }
-        do { try await client.deleteProjectComment(projectID, id: c.id, version: c.version); await load(app) }
-        catch { await app.handle(error) }
-    }
-}
-
-struct ProjectCommentsView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(\.dismiss) private var dismiss
-    @State private var model: ProjectCommentsModel
-    @State private var draft = ""
-
-    init(projectID: UUID) { _model = State(initialValue: ProjectCommentsModel(projectID: projectID)) }
-    init(model: ProjectCommentsModel) { _model = State(initialValue: model) }
-
-    var body: some View {
-        NavigationStack {
-            List {
-                ForEach(model.comments) { c in
-                    HStack(alignment: .top, spacing: Space.m) {
-                        Text(verbatim: String((c.authorName ?? "?").prefix(1)).uppercased())
-                            .font(.caption.weight(.bold)).foregroundStyle(.white)
-                            .scaledSquare(Space.xxl, relativeTo: .caption).background(Color.project(c.authorID), in: Circle())
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            AdaptiveStack(spacing: Space.s) {
-                                Text(verbatim: c.authorName ?? "?").font(.caption.weight(.semibold))
-                                if let d = c.createdAt { Text(d, style: .relative).font(.caption).foregroundStyle(Color.textSecondary) }
-                            }
-                            MarkdownText(c.body).font(.subheadline).textSelection(.enabled)
-                        }
-                    }
-                    .swipeActions {
-                        if c.authorID == app.user?.id {
-                            Button("comment.delete", role: .destructive) { Task { await model.delete(c, app) } }
-                        }
-                    }
-                    .contextMenu {
-                        if c.authorID == app.user?.id {
-                            Button("comment.delete", role: .destructive) { Task { await model.delete(c, app) } }
-                        }
-                    }
-                }
-            }
-            .listStyle(.plain)
-            .overlay {
-                if model.loaded && model.comments.isEmpty {
-                    EmptyState(symbol: "bubble.left", title: "projectComments.empty", message: "projectComments.emptyHint")
-                } else if model.offline && model.comments.isEmpty {
-                    EmptyState(symbol: "icloud.slash", title: "error.network")
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                HStack(alignment: .bottom, spacing: Space.s) {
-                    TextField(accessible: "comment.new", text: $draft, axis: .vertical).lineLimit(1...5).textFieldStyle(.roundedBorder)
-                    Button {
-                        let t = draft; draft = ""
-                        Task { await model.add(t, app) }
-                    } label: {
-                        Image(systemName: "arrow.up.circle.fill").font(.title)
-                            .foregroundStyle(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? Color.textSecondary : Color.brand)
-                    }
-                    .buttonStyle(.plain).tapTarget().disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    .accessibilityLabel(Text("comment.send"))
-                }
-                .readableWidth().pageMargins().padding(.vertical, Space.m)
-                .background(.bar)
-            }
-            .navigationTitle("project.comments")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("ok") { dismiss() } } }
-            .task { await model.load(app) }
-        }
-        #if os(macOS)
-        .frame(minWidth: 460, idealWidth: 520, minHeight: 480, idealHeight: 600)
-        #endif
-    }
-}
-
 // MARK: Activity ("Mehr" > Aktivität)
 
 @MainActor @Observable
@@ -334,17 +226,6 @@ private enum ServerPreviewData {
     static let user = "11111111-1111-1111-1111-111111111111"
     static let project = "22222222-2222-2222-2222-222222222222"
 
-    @MainActor static var comments: ProjectCommentsModel {
-        let model = ProjectCommentsModel(projectID: UUID())
-        let items: [ProjectComment] = decode("""
-        [{"id":"\(UUID())","projectID":"\(project)","authorID":"\(user)","authorName":"Lino","body":"Der Zeitplan steht, die Abnahme ist am Freitag.","version":1,"createdAt":0},
-         {"id":"\(UUID())","projectID":"\(project)","authorID":"\(UUID())","authorName":"Annalena","body":"Donaudampfschifffahrtsgesellschaftskapitaensmuetze ist als Beispiel fuer ein sehr langes deutsches Wort gedacht.","version":1,"createdAt":0}]
-        """)
-        model.comments = items
-        model.loaded = true
-        return model
-    }
-
     @MainActor static var activity: ActivityModel {
         let model = ActivityModel()
         let items: [ActivityItem] = decode("""
@@ -377,12 +258,11 @@ private enum ServerPreviewData {
 }
 
 private struct ServerPreview: View {
-    enum Kind { case comments, activity, agents }
+    enum Kind { case activity, agents }
     let kind: Kind
     var body: some View {
         Group {
             switch kind {
-            case .comments: ProjectCommentsView(model: ServerPreviewData.comments)
             case .activity: NavigationStack { ActivityView(model: ServerPreviewData.activity) }
             case .agents: NavigationStack { AgentsView(model: ServerPreviewData.agents) }
             }
@@ -391,9 +271,6 @@ private struct ServerPreview: View {
     }
 }
 
-#Preview("Kommentare light") { ServerPreview(kind: .comments).preferredColorScheme(.light) }
-#Preview("Kommentare dark") { ServerPreview(kind: .comments).preferredColorScheme(.dark) }
-#Preview("Kommentare accessibility5") { ServerPreview(kind: .comments).dynamicTypeSize(.accessibility5) }
 #Preview("Aktivitaet light") { ServerPreview(kind: .activity).preferredColorScheme(.light) }
 #Preview("Aktivitaet dark") { ServerPreview(kind: .activity).preferredColorScheme(.dark) }
 #Preview("Aktivitaet accessibility5") { ServerPreview(kind: .activity).dynamicTypeSize(.accessibility5) }
