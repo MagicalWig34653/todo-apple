@@ -10571,6 +10571,56 @@
         }
       }
     },
+    "projectAccess.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeben für"
+          }
+        }
+      }
+    },
+    "projectAccess.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Verbindungen sehen das Projekt sofort. Beim nächsten Projekt ist deine Wahl wieder vorbelegt."
+          }
+        }
+      }
+    },
+    "projectAccess.brain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mit Brain-Vollmacht"
+          }
+        }
+      }
+    },
+    "projectAccess.automatic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bekommt neue Projekte automatisch"
+          }
+        }
+      }
+    },
+    "projectAccess.error.share": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Projekt ist angelegt, die Freigabe für die Verbindungen hat nicht geklappt. Du findest sie im Projekt unter den Verbindungen."
+          }
+        }
+      }
+    },
     "project.groups.hint": {
       "localizations": {
         "de": {
