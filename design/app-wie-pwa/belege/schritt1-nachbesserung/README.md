@@ -2,6 +2,27 @@
 
 Bilder und Messungen zur Nachbesserung nach der Abnahme f-fd4bb6d2. Alle Bilder sind in `inventar.md` aufgeführt (Zustand | Bild | Anhang). Jedes App-Bild hat eine PWA-Entsprechung gleichen Namens (`pwa/pwa-<gerät>-…`), gleiches Backend, gleiches Konto, gleicher Tag (B13).
 
+# Runde 2 (Abnahme f-b6526273: „Block“, Befunde B1–B14)
+
+Alle Bilder in diesem Ordner sind in Runde 2 neu aufgenommen (Inventar: `inventar.md`, 170 Bilder, keine zwei mit gleichem Inhalt). „Größte Schrift“ = AccessibilityXXXL.
+
+| Befund | Stand | Commit / Beleg |
+|---|---|---|
+| B1 Blocker: Liste/Kalender bei großer Schrift | behoben | `bba65e1`, `7749b0a` (Ohne Termin bricht nicht mehr im Wort); `PlanControlsUITests` (3 Tests rot mit altem Code, grün mit neuem); Bilder `iphone/iphone-aufgaben-{hell,dunkel}-gross`, `…-kalender-{hell,dunkel}-gross` |
+| B2 Mac dunkel: Seitenleiste weiß, Auswahl 1,8 : 1 | Ursache Aufnahmewerkzeug (cacheDisplay zeichnet die dunkle AppKit-Seitenleiste weiß); echte App war dunkel | `5f7d6fa`: Aufnahme aus dem Window-Server, ein Aussehen je App-Lauf; Prüfung misst Seitenleistenhintergrund und Auswahlkontrast (dunkel 8,79 : 1, hell 17,5 : 1, Grenze 4,5 : 1); Bilder `mac/mac-feed-dark`, `mac/mac-tasks-dark` |
+| B3 Push Frage/Review | behoben | `2b0bfd1`: Push geht auf eine echte offene Karte; Test rot mit erfundener Kennung („nicht mehr offen“), grün mit echter; Bilder `push/*-question-*`, `push/*-review-*` zeigen die umrandete offene Karte |
+| B4 vier gleiche, falsch benannte Bilder | behoben | `5f7d6fa` (mac-tasks-dark), `49ecd42` (mac-zeit-board mit eigenem Seed `E2E_SEED=zeit`); `iphone-kalt-review-hell` zeigt jetzt ein echtes Review; SHA-256 über alle Bilder: 0 Doppelte |
+| B5 „Größte Schrift“ war AccessibilityXL | behoben | `2b0bfd1`, `e85db70`: Tour und Push-Tests mit AccessibilityXXXL; iPad-Seitenleiste bei größter Schrift breiter und schließt nach der Auswahl (`7749b0a`) |
+| B6 „Als Nächstes“ Fehlerzustand | behoben | `bba65e1`: Meldung + „Neu laden“; `testUpNextSaysWhenItCannotBeLoadedAndReloads`; `iphone/iphone-aufgaben-als-naechstes-fehler`, `ipad/…-fehler` |
+| B7 iPad-App und iPad-PWA im selben Konto | geliefert | `ipad/*` und `pwa/pwa-ipad-*` aus demselben Lauf und Backend |
+| B8 TestFlight-Build / B9 CI-/Testlauf-Beleg | siehe Rückmeldung | Nachweis am Upload-Tor; kein CI-Lauf an der Karte, Testläufe im Rückmeldungstext |
+| B10 Bedienung unter den Titel „Aufgaben“ | behoben | `bba65e1`: Titel oben, Liste/Kalender und Filter darunter (`testControlsSitUnderTheTitle`) |
+| B11–B14 Nits | nach Ermessen | siehe `docs/STATUS.md` |
+
+Tests, die im Umbau veraltet waren (Suche nach „Überblick“, iPad-Hochformat startet ohne Seitenleiste), sind in `8e26c02` an das echte Verhalten angepasst, nicht abgeschwächt.
+
+# Runde 1
+
 ## Befund → Commit / Beleg
 | Befund | Stand | Commit / Beleg |
 |---|---|---|
