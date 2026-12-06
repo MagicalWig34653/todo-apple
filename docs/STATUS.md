@@ -3,7 +3,8 @@
 ## Nachtrag 06.12.2026 Chat 10a, Apple-Teil (Karte 9D7426AB, Erwartung f-b258a679), Branch `k5/chat-10a-app`
 - Gebaut: Reiter „Chat“ im Projekt (iPhone, iPad, Mac): Projekt-Chat oben, Gespräche an Karten mit „n neu“ und „1 Rückfrage offen“, Filter „Alle / Nur neue“, Gespräch mit Eingabe, `#`-Karten- und `@`-Personenverweisen als Chips, „nur mitlesen“ nach Rolle, Mitteilungen für den Projekt-Chat zuschaltbar; „n neu“ an der Projektzeile der Seitenleiste. Code: `TodoCore/Chat.swift`, `App/Shared/ProjectChat*.swift`, Reiterleiste in `ProjectPage.swift`.
 - Tests: `ChatTests` (TodoCore, zuerst rot durch fehlende Typen, dann grün), `LiveChatTests` gegen den echten Server (rot: Pfad `%3A` ergab 404, Schlüssel groß; dann grün), `ChatTabUITests` hell und dunkel (iPhone, iPad) gegen den echten Server mit Seed `TODO_UITEST_SEEDS=CHAT`. Server: Binary des PWA-PR #114.
-- Offen: Mac-Bilder und Mac-Lauf, Assistent (10b) ist nicht Teil, TestFlight erst nach Freigabe.
+- Bilder hell/dunkel (iPhone, iPad, Mac) in `docs/screenshots/chat-10a/` (gelbe Zeile „Hier prüfen“). Mac über `scripts/mac-window-e2e.sh` mit `E2E_SEED_CHAT=1 TODO_DEBUG_WINDOW_ONLY=chat TODO_DEBUG_PROJECT_TAB=chat`.
+- Offen: Assistent (10b) ist nicht Teil, TestFlight erst nach Freigabe.
 
 ## Nachtrag 06.12.2026 Nachforderung zum Upload-Tor Build 40 (Auftrag f-b6526273, „Als Nächstes“), Branch `nachforderung-build40-als-naechstes`
 - Fehler gefunden: ein abgebrochenes Laden (Ansicht verlassen) zeigte die Fehleranzeige von „Als Nächstes“. Behoben mit `UpNextOutcome` (TodoCore) und Rückkehr ohne Zustandsänderung in `reloadAgenda`.
