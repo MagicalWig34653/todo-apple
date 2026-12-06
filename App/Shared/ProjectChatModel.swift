@@ -73,6 +73,8 @@ final class ChatConversationModel {
     var messages: [ChatMessage] = []
     var questions: [Question] = []
     var outbox: [ChatOutgoing] = []
+    /// When the last message of this person arrived at the server (shows "Gesendet 19:42 · …").
+    var lastSent: Date?
     var loaded = false
     var loadFailed = false
 
@@ -127,6 +129,7 @@ final class ChatConversationModel {
             if let taskID { _ = try await client.addComment(taskID: taskID, body: item.text, idempotencyKey: item.id) }
             else { _ = try await client.addProjectComment(projectID, body: item.text, idempotencyKey: item.id) }
             outbox.removeAll { $0.id == item.id }
+            lastSent = Date()
             await load(app)
         } catch APIError.transport {
             update(item.id) { $0.state = .failed }

@@ -14847,6 +14847,16 @@
         }
       }
     },
+    "chat.ref.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet die Karte"
+          }
+        }
+      }
+    },
     "chat.question.answer": {
       "localizations": {
         "de": {

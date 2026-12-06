@@ -167,4 +167,31 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(ChatRefs.filterCards(cards, query: "", title: \.title, limit: 2).count, 2)
         XCTAssertEqual(ChatRefs.filterCards(cards, query: "  ZEIT ", title: \.title).map(\.title), ["Zeitleiste"])
     }
+
+    // Nachforderung Abnahme f-b258a679: Wortlaut wie PWA (de-chat.ts), Uhrzeit statt Dauer.
+
+    func testAskerNameMarksAgentsAndKeepsPeople() {
+        XCTAssertEqual(ChatWording.askerName(type: "Run", label: "Claude", name: nil), "Claude (Agent)")
+        XCTAssertEqual(ChatWording.askerName(type: "Integration", label: nil, name: nil), "Agent")
+        XCTAssertEqual(ChatWording.askerName(type: "Run", label: "Claude (Agent)", name: nil), "Claude (Agent)")
+        XCTAssertEqual(ChatWording.askerName(type: "Person", label: nil, name: "Vaty"), "Vaty")
+        XCTAssertEqual(ChatWording.askerName(type: "Person", label: nil, name: nil), "Jemand")
+    }
+
+    func testClockShowsTimeToday() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 20, minute: 0))!
+        let today = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 19, minute: 42))!
+        let earlier = cal.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 9, minute: 5))!
+        XCTAssertEqual(ChatWording.clock(today, now: now, calendar: cal), "19:42")
+        XCTAssertEqual(ChatWording.clock(earlier, now: now, calendar: cal), "04.12. 09:05")
+    }
+
+    func testSentHintAndQuestionRole() {
+        XCTAssertEqual(ChatWording.sentHint(kind: .card, time: "19:42"), "Gesendet 19:42 · Der Agent liest das bei seinem nächsten Schritt.")
+        XCTAssertEqual(ChatWording.sentHint(kind: .project, time: "19:42"), "Gesendet 19:42")
+        XCTAssertEqual(ChatWording.questionNeedsRole, "Beantworten kann, wer die Rolle ‚Kommentieren‘ hat.")
+        XCTAssertEqual(ChatWording.waiting, "Wartet auf Verbindung · wird von selbst gesendet")
+        XCTAssertEqual(ChatWording.offline, "Keine Verbindung. Du kannst weiterschreiben. Nachrichten werden gesendet, sobald du wieder online bist.")
+    }
 }
