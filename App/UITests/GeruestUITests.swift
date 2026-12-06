@@ -195,7 +195,7 @@ final class GeruestUITests: XCTestCase {
             app.terminate()
             if isPad { XCUIDevice.shared.orientation = .portrait }   // im Querformat schneidet der Screenshot ab
             app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", look]
-                + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] : [])
+                + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
             app.launch()
             // Am iPad mit größter Schrift startet die App ohne Seitenleiste (nur Inhalt): dann über "+" erkennen, Seitenleiste öffnen.
             XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30)

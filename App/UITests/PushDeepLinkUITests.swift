@@ -7,7 +7,7 @@ import XCTest
 /// (`TODO_UITEST_CONFIRMATIONS=1` for `scripts/ui-tests.sh`). Optional: `TODO_TOUR_OUT` (directory for the screenshots),
 /// `TODO_UITEST_DELAY_PROXY` for the project the app has not synced yet.
 final class PushDeepLinkUITests: XCTestCase {
-    private struct Target { let taskID: String, taskTitle: String, projectID: String, projectName: String }
+    private struct Target { let taskID: String, taskTitle: String, projectID: String, projectName: String; var subjectID: String? = nil }
 
     private enum Kind: String, CaseIterable {
         case reminder, question, review, comment
@@ -23,7 +23,7 @@ final class PushDeepLinkUITests: XCTestCase {
         }
     }
 
-    private static let largeText = "UICTContentSizeCategoryAccessibilityXL"
+    private static let largeText = "UICTContentSizeCategoryAccessibilityXXXL"
     private var server = "", token = "", out: String?
 
     override func setUpWithError() throws {
@@ -47,9 +47,10 @@ final class PushDeepLinkUITests: XCTestCase {
 
     /// Largest accessibility sizes: the iPad shows the detail as a sheet, the destination stays the same.
     func testLargeTextReachesTheSameDestinations() throws {
-        let target = try seededTarget()
-        for (kind, dark) in [(Kind.reminder, false), (Kind.reminder, true), (Kind.question, false), (Kind.question, true)] {
-            let app = launch(payload(kind, target), delay: 0, dark: dark, large: true)
+        let seeded = try seededTarget(), asked = try openCardTarget(.question), review = try openCardTarget(.review)
+        for (kind, dark) in [(Kind.reminder, false), (Kind.reminder, true), (Kind.question, false), (Kind.question, true), (Kind.review, false), (Kind.review, true)] {
+            let target = kind == .question ? asked : kind == .review ? review : seeded
+            let app = launch(payload(kind, target, subject: target.subjectID), delay: 0, dark: dark, large: true)
             assertDestination(app, kind, target, shot: "gross-\(kind.rawValue)-\(look(dark))")
             app.terminate()
         }
@@ -101,14 +102,15 @@ final class PushDeepLinkUITests: XCTestCase {
     // MARK: Flow
 
     private func coldAndWarm(_ kind: Kind) throws {
-        let target = try seededTarget()
+        // Question and review pushes point at a real open question / pending review (B3: a made-up id ends in "nicht mehr offen").
+        let target = kind == .question || kind == .review ? try openCardTarget(kind) : try seededTarget()
         let request = kind == .actionRequest ? try pendingConfirmation() : nil
         // Cold: the response arrives while the app is still signing in and loading.
-        var app = launch(payload(kind, target, subject: request?.id), delay: 0, dark: false)
+        var app = launch(payload(kind, target, subject: request?.id ?? target.subjectID), delay: 0, dark: false)
         assertDestination(app, kind, target, summary: request?.summary, shot: "kalt-\(kind.rawValue)-hell")
         app.terminate()
         // Warm: the app is up on another screen ("Suche") when the tap arrives.
-        app = launch(payload(kind, target, subject: request?.id), delay: 10, dark: true, select: "search")
+        app = launch(payload(kind, target, subject: request?.id ?? target.subjectID), delay: 10, dark: true, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
         XCTAssertFalse(app.textFields["task.title"].exists, "no task open before the tap")
         assertDestination(app, kind, target, summary: request?.summary, shot: "warm-\(kind.rawValue)-dunkel")
@@ -125,6 +127,12 @@ final class PushDeepLinkUITests: XCTestCase {
             let title = app.descendants(matching: .any).matching(identifier: "task.title").firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: 45), "\(kind): task detail open", file: file, line: line)
             wait(title, NSPredicate(format: "value == %@", target.taskTitle), "\(kind): title of the pushed task", file: file, line: line)
+            if kind == .question || kind == .review {
+                let card = app.descendants(matching: .any).matching(identifier: "card.focus.\(kind.rawValue)").firstMatch
+                XCTAssertTrue(card.waitForExistence(timeout: 30), "\(kind): the open \(kind.rawValue) is outlined on the task", file: file, line: line)
+                XCTAssertFalse(app.staticTexts["Die Rückfrage oder das Review ist nicht mehr offen."].exists,
+                               "\(kind): the \"no longer open\" hint stays away while the \(kind.rawValue) is open", file: file, line: line)
+            }
             settleAndShoot(name)
             if !isPad { assertComposerPromptFits(app, large: app.launchArguments.contains(Self.largeText), "\(kind)", file: file, line: line) }
             if app.launchArguments.contains(Self.largeText) {
@@ -135,7 +143,7 @@ final class PushDeepLinkUITests: XCTestCase {
                 if !isPad {
                     // "zuletzt geändert vor 3 Min." (and since card 65124E26 "Aufgabe erstellt …") does not fit one line on an
                     // iPhone at this size: both have to wrap instead of ending in "geä…" (a cut-off text would be one line high).
-                    let font = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraLarge))
+                    let font = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
                     for (name, element) in [("created", created), ("updated", updated)] {
                         XCTAssertGreaterThanOrEqual(element.frame.height, 2 * font.lineHeight - 1,
                                                     "\(kind): \(name) wraps instead of being cut off (\(element.frame), line \(Int(font.lineHeight)) pt)",
@@ -192,7 +200,7 @@ final class PushDeepLinkUITests: XCTestCase {
         // VoiceOver name of the field (the visible placeholder itself is drawn, not announced twice).
         XCTAssertTrue(field.label == prompt || field.placeholderValue == prompt,
                       "\(what): accessible name (label \(field.label), placeholder \(field.placeholderValue ?? "nil"))", file: file, line: line)
-        let size: UIContentSizeCategory = large ? .accessibilityExtraLarge : .large
+        let size: UIContentSizeCategory = large ? .accessibilityExtraExtraExtraLarge : .large
         let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: size))
         let width = (prompt as NSString).size(withAttributes: [.font: font]).width
         let frame = field.frame
@@ -301,6 +309,24 @@ final class PushDeepLinkUITests: XCTestCase {
         }, "demo seed task")
         return Target(taskID: try XCTUnwrap(task["id"] as? String), taskTitle: "Design-Review vorbereiten",
                       projectID: projectID, projectName: "Website-Relaunch")
+    }
+
+    /// A task of the demo seed that really has an open question (kind .question) or a pending review (kind .review).
+    private func openCardTarget(_ kind: Kind) throws -> Target {
+        let seeded = try seededTarget()
+        let tasks = try XCTUnwrap(get("/v1/tasks") as? [[String: Any]], "GET /v1/tasks")
+        for task in tasks where (task["projectID"] as? String) == seeded.projectID {
+            guard let id = task["id"] as? String, let title = task["title"] as? String,
+                  let context = try? get("/v1/tasks/\(id.lowercased())/context") as? [String: Any] else { continue }
+            let subject: String?
+            if kind == .question {
+                subject = (context["questions"] as? [[String: Any]])?.first { ($0["state"] as? String) == "open" }?["id"] as? String
+            } else {
+                subject = (context["review"] as? [String: Any]).flatMap { ($0["state"] as? String) == "pending" ? $0["id"] as? String : nil }
+            }
+            if let subject { return Target(taskID: id, taskTitle: title, projectID: seeded.projectID, projectName: seeded.projectName, subjectID: subject) }
+        }
+        throw XCTSkip("the demo seed has no \(kind.rawValue) waiting in \(seeded.projectName)")
     }
 
     private func pendingConfirmation() throws -> (id: String, summary: String) {
