@@ -446,7 +446,7 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
@@ -829,8 +829,12 @@ final class AppModel {
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
         if let n = result.2 { upNext = n }
+        upNextFailed = result.2 == nil
         agendaLoaded = true
     }
+
+    /// The last "Als Nächstes" load did not answer (the view then says so and offers "Neu laden" instead of "Nichts offen").
+    var upNextFailed = false
 
     /// False until the first agenda load finished (lists show skeleton rows instead of an empty state).
     var agendaLoaded = false
