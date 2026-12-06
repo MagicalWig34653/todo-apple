@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 06.12.2026 | „Als Nächstes“: ein abgebrochenes Laden (Ansicht verlassen, Pull aufgegeben) ändert weder die Fehleranzeige noch den Ladezustand; eine Antwort, auch eine leere, löscht den Fehler; Fehler und Verbindungsabbruch zeigen ihn (`UpNextOutcome`). | Nachforderung Upload-Tor Build 40: `try?` machte aus einem Abbruch einen Ladefehler. |
 | 06.12.2026 | Umbau Schritt 1, Nachbesserung 2 (Abnahme f-b6526273 „Block“): Liste/Kalender sitzt unter dem Titel „Aufgaben“ (nicht mehr in einer Leiste mit dem Titel); im Kalendermodus als untere Leiste, sonst als Zeile unter der Überschrift; bei Accessibility-Schriftgrößen gestapelt und als Menü. „Ohne Termin“ stapelt dort Symbol/Text/Zahl. | B1/B10: bei AccessibilityXXXL war der Umschalter abgeschnitten, der Kalender nicht erreichbar. Wie die PWA: Titel oben, Bedienung darunter. |
 | 06.12.2026 | „Als Nächstes“ hat einen Fehlerzustand (`upNextFailed`): Meldung in Alltagssprache und „Neu laden“ statt „Nichts offen“. | B6: Ladefehler darf nicht wie ein leerer Stand aussehen (Zustandsliste der Abnahme). |
 | 06.12.2026 | iPad bei Accessibility-Schrift: Seitenleiste bis 620 pt breit und nach der Auswahl eines Bereichs eingeklappt (`columnVisibility = .detailOnly`). | Bei 400 pt brachen Zeilen im Wort; die Überlagerung blieb nach der Auswahl offen und verdeckte die Liste. |

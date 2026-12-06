@@ -5,7 +5,9 @@ Bilder der echten App (Simulator iPhone/iPad, Mac-Fenster aus dem Window-Server)
 | Zustand | Bild | Anhang |
 |---|---|---|
 | App iPhone · Aufgaben, Segment Als Nächstes (wie PWA), Titel Aufgaben, Etiketten mit Text · dunkel | iphone/iphone-aufgaben-als-naechstes-dunkel.jpg | Brain |
-| App iPhone · Aufgaben, „Als Nächstes“ mit Ladefehler: Meldung in Alltagssprache und „Neu laden“ statt „Nichts offen“ (B6) · hell | iphone/iphone-aufgaben-als-naechstes-fehler.jpg | Brain |
+| App iPhone · „Als Nächstes“ VORHER: Liste geladen, kein Fehler · hell | iphone/iphone-aufgaben-als-naechstes-vorher.jpg | Brain |
+| App iPhone · „Als Nächstes“ WÄHREND: Anfrage scheitert, Meldung „konnte nicht geladen werden“ mit „Neu laden“, nicht „Nichts offen“ (B6); Hier prüfen: Hinweis und Knopf · hell | iphone/iphone-aufgaben-als-naechstes-fehler.jpg | Brain |
+| App iPhone · „Als Nächstes“ NACHHER: nach „Neu laden“ ist die Liste wieder da, die Fehleranzeige ist verschwunden; Hier prüfen: kein „Neu laden“ mehr · hell | iphone/iphone-aufgaben-als-naechstes-nachher.jpg | Brain |
 | App iPhone · Aufgaben, Segment Als Nächstes (wie PWA), Titel Aufgaben, Etiketten mit Text · hell | iphone/iphone-aufgaben-als-naechstes-hell.jpg | Brain |
 | App iPhone · Aufgaben, Segment Anstehend, Titel Aufgaben · dunkel | iphone/iphone-aufgaben-anstehend-dunkel.jpg | Brain |
 | App iPhone · Aufgaben, Segment Anstehend, Titel Aufgaben · hell | iphone/iphone-aufgaben-anstehend-hell.jpg | Brain |

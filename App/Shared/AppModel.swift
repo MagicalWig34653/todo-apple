@@ -824,12 +824,17 @@ final class AppModel {
         async let t = client.today()
         async let u = client.upcoming()
         async let n = client.upNext()
-        let result = await (try? t, try? u, try? n)
+        var nextOutcome = UpNextOutcome.loaded
+        var next: [PlanningTask]?
+        do { next = try await n } catch { nextOutcome = UpNextOutcome(error: error) }
+        let result = await (try? t, try? u)
         guard generation == sessionGeneration else { return }
+        // A cancelled load (view left, pull given up) is no answer: no error, no "loaded" either, the lists keep their state.
+        if nextOutcome == .cancelled { return }
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
-        if let n = result.2 { upNext = n }
-        upNextFailed = result.2 == nil
+        if let next { upNext = next }
+        upNextFailed = nextOutcome.failed(previous: upNextFailed)
         agendaLoaded = true
     }
 
