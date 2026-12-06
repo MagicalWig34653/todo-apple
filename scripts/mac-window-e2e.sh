@@ -34,8 +34,10 @@ BACKEND_PID=$!
 for _ in $(seq 1 60); do curl -fsS -o /dev/null "$ORIGIN/health/live" 2>/dev/null && break; sleep 1; done
 curl -fsS -o /dev/null "$ORIGIN/health/live" || { echo "backend did not start"; tail -20 "$WORK/backend.log"; exit 1; }
 
+# E2E_SEED=zeit: the "Zeitanzeige" project of card 65124E26 (use with TODO_DEBUG_WINDOW_ONLY=zeit-board and VERIFY_SCREENS=zeit-board).
+SEED_TEST='LiveEtappe2Tests/testSeedDemoData'; [ "${E2E_SEED:-}" = zeit ] && SEED_TEST='LiveZeitanzeigeTests/testSeedZeitanzeige'
 (cd TodoCore && TODO_LIVE_BASE_URL="$ORIGIN" TODO_LIVE_SEED_OUT="$WORK/seed.json" TODO_LIVE_SEED_STATE=1 TODO_LIVE_SEED_FEED=1 TODO_LIVE_SEED_BOARD=1 \
-  swift test --filter 'LiveEtappe2Tests/testSeedDemoData' >"$WORK/seed.log" 2>&1) || { echo "seed failed"; tail -20 "$WORK/seed.log"; exit 1; }
+  swift test --filter "$SEED_TEST" >"$WORK/seed.log" 2>&1) || { echo "seed failed"; tail -20 "$WORK/seed.log"; exit 1; }
 TOKEN="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$WORK/seed.json")"
 
 # One scheme per app run: switching appearance inside a run leaves the sidebar cells/selection as drawn before (never-key window).

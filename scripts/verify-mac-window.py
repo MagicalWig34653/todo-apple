@@ -6,7 +6,7 @@ Exit 0 only if every claim holds; each failure is printed. No third-party module
 """
 import json, struct, sys, zlib, os
 
-EXPECTED = ["feed", "tasks", "projects", "search", "commandcenter", "upnext", "calendar", "project", "task", "account"]
+EXPECTED = os.environ["VERIFY_SCREENS"].split(",") if os.environ.get("VERIFY_SCREENS") else ["feed", "tasks", "projects", "search", "commandcenter", "upnext", "calendar", "project", "task", "account"]
 fails = []
 
 def fail(msg):
@@ -97,7 +97,7 @@ def main(out):
         if len(lums) == 2 and not lums["dark"] < lums["light"] - 40:
             fail(f"{screen}: dark ({lums['dark']:.0f}) is not clearly darker than light ({lums['light']:.0f})")
     # The empty chat field of the task column is one line high and shows its placeholder (28.11.2026: about five lines).
-    for scheme in ("light", "dark"):
+    for scheme in (("light", "dark") if "task" in EXPECTED else ()):
         fields = (shots.get(("task", scheme)) or {}).get("textFields", [])
         composer = [f for f in fields if f["placeholder"] == "Nachricht schreiben"]
         if not composer: fail(f"task/{scheme}: no chat field with placeholder 'Nachricht schreiben' in {fields}")

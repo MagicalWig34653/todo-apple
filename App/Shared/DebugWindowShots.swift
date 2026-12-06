@@ -82,7 +82,8 @@ enum DebugWindowShots {
 
     /// `TODO_DEBUG_WINDOW_ONLY=a,b`: only these steps.
     private static var activeSteps: [Step] {
-        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps }
+        // "zeit-board" needs its own seed (LiveZeitanzeigeTests): without it the step only repeats "Suche" under another name.
+        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { $0.key != "zeit-board" } }
         let keys = only.split(separator: ",").map(String.init)
         return steps.filter { keys.contains($0.key) }
     }
