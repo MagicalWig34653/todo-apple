@@ -1,5 +1,8 @@
 # Apple – Status
 
+## 6.12.2026 Hotfix ITMS-90626 (Karte C54E83FB, Erwartung f-6cfc60f0)
+- Ursache: `INStartCallIntent` (Siri/Rückruf, gewollt) ohne Beispielsätze. Neu `App/Shared/de.lproj` und `en.lproj/AppIntentVocabulary.plist`, 3 Sätze je Sprache; Test `SiriVocabularyTests` (rot ohne Plist, grün mit; TodoCore 717 Tests, 0 Fehler). Commit `dbc0220`.
+
 ## 6.12.2026 TestFlight 0.1.1 (39) nachgeholt (Karte A99A2B17, Erwartung f-c7210c0c)
 - Hochgeladen aus `72b7230` (origin/main, Nummer 39 in `2d2e84a`): iOS 16:33 (Build-ID `26447484-f379-4b7d-a7e9-fd1b76e49a2f`) und macOS 16:35 (`c9988bde-f68a-4f29-9586-31dfefca6bff`), beide `VALID`, Gruppe „intern“ (`IN_BETA_TESTING`), extern nur zuweisbar (`READY_FOR_BETA_SUBMISSION`, nichts eingereicht), `usesNonExemptEncryption=false`, „Was testen“ de-DE gelesen und gleich der Datei. Upload nur über `tools/testflight-upload.sh` nach Freigabe des Upload-Tors (16:31). Belege `~/Development/orchestrator/runtime/nachweise/todolino-apple-39-k5/`.
 - Enthalten: 145 Commits seit Build 37 (Telefon T2-U/T3, Umbau Schritt 1, Freigeben für, Seitenleisten-Markierung, Zeitanzeige).
