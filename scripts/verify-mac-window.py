@@ -6,7 +6,7 @@ Exit 0 only if every claim holds; each failure is printed. No third-party module
 """
 import json, struct, sys, zlib, os
 
-EXPECTED = ["feed", "commandcenter", "today", "upcoming", "inbox", "calendar", "project", "task", "account"]
+EXPECTED = ["feed", "tasks", "projects", "search", "commandcenter", "upnext", "calendar", "project", "task", "account"]
 fails = []
 
 def fail(msg):

@@ -185,23 +185,40 @@ final class GeruestUITests: XCTestCase {
 
     // MARK: Bilder (nur mit TODO_TOUR_OUT)
 
-    /// Je Bereich ein Bild, hell und dunkel: iPhone die vier Reiter, iPad die vier Bereiche der Seitenleiste.
+    /// Bilder für die Abnahme, hell und dunkel, normale und größte Schrift (iPhone und iPad im Hochformat):
+    /// die vier Bereiche, Aufgaben mit jedem Segment und Kalender, „Weitere Ansichten“ und das Avatar-Menü.
     func testTourScreens() throws {
         guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { throw XCTSkip("TODO_TOUR_OUT not set") }
         try FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
         let device = isPad ? "ipad" : "iphone"
-        for look in ["light", "dark"] {
+        for (look, large) in [("light", false), ("dark", false), ("light", true), ("dark", true)] {
             app.terminate()
             if isPad { XCUIDevice.shared.orientation = .portrait }   // im Querformat schneidet der Screenshot ab
             app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", look]
+                + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] : [])
             app.launch()
             XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30))
+            let suffix = (look == "light" ? "hell" : "dunkel") + (large ? "-gross" : "")
+            func shot(_ name: String) throws {
+                Thread.sleep(forTimeInterval: 2)
+                try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(device)-\(name)-\(suffix).png"))
+            }
             for (name, tab, side) in [("fuer-dich", "Für dich", "sidebar.forYou"), ("aufgaben", "Aufgaben", "sidebar.tasks"),
                                       ("projekte", "Projekte", "sidebar.projects"), ("suche", "Suche", "sidebar.search")] {
-                if isPad { app.descendants(matching: .any)[side].tap() } else { app.tabBars.buttons[tab].tap() }
-                Thread.sleep(forTimeInterval: 2)
-                try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(device)-\(name)-\(look == "light" ? "hell" : "dunkel").png"))
+                openArea(tab, side)
+                try shot(name)
             }
+            if large { continue }
+            openArea("Für dich", "sidebar.forYou")
+            let jump = app.buttons["moreViews.jump"]
+            if jump.waitForExistence(timeout: 10) { jump.tap(); try shot("weitere-ansichten") }
+            openArea("Aufgaben", "sidebar.tasks")
+            if app.buttons["Liste"].waitForExistence(timeout: 10) { app.buttons["Liste"].tap() }
+            for (name, segment) in [("anstehend", "Anstehend"), ("als-naechstes", "Als Nächstes"), ("eingang", "Eingang")] {
+                app.segmentedControls["planSection"].buttons[segment].tap(); try shot("aufgaben-\(name)")
+            }
+            app.buttons["Kalender"].tap(); try shot("aufgaben-kalender")
+            app.buttons["accountMenu"].tap(); try shot("avatar-menue")
         }
     }
 

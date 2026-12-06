@@ -28,12 +28,14 @@ enum DebugWindowShots {
     }
 
     private static let steps: [Step] = [
+        // Offsets follow the sidebar of the rebuild (step 1): Für dich, Aufgaben, Projekte, Suche.
         Step(key: "feed", item: .feed, offset: 0) { $0.selection = .feed },
-        Step(key: "commandcenter", item: .commandCenter, offset: 1) { $0.selection = .commandCenter },
-        Step(key: "today", item: .today, offset: 6) { $0.selection = .today },
-        Step(key: "upcoming", item: .upcoming, offset: 7) { $0.selection = .upcoming },
-        Step(key: "inbox", item: .inbox, offset: 9) { $0.selection = .inbox },
-        Step(key: "calendar", item: .calendar, offset: 8) { $0.selection = .calendar },
+        Step(key: "tasks", item: .tasks, offset: 1) { $0.selection = .tasks },
+        Step(key: "projects", item: .projects, offset: 2) { $0.selection = .projects },
+        Step(key: "search", item: .search, offset: 3) { $0.selection = .search },
+        Step(key: "commandcenter", item: nil, offset: nil) { $0.selection = .commandCenter },
+        Step(key: "upnext", item: nil, offset: nil) { m in m.planMode = .list; m.planSection = .upNext; m.selection = .tasks },
+        Step(key: "calendar", item: nil, offset: nil) { m in m.selection = .calendar },
         Step(key: "project", item: nil, offset: nil) { m in
             if let p = m.tree.first?.project { m.selectedProjectID = p.id }
         },

@@ -133,11 +133,14 @@ final class PushDeepLinkUITests: XCTestCase {
                 XCTAssertTrue(created.waitForExistence(timeout: 10) && updated.exists, "\(kind): timestamps", file: file, line: line)
                 let screen = app.windows.firstMatch.frame
                 if !isPad {
-                    // "zuletzt geändert vor 3 Min." does not fit one line on an iPhone at this size: it has to wrap
-                    // instead of ending in "geä…" (the combined accessibility label keeps the full text either way).
-                    XCTAssertGreaterThan(updated.frame.height, created.frame.height * 1.5,
-                                         "\(kind): 'zuletzt geändert' wraps instead of being cut off (\(updated.frame) vs \(created.frame))",
-                                         file: file, line: line)
+                    // "zuletzt geändert vor 3 Min." (and since card 65124E26 "Aufgabe erstellt …") does not fit one line on an
+                    // iPhone at this size: both have to wrap instead of ending in "geä…" (a cut-off text would be one line high).
+                    let font = UIFont.preferredFont(forTextStyle: .caption1, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraLarge))
+                    for (name, element) in [("created", created), ("updated", updated)] {
+                        XCTAssertGreaterThanOrEqual(element.frame.height, 2 * font.lineHeight - 1,
+                                                    "\(kind): \(name) wraps instead of being cut off (\(element.frame), line \(Int(font.lineHeight)) pt)",
+                                                    file: file, line: line)
+                    }
                 }
                 for (name, element) in [("created", created), ("updated", updated)] {
                     XCTAssertGreaterThanOrEqual(element.frame.minX, screen.minX, "\(kind): \(name) not cut off on the left", file: file, line: line)

@@ -19,6 +19,7 @@
 #                      change the system text size while the app runs; a taken port is refused, never killed
 #   TODO_UITEST_PROXY_PORT  loopback port of scripts/selection-proxy.py (default 28095) in front of the backend, so UI tests can
 #                      delay or fail single requests (pipeline sending states); a taken port is refused, never killed
+#   TODO_UITEST_POST_CMD  shell command run after xcodebuild against the same backend (env TODO_UITEST_SERVER/TOKEN); its exit code is reported, not returned
 #   TODO_UITEST_TMP    scratch directory (default mktemp); TODO_UITEST_KEEP=1 keeps it
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -95,6 +96,10 @@ TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TE
   -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e
+# Optional follow-up against the same backend, account and day (e.g. the PWA pictures of scripts/pwa-shots.mjs).
+if [[ -n "${TODO_UITEST_POST_CMD:-}" ]]; then
+  TODO_UITEST_SERVER="$base" TODO_UITEST_TOKEN="$token" bash -c "$TODO_UITEST_POST_CMD" || echo "ui-tests: post command failed ($?)" >&2
+fi
 # Summary line (the number to quote in progress notes).
 if [[ -d "$scratch/result.xcresult" ]]; then
   xcrun xcresulttool get test-results summary --path "$scratch/result.xcresult" --format json 2>/dev/null \
