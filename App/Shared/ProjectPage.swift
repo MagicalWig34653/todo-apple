@@ -9,7 +9,12 @@ struct ProjectView: View {
     let projectID: UUID
     @State private var board: BoardModel
     @State private var showOptions = false
-    @State private var tab: ProjectTab = .tasks
+    @State private var tab: ProjectTab = {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_PROJECT_TAB"] == "chat" { return .chat }
+        #endif
+        return .tasks
+    }()
     @State private var showGroups = false
     @State private var showDeploy = false
     @State private var title = ""
