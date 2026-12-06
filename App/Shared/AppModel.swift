@@ -893,7 +893,7 @@ final class AppModel {
         } catch { await handle(error) }
     }
 
-    func addProject(name: String, parentID: UUID?, groupIDs: [UUID] = [], shareWith: [UUID] = []) async {
+    func addProject(name: String, parentID: UUID?, groupIDs: [UUID] = [], shareWith: [UUID] = [], remember: RememberedAccess? = nil) async {
         let name = name.trimmingCharacters(in: .whitespaces)
         guard let client, !name.isEmpty else { return }
         let id = UUID()
@@ -908,7 +908,9 @@ final class AppModel {
         }
         // Card 80738AEA: the person's groups for the new project (PUT /v1/projects/{id}/groups).
         if let created, !groupIDs.isEmpty { await assignGroups(groupIDs, to: created, client: client) }
-        // Card 752EA185: "Freigeben für" (Brain, Wächter …), the same as the PWA's new-project dialog.
+        // Card 752EA185: "Freigeben für" (Brain, Wächter …), the same as the PWA's new-project dialog. The choice is remembered
+        // only once the project exists (as in the PWA), so a failed create leaves the last choice as it was.
+        if created != nil, let remember { NewProjectAccess.remember(remember) }
         if let created, !shareWith.isEmpty { await share(created, with: shareWith, client: client) }
     }
 

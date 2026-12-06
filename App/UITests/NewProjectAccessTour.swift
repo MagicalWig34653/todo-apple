@@ -5,7 +5,7 @@ import XCTest
 /// Needs `TODO_UITEST_SERVER`, `TODO_UITEST_TOKEN`, `TODO_TOUR_OUT` (directory), skipped otherwise.
 /// Light: the dialog with the defaults (only the brain checked), Wächter checked too, create. The server now lists the new project
 /// at Brain (connection and mandate) and Wächter, not at Codex. Dark: the dialog starts with that last choice (Brain, Wächter),
-/// Wächter unchecked, create; the server lists it at Brain only. File names: `projekt-freigeben-<hell|dunkel>.png`.
+/// Wächter unchecked, create; the server lists it at Brain only. File names: `projekt-freigeben-<erstes-mal-hell|gewaehlt-hell|vorbelegt-dunkel>.png`.
 final class NewProjectAccessTour: XCTestCase {
     private var out = ""
     private var server = ""
@@ -31,9 +31,10 @@ final class NewProjectAccessTour: XCTestCase {
         XCTAssertEqual(app.switches["project.access.Wächter"].value as? String, "0")
         XCTAssertEqual(app.switches["project.access.Codex"].value as? String, "0")
         XCTAssertTrue(app.staticTexts["mit Brain-Vollmacht"].exists, "the brain is named as such")
+        shot("projekt-freigeben-erstes-mal-hell")  // starting point: only the brain is on
         flip(app.switches["project.access.Wächter"])
         XCTAssertEqual(app.switches["project.access.Wächter"].value as? String, "1")
-        shot("projekt-freigeben-hell")
+        shot("projekt-freigeben-gewaehlt-hell")  // Wächter switched on by the person
         app.buttons["project.new.save"].tap()
         XCTAssertTrue(waitGone(app.textFields["project.new.name"]))
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 8), "no 'sharing failed' notice")
@@ -48,7 +49,7 @@ final class NewProjectAccessTour: XCTestCase {
         XCTAssertEqual(app.switches["project.access.Brain"].value as? String, "1")
         XCTAssertEqual(app.switches["project.access.Wächter"].value as? String, "1", "last choice is the default")
         XCTAssertEqual(app.switches["project.access.Codex"].value as? String, "0")
-        shot("projekt-freigeben-dunkel")
+        shot("projekt-freigeben-vorbelegt-dunkel")  // second time: the last choice is the default
         flip(app.switches["project.access.Wächter"])
         XCTAssertEqual(app.switches["project.access.Wächter"].value as? String, "0")
         app.buttons["project.new.save"].tap()
