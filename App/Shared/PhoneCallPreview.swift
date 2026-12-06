@@ -1,0 +1,100 @@
+#if DEBUG && os(iOS)
+import SwiftUI
+import TodoCore
+
+// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable`
+
+private actor PreviewStream: PhoneStream {
+    private var queue: [PhoneServerEvent]
+    private var waiter: CheckedContinuation<PhoneServerEvent, any Error>?
+    private var closed = false
+
+    init(_ queue: [PhoneServerEvent]) { self.queue = queue }
+
+    private func push(_ event: PhoneServerEvent) {
+        if let waiter { self.waiter = nil; waiter.resume(returning: event) } else { queue.append(event) }
+    }
+    func send(_ message: PhoneClientMessage) async throws {
+        if message == .end {
+            push(.summary("Per Telefon geklärt: 1 Frage beantwortet (Entschlacken, Variante A). 2 Einträge bleiben offen."))
+            push(.ended("person"))
+        }
+    }
+    func receive() async throws -> PhoneServerEvent {
+        if !queue.isEmpty { return queue.removeFirst() }
+        if closed { throw CancellationError() }
+        return try await withCheckedThrowingContinuation { waiter = $0 }
+    }
+    func close() async {
+        closed = true
+        waiter?.resume(throwing: CancellationError()); waiter = nil
+    }
+}
+
+private struct PreviewBackend: PhoneBackend {
+    let scene: String
+
+    func startPhoneCall() async throws -> PhoneStart {
+        if scene == "connecting" { try await Task.sleep(for: .seconds(600)) }
+        if scene == "failure" { throw APIError.notFound }
+        if scene == "notallowed" { throw APIError.forbidden(reason: nil) }
+        if scene == "unreachable" { throw APIError.invalidResponse }
+        let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(#"{"localOnlySkipped":2}"#.utf8))
+        return PhoneStart(id: UUID(), streamPath: "/preview", agenda: scene == "kubus" ? agenda : nil)
+    }
+    func openPhoneStream(_ path: String) async throws -> any PhoneStream {
+        let item = """
+        {"type":"item","kind":"question","id":"\(UUID().uuidString)","project":"Todolino","task":"Server entschlacken",
+         "text":"Sollen wir die alten Sync-Pfade jetzt entfernen?",
+         "options":[{"key":"A","label":"Jetzt entfernen (Empfehlung)"},{"key":"B","label":"Erst nach dem nächsten TestFlight"},{"key":"C","label":"So lassen"}],"recommended":"A","blocking":true,"position":1,"total":3}
+        """
+        let used = scene == "warning" ? (410, true, "4,10 € von 5 €") : (120, false, "1,20 € von 5 €")
+        var events: [PhoneServerEvent] = [.state(scene == "speaking" ? "Z3" : scene == "waiting" ? "Z4" : "Z2")]
+        events.append(.usage(PhoneUsage(usedCents: used.0, limitCents: 500, warning: used.1, label: used.2)))
+        if let decoded = PhoneServerEvent.decode(Data(item.utf8)) { events.append(decoded) }
+        if scene == "limit" {
+            events += [.usage(PhoneUsage(usedCents: 500, limitCents: 500, warning: true, reached: true, label: "5 € von 5 €")), .state("Z8"), .ended("grenze")]
+        }
+        return PreviewStream(events)
+    }
+    func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String {
+        "Also \(option ?? text ?? ""), jetzt entfernen, richtig?"
+    }
+    func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws {}
+    func endPhoneCall(_ id: UUID) async throws {}
+}
+
+@MainActor private final class SilentAudio: PhoneAudio {
+    func start(onChunk: @escaping @Sendable (Data) -> Void) async throws {}
+    func play(_ pcm: Data) {}
+    func flush() {}
+    func stop() {}
+}
+
+/// The #brain screen with the real button, consent and call flow on top of the test double.
+struct PhoneCallPreviewHost: View {
+    let scene: String
+    @State private var app = AppModel()
+    @State private var model = BrainModel()
+    @State private var account = UUID()
+
+    private static func status(_ scene: String) -> PhoneAccount? {
+        // This scene reaches the limit during the call; a fixed "not reached" would overwrite that.
+        if scene == "limit" { return nil }
+        let json = scene == "limit-before"
+            ? #"{"allowed":true,"usage":{"usedCents":500,"limitCents":500,"warning":true,"reached":true,"label":"5 € von 5 €"},"limitManagedBy":"Kim"}"#
+            : #"{"allowed":true,"usage":{"usedCents":120,"limitCents":500,"warning":false,"reached":false,"label":"1,20 € von 5 €"}}"#
+        return try? JSONDecoder().decode(PhoneAccount.self, from: Data(json.utf8))
+    }
+
+    var body: some View {
+        NavigationStack {
+            BrainContent(model: model)
+                .navigationTitle("view.brain")
+                .modifier(PhoneCallButton(model: model, testCall: { PhoneCall(backend: PreviewBackend(scene: scene), audio: SilentAudio()) }, testAccount: account, testStatus: Self.status(scene)))
+        }
+        .environment(app).environment(TaskMeta())
+        .onAppear { model.seedPreview([], outgoing: []) }
+    }
+}
+#endif

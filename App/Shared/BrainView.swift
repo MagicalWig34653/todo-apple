@@ -17,6 +17,9 @@ struct BrainView: View {
     var body: some View {
         BrainContent(model: model)
             .navigationTitle("view.brain")
+            #if os(iOS)
+            .modifier(PhoneCallButton(model: model))
+            #endif
             .task {
                 await model.load(app)
                 model.startPolling(app)
@@ -43,6 +46,11 @@ struct BrainContent: View {
     @State private var callCardHeight: CGFloat = 0
 
     private var bottomID: String { "brain.bottom" }
+    #if os(iOS)
+    private static let emptyHint: LocalizedStringKey = "brain.emptyHintCall"
+    #else
+    private static let emptyHint: LocalizedStringKey = "brain.emptyHint"
+    #endif
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -75,13 +83,18 @@ struct BrainContent: View {
                 } else if model.isEmpty, !(app.callLog.notice != nil && typeSize.isAccessibilitySize) {
                     // At accessibility sizes there is no room for it between the call card and the input: the card
                     // says what to do, and the empty state would be cut off.
-                    EmptyState(symbol: "waveform", title: "brain.empty", message: "brain.emptyHint", tint: .tilePurple)
+                    EmptyState(symbol: "waveform", title: "brain.empty", message: Self.emptyHint, tint: .tilePurple)
                 }
             }
             .onChange(of: model.thread.messages.first?.id) { _, _ in withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) } }
             .onChange(of: model.outgoing.count) { _, _ in withAnimation { proxy.scrollTo(bottomID, anchor: .bottom) } }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { BrainComposer(model: model) }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            VStack(spacing: 0) {
+                if let usage = model.phoneLimit { PhoneLimitNotice(usage: usage, account: model.phoneAccount) }
+                BrainComposer(model: model)
+            }
+        }
         #if os(iOS)
         .safeAreaInset(edge: .top, spacing: 0) {
             if app.callLog.notice != nil {
@@ -111,8 +124,15 @@ struct BrainContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button { app.callLog.showList = true } label: { Label("calls.open", systemImage: "phone") }
-                    .accessibilityIdentifier("calls.open")
+                Button { app.callLog.showList = true } label: {
+                    // R3-1: not the handset of the "Gespräch" button. A history symbol with its word (a `Label` would lose
+                    // its title in the toolbar), so a new user tells "talk now" from "list of calls".
+                    HStack(spacing: Space.xs) {
+                        Image(systemName: "clock.arrow.circlepath")
+                        Text("calls.open")
+                    }
+                }
+                .accessibilityIdentifier("calls.open")
             }
         }
         .sheet(isPresented: Bindable(app.callLog).showList) { CallLogSheet(log: app.callLog) }
@@ -126,6 +146,35 @@ struct BrainContent: View {
             Button("brain.permission.open") { PlatformSettings.openMicrophoneSettings() }
             Button("cancel", role: .cancel) {}
         } message: { Text("brain.permission.message") }
+    }
+}
+
+/// Konzept Szene 05.
+private struct PhoneLimitNotice: View {
+    let usage: PhoneUsage
+    let account: PhoneAccount?
+    private var message: LocalizedStringKey {
+        let label = usage.label ?? ""
+        guard let account else { return "phone.limit.text \(label)" }
+        if let name = account.limitManagedBy { return "phone.limit.text.by \(label) \(name)" }
+        return "phone.limit.text.self \(label)"
+    }
+    var body: some View {
+        HStack(alignment: .top, spacing: Space.s) {
+            Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Color.dueOverdue).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text("phone.limit.title").font(.subheadline.weight(.semibold))
+                Text(message).font(.footnote)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(Space.m)
+        .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.dueOverdue))
+        .padding(.horizontal, Space.m).padding(.bottom, Space.xs)
+        .background(Color.canvas)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("brain.phoneLimit")
     }
 }
 
