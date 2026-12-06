@@ -1,5 +1,26 @@
 # Apple – Status
 
+## 6.12.2026 (Auftrag f-b373bb9c, Karte 48BD0E19, PR #21)
+- PR #21 auf origin/main (2d2e84a) gebracht (Merge f767931, Konflikte nur in STATUS.md und entscheidungen.md, beide Seiten behalten); `swift test --package-path TodoCore` 714 Tests, 47 übersprungen, 0 Fehler. Mergebar; keine CI-Checks, `runner.yml` läuft nur für `TodoRunner/**`.
+- Smoke 1E1E5195 jetzt als PR #40 (auf #21 gestapelt, Commit 96e4c8a, 716 Tests grün). Nicht gemergt.
+
+## 5.12.2026 (Nachforderung R3, Karte 48BD0E19, PR #21)
+- R3-1: Kopfzeile Brain: „Gespräch“ (roter Hörer) und „Anrufe“ (Uhr-Symbol), beide mit Wort. UI-Test `PhoneCallUITests/testHeaderButtonsAreTold` rot (Zeile 36), danach grün, `PhoneCallUITests` hell und dunkel 5/5. Bilder `docs/screenshots/telefon-t2-r4/`.
+- R3-4, R3-6, R3-7: unverändert, begründet in `entscheidungen.md`. R3-5 betrifft nur das Bildlabel an der Karte.
+- Offen: Mac-Bilder (R3-3) brauchen den Gesprächsbildschirm auf dem Mac (`#if os(iOS)`), Entscheidung des Brains; Karte nicht beschreibbar (Todolino nicht angemeldet).
+## 5.12.2026: Telefon T2, Nachforderung der Abnahme (PR #21)
+
+- Behoben: Kontrast der Knöpfe, Knopf „Gespräch“ mit Wort, „Monatsgrenze erreicht“ (Plakette und Hinweis in #brain), Fehler vor Gesprächsbeginn als Blatt mit „Erneut versuchen“, nächster Schritt nach dem Speichern.
+- UI-Test `PhoneCallUITests` läuft je einmal hell und dunkel (`simctl ui <id> appearance`).
+- Offen: Mac-Oberfläche, Plakette antippbar (Szene 07), Dynamic Type, VoiceOver, Steuerknöpfe unter 44 pt Höhe, Lauf gegen den echten Server.
+
+## 4.12.2026: Telefon T2, App-Teil „Fragen klären per Gespräch“ (Karte 48BD0E19, PR #21)
+
+- Gebaut: `TodoCore/PhoneCall.swift` (Protokoll, Ablauf, WebSocket), iOS-Gesprächsbildschirm mit Plakette Variante A, eigene Einwilligung.
+- Schnittstelle: Server-Branch `t3/t2u-server`, Stand `b4d7dfd4`. Der Server führt das Gespräch (siehe `entscheidungen.md`).
+- Offen: Server mergen und deployen, Lauf gegen den echten Server, Ton auf einem echten iPhone, Szene 07, Weg Mac, Mac-App, Bildschirmsperre (kein Hintergrundton).
+- Kein TestFlight, kein Upload.
+
 ## Nachtrag 06.12.2026 Umbau Schritt 1 Nachbesserung (Auftrag f-b6526273, Karte 1B8D2CE0), Branch `umbau-schritt1-nachbesserung`
 - Behoben: B1 „Als Nächstes“ in Aufgaben (wie PWA), B2 ein Name „Überblick“ und „Alle in Aufgaben“ (`AppWordingTests`), B3 „Weitere Ansichten“ oben in Für dich (zwei Tipps), B7 Titel „Aufgaben“, B8 Etiketten mit Text, B9 „+“ am iPad in allen Bereichen, B11 Seitenleistentitel; B6 und B11 (iPad-Fenstertitel) begründet. Mac-Prüfwerkzeug (`DebugWindowShots`, `verify-mac-window.py`) auf die neue Seitenleiste umgestellt.
 - Tests: rot zuerst (`AppWordingTests` 5 Schlüssel). Grün: `swift test --package-path TodoCore` 679 Tests, 45 übersprungen, 0 Fehler; `GeruestUITests` iPhone und iPad; `PushDeepLinkUITests` 9/9; `SidebarAttentionUITests.testLight` (Ursache der Röte: Backend-Binary vom 03.12., jetzt frisches Binary); `testLargeTextReachesTheSameDestinations` (veraltete Annahme seit 65124E26, Assertion auf Umbruch); `IncomingCallUITests` und `AttachmentViewerUITests` 28/28; `PipelineUITests`, `RecurrenceUITests`. Mac-Fenster-Harness 22 Bilder.
@@ -1075,3 +1096,10 @@ Branch glowup def0e78 hochgeladen: iOS 2611121259 (UUID cbe671cf-646f-4e25-baa7-
 - Neues macOS-XCTest-Target muss vom Aufrufer mit XcodeGen erzeugt werden. Ungebundene alte Tokens nicht migriert: erneute Anmeldung nötig. Brain-Manifest zusätzlich, bestehende Sync-/Outbox-Pfade unverändert.
 - `.workspace.local.json` fehlt hier; Originaldatei verweist auf veraltete Documents-Pfade. Hauptrepo unter `~/Development/PhpstormProjects/todo` gelesen.
 - Keine bekannten verbleibenden Implementierungsbefunde aus 1–9; Kompilierung, Testausführung, Gerät/Keychain/Sandbox bleiben ausdrücklich offen. Alle beauftragten Änderungen einschließlich Bericht werden lokal committet. Nächster Schritt: Aufrufer führt Befehle im Bericht und betroffene Apple-Builds aus.
+
+## 05.12.2026 – 48BD0E19 Telefon T2-U App: Abnahme Runde 2
+
+- Monatsstand wird beim Öffnen von #brain aus `GET /v1/me/voice-conversation` gelesen (`PhoneAccount`); die Grenze steht damit schon vor einem Gespräch da, mit Namen aus `limitManagedBy`.
+- Einwilligung als eigenes Blatt, „Gespräch“-Knopf mit Text in Primärfarbe, Gesprächstasten 45 pt, kein „Erneut versuchen“ bei altem Server, Texte nachgezogen.
+- Grün: 691 Core-Tests (44 übersprungen), UI-Tests `PhoneCallUITests` hell und dunkel (4/4), iOS- und macOS-Build.
+- Offen: Mac-Oberfläche (Entscheidung Brain); `CallConversationStarting` (T3) ist noch nicht an `PhoneCall` angeschlossen; neben „Gespräch“ steht seit T3 ein zweites Telefonsymbol („Anrufe“); „Weiter“/„Später“ ohne Erklärung; Plakette nicht antippbar.
