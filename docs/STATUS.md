@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 Nachforderung zum Upload-Tor Build 40 (Auftrag f-b6526273, „Als Nächstes“), Branch `nachforderung-build40-als-naechstes`
+- Fehler gefunden: ein abgebrochenes Laden (Ansicht verlassen) zeigte die Fehleranzeige von „Als Nächstes“. Behoben mit `UpNextOutcome` (TodoCore) und Rückkehr ohne Zustandsänderung in `reloadAgenda`.
+- Tests: `UpNextOutcomeTests` rot (Typ fehlte), dann grün; vier UI-Tests, davon der Abbruch-Test rot mit altem `AppModel`, grün mit Korrektur. Bildfolge vorher/während/nachher und Proxy-/Backend-Log: `design/app-wie-pwa/belege/schritt1-nachbesserung/` und `runtime/nachweise/todolino-apple-41/`.
+- Build 40 (Archiv aus `d7b1e4b`) enthält die Korrektur nicht und wird nicht hochgeladen; neuer Build 41 aus main nach dem Merge, Upload erst nach Freigabe des Brain.
+- Lehre: Ein Nachweis-Log muss zum Lauf der Anzeige gehören (das Log von Build 40 stammte aus einem älteren Lauf). `try?` verschluckt Abbrüche; Fehler, Antwort und Abbruch getrennt behandeln.
+
 ## Nachtrag 06.12.2026 Umbau Schritt 1 Nachbesserung 2 (Auftrag f-b6526273, Abnahme „Block“, Karte 1B8D2CE0), Branch `umbau-schritt1-nachbesserung2`
 - Befund → Commit: B1/B6/B10 `bba65e1`, `7749b0a`; B2 `5f7d6fa`; B3/B5 `2b0bfd1`, `e85db70`; B4 `49ecd42` und neue Bilder `ec0fef9`; Tests angepasst `8e26c02`. Zeile je Befund: `design/app-wie-pwa/belege/schritt1-nachbesserung/README.md`.
 - Tests rot zuerst: `PlanControlsUITests` 3/3 rot mit altem Code, dann grün; Push-Test mit erfundener Kennung rot. Grün nach Merge von origin/main: TodoCore 716 Tests (49 übersprungen), `PlanControlsUITests`, Plan-Test, drei iPad-Tests (frischer Simulator), `SidebarAttentionUITests` (Seed `SIDEBAR`).
