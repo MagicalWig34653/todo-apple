@@ -532,17 +532,14 @@ struct NewProjectSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("cancel") { dismiss() }.accessibilityIdentifier("sheet.cancel") }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("save") {
-                        let n = name, g = Array(chosen), parent = parentID
-                        let shared = access.map(\.grantID).filter(accessChosen.contains)
-                        if !access.isEmpty { NewProjectAccess.remember(RememberedAccess(known: access.map(\.grantID), checked: shared)) }
-                        dismiss()
-                        Task { await app.addProject(name: n, parentID: parent, groupIDs: g, shareWith: shared) }
-                    }
+                    Button("save") { save() }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("project.new.save")
                 }
             }
+            #if DEBUG && os(macOS)
+            .onAppear { DebugLaunch.pressSave = { save() } }  // the Mac render run presses "Sichern" here (no toolbar off-screen)
+            #endif
             .task { if let client = app.client { groups = (try? await client.projectGroups()) ?? [] } }
             .task {
                 guard let client = app.client else { return }
@@ -556,6 +553,14 @@ struct NewProjectSheet: View {
         #if os(macOS)
         .frame(minWidth: 420, idealWidth: 460, minHeight: 300, idealHeight: 380)
         #endif
+    }
+
+    private func save() {
+        let n = name, g = Array(chosen), parent = parentID
+        let shared = access.map(\.grantID).filter(accessChosen.contains)
+        let remember = access.isEmpty ? nil : RememberedAccess(known: access.map(\.grantID), checked: shared)
+        dismiss()
+        Task { await app.addProject(name: n, parentID: parent, groupIDs: g, shareWith: shared, remember: remember) }
     }
 }
 
