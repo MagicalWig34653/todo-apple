@@ -283,7 +283,12 @@ final class PhoneAccountTests: XCTestCase {
     func testStartFailuresAreExplained() async {
         for (error, failure) in [(APIError.forbidden(reason: "voice_not_allowed"), PhoneFailure.notAllowed),
                                  (.conflict(reason: "no_route"), .noRoute), (.notFound, .serverTooOld),
-                                 (.transport("x"), .unreachable)] {
+                                 (.transport("x"), .unreachable),
+                                 // 0612 (AB95EE20): an answer with an error is not „Server nicht erreichbar“.
+                                 (.server(status: 500, reason: nil), .refused(code: 500)),
+                                 (.server(status: 502, reason: nil), .refused(code: 502)),
+                                 (.unauthorized(reason: nil), .refused(code: 401)),
+                                 (.decoding("x"), .refused(code: nil))] {
             let call = PhoneCall(backend: FakeBackend(streams: [], startError: error), audio: FakeAudio())
             await call.start()
             XCTAssertEqual(call.failure, failure)
@@ -312,6 +317,69 @@ final class PhoneAccountTests: XCTestCase {
         await second.push(.failure(APIError.transport("weg")))
         await wait("aufgegeben") { call.state.phase == .ended }
         XCTAssertEqual(call.failure, .disconnected)
+    }
+}
+
+/// 0612 (AB95EE20): Lino saw only „Keine Verbindung“ whatever failed. Each step now says what failed.
+@MainActor final class PhoneFailureDiagnosisTests: XCTestCase {
+    private func wait(_ what: String, _ condition: () async -> Bool) async {
+        for _ in 0..<600 { if await condition() { return }; try? await Task.sleep(for: .milliseconds(5)) }
+        XCTFail("Zeit abgelaufen: \(what)")
+    }
+
+    func testRefusedHandshakeWithTheStatusOfTheProxyEndsAtOnceWithItsCode() async {
+        for status in [401, 403, 404] {
+            let stream = FakeStream()
+            let backend = FakeBackend(streams: [stream])
+            let call = PhoneCall(backend: backend, audio: FakeAudio(), retryDelay: .milliseconds(5))
+            await call.start()
+            await stream.push(.failure(PhoneStreamError.handshake(status: status)))
+            await wait("Abbruch \(status)") { call.state.phase == .ended }
+            XCTAssertEqual(call.failure, .streamBlocked(code: status))
+            XCTAssertTrue(call.failure?.preventsStart == true, "ein Gespräch, das nie begann, zeigt das Blatt")
+            let calls = await backend.calls
+            XCTAssertEqual(calls, ["start", "open", "end"], "kein Wiederholen bei \(status), es hilft nicht")
+        }
+    }
+
+    func testProxyErrorsAreRetriedThenReportedAsBlockedChannelNotAsDrop() async {
+        let streams = (0..<6).map { _ in FakeStream() }
+        for s in streams { await s.push(.failure(PhoneStreamError.handshake(status: 503))) }
+        let call = PhoneCall(backend: FakeBackend(streams: streams), audio: FakeAudio(), retryDelay: .milliseconds(5))
+        await call.start()
+        await wait("aufgegeben") { call.state.phase == .ended }
+        XCTAssertEqual(call.failure, .streamBlocked(code: 503))
+    }
+
+    func testChannelThatNeverSaidAnythingIsBlockedNotDisconnected() async {
+        let streams = (0..<6).map { _ in FakeStream() }
+        for s in streams { await s.push(.failure(APIError.transport("weg"))) }
+        let call = PhoneCall(backend: FakeBackend(streams: streams), audio: FakeAudio(), retryDelay: .milliseconds(5))
+        await call.start()
+        await wait("aufgegeben") { call.state.phase == .ended }
+        XCTAssertEqual(call.failure, .streamBlocked(code: nil))
+    }
+
+    func testServerThatCannotReachOpenAIEndsWithAReasonThePersonSees() async {
+        let stream = FakeStream()
+        let call = PhoneCall(backend: FakeBackend(streams: [stream]), audio: FakeAudio())
+        await call.start()
+        await stream.push(.success(.state("Z11")))
+        await stream.push(.success(.ended("fehler")))
+        await wait("Ende") { call.state.phase == .ended }
+        await wait("Grund") { call.failure != nil }
+        XCTAssertEqual(call.failure, .provider)
+        XCTAssertTrue(call.failure?.preventsStart == true)
+    }
+
+    func testNormalEndsAndDropsAfterTheFirstEventKeepTheirOldMeaning() async {
+        let stream = FakeStream()
+        let call = PhoneCall(backend: FakeBackend(streams: [stream]), audio: FakeAudio())
+        await call.start()
+        await stream.push(.success(.state("Z8")))
+        await stream.push(.success(.ended("person")))
+        await wait("Ende") { call.state.phase == .ended }
+        XCTAssertNil(call.failure)
     }
 }
 
@@ -347,6 +415,33 @@ final class PhoneStreamSocketTests: XCTestCase {
         try await stream.send(.control(.next))
         let received = try await stream.receive()
         XCTAssertEqual(received, .state("Z5"))
+        await stream.close()
+    }
+
+    /// 0612 (AB95EE20): a proxy that answers the upgrade with 503 (live: Zoraxy) must surface as that status, not as a plain error.
+    func testRefusedUpgradeSurfacesItsHTTPStatus() async throws {
+        let listener = try NWListener(using: .tcp, on: .any)
+        let ready = expectation(description: "bereit")
+        listener.stateUpdateHandler = { if case .ready = $0 { ready.fulfill() } }
+        listener.newConnectionHandler = { connection in
+            connection.start(queue: .global())
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 8192) { _, _, _, _ in
+                let answer = "HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+                connection.send(content: Data(answer.utf8), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+        listener.start(queue: .global())
+        defer { listener.cancel() }
+        await fulfillment(of: [ready], timeout: 5)
+        let client = APIClient(baseURL: URL(string: "http://127.0.0.1:\(listener.port!.rawValue)")!,
+                               tokenStore: InMemoryTokenStore(token: "t0k"))
+        let stream = try await client.openPhoneStream("/v1/voice/conversations/x/stream")
+        do {
+            _ = try await stream.receive()
+            XCTFail("an refused upgrade has no events")
+        } catch {
+            XCTAssertEqual(error as? PhoneStreamError, .handshake(status: 503))
+        }
         await stream.close()
     }
 

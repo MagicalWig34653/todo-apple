@@ -188,7 +188,7 @@ public struct PhoneCallState: Equatable, Sendable {
     }
 }
 
-public enum PhoneFailure: Error, Equatable, Sendable {
+public enum PhoneFailure: Error, Hashable, Sendable {
     /// No right „Sprache nutzen“.
     case notAllowed
     /// Monthly limit reached or no OpenAI route configured.
@@ -196,13 +196,36 @@ public enum PhoneFailure: Error, Equatable, Sendable {
     /// The server does not know the endpoint yet.
     case serverTooOld
     case microphone
+    /// The network does not reach the server at all (offline, DNS, TLS, timeout).
     case unreachable
+    /// The server answered the start with an error that is not a decision (401, 5xx, a proxy page, an unreadable answer).
+    /// `code` is the HTTP status when there is one. Karte AB95EE20: this used to read „Server nicht erreichbar“.
+    case refused(code: Int?)
+    /// The server is reachable and the call began, but the call channel (WebSocket) never came up: a proxy in front of the
+    /// server refuses or drops the upgrade, or the server closes it at once. `code` is the handshake status when there is one.
+    case streamBlocked(code: Int?)
+    /// The server ended the call with `fehler`: it could not reach OpenAI or OpenAI refused (key, outbound network, model).
+    case provider
     case disconnected
     /// An answer or command did not reach the server; the call goes on.
     case actionFailed
 
     /// No call came about; shown as a sheet over #brain instead of an end screen.
     public var preventsStart: Bool { self != .disconnected && self != .actionFailed }
+
+    /// Short technical addition for the sheet (never text of a server answer).
+    public var detail: String? {
+        switch self {
+        case let .refused(code): code.map { "Code \($0)" }
+        case let .streamBlocked(code): code.map { "Gesprächskanal: Code \($0)" } ?? "Gesprächskanal: keine Antwort"
+        default: nil
+        }
+    }
+}
+
+/// A handshake that the server or a proxy answered with an HTTP status (never 101).
+public enum PhoneStreamError: Error, Equatable, Sendable {
+    case handshake(status: Int)
 }
 
 public protocol PhoneStream: Sendable {
@@ -275,6 +298,9 @@ public protocol PhoneBackend: Sendable {
         case .forbidden: .notAllowed
         case .conflict: .noRoute
         case .notFound: .serverTooOld
+        case let .server(status, _): .refused(code: status)
+        case .unauthorized: .refused(code: 401)
+        case .decoding, .invalidResponse, .invalidInput: .refused(code: nil)
         default: .unreachable
         }
     }
@@ -287,32 +313,46 @@ public protocol PhoneBackend: Sendable {
 
     private func receive() async {
         var attempts = 0
+        // Set by the first event of the server: before it, a failure is „the channel never came up“, not „the call dropped“.
+        var heard = false
+        var lastStatus: Int?
         while !Task.isCancelled {
             do {
                 guard let stream else { throw APIError.invalidResponse }
                 let event = try await stream.receive()
                 attempts = 0
+                heard = true
                 switch event {
                 case let .audio(pcm): audio.play(pcm)
                 case .stop: audio.flush()
                 case .error: failure = .actionFailed
+                case let .ended(reason) where reason == "fehler":
+                    // Only the server knows why: it could not reach OpenAI. Without this the call just looked „beendet“.
+                    state.apply(event)
+                    if failure == nil { failure = .provider }
                 default: state.apply(event)
                 }
                 // Only `ended` stops listening: the final state (Z8, Z11) arrives before it, with the reason after.
                 if case .ended = event { break }
             } catch {
                 if Task.isCancelled || ending || state.phase == .ended { break }
+                if case let PhoneStreamError.handshake(status) = error { lastStatus = status }
+                // A refusal that will not change (session rejected, path unknown) is final at once; a transient one is retried.
+                let final = !heard && [401, 403, 404].contains(lastStatus ?? 0)
                 // Konzept Z10: try again for about 10 s, then end.
                 audio.flush()
-                state.apply(.state("Z10"))
+                if heard { state.apply(.state("Z10")) }
                 await stream?.close()
                 stream = nil
-                while stream == nil, attempts < 5, !Task.isCancelled, !ending {
+                while stream == nil, !final, attempts < 5, !Task.isCancelled, !ending {
                     attempts += 1
                     try? await Task.sleep(for: retryDelay)
                     if let path = info?.streamPath { stream = try? await backend.openPhoneStream(path) }
                 }
-                if stream == nil { failure = .disconnected; break }
+                if stream == nil {
+                    failure = heard ? .disconnected : .streamBlocked(code: lastStatus)
+                    break
+                }
                 if state.muted { try? await stream?.send(.mute(true)) }
             }
         }
@@ -452,7 +492,13 @@ private struct WebSocketPhoneStream: PhoneStream, @unchecked Sendable {
 
     func receive() async throws -> PhoneServerEvent {
         while true {
-            let data: Data = switch try await task.receive() {
+            let message: URLSessionWebSocketTask.Message
+            do { message = try await task.receive() } catch {
+                // A refused upgrade carries the status of whoever answered (server or proxy); an established socket carries 101.
+                if let status = (task.response as? HTTPURLResponse)?.statusCode, status >= 200 { throw PhoneStreamError.handshake(status: status) }
+                throw error
+            }
+            let data: Data = switch message {
             case let .string(text): Data(text.utf8)
             case let .data(data): data
             @unknown default: Data()

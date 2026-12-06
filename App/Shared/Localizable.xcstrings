@@ -14476,6 +14476,76 @@
           }
         }
       }
+    },
+    "phone.start.refused.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server meldet einen Fehler"
+          }
+        }
+      }
+    },
+    "phone.failure.refused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server hat den Gesprächsbeginn nicht angenommen. Das liegt nicht an deiner Verbindung. Schreib dem Brain; wer den Server betreibt, schaut ins Server-Protokoll."
+          }
+        }
+      }
+    },
+    "phone.start.streamBlocked.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kanal für die Stimme kommt nicht durch"
+          }
+        }
+      }
+    },
+    "phone.failure.streamBlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server ist erreichbar, aber die Leitung für die Stimme (WebSocket) kommt nicht durch. Meist lässt die Vorschaltung (Proxy) sie nicht passieren. Wer den Server betreibt, muss das freigeben. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.start.provider.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OpenAI nicht erreichbar"
+          }
+        }
+      }
+    },
+    "phone.failure.provider": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server kommt gerade nicht zu OpenAI durch. Wer den Server betreibt, prüft Schlüssel und Internetzugang. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.failure.detail %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Technik: %@"
+          }
+        }
+      }
     }
   }
 }

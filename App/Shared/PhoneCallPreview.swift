@@ -2,7 +2,7 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable`
+// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused`
 
 private actor PreviewStream: PhoneStream {
     private var queue: [PhoneServerEvent]
@@ -38,7 +38,8 @@ private struct PreviewBackend: PhoneBackend {
         if scene == "connecting" { try await Task.sleep(for: .seconds(600)) }
         if scene == "failure" { throw APIError.notFound }
         if scene == "notallowed" { throw APIError.forbidden(reason: nil) }
-        if scene == "unreachable" { throw APIError.invalidResponse }
+        if scene == "unreachable" { throw APIError.transport("offline") }
+        if scene == "refused" { throw APIError.server(status: 502, reason: nil) }
         let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(#"{"localOnlySkipped":2}"#.utf8))
         return PhoneStart(id: UUID(), streamPath: "/preview", agenda: scene == "kubus" ? agenda : nil)
     }

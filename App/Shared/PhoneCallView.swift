@@ -131,6 +131,9 @@ struct PhoneFailureSheet: View {
         case .serverTooOld: ("arrow.down.circle", "phone.start.serverTooOld.title", "phone.failure.serverTooOld")
         case .microphone: ("mic.slash", "phone.start.microphone.title", "phone.failure.microphone")
         case .unreachable, .disconnected, .actionFailed: ("wifi.exclamationmark", "phone.start.unreachable.title", "phone.failure.unreachable")
+        case .refused: ("exclamationmark.triangle", "phone.start.refused.title", "phone.failure.refused")
+        case .streamBlocked: ("point.3.connected.trianglepath.dotted", "phone.start.streamBlocked.title", "phone.failure.streamBlocked")
+        case .provider: ("cloud.bolt", "phone.start.provider.title", "phone.failure.provider")
         }
     }
 
@@ -141,6 +144,10 @@ struct PhoneFailureSheet: View {
                     Image(systemName: content.symbol).font(.system(size: 44)).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
                     Text(content.title).font(.headline).accessibilityAddTraits(.isHeader)
                     Text(content.text).accessibilityIdentifier("phone.failure")
+                    if let detail = failure.detail {
+                        Text("phone.failure.detail \(detail)").font(.footnote).foregroundStyle(Color.textSecondary)
+                            .textSelection(.enabled).accessibilityIdentifier("phone.failure.detail")
+                    }
                 }
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, Space.l)
             }
@@ -397,6 +404,10 @@ struct PhoneCallView: View {
             Text("phone.ended.title").font(.headline)
             if let failure = call.failure, failure != .actionFailed {
                 Text(Self.explanation(failure)).multilineTextAlignment(.center).accessibilityIdentifier("phone.failure")
+                if let detail = failure.detail {
+                    Text("phone.failure.detail \(detail)").font(.footnote).foregroundStyle(Color.textSecondary)
+                        .textSelection(.enabled).accessibilityIdentifier("phone.failure.detail")
+                }
             } else {
                 if state.endReason == "grenze" { Text("phone.ended.limit").multilineTextAlignment(.center) }
                 Text("phone.ended.counts \(state.savedCount) \(state.laterCount)").foregroundStyle(Color.textSecondary)
@@ -419,6 +430,9 @@ struct PhoneCallView: View {
         case .serverTooOld: "phone.failure.serverTooOld"
         case .microphone: "phone.failure.microphone"
         case .unreachable: "phone.failure.unreachable"
+        case .refused: "phone.failure.refused"
+        case .streamBlocked: "phone.failure.streamBlocked"
+        case .provider: "phone.failure.provider"
         case .disconnected: "phone.failure.disconnected"
         case .actionFailed: "phone.hint.actionFailed"
         }
