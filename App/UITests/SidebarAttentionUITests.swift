@@ -61,6 +61,7 @@ final class SidebarAttentionUITests: XCTestCase {
         let stale = app.buttons["attentionStale"]
         reveal(stale)
         XCTAssertTrue(stale.waitForExistence(timeout: 20), "stale hint")
+        if pad { assertNoRedEdge(row("Gartenhaus")) }
         shot("6-nicht-aktuell", "Nachladen fehlgeschlagen: Hinweis „Zahlen nicht aktuell · Neu laden“ über den Projekten.", [stale])
         try rules([:])
         stale.tap()
@@ -70,6 +71,7 @@ final class SidebarAttentionUITests: XCTestCase {
         showProjects()
         expect("Gartenhaus", contains: "Fragen und Reviews für dich: 2 offen")
         XCTAssertFalse(value("Gartenhaus").contains("blockierend"), "the blocking question is answered")
+        if pad { assertNoRedEdge(row("Für dich")) }
         shot("2-beantwortet", "Nach der Antwort: bei Gartenhaus ist Rot weg, nur noch blau 2.", [row("Gartenhaus")])
         feed(blocking: false, name: "5-fuerdich-ohne-blockierung")
 
@@ -89,6 +91,23 @@ final class SidebarAttentionUITests: XCTestCase {
         for _ in 0..<6 where row(long).frame.maxY > XCUIScreen.main.screenshot().image.size.height - 110 { list.swipeUp(velocity: .slow) }
         XCTAssertLessThanOrEqual(row(long).frame.maxY, XCUIScreen.main.screenshot().image.size.height - 90, "long row fully visible")
         shot("8-grosse-schrift", "Große Schrift: langer Name vollständig, Markierung darunter.", [row(long)])
+    }
+
+    /// Red is for blocking questions only: no ring in the accent colour around a row (focus ring after an operation).
+    /// Looks at the strip along the row's leading edge, where there is neither a mark nor a glyph.
+    private func assertNoRedEdge(_ element: XCUIElement, line: UInt = #line) {
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(element.exists, "row", line: line)
+        let screen = XCUIScreen.main.screenshot().image
+        let f = element.frame, scale = screen.scale
+        let strip = CGRect(x: max(0, f.minX - 10) * scale, y: (f.minY - 6) * scale, width: 18 * scale, height: (f.height + 12) * scale).integral
+        guard let cut = screen.cgImage?.cropping(to: strip) else { return XCTFail("no strip", line: line) }
+        var bytes = [UInt8](repeating: 0, count: cut.width * cut.height * 4)
+        let context = CGContext(data: &bytes, width: cut.width, height: cut.height, bitsPerComponent: 8, bytesPerRow: cut.width * 4,
+                                space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        context?.draw(cut, in: CGRect(x: 0, y: 0, width: cut.width, height: cut.height))
+        let red = stride(from: 0, to: bytes.count, by: 4).filter { Int(bytes[$0]) - Int(bytes[$0 + 1]) > 60 && Int(bytes[$0]) - Int(bytes[$0 + 2]) > 60 }.count
+        XCTAssertEqual(red, 0, "red pixels at the edge of '\(element.label)'", line: line)
     }
 
     private func element(_ label: String) -> XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch }
@@ -114,10 +133,11 @@ final class SidebarAttentionUITests: XCTestCase {
 
     /// The "Für dich" entry itself: phone tab badge, iPad sidebar row.
     private func feed(blocking: Bool, name: String) {
-        let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : "Ohne blockierende Frage ist „Für dich“ nicht mehr rot, nur dezent blau."
+        let caption = blocking ? "„Für dich“: rot mit Warnzeichen, weil eine Frage blockiert." : (pad ? "Ohne blockierende Frage ist in der Zeile „Für dich“ nichts rot: Markierung dezent blau, eine ausgewählte Zeile neutral grau." : "Ohne blockierende Frage ist der Reiter „Für dich“ nicht mehr rot, nur dezent blau.")
         if pad {
             showFeedEntry()
             XCTAssertEqual((row("Für dich").value as? String ?? "").contains("blockierend"), blocking, "Für dich: \(row("Für dich").value ?? "")")
+            assertNoRedEdge(row("Für dich"))
             shot(name, caption, [row("Für dich")])
         } else {
             let tab = app.tabBars.buttons["Für dich"]
@@ -126,7 +146,7 @@ final class SidebarAttentionUITests: XCTestCase {
             let end = Date().addingTimeInterval(20)
             while warns() != blocking && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
             XCTAssertEqual(warns(), blocking, "tab Für dich: label '\(tab.label)', value '\(String(describing: tab.value))'")
-            shot(name, caption, [tab, app.tabBars.buttons["Jetzt"]], oneFrame: true)
+            shot(name, caption, [tab, app.tabBars.buttons["Aufgaben"]], oneFrame: true)
         }
     }
 

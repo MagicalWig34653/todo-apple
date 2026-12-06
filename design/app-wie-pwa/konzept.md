@@ -192,6 +192,8 @@
 
 | Wann | Wortlaut oder Befund | Regel für den Umbau |
 |---|---|---|
+| 2.11. | „Apple App nachziehen“ (Review 5379526E) | die App folgt der PWA; je Schritt nachziehen |
+| 12.11. | dreimal „TestFlight hochladen, damit ich testen kann“ (Reviews 3D2A03B3, BBA50709, CCAEB3DF) | jeder Schritt endet mit einem TestFlight-Build |
 | 12.11. | „Auf dem iPhone nutze ich gerade lieber die PWA statt App.“ „zu unaufgeräumt … keine Ahnung, wo ich was finde … von Todoist kopiert“ | ein Ding an einem Ort, Gliederung der PWA |
 | 12.11. | Review-Notiz: Plus-Knopf verdeckt „Änderungen anfordern“ | kein schwebender Knopf; „+“ oben rechts |
 | 12.11. | Review-Notiz: Lage-Zeile bricht auf 3 Zeilen um | Statuszeilen und Reiter einzeilig am iPhone |
@@ -231,4 +233,4 @@
 | 98722EC1 | PDF-Vorschau | iOS bleibt bei QuickLook, kein App-Umbau |
 | 20B90D05 · 48BD0E19 (mit 18C85554, 046BF783, E0D21E27) | Telefonie | außen vor; Einstieg bleibt unter Brain |
 
-Quellen: Repo, Notizen des Orchestrators und die im Abnahmebericht zitierten Review-Notizen. **Noch offen:** die Karten-Chats (1B8D2CE0, 03BA5012, 1786DB8B, 652BCAD4, 65124E26, 330C57F8, 54B1B960 und abgelehnte Reviews) sind nicht ausgewertet, weil diese Sitzung das Board nicht lesen kann; die Liste kann dadurch unvollständig sein. Die Zeitleiste kommt als 5. Reiter erst, wenn die PWA sie hat. Widgets gibt es noch keine; sie sind nicht Teil dieses Umbaus.
+Quellen: Repo, Notizen des Orchestrators, abgelehnte Reviews des Projekts und die Karten-Chats von 1B8D2CE0, 03BA5012, 652BCAD4, 65124E26, 330C57F8 und 54B1B960 (dort keine Kommentare von dir; gelesen in der Abnahme am 5.12.). Die Zeitleiste kommt als 5. Reiter erst, wenn die PWA sie hat. Widgets gibt es noch keine; sie sind nicht Teil dieses Umbaus.

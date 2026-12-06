@@ -2111,7 +2111,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale konnte nicht geladen werden"
+            "value": "Überblick konnte nicht geladen werden"
           }
         }
       }
@@ -2525,7 +2525,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale"
+            "value": "Überblick"
           }
         }
       }
@@ -2535,7 +2535,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale nicht verfügbar"
+            "value": "Überblick nicht verfügbar"
           }
         }
       }
@@ -2545,7 +2545,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Server unterstützt die Steuerzentrale nicht oder das Projekt ist nicht mehr sichtbar."
+            "value": "Dieser Server unterstützt den Überblick nicht oder das Projekt ist nicht mehr sichtbar."
           }
         }
       }
@@ -4697,7 +4697,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufgabe hinzufügen"
+            "value": "Aufgabe erstellen"
           }
         }
       }
@@ -4982,6 +4982,16 @@
         }
       }
     },
+    "time.changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geändert"
+          }
+        }
+      }
+    },
     "time.created": {
       "localizations": {
         "de": {
@@ -5008,6 +5018,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "angefragt"
+          }
+        }
+      }
+    },
+    "time.taskCreated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe erstellt"
+          }
+        }
+      }
+    },
+    "time.taskUpdated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe zuletzt geändert"
           }
         }
       }
@@ -5057,7 +5087,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale"
+            "value": "Überblick"
           }
         }
       }
@@ -6469,7 +6499,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale"
+            "value": "Überblick"
           }
         }
       }
@@ -6499,7 +6529,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle in Planen"
+            "value": "Alle in Aufgaben"
           }
         }
       }
@@ -6519,7 +6549,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planen"
+            "value": "Aufgaben"
           }
         }
       }
@@ -6670,6 +6700,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Änderungen angefordert"
+          }
+        }
+      }
+    },
+    "agent.question.answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage beantwortet"
           }
         }
       }
@@ -11171,6 +11211,56 @@
         }
       }
     },
+    "projectAccess.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeben für"
+          }
+        }
+      }
+    },
+    "projectAccess.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Verbindungen sehen das Projekt sofort. Beim nächsten Projekt ist deine Wahl wieder vorbelegt."
+          }
+        }
+      }
+    },
+    "projectAccess.brain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mit Brain-Vollmacht"
+          }
+        }
+      }
+    },
+    "projectAccess.automatic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bekommt neue Projekte automatisch"
+          }
+        }
+      }
+    },
+    "projectAccess.error.share": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Projekt ist angelegt, die Freigabe für die Verbindungen hat nicht geklappt. Du findest sie im Projekt unter den Verbindungen."
+          }
+        }
+      }
+    },
     "project.groups.hint": {
       "localizations": {
         "de": {
@@ -14273,6 +14363,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "Telefonieren geht noch nicht. Antworte unten mit einer Nachricht oder Sprachnachricht."
+          }
+        }
+      }
+    },
+    "plan.mode.list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        }
+      }
+    },
+    "plan.mode.calendar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalender"
+          }
+        }
+      }
+    },
+    "plan.mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeige"
+          }
+        }
+      }
+    },
+    "view.upNext": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes"
+          }
+        }
+      }
+    },
+    "upNext.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offen und nicht blockiert, nach Priorität und Fälligkeit."
+          }
+        }
+      }
+    },
+    "upNext.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts offen, das nicht blockiert ist."
+          }
+        }
+      }
+    },
+    "moreViews.jump.list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt, Überblick, Aktivität, Brain"
+          }
+        }
+      }
+    },
+    "moreViews.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Ansichten"
           }
         }
       }

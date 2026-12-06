@@ -1,5 +1,8 @@
 import SwiftUI
 import TodoCore
+#if os(macOS)
+import AppKit
+#endif
 
 /// Shared metrics so tile rows and project rows have the same height and icon column (scaled with Dynamic Type at the use site).
 enum SidebarMetrics {
@@ -52,22 +55,16 @@ struct SidebarList: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("sidebar.create")
                     .listRowBackground(Color.clear)
                 }
+                // The four areas of the PWA; Jetzt, Überblick, Aktivität and Brain are "Weitere Ansichten" in Für dich.
                 Section {
                     feedRow
-                    row(.commandCenter, "view.commandCenter", "rectangle.3.group.fill", .tilePurple)
-                    row(.now, "view.now", "dot.radiowaves.left.and.right", .tileOrange)
-                    row(.brain, "view.brain", "waveform", .tileTeal)
-                    row(.search, "view.search", "magnifyingglass", .tileGray)
+                    row(.tasks, "view.plan", "checklist", .tileGreen, count: model.today.count + meta.overdue.count, id: "sidebar.tasks")
+                    row(.projects, "view.projects", "folder.fill", .tileOrange, id: "sidebar.projects")
+                    row(.search, "view.search", "magnifyingglass", .tileGray, id: "sidebar.search")
                 }
-                Section(isExpanded: $planExpanded) {
-                    row(.today, "view.today", "sun.max.fill", .tileGreen, count: model.today.count + meta.overdue.count)
-                    row(.upcoming, "view.upcoming", "calendar", .tileOrange)
-                    row(.calendar, "view.calendar", "calendar.badge.clock", .tilePurple)
-                    row(.inbox, "view.inbox", "tray.fill", .tileBlue, count: inboxCount)
-                    row(.labels, "view.labels", "tag.fill", .tileTeal)
-                } header: { Text("view.plan") }
             }
             if !favoriteProjects.isEmpty {
                 Section(isExpanded: $favoritesExpanded) {
@@ -100,9 +97,14 @@ struct SidebarList: View {
             }
         }
         .listStyle(.sidebar)
+        #if os(iOS)
+        // The iPad draws its focus ring around a row in the list's tint: grey, because red is for blocking only.
+        .tint(linking ? Color.brand : Color.gray)
+        #endif
         .scrollContentBackground(.hidden)
         .background(Color.canvasRaised)
-        .safeAreaInset(edge: .top, spacing: 0) { if !projectsOnly { AccountHeader() } }
+        .safeAreaInset(edge: .top, spacing: 0) { if !projectsOnly { SidebarTitleBar() } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !projectsOnly { AccountFooter() } }
         .task { if !projectsOnly { await model.systemStatus.poll(model) } }
         .task { await model.reloadTeams(); await model.refreshCommandSummary() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.refreshCommandSummary() } } }
@@ -143,15 +145,6 @@ struct SidebarList: View {
         } label: { row })
     }
 
-    /// The iPad sidebar paints its selected row in the accent colour without raising `backgroundProminence`.
-    private func highlighted(_ item: SidebarItem) -> Bool {
-        #if os(iOS)
-        UIDevice.current.userInterfaceIdiom == .pad && model.selection == item
-        #else
-        false // macOS raises backgroundProminence, and only while the selection is drawn solid.
-        #endif
-    }
-
     private func subtree(_ node: ProjectNode) -> [UUID] { [node.id] + (node.children ?? []).flatMap(subtree) }
 
     private var feedRow: some View {
@@ -162,11 +155,12 @@ struct SidebarList: View {
                 IconTile(symbol: "sparkles", tint: .tileBlue, size: SidebarMetrics.iconColumn)
                 Text("view.feed").font(.body.weight(.medium))
                 Spacer(minLength: Space.xs)
-                if count > 0 { AttentionBadges(mark: mark, total: true, selected: highlighted(.feed)) }
+                if count > 0 { AttentionBadges(mark: mark, total: true) }
             }
             .frame(minHeight: rowMinHeight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("view.feed"))
+            .accessibilityIdentifier("sidebar.forYou")
             .accessibilityValue(Text(verbatim: count > 0 ? AttentionBadges.words(mark, total: true) : ""))
             .help(count > 0 ? AttentionBadges.words(mark, total: true) : "")
         }
@@ -183,7 +177,7 @@ struct SidebarList: View {
     }
 
     private func projectLabel(_ p: Project, count: Int, mark: AttentionMark) -> some View {
-        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark, highlighted: highlighted(.project(p.id)))
+        ProjectRowLabel(name: p.name, color: model.projectColor(p.id), count: count, mark: mark)
     }
 
     @ViewBuilder private func projectMenu(_ p: Project) -> some View {
@@ -197,10 +191,10 @@ struct SidebarList: View {
 
     /// Sidebar rows select through the list; on iPhone (Browse tab) they push through NavigationLink.
     @ViewBuilder private func link<Content: View>(_ item: SidebarItem, @ViewBuilder _ content: () -> Content) -> some View {
-        if linking { NavigationLink(value: item) { content() } } else { content().tag(item) }
+        if linking { NavigationLink(value: item) { content() } } else { content().sidebarSelection(model.selection == item).tag(item) }
     }
 
-    private func row(_ item: SidebarItem, _ title: LocalizedStringKey, _ symbol: String, _ tint: Color, count: Int = 0, badgeTint: Color = Color.textSecondary) -> some View {
+    private func row(_ item: SidebarItem, _ title: LocalizedStringKey, _ symbol: String, _ tint: Color, count: Int = 0, badgeTint: Color = Color.textSecondary, id: String = "") -> some View {
         link(item) {
             HStack(spacing: Space.m) {
                 IconTile(symbol: symbol, tint: tint, size: SidebarMetrics.iconColumn)
@@ -212,36 +206,20 @@ struct SidebarList: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(title))
             .accessibilityValue(Text(verbatim: count > 0 ? String(localized: "agenda.openCount \(count)") : ""))
+            .accessibilityIdentifier(id)
         }
     }
 }
 
-/// Avatar + name menu and notification bell (pending team invitations). The sidebar toggle comes from the split view.
-struct AccountHeader: View {
+/// Top of the sidebar like the PWA: app name and the notification bell (pending team invitations). The sidebar toggle
+/// comes from the split view.
+struct SidebarTitleBar: View {
     @Environment(AppModel.self) private var model
     @State private var showNotifications = false
-    @State private var showHelp = false
-    @ScaledMetric(relativeTo: .body) private var avatarSide = SidebarMetrics.avatar
-
-    private var initials: String {
-        let parts = (model.user?.displayName ?? "?").split(separator: " ").prefix(2)
-        return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
-    }
 
     var body: some View {
         HStack(spacing: Space.s) {
-            Menu {
-                AccountMenuItems(showHelp: $showHelp)
-            } label: {
-                HStack(spacing: Space.s) {
-                    Text(verbatim: initials).font(.caption.weight(.bold)).foregroundStyle(Color.onBrand)
-                        .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
-                    Text(verbatim: model.user?.displayName ?? "").font(.body.weight(.semibold)).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
-                }
-                .tapTarget()
-            }
-            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            Text("app.title").font(.headline).accessibilityAddTraits(.isHeader)
             Spacer()
             Button { showNotifications = true } label: {
                 Image(systemName: model.teamInvitations.isEmpty ? "bell" : "bell.badge").symbolRenderingMode(.multicolor).tapTarget()
@@ -267,6 +245,41 @@ struct AccountHeader: View {
         }
         .padding(.horizontal, Space.page).padding(.vertical, Space.xs)
         .background(Color.canvasRaised)
+    }
+}
+
+/// Bottom of the sidebar like the PWA: the account (avatar, name) with its menu: Einstellungen, Teams, Agenten & Runner, Hilfe.
+struct AccountFooter: View {
+    @Environment(AppModel.self) private var model
+    @State private var showHelp = false
+    @ScaledMetric(relativeTo: .body) private var avatarSide = SidebarMetrics.avatar
+
+    private var initials: String {
+        let parts = (model.user?.displayName ?? "?").split(separator: " ").prefix(2)
+        return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
+    }
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Menu {
+                AccountMenuItems(showHelp: $showHelp)
+            } label: {
+                HStack(spacing: Space.s) {
+                    Text(verbatim: initials).font(.caption.weight(.bold)).foregroundStyle(Color.onBrand)
+                        .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
+                    Text(verbatim: model.user?.displayName ?? "").font(.body.weight(.semibold)).lineLimit(1)
+                    Spacer(minLength: Space.xs)
+                    Image(systemName: "chevron.up").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
+                }
+                .tapTarget()
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            .accessibilityLabel(Text("account.menu"))
+            .accessibilityIdentifier("accountMenu")
+        }
+        .padding(.horizontal, Space.page).padding(.vertical, Space.xs)
+        .background(Color.canvasRaised)
         .sheet(isPresented: $showHelp) { HelpView() }
     }
 }
@@ -285,7 +298,6 @@ struct AccountMenuItems: View {
                   systemImage: model.teamInvitations.isEmpty ? "person.2" : "person.2.badge.plus")
         }
         Button { model.selection = .runner } label: { Label("view.runner", systemImage: "terminal") }
-        Button { model.selection = .activity } label: { Label("view.activity", systemImage: "clock.arrow.circlepath") }
         Button { showHelp = true } label: { Label("help.title", systemImage: "questionmark.circle") }
         Divider()
         Button("logout", role: .destructive) { Task { await model.logout() } }
@@ -326,12 +338,37 @@ extension View {
     /// Adds the avatar menu to the navigation bar (iPhone tab roots).
     func accountMenu() -> some View {
         #if os(iOS)
-        toolbar { ToolbarItem(placement: .topBarLeading) { AccountMenuButton() } }
+        modifier(RootBar())
         #else
         self
         #endif
     }
 }
+
+#if os(iOS)
+/// Bar of an iPhone tab root: "+" and avatar, top right (like the PWA). The "+" opens the quick-add sheet with the context
+/// the screen below reported (`QuickAddContext`: project, date).
+private struct RootBar: ViewModifier {
+    @State private var box = QuickAddContextBox()
+    @State private var show = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.quickAddBox, box)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { Haptics.tap(); show = true } label: { Label("task.add", systemImage: "plus") }
+                        .accessibilityIdentifier("quickAddButton")
+                    AccountMenuButton()
+                }
+            }
+            .sheet(isPresented: $show) { QuickAddSheet(projectID: box.context?.projectID, dueDate: box.context?.dueDate) }
+            #if DEBUG
+            .task { if DebugLaunch.openQuickAdd { try? await Task.sleep(for: .seconds(4)); show = true } }
+            #endif
+    }
+}
+#endif
 
 /// iPhone "Projekte" tab: favorites, project tree and teams, without the entries that are tabs of their own.
 struct ProjectsHome: View {
@@ -377,11 +414,9 @@ struct SidebarScreen: View {
     var body: some View {
         switch item {
         case .feed, nil: FeedView()
-        case .projects: ProjectsHome()
-        case .inbox: InboxView()
-        case .today: TodayView()
-        case .upcoming: UpcomingView()
-        case .search: SearchView()
+        case .projects: ProjectsHome().quickAdd()
+        case .tasks, .today, .upcoming, .inbox, .calendar: PlanView()
+        case .search: SearchView().quickAdd()
         case .teams: TeamsView()
         case .labels: LabelsView()
         case .label(let id): LabelTasksView(labelID: id)
@@ -391,12 +426,45 @@ struct SidebarScreen: View {
         case .brain: BrainView()
         case .commandCenter: CommandCenterView(projectID: nil)
         case .now: OverviewNowView()
-        case .calendar: CalendarScreen()
         case .projectCommandCenter(let id): CommandCenterView(projectID: id).id(id)
         case .project(let id): ProjectView(projectID: id).id(id)
         }
     }
 }
+
+/// The selected row of the iPad and Mac sidebar has its own neutral ground instead of the accent colour (red here): on
+/// accent red a red blocking mark was the weaker one and "Für dich" looked blocked all the time (card 652BCAD4).
+private extension View {
+    func sidebarSelection(_ selected: Bool) -> some View {
+        foregroundStyle(Color.primary)
+            .environment(\.backgroundProminence, .standard)
+        #if os(macOS)
+            .background(NoSystemHighlight())
+        #endif
+            .listRowBackground(RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
+                .fill(selected ? Color.sidebarSelected : Color.clear)
+                .padding(.horizontal, Space.s))
+    }
+}
+
+#if os(macOS)
+/// SwiftUI has no way to recolour the sidebar selection on the Mac, so the table stops drawing its own.
+private struct NoSystemHighlight: NSViewRepresentable {
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) { view.apply() }
+
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() { super.viewDidMoveToWindow(); apply() }
+        func apply() {
+            DispatchQueue.main.async { [weak self] in
+                var view = self?.superview
+                while let v = view, !(v is NSTableView) { view = v.superview }
+                (view as? NSTableView)?.selectionHighlightStyle = .none
+            }
+        }
+    }
+}
+#endif
 
 // MARK: Filter und Etiketten
 
@@ -538,22 +606,19 @@ struct RootDropZone: View {
     }
 }
 
-/// Sidebar project row; on a selected (solid accent) row glyph and count switch to white so they stay legible.
+/// Sidebar project row; selected or not it looks the same, only the ground differs.
 struct ProjectRowLabel: View {
     let name: String
     let color: Color
     let count: Int
     var mark = AttentionMark()
-    var highlighted = false
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.backgroundProminence) private var prominence
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
     @ScaledMetric(relativeTo: .body) private var iconColumn = SidebarMetrics.iconColumn
 
     var body: some View {
-        let selected = highlighted || prominence == .increased
         HStack(spacing: Space.m) {
-            Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(selected ? Color.onBrand : color).frame(width: iconColumn)
+            Text(verbatim: "#").font(.system(.headline, design: .rounded)).foregroundStyle(color).frame(width: iconColumn)
             if mark.count > 0 {
                 // Narrow sidebar (iPad, Mac) or large text: the mark moves below, it never shortens the name.
                 // There the name takes as many lines as it needs.
@@ -561,11 +626,11 @@ struct ProjectRowLabel: View {
                     HStack(spacing: Space.m) {
                         Text(verbatim: name).lineLimit(1).fixedSize()
                         Spacer(minLength: Space.xs)
-                        trailing(selected)
+                        trailing
                     }
                     VStack(alignment: .leading, spacing: Space.xs / 2) {
                         Text(verbatim: name).fixedSize(horizontal: false, vertical: true)
-                        HStack(spacing: Space.s) { trailing(selected) }
+                        HStack(spacing: Space.s) { trailing }
                     }
                     .padding(.vertical, Space.xs / 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -573,7 +638,7 @@ struct ProjectRowLabel: View {
             } else {
                 Text(verbatim: name).lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                 Spacer(minLength: Space.xs)
-                trailing(selected)
+                trailing
             }
         }
         .frame(minHeight: rowMinHeight)
@@ -583,15 +648,15 @@ struct ProjectRowLabel: View {
         .help(mark.count > 0 ? AttentionBadges.words(mark, total: false) : "")
     }
 
-    @ViewBuilder private func trailing(_ selected: Bool) -> some View {
-        if mark.count > 0 { AttentionBadges(mark: mark, selected: selected) }
+    @ViewBuilder private var trailing: some View {
+        if mark.count > 0 { AttentionBadges(mark: mark) }
         if count > 0 {
             HStack(spacing: 2) {
                 // Always with its own symbol, as in the PWA: a bare number reads like a mark.
                 Image(systemName: "checklist").accessibilityHidden(true)
                 Text(verbatim: String(count)).monospacedDigit()
             }
-            .font(.caption).foregroundStyle(selected ? Color.onBrand : Color.textSecondary)
+            .font(.caption).foregroundStyle(Color.textSecondary)
             .fixedSize()
         }
     }
@@ -616,9 +681,12 @@ private struct SidebarPreviewHost<Content: View>: View {
 #Preview("Sidebar dark") { SidebarPreviewHost { NavigationStack { SidebarList(linking: true) } }.preferredColorScheme(.dark) }
 #Preview("Sidebar accessibility5") { SidebarPreviewHost { NavigationStack { SidebarList(linking: true) } }.dynamicTypeSize(.accessibility5) }
 
-#Preview("Account header light") { SidebarPreviewHost { AccountHeader() }.preferredColorScheme(.light) }
-#Preview("Account header dark") { SidebarPreviewHost { AccountHeader() }.preferredColorScheme(.dark) }
-#Preview("Account header accessibility5") { SidebarPreviewHost { AccountHeader() }.dynamicTypeSize(.accessibility5) }
+#Preview("Sidebar title light") { SidebarPreviewHost { SidebarTitleBar() }.preferredColorScheme(.light) }
+#Preview("Account footer light") { SidebarPreviewHost { AccountFooter() }.preferredColorScheme(.light) }
+#Preview("Sidebar title dark") { SidebarPreviewHost { SidebarTitleBar() }.preferredColorScheme(.dark) }
+#Preview("Account footer dark") { SidebarPreviewHost { AccountFooter() }.preferredColorScheme(.dark) }
+#Preview("Sidebar title accessibility5") { SidebarPreviewHost { SidebarTitleBar() }.dynamicTypeSize(.accessibility5) }
+#Preview("Account footer accessibility5") { SidebarPreviewHost { AccountFooter() }.dynamicTypeSize(.accessibility5) }
 
 #Preview("Help light") { SidebarPreviewHost { HelpView() }.preferredColorScheme(.light) }
 #Preview("Help dark") { SidebarPreviewHost { HelpView() }.preferredColorScheme(.dark) }

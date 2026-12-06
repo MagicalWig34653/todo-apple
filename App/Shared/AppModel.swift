@@ -4,6 +4,9 @@ import TodoCore
 
 enum SidebarItem: Hashable {
     case feed, inbox, today, upcoming, search, teams, labels, account, runner, activity, commandCenter
+    /// "Aufgaben" (Schritt 1 des Umbaus, Karte 1B8D2CE0): root of the tasks area; Heute, Anstehend, Eingang and the
+    /// calendar are its views (`AppModel.planSection`, `planMode`), not destinations of their own.
+    case tasks
     /// Channel #brain: voice and text messages to the brain (ADR 0030).
     case brain
     /// "Jetzt": what runs, waits and reports in all projects right now.
@@ -68,7 +71,21 @@ final class AppModel {
     var displayPrefs: [UUID: ProjectDisplayPrefs] = [:]
     var pendingPrefs: [UUID: ProjectPrefsPatch] = [:]
     var prefsFlushing = false
-    var selection: SidebarItem? = nil
+    var selection: SidebarItem? = nil { didSet { adoptPlan(selection) } }
+    /// Which view of "Aufgaben" is open: list (Heute, Anstehend, Als Nächstes, Eingang) or calendar. Selecting one of the old
+    /// destinations (`.today`, `.calendar`, from a push or a link) switches the view here.
+    var planSection: PlanSection = .today
+    var planMode: PlanMode = .list
+    private func adoptPlan(_ item: SidebarItem?) {
+        switch item {
+        case .today: planSection = .today; planMode = .list
+        case .upcoming: planSection = .upcoming; planMode = .list
+        case .inbox: planSection = .inbox; planMode = .list
+        case .calendar: planMode = .calendar
+        default: return
+        }
+        selection = .tasks  // the sidebar and the tab know one entry: "Aufgaben"
+    }
     /// Menu-bar / keyboard command requests; the main view observes the counters and opens the matching sheet.
     var quickAddRequests = 0
     var newProjectRequests = 0
@@ -101,6 +118,8 @@ final class AppModel {
     @ObservationIgnored var pushLinkRefreshing = false
     var today: [PlanningTask] = []
     var upcoming: [PlanningTask] = []
+    /// "Als Nächstes": open and not blocked, by priority and due date (server order).
+    var upNext: [PlanningTask] = []
     var teams: [Team] = []
     var teamInvitations: [TeamMembership] = []
     /// Localization key of a transient notice (for example after a version conflict).
@@ -427,7 +446,7 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
@@ -804,10 +823,12 @@ final class AppModel {
         let generation = sessionGeneration
         async let t = client.today()
         async let u = client.upcoming()
-        let result = await (try? t, try? u)
+        async let n = client.upNext()
+        let result = await (try? t, try? u, try? n)
         guard generation == sessionGeneration else { return }
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
+        if let n = result.2 { upNext = n }
         agendaLoaded = true
     }
 
@@ -876,7 +897,7 @@ final class AppModel {
         } catch { await handle(error) }
     }
 
-    func addProject(name: String, parentID: UUID?, groupIDs: [UUID] = []) async {
+    func addProject(name: String, parentID: UUID?, groupIDs: [UUID] = [], shareWith: [UUID] = [], remember: RememberedAccess? = nil) async {
         let name = name.trimmingCharacters(in: .whitespaces)
         guard let client, !name.isEmpty else { return }
         let id = UUID()
@@ -891,6 +912,29 @@ final class AppModel {
         }
         // Card 80738AEA: the person's groups for the new project (PUT /v1/projects/{id}/groups).
         if let created, !groupIDs.isEmpty { await assignGroups(groupIDs, to: created, client: client) }
+        // Card 752EA185: "Freigeben für" (Brain, Wächter …), the same as the PWA's new-project dialog. The choice is remembered
+        // only once the project exists (as in the PWA), so a failed create leaves the last choice as it was.
+        if created != nil, let remember { NewProjectAccess.remember(remember) }
+        if let created, !shareWith.isEmpty { await share(created, with: shareWith, client: client) }
+    }
+
+    /// Fresh state of the connections and mandates, so a change made meanwhile elsewhere is not overwritten.
+    private func share(_ projectID: UUID, with checked: [UUID], client: APIClient) async {
+        for attempt in 1...10 {
+            do {
+                async let grants = client.connections(), mandates = client.brainMandates(), readable = client.projects()
+                let plan = try await NewProjectAccess.plan(projectID: projectID, checked: checked, grants: grants, mandates: mandates,
+                                                           readable: readable.map(\.id))
+                try await NewProjectAccess.apply(plan, projectID: projectID, client: client)
+                return
+            }
+            catch is CancellationError { return }
+            catch APIError.notFound where attempt < 10 {
+                await syncNow()
+                try? await Task.sleep(for: .milliseconds(500))
+            } catch { break }
+        }
+        noticeKey = "projectAccess.error.share"
     }
 
     /// The groups need the project on the server. Its create may still sit in the sync queue (a `sync()` that finds another

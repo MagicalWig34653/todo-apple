@@ -158,7 +158,11 @@ struct SplitLayout: View {
     var body: some View {
         NavigationSplitView {
             SidebarList(linking: false)
+                #if os(iOS)
+                .navigationTitle("")   // the title bar of the list below already says "Todolino"
+                #else
                 .navigationTitle("app.title")
+                #endif
                 .navigationSplitViewColumnWidth(
                     min: min(sidebarMin, 400), ideal: min(sidebarIdeal, 400), max: max(SidebarMetrics.columnMax, min(sidebarIdeal, 400)))
                 .safeAreaInset(edge: .bottom) { SyncStatusBar() }
@@ -236,39 +240,43 @@ private struct DetailInspector: ViewModifier {
 
 // MARK: iPhone: bottom tab bar
 
-/// The four iPhone tabs (navigation variant A "Agenten zuerst", Lino 12.11.2026): agent work first, then projects,
-/// date planning and search. Account, teams, agents/runner and activity sit behind the avatar menu.
-enum PhoneTab: Hashable { case forYou, now, projects, plan, search }
+/// The four iPhone tabs, in the order of the PWA (design/app-wie-pwa/konzept.md, step 1): Für dich, Aufgaben, Projekte,
+/// Suche. "Jetzt", Überblick, Aktivität and Brain are "Weitere Ansichten" at the end of "Für dich"; account, teams and
+/// agents sit behind the avatar menu.
+enum PhoneTab: Hashable { case forYou, tasks, projects, search }
 
-/// Segments of the "Planen" tab (the former Todoist-style tabs).
+/// Segments of the list view of "Aufgaben", in the order of the PWA (Heute, Anstehend, Als Nächstes, Eingang).
 enum PlanSection: String, CaseIterable, Identifiable {
-    case today, upcoming, inbox
+    case today, upcoming, upNext, inbox
     var id: String { rawValue }
-    var item: SidebarItem {
-        switch self { case .today: .today; case .upcoming: .upcoming; case .inbox: .inbox }
-    }
     var title: LocalizedStringKey {
-        switch self { case .today: "view.today"; case .upcoming: "view.upcoming"; case .inbox: "view.inbox" }
+        switch self { case .today: "view.today"; case .upcoming: "view.upcoming"; case .upNext: "view.upNext"; case .inbox: "view.inbox" }
     }
+}
+
+/// "Aufgaben" shows a list or the calendar.
+enum PlanMode: String, CaseIterable, Identifiable {
+    case list, calendar
+    var id: String { rawValue }
+    var title: LocalizedStringKey { self == .list ? "plan.mode.list" : "plan.mode.calendar" }
 }
 
 /// Where a navigation target lives on iPhone. `nil` = no fixed home: it is pushed onto the tab that is open.
 enum PhoneRouting {
     static func tab(for item: SidebarItem) -> PhoneTab? {
         switch item {
-        case .feed, .commandCenter, .brain: .forYou
-        case .now: .now
+        case .feed, .commandCenter, .brain, .now, .activity: .forYou
         case .projects, .project, .projectCommandCenter: .projects
-        case .today, .upcoming, .inbox, .labels, .label, .calendar: .plan
+        case .tasks, .today, .upcoming, .inbox, .labels, .label, .calendar: .tasks
         case .search: .search
-        case .teams, .account, .runner, .activity: nil
+        case .teams, .account, .runner: nil
         }
     }
 
     /// Items that are the root screen of their tab (no push).
     static func isRoot(_ item: SidebarItem) -> Bool {
         switch item {
-        case .feed, .now, .projects, .today, .upcoming, .inbox, .search: true
+        case .feed, .projects, .tasks, .today, .upcoming, .inbox, .calendar, .search: true
         default: false
         }
     }
@@ -285,7 +293,6 @@ struct PhoneTabs: View {
     @Environment(AppModel.self) private var model
     @Environment(TaskMeta.self) private var meta
     @State private var tab: PhoneTab = .forYou
-    @State private var planSection: PlanSection = .today
     @State private var paths: [PhoneTab: [SidebarItem]] = [:]
 
     private func pathBinding(_ t: PhoneTab) -> Binding<[SidebarItem]> {
@@ -295,9 +302,8 @@ struct PhoneTabs: View {
     private func rootItem(_ t: PhoneTab) -> SidebarItem {
         switch t {
         case .forYou: .feed
-        case .now: .now
+        case .tasks: .tasks
         case .projects: .projects
-        case .plan: planSection.item
         case .search: .search
         }
     }
@@ -307,14 +313,11 @@ struct PhoneTabs: View {
             stack(.forYou) { FeedView(showsAgentOverview: true, showsSystemStatus: true) }
                 .tabItem { Label("view.feed", systemImage: "sparkles") }.tag(PhoneTab.forYou)
                 .badge(model.attentionMark.tabBadge.map { Text(verbatim: $0) })
-            stack(.now) { OverviewNowView() }
-                .tabItem { Label("view.now", systemImage: "dot.radiowaves.left.and.right") }.tag(PhoneTab.now)
-                .badge(model.attentionMark.tabBadge.map { Text(verbatim: $0) })
+            stack(.tasks) { PlanView() }
+                .tabItem { Label("view.plan", systemImage: "checklist") }.tag(PhoneTab.tasks)
+                .badge(model.today.count + meta.overdue.count)
             stack(.projects) { ProjectsHome() }
                 .tabItem { Label("view.projects", systemImage: "folder") }.tag(PhoneTab.projects)
-            stack(.plan) { PlanView(section: $planSection) }
-                .tabItem { Label("view.plan", systemImage: "calendar") }.tag(PhoneTab.plan)
-                .badge(model.today.count + meta.overdue.count)
             stack(.search) { SearchView() }
                 .tabItem { Label("view.search", systemImage: "magnifyingglass") }.tag(PhoneTab.search)
         }
@@ -322,13 +325,12 @@ struct PhoneTabs: View {
         #if os(iOS)
         .background(TabBadgeColors(blocking: model.attentionMark.blocking > 0,
                                    refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count)",
-                                   tabs: [0, 1]))
+                                   tabs: [0]))
         #endif
         .onAppear { syncFromSelection(model.selection) }
         .onChange(of: model.selection) { _, new in syncFromSelection(new) }
         .onChange(of: tab) { _, new in reportSelection(of: new) }
         .onChange(of: paths) { _, _ in reportSelection(of: tab) }
-        .onChange(of: planSection) { _, _ in if tab == .plan { reportSelection(of: .plan) } }
     }
 
     private func stack<Root: View>(_ t: PhoneTab, @ViewBuilder root: () -> Root) -> some View {
@@ -354,9 +356,6 @@ struct PhoneTabs: View {
             return
         }
         let target = PhoneRouting.tab(for: item) ?? tab
-        if target == .plan, let section = PlanSection.allCases.first(where: { $0.item == item }), planSection != section {
-            planSection = section
-        }
         let current = paths[target] ?? []
         let next = PhoneRouting.path(after: item, current: current, sameTab: target == tab)
         if next != current { paths[target] = next }
@@ -364,37 +363,48 @@ struct PhoneTabs: View {
     }
 }
 
-/// "Planen": the date views as segments (Heute, Anstehend, Eingang); labels and filters from the toolbar.
+/// "Aufgaben": list (Heute, Anstehend, Als Nächstes, Eingang as segments) or calendar; labels and filters from the toolbar.
 struct PlanView: View {
-    @Binding var section: PlanSection
+    @Environment(AppModel.self) private var model
 
     var body: some View {
+        @Bindable var model = model
         Group {
-            switch section {
-            case .today: TodayView()
-            case .upcoming: UpcomingView()
-            case .inbox: InboxView()
+            switch model.planMode {
+            case .calendar: CalendarScreen()
+            case .list:
+                switch model.planSection {
+                case .today: TodayView()
+                case .upcoming: UpcomingView()
+                case .upNext: UpNextView()
+                case .inbox: InboxView()
+                }
             }
         }
         .safeAreaInset(edge: .top, spacing: 0) {
-            Picker("view.plan", selection: $section) {
-                ForEach(PlanSection.allCases) { Text($0.title).tag($0) }
+            VStack(spacing: Space.s) {
+                HStack(spacing: Space.m) {
+                    Picker("plan.mode", selection: $model.planMode) {
+                        ForEach(PlanMode.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    .accessibilityIdentifier("planMode")
+                    // Filter und Etiketten: not in the bar, where "+" and the avatar stand alone.
+                    NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag").font(.subheadline).tapTarget() }
+                        .fixedSize()
+                        .accessibilityIdentifier("plan.labels")
+                }
+                if model.planMode == .list {
+                    Picker("view.plan", selection: $model.planSection) {
+                        ForEach(PlanSection.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented).labelsHidden()
+                    .accessibilityIdentifier("planSection")
+                }
             }
-            .pickerStyle(.segmented).labelsHidden()
-            .accessibilityIdentifier("planSection")
             .pageMargins().padding(.vertical, Space.s)
             .readableWidth()
             .background(Color.canvas)
-        }
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: SidebarItem.calendar) { Label("view.calendar", systemImage: "calendar.badge.clock") }
-                    .accessibilityIdentifier("plan.calendar")
-            }
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag") }
-                    .accessibilityIdentifier("plan.labels")
-            }
         }
     }
 }
@@ -410,13 +420,13 @@ struct InboxView: View {
 
     var body: some View {
         List {
-            ScreenHeader(title: "view.inbox", subtitle: items.isEmpty ? nil : String(localized: "agenda.openCount \(items.count)"))
+            ScreenHeader(title: "view.plan", subtitle: items.isEmpty ? nil : String(localized: "agenda.openCount \(items.count)"))
             ForEach(items) { TaskRow(task: $0).taskRowInsets() }
         }
         .taskListStyle()
         .overlay { if items.isEmpty { EmptyState(symbol: "tray", title: "inbox.empty", message: "inbox.emptyHint", tint: .tileBlue) } }
         .toolbarTitleDisplayMode(.inline)
-        .navigationTitle("view.inbox")
+        .navigationTitle(TodayView.barTitle)
         .refreshable { await model.reload() }
         .quickAdd()
     }
@@ -426,7 +436,8 @@ struct InboxView: View {
 
 #if DEBUG
 private struct NavPreviewHost<Content: View>: View {
-    @State private var model = AppModel()
+    @State private var model: AppModel
+    @MainActor init(model: AppModel? = nil, @ViewBuilder content: @escaping () -> Content) { _model = State(initialValue: model ?? AppModel()); self.content = content }
     @State private var meta = TaskMeta()
     @ViewBuilder var content: () -> Content
     var body: some View { content().environment(model).environment(meta) }
@@ -448,13 +459,15 @@ private struct NavPreviewHost<Content: View>: View {
 #Preview("Inbox dark") { NavPreviewHost { NavigationStack { InboxView() } }.preferredColorScheme(.dark) }
 #Preview("Inbox accessibility5") { NavPreviewHost { NavigationStack { InboxView() } }.dynamicTypeSize(.accessibility5) }
 private struct PlanPreview: View {
-    @State private var section: PlanSection
-    init(_ section: PlanSection) { _section = State(initialValue: section) }
-    var body: some View { NavPreviewHost { NavigationStack { PlanView(section: $section) } } }
+    @State private var model = AppModel()
+    init(_ section: PlanSection, _ mode: PlanMode = .list) { let m = AppModel(); m.planSection = section; m.planMode = mode; _model = State(initialValue: m) }
+    var body: some View { NavPreviewHost(model: model) { NavigationStack { PlanView() } } }
 }
 #Preview("Plan Heute light") { PlanPreview(.today).preferredColorScheme(.light) }
 #Preview("Plan Heute dark") { PlanPreview(.today).preferredColorScheme(.dark) }
 #Preview("Plan Heute accessibility5") { PlanPreview(.today).dynamicTypeSize(.accessibility5) }
+#Preview("Plan Als Nächstes light") { PlanPreview(.upNext).preferredColorScheme(.light) }
 #Preview("Plan Anstehend light") { PlanPreview(.upcoming).preferredColorScheme(.light) }
 #Preview("Plan Eingang dark") { PlanPreview(.inbox).preferredColorScheme(.dark) }
+#Preview("Plan Kalender light") { PlanPreview(.today, .calendar).preferredColorScheme(.light) }
 #endif

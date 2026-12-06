@@ -10,27 +10,20 @@ struct AttentionBadges: View {
 
     let mark: AttentionMark
     var total = false
-    var selected = false
-    /// macOS raises this on the solid selected row; the iPad sidebar does not, there the caller passes `selected`.
-    @Environment(\.backgroundProminence) private var prominence
 
     private var cap: Int { total ? 99 : 9 }
 
     var body: some View {
-        let selected = self.selected || prominence == .increased
         HStack(spacing: Space.xs / 2) {
             if mark.blocking > 0 {
                 part(mark.blocking, symbols: ["exclamationmark.octagon.fill"])
                     .foregroundStyle(Color.white)
                     .background(Color.attentionBlocking, in: Capsule())
-                    // On the accent-coloured selected row a white ring keeps the red apart from the red around it.
-                    .overlay(Capsule().strokeBorder(Color.white, lineWidth: selected ? 1.5 : 0))
             }
             if mark.open > 0 {
                 part(mark.open, symbols: total ? [] : symbols)
-                    .foregroundStyle(selected ? Color(rgb: AttentionPalette.quietFill) : Color.attentionQuiet)
-                    .background(selected ? Color.white : Color.clear, in: Capsule())
-                    .overlay(Capsule().strokeBorder(selected ? Color.white : Color.attentionQuiet, lineWidth: selected ? 0 : 1))
+                    .foregroundStyle(Color.attentionQuiet)
+                    .overlay(Capsule(style: .circular).strokeBorder(Color.attentionQuiet, lineWidth: 1))
             }
         }
         .fixedSize()
@@ -86,6 +79,18 @@ extension Color {
             default: AttentionPalette.quietLight
             }
             return NSColor(Color(rgb: value))
+        })
+        #endif
+    }()
+
+    /// Ground of the selected sidebar row (`SidebarSelectionStyleTests`).
+    static let sidebarSelected: Color = {
+        #if os(iOS)
+        Color(uiColor: UIColor { UIColor(Color(rgb: $0.userInterfaceStyle == .dark ? AttentionPalette.selectedDark : AttentionPalette.selectedLight)) })
+        #else
+        Color(nsColor: NSColor(name: nil) { a in
+            let dark = a.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+            return NSColor(Color(rgb: dark ? AttentionPalette.selectedDark : AttentionPalette.selectedLight))
         })
         #endif
     }()

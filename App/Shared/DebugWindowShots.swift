@@ -28,12 +28,14 @@ enum DebugWindowShots {
     }
 
     private static let steps: [Step] = [
+        // Offsets follow the sidebar of the rebuild (step 1): Für dich, Aufgaben, Projekte, Suche.
         Step(key: "feed", item: .feed, offset: 0) { $0.selection = .feed },
-        Step(key: "commandcenter", item: .commandCenter, offset: 1) { $0.selection = .commandCenter },
-        Step(key: "today", item: .today, offset: 6) { $0.selection = .today },
-        Step(key: "upcoming", item: .upcoming, offset: 7) { $0.selection = .upcoming },
-        Step(key: "inbox", item: .inbox, offset: 9) { $0.selection = .inbox },
-        Step(key: "calendar", item: .calendar, offset: 8) { $0.selection = .calendar },
+        Step(key: "tasks", item: .tasks, offset: 1) { $0.selection = .tasks },
+        Step(key: "projects", item: .projects, offset: 2) { $0.selection = .projects },
+        Step(key: "search", item: .search, offset: 3) { $0.selection = .search },
+        Step(key: "commandcenter", item: nil, offset: nil) { $0.selection = .commandCenter },
+        Step(key: "upnext", item: nil, offset: nil) { m in m.planMode = .list; m.planSection = .upNext; m.selection = .tasks },
+        Step(key: "calendar", item: nil, offset: nil) { m in m.selection = .calendar },
         Step(key: "project", item: nil, offset: nil) { m in
             if let p = m.tree.first?.project { m.selectedProjectID = p.id }
         },
@@ -43,7 +45,47 @@ enum DebugWindowShots {
             if let t = m.tasks.first(where: { $0.projectID == m.selectedProjectID }) ?? m.tasks.first { m.path = [t] }
         },
         Step(key: "account", item: nil, offset: nil) { $0.selection = .account },
+        // Card 65124E26 (time display like the PWA); seed `LiveZeitanzeigeTests.testSeedZeitanzeige`, run with TODO_DEBUG_WINDOW_ONLY=zeit-board
+        Step(key: "zeit-board", item: nil, offset: nil) { m in
+            m.path = []; m.selection = .search
+            try? await Task.sleep(for: .milliseconds(500))
+            if let p = m.projects.first(where: { $0.name == "Zeitanzeige" }) { m.selectedProjectID = p.id }
+        },
     ]
+
+    /// `TODO_DEBUG_ZEIT_DETAIL=<dir>` (card 65124E26): the real task detail (a sheet in the app, which the window render does not
+    /// capture) of the seeded cards, in an off-screen hosting window, light and dark.
+    private static func renderDetails(model: AppModel, dir: String) async {
+        let out = URL(fileURLWithPath: dir)
+        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        for (key, title) in [("frage", "Frage beantwortet"), ("review", "Review offen")] {
+            guard let task = model.tasks.first(where: { $0.title == title }) else { continue }
+            for dark in [false, true] {
+                let view = NavigationStack { TaskDetailView(task: task) }
+                    .environment(model).environment(TaskMeta()).tint(.brand)
+                    .environment(\.colorScheme, dark ? .dark : .light).preferredColorScheme(dark ? .dark : .light)
+                let host = NSHostingView(rootView: view)
+                host.frame = CGRect(x: 0, y: 0, width: 560, height: 900)
+                let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+                window.contentView = host
+                host.layoutSubtreeIfNeeded()
+                try? await Task.sleep(for: .seconds(5))
+                host.layoutSubtreeIfNeeded()
+                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
+                host.cacheDisplay(in: host.bounds, to: rep)
+                try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("mac-detail-\(key)-\(dark ? "dunkel" : "hell").png"))
+                window.contentView = nil
+            }
+        }
+    }
+
+    /// `TODO_DEBUG_WINDOW_ONLY=a,b`: only these steps.
+    private static var activeSteps: [Step] {
+        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps }
+        let keys = only.split(separator: ",").map(String.init)
+        return steps.filter { keys.contains($0.key) }
+    }
 
     static func run(model: AppModel) async {
         guard let dir else { return }
@@ -53,6 +95,8 @@ enum DebugWindowShots {
         guard model.phase == .signedIn else { fputs("window shots: not signed in\n", stderr); exit(3) }
         await model.reload()
         await model.reloadTeams()
+
+        if let dir = ProcessInfo.processInfo.environment["TODO_DEBUG_ZEIT_DETAIL"] { await renderDetails(model: model, dir: dir); exit(0) }
 
         let size = CGSize(width: 1280, height: 820)
         let controller = NSHostingController(rootView: RootView().environment(model).frame(width: size.width, height: size.height))
@@ -85,7 +129,7 @@ enum DebugWindowShots {
         var shots: [[String: Any]] = []
         for dark in [false, true] {
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            for step in steps {
+            for step in activeSteps {
                 var clicked = false
                 if let item = step.item, let offset = step.offset, base >= 0, let table = firstTable(in: window.contentView) {
                     // The real click path: the outline view selects the row; SwiftUI turns that into model.selection.

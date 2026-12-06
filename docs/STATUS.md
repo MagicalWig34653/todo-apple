@@ -16,6 +16,56 @@
 - Schnittstelle: Server-Branch `t3/t2u-server`, Stand `b4d7dfd4`. Der Server führt das Gespräch (siehe `entscheidungen.md`).
 - Offen: Server mergen und deployen, Lauf gegen den echten Server, Ton auf einem echten iPhone, Szene 07, Weg Mac, Mac-App, Bildschirmsperre (kein Hintergrundton).
 - Kein TestFlight, kein Upload.
+
+## Nachtrag 06.12.2026 Umbau Schritt 1 Nachbesserung (Auftrag f-b6526273, Karte 1B8D2CE0), Branch `umbau-schritt1-nachbesserung`
+- Behoben: B1 „Als Nächstes“ in Aufgaben (wie PWA), B2 ein Name „Überblick“ und „Alle in Aufgaben“ (`AppWordingTests`), B3 „Weitere Ansichten“ oben in Für dich (zwei Tipps), B7 Titel „Aufgaben“, B8 Etiketten mit Text, B9 „+“ am iPad in allen Bereichen, B11 Seitenleistentitel; B6 und B11 (iPad-Fenstertitel) begründet. Mac-Prüfwerkzeug (`DebugWindowShots`, `verify-mac-window.py`) auf die neue Seitenleiste umgestellt.
+- Tests: rot zuerst (`AppWordingTests` 5 Schlüssel). Grün: `swift test --package-path TodoCore` 679 Tests, 45 übersprungen, 0 Fehler; `GeruestUITests` iPhone und iPad; `PushDeepLinkUITests` 9/9; `SidebarAttentionUITests.testLight` (Ursache der Röte: Backend-Binary vom 03.12., jetzt frisches Binary); `testLargeTextReachesTheSameDestinations` (veraltete Annahme seit 65124E26, Assertion auf Umbruch); `IncomingCallUITests` und `AttachmentViewerUITests` 28/28; `PipelineUITests`, `RecurrenceUITests`. Mac-Fenster-Harness 22 Bilder.
+- Nicht lückenlos: Der eine Gesamtlauf der iPhone-Suite hat das Zeitlimit erreicht (nach ReviewNoteLock abgebrochen) und zeigte 8 rote Tests in Klassen, die danach einzeln grün liefen (Folgefehler im langen Lauf, Zustand der Simulator-App). Klassen hinter ReviewNoteLock im Alphabet nur einzeln (SidebarAttention) gelaufen.
+- Bilder: `design/app-wie-pwa/belege/schritt1-nachbesserung/` (Inventar, README mit Zeile je Befund, Kontrastmessung `scripts/kontrast-messung.py`).
+- Korrektur (B14): PR #35 hatte keine Checks für die Apple-Dateien, aber Prüfungen des Backends liefen grün; der Satz „keine CI-Checks“ in Nachtrag Schritt 1 galt nur für `runner.yml`.
+- Build 38 wird nicht hochgeladen; nach dem Merge neuer Build, Meldung am Upload-Tor, Upload erst nach Freigabe des Brain.
+- Lehre: Ein veraltetes Backend-Binary färbt UI-Tests rot; vor Rotbefunden `TODO_BACKEND_BIN` auf frischen Build setzen. Lange Gesamtläufe zerfallen bei Zeitlimit: Suite klassenweise starten.
+
+## Nachtrag 06.12.2026 Mac-Bilder Runde 3 (Karte 752EA185, Abnahme f-00fdbe5f Runde 2, Befund B4), Branch `k9/swift-freigeben-fuer`
+
+- Befund B4: Die Mac-Bilder zeigten nur den Inhalt eines nie angezeigten Fensters (kein Titel, keine Knöpfe, graue Schalter). Der Render (`DebugLaunch.renderAccess`, nur DEBUG/macOS) hostet den Dialog jetzt per `NSHostingController` in einem echten, kurz angezeigten und aktiven Fenster (Titel „Neues Projekt“, Abbrechen/Sichern, Schalter in App-Farbe) und fotografiert den ganzen Fensterrahmen; vor jedem Bild ist ein Name getippt, „Sichern“ ist aktiv (N4).
+- Lauf `scripts/mac-access-e2e.sh`: `access-render: OK`, keine Fehler; Server vor/nach hell/nach dunkel: Brain 1/2/3, Wächter 1/2/2, Codex 1/1/1. Produktcode unverändert, nur Beleg-Werkzeug.
+- Nicht erneut gelaufen: iPad-UI-Test nach ff84387 (N5, Simulator-Warteschlange, Produktcode seitdem unverändert).
+
+## Nachtrag 06.12.2026 Nachforderung zu „Freigeben für“ (Karte 752EA185, Abnahme f-00fdbe5f „Needs changes“), Branch `k9/swift-freigeben-fuer`
+- Befund 1 (Mac-Beleg) → `DebugLaunch.renderAccess` (`TODO_DEBUG_ACCESS_RENDER=<dir>`, nur DEBUG/macOS): das echte `NewProjectSheet` offscreen im echten Mac-Programm, die echten `NSSwitch`-Schalter per `performClick`, „Sichern“ über die DEBUG-Naht `DebugLaunch.pressSave` (die Funktion `save()` hinter dem Knopf; offscreen gibt es keine Werkzeugleiste). Gegen natives Backend, Serverstand zurückgelesen, `report.json` ohne Fehler: erstes Mal nur Brain an (hell und dunkel); Wächter an + Name + Sichern: Brain 1→2, Wächter 1→2, Codex 1; danach vorbelegt Brain und Wächter; Wächter aus + Sichern: Brain 3, Wächter 2, Codex 1. Lauf: `scripts/mac-access-e2e.sh`. Bilder `mac-freigeben-*.png` (hell und dunkel). Grenze: Der Knopf selbst wird nicht angeklickt (Naht), die Schalter schon; die Schalter wirken grau, weil das Fenster offscreen nicht aktiv ist.
+- Befund 2 (Bild „erstes Mal“) → `NewProjectAccessTour` macht `projekt-freigeben-erstes-mal-hell.png` vor dem Umschalten; `-gewaehlt-hell` und `-vorbelegt-dunkel` heißen jetzt eindeutig. iPhone-Lauf grün.
+- Befund 3 (Nit, Wahl bei fehlgeschlagenem Anlegen) → `AppModel.addProject(remember:)` merkt die Wahl erst, wenn das Projekt angelegt ist (wie die PWA); der Dialog merkt nichts mehr beim Tippen auf „Sichern“.
+- Lehre: SwiftUI baut den Bedienhilfen-Baum offscreen nicht auf (leere Gruppe); Mac-Läufe bedienen deshalb die AppKit-Schalter direkt. Zwei Läufe gingen an falsche Eigenschaft/Methode der Accessibility-API verloren: erst Baum ausgeben, dann bedienen.
+
+## Nachtrag 06.12.2026 „Freigeben für“ beim Anlegen eines Projekts (Karte 752EA185, Erwartung f-00fdbe5f), Branch `k9/swift-freigeben-fuer`
+- Neu: Der Dialog „Neues Projekt“ zeigt „Freigeben für“ mit einem Schalter je eigener, nicht widerrufener Verbindung (Brain, Wächter …). Auswahl, Vorbelegung und Texte wie die PWA (todo 995ab04): beim ersten Mal nur Verbindungen mit aktiver Brain-Vollmacht an, danach die letzte Wahl dieses Geräts. Nach dem Anlegen kommt das Projekt in die angehakten Verbindungen und bei Brain auch in die Vollmacht (Regel bleibt). Logik: `TodoCore/Sources/TodoCore/NewProjectAccess.swift`; Dialog `NewProjectSheet`/`AccessChecks` (`ProjectGroupsViews.swift`); Ablauf `AppModel.addProject(shareWith:)`. iPhone, iPad und Mac teilen den Code (SwiftUI).
+- Geprüft: `NewProjectAccessTests` erst rot (Kompilierfehler, Typen fehlten), dann 13/13 grün; `LiveNewProjectAccessTests` gegen natives Backend (SQLite) grün (Brain: Verbindung und Vollmacht, Wächter: Verbindung, Codex nicht); ganze TodoCore-Suite 693 Tests, 47 übersprungen, 0 Fehler; UI-Test `NewProjectAccessTour` auf iPhone 18 Pro und iPad Pro 13" (M5) grün (hell und dunkel, Serverstand per `GET /oauth/grants` zurückgelesen); macOS-Build (`Todo-macOS`, unsigniert) grün.
+- Bilder: iPhone und iPad je `projekt-freigeben-hell.png`, `projekt-freigeben-dunkel.png` (Karte 752EA185).
+- Offen: Mac ohne eigenes Bild und ohne UI-Lauf (gleicher SwiftUI-Code, nur Build geprüft); Gerätetest; kein Deploy, kein TestFlight.
+- Lehre: Der sparsam-Platz kostete über eine Stunde Wartezeit; Suite und Tour je einzeln mit dem längsten Zeitlimit starten, nicht zusammen in einem Hintergrundlauf (der erste wurde beim 10-min-Limit beendet).
+
+## Nachtrag 06.12.2026 Umbau Schritt 1 Gerüst (Karte 1B8D2CE0, Erwartung f-fd4bb6d2), Branch `k5/umbau-schritt1-geruest`
+- Neu: vier Reiter (Für dich, Aufgaben, Projekte, Suche), „+“ und Avatar oben rechts statt schwebendem Knopf, Aufgaben mit Liste/Kalender (Heute/Anstehend/Eingang) und Etiketten in der Kopfzeile, „Weitere Ansichten“ in Für dich (Jetzt, Überblick, Aktivität, Brain), iPad-Seitenleiste mit „Aufgabe erstellen“, vier Bereichen, Projekten und Konto unten. Worte wie die PWA („Aufgaben“, „Überblick“).
+- Geprüft: `GeruestUITests` (erst rot, dann grün; jedes bisherige Ziel in höchstens 2 Tipps), TodoCore 678 Tests grün, iOS- und macOS-Build grün (macOS unsigniert), Anlege-Tests, Jetzt/Pipeline/Brain angepasst und grün.
+- Bilder: `design/app-wie-pwa/belege/schritt1/` (16 Paare App | PWA: iPhone und iPad, hell/dunkel, je Reiter; iPad im Hochformat, Querformat schnitt der Screenshot ab). PR #35 gemergt (aecaa0e, keine CI-Checks: `runner.yml` läuft nur für `TodoRunner/**`). Buildnummer 38 reserviert (b3d3dfb), Archiv gebaut, Upload wartet auf die Freigabe des Brain am Upload-Tor (Nachweis `runtime/nachweise/todolino-apple-38/nachweis.json`, `brain_gesehen` bewusst false).
+- Rote Tests, auf `origin/main` ebenso rot (gleiches Backend-Binary): `ZeitanzeigeServerE2E` (2), `PushDeepLinkUITests.testLargeTextReachesTheSameDestinations`, `SidebarAttentionUITests.testLight`. Flakes: `PushOpenUITests` Warmstart (wiederholt grün), `AttachmentViewerUITests`. iPad-Test nie rot gesehen, keine volle iPad-Suite.
+- Lehre: Teststarts wegen belegter Plätze früh planen; Rest-Suite nicht in einem Lauf, sondern je Klasse.
+
+## Nachtrag 05.12.2026 Pflege-Runde Abend (Auftrag f-1a21d4d6), Branch `k2/pflege-apple-1205b`
+- Nur Bericht `docs/pflege/2026-12-05-abend.md` (Änderungen seit der Vormittags-Pflege), 3 Kartenvorschläge. Kein Code, keine Tests.
+- Offen laut Code-Lektüre: `ZeitanzeigeServerE2E` fehlt in der Skip-Liste von `scripts/ui-tests.sh`, `AuditTimesServerE2E` erwartet noch die alten Labels (Karte 1 im Bericht).
+
+## Nachtrag 05.12.2026 Zeitanzeige wie die PWA (Karte 65124E26, Unterkarte zu 330C57F8), Branch `k5/zeitanzeige-pwa`
+
+- Neu (gleiche Anzeige wie `formatTimestamp`/`TaskTimes` der PWA): (1) beantwortete Fragen zeigen „gestellt“ und „beantwortet“ (Block „Frage beantwortet“ im Agentenbereich, auch in klassischen Projekten); (2) Board-Karte hat die dezente Zeile „erstellt … · geändert …“ (Änderung erst ab 1 s nach Erstellung); (3) genaue Zeit mit `MEZ`/`MESZ` statt `GMT+1`/`GMT+2` (`AuditTime.exact`); (4) bei Frage/Review heißen die Aufgabenzeiten „Aufgabe erstellt“ / „Aufgabe zuletzt geändert“ (`TaskContext.namesTaskTimes`). Eintrag in `docs/entscheidungen.md`.
+- Tests: `AuditTimeTests` rot (`swift test --filter AuditTimeTests`, Log: `showsChange`/`namesTaskTimes` fehlten), dann grün; `swift test --package-path TodoCore` 676 Tests, 44 übersprungen, 0 Fehler. UI-Tests gegen echtes Scratch-Backend (`ZeitanzeigeServerE2E`, Seed `LiveZeitanzeigeTests.testSeedZeitanzeige`, iPhone 18 Pro iOS 27.0, eigener Simulator danach gelöscht): 2 Tests, 0 Fehler. `AuditTimesServerE2E` auf MEZ/MESZ umgestellt (nicht ausgeführt). Todo-macOS baut (`CODE_SIGNING_ALLOWED=NO`).
+- Bilder (hell, dunkel nur Mac-Detail): `docs/screenshots/zeitanzeige-apple/` `iphone-{board-zeile,frage-beantwortet,review-aufgabenzeiten}-hell.png`, `mac-zeit-board-hell.png`, `mac-detail-{frage,review}-{hell,dunkel}.png` (Mac: Offscreen-Render der echten Ansichten, `TODO_DEBUG_WINDOW_SHOTS`/`TODO_DEBUG_ZEIT_DETAIL`). Die genaue Zeit (MEZ/MESZ) ist nur Tooltip/Kontextmenü, sie ist im UI-Test belegt, nicht im Bild.
+- Nicht geprüft: iPad, Dunkelmodus auf dem iPhone, Backend-Binary war der Hauptrepo-Build vom 03.12.
+
+## Nachtrag 05.12.2026 (6) Pflege-Runde (Auftrag f-72e39258), Branch `k5/pflege-apple-1205`
+- Nur Bericht `docs/pflege/2026-12-05.md` (Entflechten-Analyse und Ponytail-Audit, lesend), 3 Kartenvorschläge: Datums-Dekodierung, toter Bericht/Statushistorie, Screenshot-Touren. Kein Code, keine Tests, kein TestFlight; kein Board-Zugriff, Karten stehen im Bericht.
+
 ## Nachtrag 05.12.2026 (5) Telefon T3 Nachforderung Runde 3 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r4`
 - B1: Kurze Karte bei Bedienhilfen-Schriftgrößen zeigt jetzt einen kurzen Hinweis: warum der Anruf beendet ist und dass man unten per Nachricht oder Sprachnachricht antwortet (Anruf und Rückruf).
 - B2: Leertext im Brain-Verlauf: „Halte das Mikrofon gedrückt für eine Sprachnachricht an das Brain, oder schreib eine Nachricht.“
@@ -27,10 +77,11 @@
 - Tests: rot `b6e9106` (05.12. 13:08–13:15, 8 von 16 rot). Grün: UI `IncomingCallUITests` 16/16 (13:36, iPhone 18 Pro, iOS 27.0, ohne Wiederholung), `swift test --package-path TodoCore` 671 Tests, 44 übersprungen, 0 Fehler (14:04), Live-E2E `testLiveVoIPRegistrationAndCallOutcome` gegen lokales Backend (origin/main `30e99864`) grün (14:05), macOS- und iOS-Build ok. Kontrast der Knöpfe am Bild: hell 5,7:1, dunkel 6,3:1. Bilder in `docs/screenshots/anrufe-20B90D05/` neu (25, angesehen).
 
 ## Nachtrag 05.12.2026 (4) Konzept „App wie PWA“ (Karte 1B8D2CE0), Branch `konzept/app-wie-pwa`
-- Nur Konzept, kein Code geändert, keine Testläufe. Quelle `design/app-wie-pwa/konzept.md`, PDF `Todolino-App-wie-PWA.pdf` (6 Seiten), neu erzeugen mit `pdf.py` und Chromium-Druck der HTML-Datei.
+- Nur Konzept, kein Code geändert, keine Testläufe. Quelle `design/app-wie-pwa/konzept.md`, PDF `Todolino-App-wie-PWA-v4.pdf` (6 Seiten), neu erzeugen mit `pdf.py` und Chromium-Druck der HTML-Datei.
 - Bilder (hell) aus dem Simulator (main `ddc3cd8`) und der PWA (web wie origin/main `009b12d3`) gegen dasselbe Wegwerf-Backend.
 - Nachforderung nach Abnahme f-9492fe15: S. 1 Zielbild (Entwurf aus `zielbild.mjs`, kein App-Code; iPhone/iPad hell und dunkel) mit allen offenen Fragen und Geltungsbereich (iPhone, iPad, Mac; Watch unverändert), Zustände auf S. 5, nicht übernommene PWA-Schwächen auf S. 3, Negativliste ergänzt, Bilder größer als Ausschnitte. Bilder von PWA und App heute weiterhin nur hell.
 - Abnahme Runde 2: iPhone-Zielbild mit „Weitere Ansichten“, fünfter Zustand „ohne Rechte“, Belege mit deutschen Unterschriften (jetzt aus `zielbild.mjs`). Offen beim Brain: alte Anhänge an 1B8D2CE0 entfernen, Karten-Chats liefern.
+- Abnahme Runde 3: Fassung 4 (`Todolino-App-wie-PWA-v4.pdf`, `belege/ziel-iphone-v4.png`); Negativliste um Reviews 5379526E, 3D2A03B3, BBA50709, CCAEB3DF ergänzt. Chat von 1786DB8B ist ungeprüft.
 - Offen: Linos Blick aufs PDF (inkl. Frage Akzentfarbe Konto oder App-Rot), danach Schritt 1. Karten-Chats nicht ausgewertet (kein Board-Zugriff in der Sitzung). Doku im Hauptrepo nicht angefasst.
 
 ## Nachtrag 05.12.2026 (3) Telefon T3 Nachforderung Runde 2 nach Abnahme f-e98633bf (Karte 20B90D05), Branch `t3/telefon-app-r3`
@@ -60,6 +111,16 @@
   6. Telefon-App, Anrufliste: Eintrag „Todolino“. Antippen öffnet die App mit der Karte „Rückruf ans Brain“ und dem letzten Grund (kein Anruf, solange es kein Gespräch gibt).
   7. Siri: in der App unter Brain → „Anrufe“ „Siri erlauben“ tippen, dann „Brain mit Todolino anrufen“ sagen: dasselbe Bild wie bei 6. „Mama mit Todolino anrufen“ darf nichts in Todolino auslösen.
   8. Nicht angenommen: nach 45 s endet das Klingeln, der Server zeigt `missed`, in „Anrufe“ steht „Kein Gespräch“ mit „Nicht angenommen oder ohne Gespräch beendet.“ (ebenso nach 5).
+
+## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 3 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r4`
+- iPad: Fokusrahmen grau (`.tint` der Seitenleisten-Liste). Auswahlgrund hell `E5E5EA`, Aufgabenzahl darauf 4,5:1 oder mehr. Mac-Bilder beschriftet, mit Rahmen und Aufgabenzahlen; Pfeiltaste wechselt die Auswahl (Offscreen-Fenster).
+- Tests: rot `fffa4d8` (Kontrast 4,43; 938 rote Pixel am iPad-Zeilenrand). Grün: `swift test --package-path TodoCore` 672 (44 übersprungen), `SidebarSelectionMacTests` 3/0, `SidebarAttentionUITests` iPad hell (zweimal) und dunkel.
+- Offen: Mac-Klick und -Tastatur im echten Fenster (Fensterverbot). Kein TestFlight.
+
+## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 2 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r3`
+- Ausgewählte Zeile (iPad, Mac) neutral statt akzentrot, Markierungen überall gleich; Mac ohne System-Hervorhebung der Tabelle. Test-Host der Mac-Tests öffnet kein Fenster.
+- Tests: rot `7a9735a`; `SidebarSelectionMacTests` 2/0 (Offscreen, hell und dunkel), `swift test --package-path TodoCore` 672 (44 übersprungen, 0 Fehler). Auf ausgewählter Zeile: blaue Markierung 5,48 (hell) / 5,11 (dunkel), rote Pille 4,61 / 1,91 (weißer Text darauf über 4,5).
+- iPad: `SidebarAttentionUITests` hell und dunkel je 1/1 grün (iOS 27.0, Backend aus origin/main). Offen: graue Aufgabenzahl auf heller Auswahlzeile 4,44:1; Mac-Klick und Tastaturbedienung im echten Fenster ungeprüft; Bilder an die Karte. Kein TestFlight.
 
 ## Nachtrag 05.12.2026 Seitenleiste, Nachforderung 1 (Karte 652BCAD4), Branch `k8/sidebar-markierung-r2`
 - Reiter-Abzeichen rot nur bei Blockierung, dezentes Blau mit Kontrasttest, Aufgabenzahl immer mit Symbol, ein Review-Symbol, UI-Test mit allen Zuständen und beschrifteten Bildern.

@@ -7,7 +7,7 @@ struct ScreenHeader: View {
     var subtitle: String?
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(title).font(.screenTitle).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader)
+            Text(title).font(.screenTitle).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader).accessibilityIdentifier("screenTitle")
             if let subtitle { Text(verbatim: subtitle).font(.subheadline.weight(.medium)).foregroundStyle(Color.textSecondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -27,7 +27,7 @@ struct TodayView: View {
         #if os(iOS)
         ""
         #else
-        "view.today"
+        "view.plan"
         #endif
     }
 
@@ -41,7 +41,7 @@ struct TodayView: View {
 
     var body: some View {
         List {
-            ScreenHeader(title: "view.today", subtitle: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + summary)
+            ScreenHeader(title: "view.plan", subtitle: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + summary)
             if overdue.isEmpty && today.isEmpty && !model.agendaLoaded {
                 SkeletonRows().listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.canvas)
             }
@@ -88,7 +88,7 @@ struct UpcomingView: View {
         #if os(iOS)
         ""
         #else
-        "view.upcoming"
+        "view.plan"
         #endif
     }
 
@@ -107,7 +107,7 @@ struct UpcomingView: View {
         let later = groups.keys.filter { $0 > days.last! }.sorted()
         ScrollViewReader { proxy in
             List {
-                ScreenHeader(title: "view.upcoming", subtitle: selected.formatted(.dateTime.month(.wide).year()))
+                ScreenHeader(title: "view.plan", subtitle: selected.formatted(.dateTime.month(.wide).year()))
                 WeekStrip(days: days, selected: $selected, hasTasks: { groups[$0] != nil }) { day in
                     withAnimation { proxy.scrollTo(day, anchor: .top) }
                 }
@@ -139,6 +139,32 @@ struct UpcomingView: View {
         else if cal.isDateInTomorrow(day) { prefix = String(localized: "due.tomorrow") + " · " }
         else { prefix = "" }
         return prefix + day.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))
+    }
+}
+
+/// "Als Nächstes": everything open and not blocked, by priority and due date (the server's order), like the PWA.
+struct UpNextView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        List {
+            ScreenHeader(title: "view.plan", subtitle: String(localized: "upNext.hint"))
+            if model.upNext.isEmpty && !model.agendaLoaded {
+                SkeletonRows().listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.canvas)
+            }
+            ForEach(model.upNext) { TaskRow(task: $0.task).taskRowInsets() }
+        }
+        .taskListStyle()
+        .overlay {
+            if model.upNext.isEmpty && model.agendaLoaded {
+                EmptyState(symbol: "checkmark.circle", title: "upNext.empty", tint: .tileGreen)
+            }
+        }
+        .toolbarTitleDisplayMode(.inline)
+        .navigationTitle(TodayView.barTitle)
+        .refreshable { await model.reloadAgenda() }
+        .task { await model.reloadAgenda() }
+        .quickAdd()
     }
 }
 

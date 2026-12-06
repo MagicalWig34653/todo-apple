@@ -31,7 +31,7 @@ const title = `<h1>Für dich</h1><div class="sub">Was dich braucht und was in de
 const status = `<div class="status"><span>09:41</span><span>●●● ▮</span></div>`;
 const top = `<div class="top"><span class="round">+</span><span class="round me">A</span></div>`;
 const tabs = `<div class="tabs"><div class="on"><i>✦ <span class="badge">!1</span> <span class="badge" style="background:var(--acc)">1</span></i>Für dich</div><div><i>☑</i>Aufgaben</div><div><i>▤</i>Projekte</div><div><i>⌕</i>Suche</div></div>`;
-const phone = body => status + top + `<main>${title}${body}</main>` + tabs;
+const phone = body => status + top + `<main>${title}${body}</main><div style="position:absolute;left:0;right:0;bottom:0;height:80px;background:var(--bg)"></div>` + tabs;
 const side = `<aside><p><b>Todolino</b> <span class="sub">🔔 ◧</span></p><p class="add">⊕ Aufgabe erstellen</p><p class="on">✦ Für dich <span><span class="badge">!1</span> <span class="badge" style="background:var(--acc)">1</span></span></p><p>☑ Aufgaben</p><p>▤ Projekte</p><p>⌕ Suche</p><p class="sub">Meine Projekte <span>＋</span></p><p># Umzug <span class="sub">3</span></p><p># Garten <span class="sub">1</span></p><p># Website-Relaunch <span class="badge">!1</span></p><p>&nbsp;&nbsp;&nbsp;# Shop <span class="sub">1</span></p><p class="acc">Alex <span class="sub">⚙</span></p></aside>`;
 const skel = `<div class="card"><div class="skel" style="width:30%"></div><div class="skel"></div><div class="skel" style="width:60%"></div></div>`;
 const note = (t, s, btn) => `<div class="card"><b class="t">${t}</b><span class="sub">${s}</span><div class="btns"><span class="btn p">${btn}</span></div></div>`;
@@ -65,7 +65,7 @@ const beleg = async (file, h, cols, items) => {
 };
 mkdirSync(new URL('belege/', import.meta.url), { recursive: true });
 const both = [['hell', 'hell'], ['dunkel', 'dunkel']];
-await beleg('ziel-iphone', 874, 2, both.map(([m, t]) => [`ziel-iphone-${m}`, `Ziel iPhone · ${t} (Entwurf)`]));
+await beleg('ziel-iphone-v4', 874, 2, both.map(([m, t]) => [`ziel-iphone-${m}`, `Ziel iPhone · ${t} (Entwurf)`]));
 await beleg('ziel-ipad', 900, 2, both.map(([m, t]) => [`ziel-ipad-${m}`, `Ziel iPad · ${t} (Entwurf)`]));
 const names = [['leer', 'Leer'], ['laden', 'Laden'], ['fehler', 'Fehler'], ['offline', 'Offline'], ['rechte', 'Ohne Rechte']];
 await beleg('zustaende', 220, 5, both.flatMap(([m, t]) => names.map(([k, n]) => [`zustand-${k}-${m}`, `${n} · ${t}`])));

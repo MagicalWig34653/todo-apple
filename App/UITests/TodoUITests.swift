@@ -42,7 +42,7 @@ final class TodoUITests: XCTestCase {
         for _ in 0..<12 where !row.waitForExistence(timeout: 3) { app.swipeUp() }
         XCTAssertTrue(row.exists, "new task row in Heute")
         // The floating tab bar and the FAB cover the last rows. `isHittable` is not enough: a row whose frame reaches under the
-        // translucent tab bar still reports true, but the tap at its centre lands on the tab bar ("Planen" again: the list jumps
+        // translucent tab bar still reports true, but the tap at its centre lands on the tab bar ("Aufgaben" again: the list jumps
         // to the top, the row is gone). Which row sits there depends on how many tasks other tests left in "Heute".
         // Scroll in small steps until the whole row ends above the tab bar and clears the FAB.
         for _ in 0..<8 where !clearsFloatingBars(row) { app.swipeUp(velocity: .slow) }
@@ -311,7 +311,7 @@ final class TodoUITests: XCTestCase {
         // The panel makes room by hiding the sidebar in portrait; closing it brings the sidebar back.
         app.buttons["Fertig"].tap()
         XCTAssertTrue(app.buttons["Fertig"].waitForNonExistence(timeout: 5), "\"Fertig\" closes the detail")
-        XCTAssertTrue(app.staticTexts["Steuerzentrale"].waitForExistence(timeout: 5), "sidebar back after closing the detail")
+        XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 5), "sidebar back after closing the detail")
     }
 
     /// iPad portrait: with the detail open the panel never lies over the list, and the sidebar makes room for it
@@ -320,7 +320,7 @@ final class TodoUITests: XCTestCase {
     func testPadPortraitDetailNeverCoversList() throws {
         try XCTSkipUnless(isPad(), "iPad only")
         XCUIDevice.shared.orientation = .portrait
-        let sidebarEntry = app.staticTexts["Steuerzentrale"].firstMatch
+        let sidebarEntry = app.staticTexts["Überblick"].firstMatch
         func tapSidebarButton() {
             let buttons = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seitenleiste'"))
             XCTAssertTrue(buttons.firstMatch.waitForExistence(timeout: 10), "sidebar button")
@@ -382,7 +382,7 @@ final class TodoUITests: XCTestCase {
     func testPadSidebarBackAfterQuitWithDetailOpen() throws {
         try XCTSkipUnless(isPad(), "iPad only")
         XCUIDevice.shared.orientation = .portrait
-        let sidebarEntry = app.staticTexts["Steuerzentrale"].firstMatch
+        let sidebarEntry = app.staticTexts["Überblick"].firstMatch
         XCTAssertTrue(sidebarEntry.waitForExistence(timeout: 10), "sidebar at the start")
         openSeededDetail()
         XCTAssertTrue(sidebarEntry.waitForNonExistence(timeout: 5), "sidebar makes room for the panel")
@@ -504,18 +504,18 @@ final class TodoUITests: XCTestCase {
 
     private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name] }
 
-    /// iPhone: exactly Für dich, Jetzt, Projekte, Planen, Suche (Jetzt since 18.11.); the former Todoist tabs are gone from the bar.
-    func testTabBarHasFiveTabs() throws {
+    /// iPhone: exactly Für dich, Aufgaben, Projekte, Suche (like the PWA, step 1 of card 1B8D2CE0); the former Todoist tabs are gone from the bar.
+    func testTabBarHasFourTabs() throws {
         try XCTSkipIf(isPad(), "iPhone tab bar")
-        for name in ["Für dich", "Jetzt", "Projekte", "Planen", "Suche"] {
+        for name in ["Für dich", "Aufgaben", "Projekte", "Suche"] {
             XCTAssertTrue(tab(name).waitForExistence(timeout: 5), "tab \(name)")
         }
-        XCTAssertEqual(app.tabBars.buttons.count, 5)
+        XCTAssertEqual(app.tabBars.buttons.count, 4)
         for gone in ["Eingang", "Anstehend", "Durchsuchen", "Heute"] {
             XCTAssertFalse(tab(gone).exists, "no tab \(gone)")
         }
-        // Launched with TODO_DEBUG_SELECT=today: "Planen" is selected, segment "Heute".
-        XCTAssertTrue(tab("Planen").isSelected)
+        // Launched with TODO_DEBUG_SELECT=today: "Aufgaben" is selected, segment "Heute".
+        XCTAssertTrue(tab("Aufgaben").isSelected)
     }
 
     /// "Für dich" shows the agent overview; the Steuerzentrale is one tap away.
@@ -525,7 +525,7 @@ final class TodoUITests: XCTestCase {
         let overview = app.buttons["forYou.commandCenter"]
         XCTAssertTrue(overview.waitForExistence(timeout: 10), "agent overview")
         overview.tap()
-        XCTAssertTrue(app.staticTexts["Steuerzentrale"].waitForExistence(timeout: 10), "command center opened")
+        XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "command center opened")
         // Back to the start tab root.
         tab("Für dich").tap()
         XCTAssertTrue(overview.waitForExistence(timeout: 5))
@@ -560,10 +560,10 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("veraltet"), row.label)
     }
 
-    /// "Planen" keeps Heute, Anstehend and Eingang as segments, and labels/filters via the toolbar.
+    /// "Aufgaben" keeps Heute, Anstehend and Eingang as segments, and labels/filters via the toolbar.
     func testPlanKeepsTodayUpcomingInboxAndLabels() throws {
         try XCTSkipIf(isPad(), "iPhone tab bar")
-        tab("Planen").tap()
+        tab("Aufgaben").tap()
         let segments = app.segmentedControls["planSection"]
         XCTAssertTrue(segments.waitForExistence(timeout: 5))
         for name in ["Heute", "Anstehend", "Eingang"] { XCTAssertTrue(segments.buttons[name].exists, "segment \(name)") }
@@ -585,7 +585,7 @@ final class TodoUITests: XCTestCase {
         project.tap()
         XCTAssertTrue(app.segmentedControls["project.layout"].waitForExistence(timeout: 10), "labeled list/board switch")
         app.buttons["project.agents"].tap()
-        XCTAssertTrue(app.staticTexts["Steuerzentrale"].waitForExistence(timeout: 10), "project command center")
+        XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "project command center")
     }
 
     /// Settings (the former account screen), teams, agents and activity sit behind the avatar.
@@ -595,7 +595,7 @@ final class TodoUITests: XCTestCase {
         let avatar = app.buttons["accountMenu"]
         XCTAssertTrue(avatar.waitForExistence(timeout: 5))
         avatar.tap()
-        for name in ["Einstellungen", "Teams", "Agenten & Runner", "Aktivität"] {
+        for name in ["Einstellungen", "Teams", "Agenten & Runner"] {
             XCTAssertTrue(app.buttons[name].waitForExistence(timeout: 5), "menu entry \(name)")
         }
         app.buttons["Agenten & Runner"].tap()

@@ -196,7 +196,7 @@ enum DebugLaunch {
     /// `ImageRenderer` and quits. The app runs with activation policy `.prohibited` (see `AppDelegate`), so no window
     /// appears and nothing is activated. `TODO_DEBUG_RENDER_MODE=hosting` renders an `NSHostingView` in an off-screen
     /// window (never ordered front) instead, for views whose content loads in `.task`.
-    static var renderRequested: Bool { env["TODO_DEBUG_WINDOW_SHOTS"] != nil || env["TODO_DEBUG_RENDER"] != nil || env["TODO_DEBUG_NOW_RENDER"] != nil || env["TODO_DEBUG_VARIANTS_RENDER"] != nil || env["TODO_DEBUG_CALENDAR_RENDER"] != nil || env["TODO_DEBUG_GROUPS_RENDER"] != nil }
+    static var renderRequested: Bool { env["TODO_DEBUG_WINDOW_SHOTS"] != nil || env["TODO_DEBUG_ACCESS_RENDER"] != nil || env["TODO_DEBUG_RENDER"] != nil || env["TODO_DEBUG_NOW_RENDER"] != nil || env["TODO_DEBUG_VARIANTS_RENDER"] != nil || env["TODO_DEBUG_CALENDAR_RENDER"] != nil || env["TODO_DEBUG_GROUPS_RENDER"] != nil }
 
     /// `TODO_DEBUG_NOW_RENDER=<dir>`: the "Jetzt" screen with sample data, light and dark, off-screen (no server needed).
     static func renderNowSamples(dir: String) async {
@@ -215,7 +215,7 @@ enum DebugLaunch {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("mac-jetzt-\(dark ? "dark" : "light").png"))
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         exit(0)
     }
@@ -249,7 +249,7 @@ enum DebugLaunch {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(shot.name).png"))
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         exit(0)
     }
@@ -282,7 +282,7 @@ enum DebugLaunch {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(shot.name).png"))
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         exit(0)
     }
@@ -323,15 +323,165 @@ enum DebugLaunch {
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
                 host.cacheDisplay(in: host.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(name)-\(dark ? "dunkel" : "hell").png"))
-                window.contentView = nil
+                window.orderOut(nil); window.contentView = nil
             }
         }
         exit(0)
     }
 
+    // MARK: Card 752EA185 "Freigeben für" on the Mac
+
+    /// Set by the new-project sheet (DEBUG only): runs the sheet's own save, the function behind "Sichern".
+    static var pressSave: (() -> Void)?
+
+    /// The real AppKit switches of the hosted form, top to bottom (SwiftUI `Toggle` is an `NSSwitch` on the Mac).
+    private static func switches(in host: NSView) -> [NSSwitch] {
+        func walk(_ v: NSView) -> [NSSwitch] { (v as? NSSwitch).map { [$0] } ?? v.subviews.flatMap(walk) }
+        return walk(host).sorted {
+            let a = host.convert($0.bounds, from: $0).midY, b = host.convert($1.bounds, from: $1).midY
+            return host.isFlipped ? a < b : a > b
+        }
+    }
+
+    /// `TODO_DEBUG_ACCESS_RENDER=<dir>` (needs `TODO_DEBUG_SERVER`/`TODO_DEBUG_TOKEN`; seed: `LiveNewProjectAccessTests.testSeedAccessTour`):
+    /// the REAL `NewProjectSheet` in an off-screen window (never shown). It is operated through the accessibility tree: first time
+    /// (only the brain on), Wächter on, name, "Sichern" (the real `AppModel.addProject`); the server is read back. Then the remembered
+    /// choice (dark), Wächter off, save. Light and dark pictures; `report.json` has every value. Exit 0 only if all claims hold.
+    static func renderAccess(model: AppModel, dir: String) async {
+        let url = URL(fileURLWithPath: dir)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        for _ in 0..<100 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
+        guard model.phase == .signedIn, let client = model.client else { exit(3) }
+        await model.reload()
+        UserDefaults.standard.removeObject(forKey: "todo.newProjectAccess")
+        var report: [String: Any] = [:]
+        var failures: [String] = []
+        func check(_ ok: Bool, _ what: String) { if !ok { failures.append(what) } }
+        func grants() async -> [String: Int] {
+            ((try? await client.connections()) ?? []).active.reduce(into: [:]) { $0[$1.displayName] = $1.projectIDs.count }
+        }
+        func open(dark: Bool) async -> (NSHostingView<AnyView>, NSWindow) {
+            // A real window with a hosting controller, so the sheet's title and its "Abbrechen"/"Sichern" items appear; the
+            // window is never shown, so it is told to look active (accent colour in the switches, enabled title bar).
+            let view = AnyView(NewProjectSheet(parentID: nil).environment(model).tint(.brand)
+                .environment(\.controlActiveState, .key)
+                .environment(\.colorScheme, dark ? .dark : .light).preferredColorScheme(dark ? .dark : .light))
+            let controller = NSHostingController(rootView: view)
+            let window = NSWindow(contentViewController: controller)
+            window.styleMask = [.titled, .closable]
+            window.setContentSize(CGSize(width: 480, height: 460))
+            window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            window.title = "Neues Projekt"
+            // Only a key window draws the switches in the app colour, so it is really shown for the moment of the pictures.
+            NSApp.setActivationPolicy(.regular)
+            window.setFrameOrigin(NSPoint(x: 80, y: 120))
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            window.layoutIfNeeded()
+            guard let host = controller.view as? NSHostingView<AnyView> else { exit(2) }
+            for _ in 0..<60 where switches(in: host).count < 3 { try? await Task.sleep(for: .milliseconds(250)) }
+            try? await Task.sleep(for: .seconds(2))
+            window.layoutIfNeeded()
+            return (host, window)
+        }
+        func shot(_ host: NSHostingView<AnyView>, _ name: String) {
+            // The whole window frame: title bar, title and toolbar buttons around the content.
+            let frame = host.window?.contentView?.superview ?? host
+            frame.layoutSubtreeIfNeeded()
+            guard let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { exit(2) }
+            frame.cacheDisplay(in: frame.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(name).png"))
+        }
+        // The dialog lists the connections by name.
+        let names = NewProjectAccess.choices(grants: (try? await client.connections()) ?? [], mandates: (try? await client.brainMandates()) ?? []).map(\.name)
+        func state(_ host: NSHostingView<AnyView>) -> [String: Bool] {
+            let all = switches(in: host)
+            if all.count != names.count { failures.append("found \(all.count) switches for \(names)") }
+            return Dictionary(uniqueKeysWithValues: zip(names, all.map { $0.state == .on }))
+        }
+        func flip(_ name: String, in host: NSHostingView<AnyView>) {
+            guard let i = names.firstIndex(of: name), i < switches(in: host).count else { failures.append("no switch \(name)"); return }
+            switches(in: host)[i].performClick(nil)
+        }
+        func type(_ text: String, in host: NSHostingView<AnyView>, window: NSWindow) async {
+            func fields(_ v: NSView) -> [NSTextField] { (v as? NSTextField).map { [$0] } ?? v.subviews.flatMap(fields) }
+            guard let field = fields(host).first(where: { $0.isEditable }) else { failures.append("no name field"); return }
+            window.makeFirstResponder(field)
+            field.currentEditor()?.insertText(text)
+            try? await Task.sleep(for: .milliseconds(600))
+        }
+        func save(_ host: NSHostingView<AnyView>) -> Bool {
+            guard let press = pressSave else { return false }
+            press()
+            return true
+        }
+        func waitGrants(_ done: ([String: Int]) -> Bool) async -> [String: Int] {
+            var last = await grants()
+            for _ in 0..<40 where !done(last) { try? await Task.sleep(for: .milliseconds(500)); last = await grants() }
+            return last
+        }
+
+        let before = await grants()
+        report["before"] = before
+        // First time: only the brain is on (both looks), nothing saved yet.
+        for dark in [false, true] {
+            let (host, window) = await open(dark: dark)
+            let first = state(host)
+            report["firstTime-\(dark ? "dark" : "light")"] = first
+            check(first == ["Brain": true, "Codex": false, "Wächter": false], "first time \(dark ? "dark" : "light"): \(first)")
+            await type("Neu Mac", in: host, window: window)
+            shot(host, "mac-freigeben-erstes-mal-\(dark ? "dunkel" : "hell")")
+            window.orderOut(nil); window.contentView = nil
+        }
+        // Light: Wächter on, name, save.
+        do {
+            let (host, window) = await open(dark: false)
+            flip("Wächter", in: host)
+            try? await Task.sleep(for: .milliseconds(600))
+            check(state(host)["Wächter"] == true, "Wächter did not switch on")
+            await type("Neu Mac Hell", in: host, window: window)
+            shot(host, "mac-freigeben-gewaehlt-hell")
+            check(save(host), "save (light) not pressable")
+            let after = await waitGrants { $0["Wächter"] == (before["Wächter"] ?? 0) + 1 }
+            report["afterLight"] = after
+            check(after["Brain"] == (before["Brain"] ?? 0) + 1, "light: brain \(after)")
+            check(after["Wächter"] == (before["Wächter"] ?? 0) + 1, "light: wächter \(after)")
+            check(after["Codex"] == before["Codex"], "light: codex \(after)")
+            window.orderOut(nil); window.contentView = nil
+        }
+        // The choice was remembered after the create succeeded.
+        for dark in [false, true] {
+            let (host, window) = await open(dark: dark)
+            let again = state(host)
+            report["remembered-\(dark ? "dark" : "light")"] = again
+            check(again == ["Brain": true, "Codex": false, "Wächter": true], "remembered \(dark ? "dark" : "light"): \(again)")
+            await type("Neu Mac", in: host, window: window)
+            shot(host, "mac-freigeben-vorbelegt-\(dark ? "dunkel" : "hell")")
+            if dark {
+                flip("Wächter", in: host)
+                try? await Task.sleep(for: .milliseconds(600))
+                check(state(host)["Wächter"] == false, "Wächter did not switch off")
+                check(save(host), "save (dark) not pressable")
+                let afterLight = report["afterLight"] as? [String: Int] ?? [:]
+                let afterDark = await waitGrants { $0["Brain"] == (afterLight["Brain"] ?? 0) + 1 }
+                report["afterDark"] = afterDark
+                check(afterDark["Brain"] == (afterLight["Brain"] ?? 0) + 1, "dark: brain \(afterDark)")
+                check(afterDark["Wächter"] == afterLight["Wächter"], "dark: wächter must not change \(afterDark)")
+            }
+            window.orderOut(nil); window.contentView = nil
+        }
+        report["failures"] = failures
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: url.appendingPathComponent("report.json"))
+        }
+        print("access-render: \(failures.isEmpty ? "OK" : "FAIL \(failures)")")
+        exit(failures.isEmpty ? 0 : 5)
+    }
+
     static func renderIfRequested(model: AppModel) async {
         if env["TODO_DEBUG_WINDOW_SHOTS"] != nil { await DebugWindowShots.run(model: model); return }
         if let dir = env["TODO_DEBUG_GROUPS_RENDER"] { await renderGroups(model: model, dir: dir); return }
+        if let dir = env["TODO_DEBUG_ACCESS_RENDER"] { await renderAccess(model: model, dir: dir); return }
         if let dir = env["TODO_DEBUG_CALENDAR_RENDER"] { await renderCalendarSamples(dir: dir); return }
         if let dir = env["TODO_DEBUG_VARIANTS_RENDER"] { await renderVariantsSamples(dir: dir); return }
         if let dir = env["TODO_DEBUG_NOW_RENDER"] { await renderNowSamples(dir: dir); return }
@@ -364,7 +514,7 @@ enum DebugLaunch {
                     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
                     host.cacheDisplay(in: host.bounds, to: rep)
                     try? rep.representation(using: .png, properties: [:])?.write(to: file)
-                    window.contentView = nil
+                    window.orderOut(nil); window.contentView = nil
                 } else {
                     try? await Task.sleep(for: .seconds(settle))
                     let renderer = ImageRenderer(content: view)

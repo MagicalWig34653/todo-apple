@@ -46,7 +46,7 @@ struct CalendarScreen: View {
             if model.notice != nil { CalendarNoticeBanner(model: model).padding(.vertical, Space.xs).frame(maxWidth: .infinity).background(Color.canvas) }
         }
         .toolbarTitleDisplayMode(.inline)
-        .navigationTitle("view.calendar")
+        .navigationTitle("view.plan")
         .task(id: model.window.from) { model.hasRecurrence = { [meta] in meta.planning(for: $0)?.recurrence != nil }; await model.load(app) }
         .refreshable { await model.load(app) }
         // After a reconnect the queue has sent the offline edits: show what the server made of them.
