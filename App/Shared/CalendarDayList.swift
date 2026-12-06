@@ -115,12 +115,18 @@ struct CalendarDayList: View {
 
     private var unscheduledBar: some View {
         Button { showUnscheduled = true } label: {
-            HStack(spacing: Space.m) {
-                Image(systemName: "tray.full").foregroundStyle(Color.brand)
-                Text("calendar.unscheduled").font(.body.weight(.semibold))
-                Spacer(minLength: Space.s)
-                if !model.unscheduled.isEmpty { CountBadge(count: model.unscheduled.count, tint: .brand) }
-                Image(systemName: "chevron.up").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
+            // At accessibility sizes the label gets the whole width ("Ohne Termin" broke into "Ohn/e/Ter-/min" beside icon, badge and chevron).
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.m))
+            layout {
+                HStack(spacing: Space.m) {
+                    Image(systemName: "tray.full").foregroundStyle(Color.brand)
+                    Text("calendar.unscheduled").font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                }
+                if !typeSize.isAccessibilitySize { Spacer(minLength: Space.s) }
+                HStack(spacing: Space.m) {
+                    if !model.unscheduled.isEmpty { CountBadge(count: model.unscheduled.count, tint: .brand) }
+                    Image(systemName: "chevron.up").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
+                }
             }
             .padding(Space.m)
             .frame(minHeight: TapTarget.minimum)

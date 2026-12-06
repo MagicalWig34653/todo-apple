@@ -154,9 +154,10 @@ struct SplitLayout: View {
 
     /// Whole width, for the iPad's detail column.
     @State private var width: CGFloat = 0
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarList(linking: false)
                 #if os(iOS)
                 .navigationTitle("")   // the title bar of the list below already says "Todolino"
@@ -164,7 +165,7 @@ struct SplitLayout: View {
                 .navigationTitle("app.title")
                 #endif
                 .navigationSplitViewColumnWidth(
-                    min: min(sidebarMin, 400), ideal: min(sidebarIdeal, 400), max: max(SidebarMetrics.columnMax, min(sidebarIdeal, 400)))
+                    min: min(sidebarMin, sidebarCap), ideal: min(sidebarIdeal, sidebarCap), max: max(SidebarMetrics.columnMax, min(sidebarIdeal, sidebarCap)))
                 .safeAreaInset(edge: .bottom) { SyncStatusBar() }
         } detail: {
             NavigationStack {
@@ -176,7 +177,12 @@ struct SplitLayout: View {
         .modifier(PadDetailColumn(placed: isPad, shows: showsInspector,
                                   width: width < InspectorMetrics.ideal + InspectorMetrics.listMin ? InspectorMetrics.min : InspectorMetrics.ideal))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // iPad at accessibility sizes: the sidebar lies over the content; choosing an area closes it again (it covered the chosen screen).
+        .onChange(of: model.selection) { if isPad && typeSize.isAccessibilitySize { columnVisibility = .detailOnly } }
     }
+
+    /// Wider at accessibility sizes so "Für dich" and "Aufgabe erstellen" break between words, not inside them.
+    private var sidebarCap: CGFloat { typeSize.isAccessibilitySize ? 620 : 400 }
 
     /// Constant per device, so the branches in `DetailInspector` and `PadDetailColumn` never change view identity.
     private var isPad: Bool {

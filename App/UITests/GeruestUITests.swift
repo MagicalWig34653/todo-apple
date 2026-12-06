@@ -349,6 +349,21 @@ final class PlanControlsUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["planSection"].waitForExistence(timeout: 5), "back to the list")
     }
 
+    /// Selbstabnahme: at the largest size "Ohne Termin" in the calendar stays in one piece (it broke into "Ohn/e/Ter-/min").
+    func testUnscheduledBarKeepsItsLabelWholeAtTheLargestText() throws {
+        try XCTSkipIf(isPad, "iPhone calendar bar")
+        launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]); openTasks()
+        let mode = app.descendants(matching: .any)["planMode"]
+        XCTAssertTrue(mode.waitForExistence(timeout: 15)); mode.tap()
+        app.buttons["Kalender"].tap()
+        let bar = app.buttons["calendar.unscheduledButton"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 15), "bar")
+        let label = bar.staticTexts["Ohne Termin"]
+        XCTAssertTrue(label.exists, "label")
+        let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        XCTAssertLessThan(label.frame.height, font.lineHeight * 2.2, "at most two lines (between the words), not four broken inside them (\(label.frame))")
+    }
+
     /// B6: when "Als Nächstes" cannot be loaded the view says so and offers "Neu laden"; it does not claim "Nichts offen".
     func testUpNextSaysWhenItCannotBeLoadedAndReloads() throws {
         try rules(["up-next": ["status": 500]])

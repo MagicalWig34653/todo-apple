@@ -73,8 +73,8 @@ final class PushDeepLinkUITests: XCTestCase {
         let task = try post("/v1/tasks", ["projectID": projectID, "title": "Frisch angelegte Aufgabe"])
         let target = Target(taskID: try XCTUnwrap(task["id"] as? String), taskTitle: "Frisch angelegte Aufgabe",
                             projectID: projectID, projectName: name)
-        try payload(.question, target).write(toFile: file, atomically: true, encoding: .utf8)
-        assertDestination(app, .question, target, shot: nil)
+        try payload(.comment, target).write(toFile: file, atomically: true, encoding: .utf8)
+        assertDestination(app, .comment, target, shot: nil)
     }
 
     /// "Erledigen" on a reminder with the app running: the real delegate completes the task, the server has it as done.
