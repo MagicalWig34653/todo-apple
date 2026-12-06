@@ -1885,7 +1885,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale"
+            "value": "Überblick"
           }
         }
       }
@@ -4057,7 +4057,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aufgabe hinzufügen"
+            "value": "Aufgabe erstellen"
           }
         }
       }
@@ -4447,7 +4447,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale"
+            "value": "Überblick"
           }
         }
       }
@@ -5909,7 +5909,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Planen"
+            "value": "Aufgaben"
           }
         }
       }
@@ -13673,6 +13673,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Telefonieren geht noch nicht. Antworte unten mit einer Nachricht oder Sprachnachricht."
+          }
+        }
+      }
+    },
+    "plan.mode.list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liste"
+          }
+        }
+      }
+    },
+    "plan.mode.calendar": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kalender"
+          }
+        }
+      }
+    },
+    "plan.mode": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anzeige"
+          }
+        }
+      }
+    },
+    "moreViews.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Ansichten"
           }
         }
       }

@@ -4,6 +4,9 @@ import TodoCore
 
 enum SidebarItem: Hashable {
     case feed, inbox, today, upcoming, search, teams, labels, account, runner, activity, commandCenter
+    /// "Aufgaben" (Schritt 1 des Umbaus, Karte 1B8D2CE0): root of the tasks area; Heute, Anstehend, Eingang and the
+    /// calendar are its views (`AppModel.planSection`, `planMode`), not destinations of their own.
+    case tasks
     /// Channel #brain: voice and text messages to the brain (ADR 0030).
     case brain
     /// "Jetzt": what runs, waits and reports in all projects right now.
@@ -68,7 +71,21 @@ final class AppModel {
     var displayPrefs: [UUID: ProjectDisplayPrefs] = [:]
     var pendingPrefs: [UUID: ProjectPrefsPatch] = [:]
     var prefsFlushing = false
-    var selection: SidebarItem? = nil
+    var selection: SidebarItem? = nil { didSet { adoptPlan(selection) } }
+    /// Which view of "Aufgaben" is open: list (Heute, Anstehend, Eingang) or calendar. Selecting one of the old
+    /// destinations (`.today`, `.calendar`, from a push or a link) switches the view here.
+    var planSection: PlanSection = .today
+    var planMode: PlanMode = .list
+    private func adoptPlan(_ item: SidebarItem?) {
+        switch item {
+        case .today: planSection = .today; planMode = .list
+        case .upcoming: planSection = .upcoming; planMode = .list
+        case .inbox: planSection = .inbox; planMode = .list
+        case .calendar: planMode = .calendar
+        default: return
+        }
+        selection = .tasks  // the sidebar and the tab know one entry: "Aufgaben"
+    }
     /// Menu-bar / keyboard command requests; the main view observes the counters and opens the matching sheet.
     var quickAddRequests = 0
     var newProjectRequests = 0

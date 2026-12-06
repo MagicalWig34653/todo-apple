@@ -146,7 +146,7 @@ final class SidebarAttentionUITests: XCTestCase {
             let end = Date().addingTimeInterval(20)
             while warns() != blocking && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
             XCTAssertEqual(warns(), blocking, "tab Für dich: label '\(tab.label)', value '\(String(describing: tab.value))'")
-            shot(name, caption, [tab, app.tabBars.buttons["Jetzt"]], oneFrame: true)
+            shot(name, caption, [tab, app.tabBars.buttons["Aufgaben"]], oneFrame: true)
         }
     }
 

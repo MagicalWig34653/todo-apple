@@ -29,7 +29,7 @@ final class TabSwitchUITests: XCTestCase {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
         let app = launch(look: look)
         let tab = { (name: String) in app.tabBars.buttons[name] }
-        tab("Planen").tap()
+        tab("Aufgaben").tap()
 
         // "Für dich" was already loaded at launch (the app starts on that tab); its reload on appear is held while the
         // person moves on. The first load of the feed is covered by `CancelledLoadTests.testFeed`.
@@ -52,7 +52,7 @@ final class TabSwitchUITests: XCTestCase {
         overview.tap()
         Thread.sleep(forTimeInterval: 2)
         shot(app, "5-zentrale-waehrend-\(look)")
-        tab("Planen").tap()
+        tab("Aufgaben").tap()
         expectNoAlert(app, "after leaving the Steuerzentrale", picture: "x-zentrale-verlassen-\(look)")
         tab("Für dich").tap()
         expectNoAlert(app, "back on the Steuerzentrale", picture: "x-zentrale-zurueck-\(look)")

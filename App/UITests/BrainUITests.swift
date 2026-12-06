@@ -302,12 +302,14 @@ final class BrainUITests: XCTestCase {
         shot("t16-consent-dark-m")
     }
 
-    /// Entry on the iPhone: the brain button sits on "Für dich".
+    /// Entry on the iPhone: the Brain row sits under Weitere Ansichten on "Für dich".
     func test8_EntryFromFeed() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone entry")
         launch(consent: "granted", select: "feed")
-        let entry = app.buttons["feed.brain"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 25), "brain button on Für dich")
+        let entry = app.buttons["moreViews.brain"]
+        _ = entry.waitForExistence(timeout: 25)
+        for _ in 0..<10 where !(entry.exists && entry.isHittable) { app.swipeUp() }  // lazy stack
+        XCTAssertTrue(entry.exists && entry.isHittable, "brain row under Weitere Ansichten on Für dich")
         shot("t16-entry-feed")
         entry.tap()
         XCTAssertTrue(mic.waitForExistence(timeout: 10), "brain screen opened")

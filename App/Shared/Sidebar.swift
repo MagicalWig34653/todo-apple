@@ -55,22 +55,16 @@ struct SidebarList: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("sidebar.create")
                     .listRowBackground(Color.clear)
                 }
+                // The four areas of the PWA; Jetzt, Überblick, Aktivität and Brain are "Weitere Ansichten" in Für dich.
                 Section {
                     feedRow
-                    row(.commandCenter, "view.commandCenter", "rectangle.3.group.fill", .tilePurple)
-                    row(.now, "view.now", "dot.radiowaves.left.and.right", .tileOrange)
-                    row(.brain, "view.brain", "waveform", .tileTeal)
-                    row(.search, "view.search", "magnifyingglass", .tileGray)
+                    row(.tasks, "view.plan", "checklist", .tileGreen, count: model.today.count + meta.overdue.count, id: "sidebar.tasks")
+                    row(.projects, "view.projects", "folder.fill", .tileOrange, id: "sidebar.projects")
+                    row(.search, "view.search", "magnifyingglass", .tileGray, id: "sidebar.search")
                 }
-                Section(isExpanded: $planExpanded) {
-                    row(.today, "view.today", "sun.max.fill", .tileGreen, count: model.today.count + meta.overdue.count)
-                    row(.upcoming, "view.upcoming", "calendar", .tileOrange)
-                    row(.calendar, "view.calendar", "calendar.badge.clock", .tilePurple)
-                    row(.inbox, "view.inbox", "tray.fill", .tileBlue, count: inboxCount)
-                    row(.labels, "view.labels", "tag.fill", .tileTeal)
-                } header: { Text("view.plan") }
             }
             if !favoriteProjects.isEmpty {
                 Section(isExpanded: $favoritesExpanded) {
@@ -109,7 +103,8 @@ struct SidebarList: View {
         #endif
         .scrollContentBackground(.hidden)
         .background(Color.canvasRaised)
-        .safeAreaInset(edge: .top, spacing: 0) { if !projectsOnly { AccountHeader() } }
+        .safeAreaInset(edge: .top, spacing: 0) { if !projectsOnly { SidebarTitleBar() } }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !projectsOnly { AccountFooter() } }
         .task { if !projectsOnly { await model.systemStatus.poll(model) } }
         .task { await model.reloadTeams(); await model.refreshCommandSummary() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.refreshCommandSummary() } } }
@@ -165,6 +160,7 @@ struct SidebarList: View {
             .frame(minHeight: rowMinHeight)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("view.feed"))
+            .accessibilityIdentifier("sidebar.forYou")
             .accessibilityValue(Text(verbatim: count > 0 ? AttentionBadges.words(mark, total: true) : ""))
             .help(count > 0 ? AttentionBadges.words(mark, total: true) : "")
         }
@@ -198,7 +194,7 @@ struct SidebarList: View {
         if linking { NavigationLink(value: item) { content() } } else { content().sidebarSelection(model.selection == item).tag(item) }
     }
 
-    private func row(_ item: SidebarItem, _ title: LocalizedStringKey, _ symbol: String, _ tint: Color, count: Int = 0, badgeTint: Color = Color.textSecondary) -> some View {
+    private func row(_ item: SidebarItem, _ title: LocalizedStringKey, _ symbol: String, _ tint: Color, count: Int = 0, badgeTint: Color = Color.textSecondary, id: String = "") -> some View {
         link(item) {
             HStack(spacing: Space.m) {
                 IconTile(symbol: symbol, tint: tint, size: SidebarMetrics.iconColumn)
@@ -210,36 +206,20 @@ struct SidebarList: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(title))
             .accessibilityValue(Text(verbatim: count > 0 ? String(localized: "agenda.openCount \(count)") : ""))
+            .accessibilityIdentifier(id)
         }
     }
 }
 
-/// Avatar + name menu and notification bell (pending team invitations). The sidebar toggle comes from the split view.
-struct AccountHeader: View {
+/// Top of the sidebar like the PWA: app name and the notification bell (pending team invitations). The sidebar toggle
+/// comes from the split view.
+struct SidebarTitleBar: View {
     @Environment(AppModel.self) private var model
     @State private var showNotifications = false
-    @State private var showHelp = false
-    @ScaledMetric(relativeTo: .body) private var avatarSide = SidebarMetrics.avatar
-
-    private var initials: String {
-        let parts = (model.user?.displayName ?? "?").split(separator: " ").prefix(2)
-        return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
-    }
 
     var body: some View {
         HStack(spacing: Space.s) {
-            Menu {
-                AccountMenuItems(showHelp: $showHelp)
-            } label: {
-                HStack(spacing: Space.s) {
-                    Text(verbatim: initials).font(.caption.weight(.bold)).foregroundStyle(Color.onBrand)
-                        .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
-                    Text(verbatim: model.user?.displayName ?? "").font(.body.weight(.semibold)).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
-                }
-                .tapTarget()
-            }
-            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            Text("app.title").font(.headline).accessibilityAddTraits(.isHeader)
             Spacer()
             Button { showNotifications = true } label: {
                 Image(systemName: model.teamInvitations.isEmpty ? "bell" : "bell.badge").symbolRenderingMode(.multicolor).tapTarget()
@@ -265,6 +245,41 @@ struct AccountHeader: View {
         }
         .padding(.horizontal, Space.page).padding(.vertical, Space.xs)
         .background(Color.canvasRaised)
+    }
+}
+
+/// Bottom of the sidebar like the PWA: the account (avatar, name) with its menu: Einstellungen, Teams, Agenten & Runner, Hilfe.
+struct AccountFooter: View {
+    @Environment(AppModel.self) private var model
+    @State private var showHelp = false
+    @ScaledMetric(relativeTo: .body) private var avatarSide = SidebarMetrics.avatar
+
+    private var initials: String {
+        let parts = (model.user?.displayName ?? "?").split(separator: " ").prefix(2)
+        return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
+    }
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            Menu {
+                AccountMenuItems(showHelp: $showHelp)
+            } label: {
+                HStack(spacing: Space.s) {
+                    Text(verbatim: initials).font(.caption.weight(.bold)).foregroundStyle(Color.onBrand)
+                        .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
+                    Text(verbatim: model.user?.displayName ?? "").font(.body.weight(.semibold)).lineLimit(1)
+                    Spacer(minLength: Space.xs)
+                    Image(systemName: "chevron.up").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
+                }
+                .tapTarget()
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            .accessibilityLabel(Text("account.menu"))
+            .accessibilityIdentifier("accountMenu")
+        }
+        .padding(.horizontal, Space.page).padding(.vertical, Space.xs)
+        .background(Color.canvasRaised)
         .sheet(isPresented: $showHelp) { HelpView() }
     }
 }
@@ -283,7 +298,6 @@ struct AccountMenuItems: View {
                   systemImage: model.teamInvitations.isEmpty ? "person.2" : "person.2.badge.plus")
         }
         Button { model.selection = .runner } label: { Label("view.runner", systemImage: "terminal") }
-        Button { model.selection = .activity } label: { Label("view.activity", systemImage: "clock.arrow.circlepath") }
         Button { showHelp = true } label: { Label("help.title", systemImage: "questionmark.circle") }
         Divider()
         Button("logout", role: .destructive) { Task { await model.logout() } }
@@ -324,12 +338,37 @@ extension View {
     /// Adds the avatar menu to the navigation bar (iPhone tab roots).
     func accountMenu() -> some View {
         #if os(iOS)
-        toolbar { ToolbarItem(placement: .topBarLeading) { AccountMenuButton() } }
+        modifier(RootBar())
         #else
         self
         #endif
     }
 }
+
+#if os(iOS)
+/// Bar of an iPhone tab root: "+" and avatar, top right (like the PWA). The "+" opens the quick-add sheet with the context
+/// the screen below reported (`QuickAddContext`: project, date).
+private struct RootBar: ViewModifier {
+    @State private var box = QuickAddContextBox()
+    @State private var show = false
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.quickAddBox, box)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { Haptics.tap(); show = true } label: { Label("task.add", systemImage: "plus") }
+                        .accessibilityIdentifier("quickAddButton")
+                    AccountMenuButton()
+                }
+            }
+            .sheet(isPresented: $show) { QuickAddSheet(projectID: box.context?.projectID, dueDate: box.context?.dueDate) }
+            #if DEBUG
+            .task { if DebugLaunch.openQuickAdd { try? await Task.sleep(for: .seconds(4)); show = true } }
+            #endif
+    }
+}
+#endif
 
 /// iPhone "Projekte" tab: favorites, project tree and teams, without the entries that are tabs of their own.
 struct ProjectsHome: View {
@@ -376,9 +415,7 @@ struct SidebarScreen: View {
         switch item {
         case .feed, nil: FeedView()
         case .projects: ProjectsHome()
-        case .inbox: InboxView()
-        case .today: TodayView()
-        case .upcoming: UpcomingView()
+        case .tasks, .today, .upcoming, .inbox, .calendar: PlanView()
         case .search: SearchView()
         case .teams: TeamsView()
         case .labels: LabelsView()
@@ -389,7 +426,6 @@ struct SidebarScreen: View {
         case .brain: BrainView()
         case .commandCenter: CommandCenterView(projectID: nil)
         case .now: OverviewNowView()
-        case .calendar: CalendarScreen()
         case .projectCommandCenter(let id): CommandCenterView(projectID: id).id(id)
         case .project(let id): ProjectView(projectID: id).id(id)
         }
@@ -645,9 +681,12 @@ private struct SidebarPreviewHost<Content: View>: View {
 #Preview("Sidebar dark") { SidebarPreviewHost { NavigationStack { SidebarList(linking: true) } }.preferredColorScheme(.dark) }
 #Preview("Sidebar accessibility5") { SidebarPreviewHost { NavigationStack { SidebarList(linking: true) } }.dynamicTypeSize(.accessibility5) }
 
-#Preview("Account header light") { SidebarPreviewHost { AccountHeader() }.preferredColorScheme(.light) }
-#Preview("Account header dark") { SidebarPreviewHost { AccountHeader() }.preferredColorScheme(.dark) }
-#Preview("Account header accessibility5") { SidebarPreviewHost { AccountHeader() }.dynamicTypeSize(.accessibility5) }
+#Preview("Sidebar title light") { SidebarPreviewHost { SidebarTitleBar() }.preferredColorScheme(.light) }
+#Preview("Account footer light") { SidebarPreviewHost { AccountFooter() }.preferredColorScheme(.light) }
+#Preview("Sidebar title dark") { SidebarPreviewHost { SidebarTitleBar() }.preferredColorScheme(.dark) }
+#Preview("Account footer dark") { SidebarPreviewHost { AccountFooter() }.preferredColorScheme(.dark) }
+#Preview("Sidebar title accessibility5") { SidebarPreviewHost { SidebarTitleBar() }.dynamicTypeSize(.accessibility5) }
+#Preview("Account footer accessibility5") { SidebarPreviewHost { AccountFooter() }.dynamicTypeSize(.accessibility5) }
 
 #Preview("Help light") { SidebarPreviewHost { HelpView() }.preferredColorScheme(.light) }
 #Preview("Help dark") { SidebarPreviewHost { HelpView() }.preferredColorScheme(.dark) }

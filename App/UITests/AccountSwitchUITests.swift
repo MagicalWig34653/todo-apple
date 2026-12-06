@@ -40,7 +40,7 @@ final class AccountSwitchUITests: XCTestCase {
         assertPlanBadge(3)
         openTab("Projekte")
         XCTAssertTrue(text("Annas Garten").waitForExistence(timeout: 30))
-        openTab("Planen")
+        openTab("Aufgaben")
         let task = text("Annas Rosen schneiden")
         if !task.waitForExistence(timeout: 60) { shot("fehler-planen"); XCTFail("task missing on Planen") }
         task.tap()
@@ -175,9 +175,9 @@ final class AccountSwitchUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
     }
 
-    /// The counter on "Planen" (tasks due today) comes from the signed-in account.
+    /// The counter on "Aufgaben" (tasks due today) comes from the signed-in account.
     private func assertPlanBadge(_ count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        let tab = app.tabBars.buttons["Planen"]
+        let tab = app.tabBars.buttons["Aufgaben"]
         XCTAssertTrue(waitFor(40) { (tab.value as? String)?.hasPrefix("\(count) ") == true || tab.value as? String == "\(count)" },
                       "badge \(count), saw \(tab.value ?? "none")", file: file, line: line)
     }
@@ -185,7 +185,7 @@ final class AccountSwitchUITests: XCTestCase {
     /// Walks through the tabs: no text of `owner` anywhere, the current account's project is there.
     private func assertNothing(of owner: String, present: String, pictures: String?, file: StaticString = #filePath, line: UInt = #line) {
         let foreign = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", owner, owner))
-        for tab in ["Für dich", "Jetzt", "Projekte", "Planen", "Suche"] {
+        for tab in ["Für dich", "Aufgaben", "Projekte", "Suche"] {
             openTab(tab)
             if tab == "Projekte" { XCTAssertTrue(text(present).waitForExistence(timeout: 30), present, file: file, line: line) }
             Thread.sleep(forTimeInterval: 2)
