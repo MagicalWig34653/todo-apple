@@ -1471,7 +1471,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale konnte nicht geladen werden"
+            "value": "Überblick konnte nicht geladen werden"
           }
         }
       }
@@ -1895,7 +1895,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale nicht verfügbar"
+            "value": "Überblick nicht verfügbar"
           }
         }
       }
@@ -1905,7 +1905,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Server unterstützt die Steuerzentrale nicht oder das Projekt ist nicht mehr sichtbar."
+            "value": "Dieser Server unterstützt den Überblick nicht oder das Projekt ist nicht mehr sichtbar."
           }
         }
       }
@@ -5859,7 +5859,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Steuerzentrale"
+            "value": "Überblick"
           }
         }
       }
@@ -5889,7 +5889,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle in Planen"
+            "value": "Alle in Aufgaben"
           }
         }
       }
@@ -13703,6 +13703,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Anzeige"
+          }
+        }
+      }
+    },
+    "view.upNext": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Nächstes"
+          }
+        }
+      }
+    },
+    "upNext.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offen und nicht blockiert, nach Priorität und Fälligkeit."
+          }
+        }
+      }
+    },
+    "upNext.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts offen, das nicht blockiert ist."
+          }
+        }
+      }
+    },
+    "moreViews.jump.list": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt, Überblick, Aktivität, Brain"
           }
         }
       }

@@ -414,9 +414,9 @@ struct SidebarScreen: View {
     var body: some View {
         switch item {
         case .feed, nil: FeedView()
-        case .projects: ProjectsHome()
+        case .projects: ProjectsHome().quickAdd()
         case .tasks, .today, .upcoming, .inbox, .calendar: PlanView()
-        case .search: SearchView()
+        case .search: SearchView().quickAdd()
         case .teams: TeamsView()
         case .labels: LabelsView()
         case .label(let id): LabelTasksView(labelID: id)
