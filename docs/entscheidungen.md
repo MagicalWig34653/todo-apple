@@ -67,3 +67,4 @@
 
 - **5.12.2026, E2E-Smoke Telefon:** OpenAI-Stand-in als eigenständiges Python-Skript (nur Standardbibliothek) statt Swift-Server-Test, weil das Skript ohne Server-Quelltext läuft. Grund: Smoke muss vom Mac und vom Brain wiederholbar sein; Test bleibt in TodoCore, nur mit `TODO_E2E_SERVER`.
 - **5.12.2026:** `smoke-telefon.sh` hält einen sparsam-Platz für den ganzen Lauf (Server laufen nicht leer, während der Test wartet).
+| 07.12.2026 | Nachweis Build 43 (`runtime/nachweise/todolino-apple-43/`): Die vier alten „…-fehler.png“ (Lauf 21:52, zeigen nur die Karte) sind nicht enthalten; Fehlerzustände belegen die Zustandsbilder `chat-zustand-*`. `brain_gesehen` bleibt false, das Upload-Tor öffnet das Brain. | Bild muss zeigen, was die Unterschrift sagt (Abnahme-Befunde 8, 15); kein Upload ohne Freigabe. |

@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 07.12.2026 Nachweis Build 43 (Auftrag f-f5d4c9d7, Karte 9D7426AB)
+- Archiv `/private/tmp/claude-501/tf-out43/Todo-iOS.xcarchive` (main `c1e427e`). Nachweis mit 42 Bildern (iPhone/iPad/Mac hell+dunkel, Zustandsbilder), Logs und Inventar in `~/Development/orchestrator/runtime/nachweise/todolino-apple-43/`.
+- Tests: UI iPhone und iPad hell/dunkel 4/4 grün, TodoCore 736 (0 Fehler), Mac 81 mit 1 vorbestehend rotem `SidebarSelectionMacTests.testArrowKeyMovesSelection`.
+- Upload-Tor: `upload-tor.py pruefen` meldet nur „brain_gesehen ist nicht true“; kein Upload, Freigabe holt das Brain.
+
 ## Nachtrag 06.12.2026 Chat 10a Nachforderung (Abnahme f-b258a679), Branch `k5/chat-10a-nachforderung`
 - Behoben: Rückfrage bei Rolle „Lesen“ ohne Knopf mit Satz (Befunde 1, 2), Zustände „Keine Verbindung“, „Wartet auf Verbindung“, „Gesendet HH:MM“ (3), iPhone-Gespräch im Vollbild (4), Uhrzeit statt Dauer, „Claude (Agent)“ (7, 8), Verweise als umrandete Kapseln, Tipp öffnet die Karte (10, 15), Mac-Bilder und Zustandsbilder mit „Hier prüfen“ (5, 9, 11), Bildunterschrift stimmt mit dem Bild (8).
 - „Rolle anfragen“ (Befund 1, erster Teil) gibt es in der PWA und im Vertrag nicht; begründet in `docs/entscheidungen.md`.
