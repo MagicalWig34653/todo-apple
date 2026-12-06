@@ -103,7 +103,7 @@ enum DebugWindowShots {
         let window = OffscreenWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.contentViewController = controller
         window.isReleasedWhenClosed = false
-        window.alphaValue = CGFloat(Double(ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ALPHA"] ?? "") ?? 0)
+        window.alphaValue = CGFloat(Double(ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ALPHA"] ?? "") ?? 1)
         window.ignoresMouseEvents = true
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
@@ -127,8 +127,9 @@ enum DebugWindowShots {
         let base = firstTable(in: window.contentView)?.selectedRowIndexes.first ?? -1
 
         var shots: [[String: Any]] = []
-        for dark in [false, true] {
+        for dark in (ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"].map { [$0 == "dark"] } ?? [false, true]) {
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+            // Switching appearance inside one run leaves the sidebar's cells and selection as drawn before (never-key window): one scheme per run.
             for step in activeSteps {
                 var clicked = false
                 if let item = step.item, let offset = step.offset, base >= 0, let table = firstTable(in: window.contentView) {
@@ -262,7 +263,13 @@ enum DebugWindowShots {
             frame.cacheDisplay(in: frame.bounds, to: rep)
             // `cacheDisplay` of the whole window leaves the sidebar's rows out (platform-backed outline view); draw them in separately.
             if let table = firstTable(in: window.contentView), let tr = table.bitmapImageRepForCachingDisplay(in: table.bounds) {
-                table.cacheDisplay(in: table.bounds, to: tr)
+                // `cacheDisplay` draws with the *current drawing appearance*, not the window's: without this the dark sidebar came out white
+                // with dark text (a capture artefact, not the app; the real window is dark, see the layer render).
+                table.appearance = window.appearance
+                window.effectiveAppearance.performAsCurrentDrawingAppearance {
+                    table.enclosingScrollView?.appearance = window.appearance
+                    table.cacheDisplay(in: table.bounds, to: tr)
+                }
                 let visible = table.convert(table.visibleRect, to: frame)
                 NSGraphicsContext.saveGraphicsState()
                 if let ctx = NSGraphicsContext(bitmapImageRep: rep) {
@@ -277,7 +284,24 @@ enum DebugWindowShots {
                     fputs("sel row \(row) emphasized=\(rv.isEmphasized) selected=\(rv.isSelected) key=\(window.isKeyWindow) style=\(table.selectionHighlightStyle.rawValue) accent=\(NSColor.controlAccentColor)\n", stderr)
                 }
             }
-            try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name))
+            // The picture of the window is the window server's own (what a screenshot of the real window shows); it needs alpha 1, still far off
+            // every screen. `cacheDisplay` draws AppKit-hosted sidebar cells with the wrong appearance (white sidebar in dark mode, card 1B8D2CE0 B2),
+            // so that render is only kept as `cd-<name>` for comparison and as the fallback when the window server gives no image.
+            var shotRep = rep
+            try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("cd-" + name))
+            if let img = CGWindowListCreateImage(.null, .optionIncludingWindow, CGWindowID(window.windowNumber), [.boundsIgnoreFraming, .bestResolution]) {
+                let ws = NSBitmapImageRep(cgImage: img)
+                shotRep = ws
+                try? ws.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name))
+                info["source"] = "windowserver"
+                let sx = CGFloat(ws.pixelsWide) / frame.bounds.width
+                if let c = ws.colorAt(x: Int(20 * sx), y: Int(ws.pixelsHigh) - Int(60 * sx))?.usingColorSpace(.sRGB) {
+                    info["sidebarBackground"] = String(format: "#%02X%02X%02X", Int(c.redComponent * 255), Int(c.greenComponent * 255), Int(c.blueComponent * 255))
+                }
+            } else {
+                try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name))
+                info["source"] = "cacheDisplay"
+            }
             if ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_VARIANTS"] != nil, let layer = frame.layer {
                 let scale = 2
                 let w = Int(frame.bounds.width) * scale, h = Int(frame.bounds.height) * scale
@@ -298,12 +322,32 @@ enum DebugWindowShots {
                 info["selectedRowIndex"] = selected ?? -1
                 if let row = selected {
                     let r = table.rect(ofRow: row)
-                    let probe = frame.convert(NSPoint(x: r.minX + 6, y: r.midY), from: table)
-                    let px = pixel(rep, frame: frame, at: probe)
+                    let probe = frame.convert(NSPoint(x: r.minX + 16, y: r.midY), from: table)
+                    let px = pixel(shotRep, frame: frame, at: probe)
                     info["selectionColor"] = px.map { String(format: "#%02X%02X%02X", $0.0, $0.1, $0.2) } ?? "?"
-                    // Legible = the row background differs from black/white text colours enough; checked with the label's pixels.
-                    info["selectionLabelColor"] = "n/a"
-                    info["sidebarSelectionLegible"] = px.map { !($0.0 < 24 && $0.1 < 24 && $0.2 < 24) } ?? false
+                    // Legible = WCAG contrast between the selected row's background and its label: the pixel of the row's width that differs most
+                    // from the background (the label's glyphs) is the text colour.
+                    func lum(_ c: (Int, Int, Int)) -> Double {
+                        func f(_ v: Int) -> Double { let x = Double(v) / 255; return x <= 0.03928 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+                        return 0.2126 * f(c.0) + 0.7152 * f(c.1) + 0.0722 * f(c.2)
+                    }
+                    if let bg = px {
+                        var best = 1.0
+                        var x = r.minX + 62
+                        while x < r.minX + 120 {
+                            var y = r.minY + 4
+                            while y < r.maxY - 4 {
+                                if let t = pixel(shotRep, frame: frame, at: frame.convert(NSPoint(x: x, y: y), from: table)) {
+                                    let a = lum(bg), b = lum(t)
+                                    best = max(best, (max(a, b) + 0.05) / (min(a, b) + 0.05))
+                                }
+                                y += 2
+                            }
+                            x += 2
+                        }
+                        info["selectionContrast"] = (best * 100).rounded() / 100
+                        info["sidebarSelectionLegible"] = best >= 4.5
+                    } else { info["sidebarSelectionLegible"] = false }
                 } else {
                     info["sidebarSelectionLegible"] = step.item == nil
                 }

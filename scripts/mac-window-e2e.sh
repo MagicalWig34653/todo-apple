@@ -38,7 +38,25 @@ curl -fsS -o /dev/null "$ORIGIN/health/live" || { echo "backend did not start"; 
   swift test --filter 'LiveEtappe2Tests/testSeedDemoData' >"$WORK/seed.log" 2>&1) || { echo "seed failed"; tail -20 "$WORK/seed.log"; exit 1; }
 TOKEN="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$WORK/seed.json")"
 
-env TODO_DEBUG_SERVER="$ORIGIN" TODO_DEBUG_TOKEN="$TOKEN" TODO_DEBUG_WINDOW_SHOTS="$OUT" "$APP" >"$WORK/app.log" 2>&1 \
-  || { echo "app exited with $?"; tail -20 "$WORK/app.log"; exit 1; }
+# One scheme per app run: switching appearance inside a run leaves the sidebar cells/selection as drawn before (never-key window).
+for scheme in dark light; do
+  mkdir -p "$OUT/.$scheme"
+  env TODO_DEBUG_SERVER="$ORIGIN" TODO_DEBUG_TOKEN="$TOKEN" TODO_DEBUG_WINDOW_SHOTS="$OUT/.$scheme" TODO_DEBUG_WINDOW_SCHEME="$scheme" "$APP" >"$WORK/app-$scheme.log" 2>&1 \
+    || { echo "app ($scheme) exited with $?"; tail -20 "$WORK/app-$scheme.log"; exit 1; }
+done
+python3 -I - "$OUT" <<'PY'
+import json, os, shutil, sys
+out = sys.argv[1]
+merged = None
+for scheme in ("light", "dark"):
+    d = os.path.join(out, "." + scheme)
+    r = json.load(open(os.path.join(d, "report.json")))
+    if merged is None: merged = r
+    else: merged["shots"] += r["shots"]; merged["control"].update(r.get("control", {}))
+    for f in os.listdir(d):
+        if f != "report.json": shutil.move(os.path.join(d, f), os.path.join(out, f))
+    shutil.rmtree(d)
+json.dump(merged, open(os.path.join(out, "report.json"), "w"), indent=1, sort_keys=True)
+PY
 python3 -I scripts/verify-mac-window.py "$OUT"
 echo "shots: $OUT"
