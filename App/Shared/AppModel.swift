@@ -897,7 +897,7 @@ final class AppModel {
         } catch { await handle(error) }
     }
 
-    func addProject(name: String, parentID: UUID?, groupIDs: [UUID] = []) async {
+    func addProject(name: String, parentID: UUID?, groupIDs: [UUID] = [], shareWith: [UUID] = [], remember: RememberedAccess? = nil) async {
         let name = name.trimmingCharacters(in: .whitespaces)
         guard let client, !name.isEmpty else { return }
         let id = UUID()
@@ -912,6 +912,29 @@ final class AppModel {
         }
         // Card 80738AEA: the person's groups for the new project (PUT /v1/projects/{id}/groups).
         if let created, !groupIDs.isEmpty { await assignGroups(groupIDs, to: created, client: client) }
+        // Card 752EA185: "Freigeben für" (Brain, Wächter …), the same as the PWA's new-project dialog. The choice is remembered
+        // only once the project exists (as in the PWA), so a failed create leaves the last choice as it was.
+        if created != nil, let remember { NewProjectAccess.remember(remember) }
+        if let created, !shareWith.isEmpty { await share(created, with: shareWith, client: client) }
+    }
+
+    /// Fresh state of the connections and mandates, so a change made meanwhile elsewhere is not overwritten.
+    private func share(_ projectID: UUID, with checked: [UUID], client: APIClient) async {
+        for attempt in 1...10 {
+            do {
+                async let grants = client.connections(), mandates = client.brainMandates(), readable = client.projects()
+                let plan = try await NewProjectAccess.plan(projectID: projectID, checked: checked, grants: grants, mandates: mandates,
+                                                           readable: readable.map(\.id))
+                try await NewProjectAccess.apply(plan, projectID: projectID, client: client)
+                return
+            }
+            catch is CancellationError { return }
+            catch APIError.notFound where attempt < 10 {
+                await syncNow()
+                try? await Task.sleep(for: .milliseconds(500))
+            } catch { break }
+        }
+        noticeKey = "projectAccess.error.share"
     }
 
     /// The groups need the project on the server. Its create may still sit in the sync queue (a `sync()` that finds another
