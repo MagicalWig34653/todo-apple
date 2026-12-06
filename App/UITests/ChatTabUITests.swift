@@ -64,25 +64,36 @@ final class ChatTabUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Soll der Chat auch auf dem Mac im Reiter liegen?"].waitForExistence(timeout: 15), "the open question is shown")
         XCTAssertTrue(app.buttons["An der Karte beantworten"].exists, "with its way to the card")
         shot("2-karte", "Gespräch an der Karte: die Nachrichten von Bob, die offene Rückfrage mit „An der Karte beantworten“, unten das Feld.")
+        if !pad {
+            // iPhone: the conversation fills the screen; project head and tabs step aside until "‹ Chat".
+            XCTAssertFalse(tab.isHittable, "the open conversation uses the whole screen")
+            app.buttons["chat.back"].tap()
+        }
         XCTAssertTrue(waitForValue(tab, ""), "reading removes the number at the tab: \(String(describing: tab.value))")
 
-        // Back to the list (iPhone) or the project chat (iPad); then the project chat with a # reference.
-        if !pad { app.buttons["chat.back"].tap() }
+        // Back in the list (iPhone) or at the project chat (iPad); then the project chat with a # reference.
         app.buttons["chat.row.project"].tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Kann ich die neuen Farben schon sehen?'")).firstMatch.waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["chat.ref.card"].firstMatch.waitForExistence(timeout: 15), "Bob's message with its reference chip shows")
         let field = app.textFields["chat.field"]
         XCTAssertTrue(field.waitForExistence(timeout: 15))
         field.tap()
         field.typeText("Passt gut zu #Akz")
-        let pick = app.buttons["Akzentfarbe je Nutzer"]
+        let pick = app.buttons.matching(NSPredicate(format: "label == 'Akzentfarbe je Nutzer' AND identifier != 'chat.ref.card'")).firstMatch
         XCTAssertTrue(pick.waitForExistence(timeout: 10), "typing # offers the cards")
         shot("3-verweis", "Beim Tippen von „#Akz“ bietet das Feld die passende Karte an; ein Tipp setzt den Verweis.")
         pick.tap()
         app.buttons["chat.send"].tap()
-        let sent = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Passt gut zu' AND label CONTAINS 'Akzentfarbe je Nutzer'")).firstMatch
-        XCTAssertTrue(sent.waitForExistence(timeout: 15), "the message arrives with the reference shown as a chip, not as a token")
-        XCTAssertFalse(sent.label.contains("task:"), sent.label)
-        shot("4-gesendet", "Projekt-Chat: deine Nachricht rechts, der Verweis „# Akzentfarbe je Nutzer“ als Chip statt Rohtext.")
+        let chips = app.buttons.matching(identifier: "chat.ref.card")
+        XCTAssertTrue(app.staticTexts["chat.sentHint"].waitForExistence(timeout: 15), "after sending: Gesendet HH:MM")
+        XCTAssertGreaterThanOrEqual(chips.count, 2, "Bob's message and mine show the reference as a chip")
+        XCTAssertEqual(chips.firstMatch.label, "Akzentfarbe je Nutzer")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'task:'")).firstMatch.exists, "no raw token")
+        shot("4-gesendet", "Projekt-Chat: deine Nachricht rechts; „Akzentfarbe je Nutzer“ steht als umrandeter Chip mit #, darunter „Gesendet HH:MM“.")
+
+        // A tap on the chip opens the card.
+        chips.element(boundBy: chips.count - 1).tap()
+        XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 15), "the card opened (its sheet with \"Fertig\")")
+        shot("5-karte-offen", "Nach dem Tipp auf den Chip „Akzentfarbe je Nutzer“: die Karte ist geöffnet.")
     }
 
     // MARK: Helpers

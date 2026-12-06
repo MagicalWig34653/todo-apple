@@ -9,6 +9,8 @@ struct ProjectView: View {
     let projectID: UUID
     @State private var board: BoardModel
     @State private var showOptions = false
+    /// iPhone: an open chat conversation uses the whole screen (card 10a, §10.3), so the project head and the tabs step aside.
+    @State private var chatFull = false
     @State private var tab: ProjectTab = {
         #if DEBUG
         if ProcessInfo.processInfo.environment["TODO_DEBUG_PROJECT_TAB"] == "chat" { return .chat }
@@ -51,9 +53,9 @@ struct ProjectView: View {
         Group {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
-                    header(project)
+                    if !(tab == .chat && chatFull) { header(project) }
                     switch tab {
-                    case .chat: ProjectChatView(projectID: projectID)
+                    case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
                     default:
                         switch mode {
                         case .list: ProjectListView(projectID: projectID, board: board, options: options)

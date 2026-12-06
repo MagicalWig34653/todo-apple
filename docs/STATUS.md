@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 Chat 10a Nachforderung (Abnahme f-b258a679), Branch `k5/chat-10a-nachforderung`
+- Behoben: Rückfrage bei Rolle „Lesen“ ohne Knopf mit Satz (Befunde 1, 2), Zustände „Keine Verbindung“, „Wartet auf Verbindung“, „Gesendet HH:MM“ (3), iPhone-Gespräch im Vollbild (4), Uhrzeit statt Dauer, „Claude (Agent)“ (7, 8), Verweise als umrandete Kapseln, Tipp öffnet die Karte (10, 15), Mac-Bilder und Zustandsbilder mit „Hier prüfen“ (5, 9, 11), Bildunterschrift stimmt mit dem Bild (8).
+- „Rolle anfragen“ (Befund 1, erster Teil) gibt es in der PWA und im Vertrag nicht; begründet in `docs/entscheidungen.md`.
+- Tests: `ChatTests` zuerst rot (Typ-Member fehlten, Log `runtime/nachweise/todolino-apple-42/tests/core-rot-nachforderung.log`), dann grün; `ChatStatesMacTests` (2), `ChatTabUITests` hell/dunkel iPhone und iPad mit Chip-Tipp. CI: `Runner` läuft nur bei `TodoRunner/`, für Chat-PRs gibt es keinen Lauf.
+
 ## Nachtrag 06.12.2026 Chat 10a, Apple-Teil (Karte 9D7426AB, Erwartung f-b258a679), Branch `k5/chat-10a-app`
 - Gebaut: Reiter „Chat“ im Projekt (iPhone, iPad, Mac): Projekt-Chat oben, Gespräche an Karten mit „n neu“ und „1 Rückfrage offen“, Filter „Alle / Nur neue“, Gespräch mit Eingabe, `#`-Karten- und `@`-Personenverweisen als Chips, „nur mitlesen“ nach Rolle, Mitteilungen für den Projekt-Chat zuschaltbar; „n neu“ an der Projektzeile der Seitenleiste. Code: `TodoCore/Chat.swift`, `App/Shared/ProjectChat*.swift`, Reiterleiste in `ProjectPage.swift`.
 - Tests: `ChatTests` (TodoCore, zuerst rot durch fehlende Typen, dann grün), `LiveChatTests` gegen den echten Server (rot: Pfad `%3A` ergab 404, Schlüssel groß; dann grün), `ChatTabUITests` hell und dunkel (iPhone, iPad) gegen den echten Server mit Seed `TODO_UITEST_SEEDS=CHAT`. Server: Binary des PWA-PR #114.

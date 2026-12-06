@@ -154,6 +154,33 @@ public enum ChatWording {
         return "\(who): \(ChatRefs.plainText(last.body))"
     }
 
+    /// Who asked: people by name, everything else (run, integration) as "Name (Agent)".
+    public static func askerName(type: String, label: String?, name: String?) -> String {
+        let clean = { (v: String?) -> String? in
+            let t = v?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return t.isEmpty ? nil : t
+        }
+        if type == "Person" { return clean(name) ?? clean(label) ?? "Jemand" }
+        guard let n = clean(label) ?? clean(name) else { return "Agent" }
+        return n.hasSuffix("(Agent)") ? n : "\(n) (Agent)"
+    }
+
+    /// "19:42" today, otherwise "04.12. 09:05".
+    public static func clock(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.day, .month, .hour, .minute], from: date)
+        let hm = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+        if calendar.isDate(date, inSameDayAs: now) { return hm }
+        return String(format: "%02d.%02d. ", c.day ?? 0, c.month ?? 0) + hm
+    }
+
+    public static func sentHint(kind: ChatThread.Kind, time: String) -> String {
+        kind == .card ? "Gesendet \(time) · Der Agent liest das bei seinem nächsten Schritt." : "Gesendet \(time)"
+    }
+
+    public static let questionNeedsRole = "Beantworten kann, wer die Rolle ‚Kommentieren‘ hat."
+    public static let waiting = "Wartet auf Verbindung · wird von selbst gesendet"
+    public static let offline = "Keine Verbindung. Du kannst weiterschreiben. Nachrichten werden gesendet, sobald du wieder online bist."
+
     /// Why the field is not offered; nil = the person may write here.
     public static func readOnlyHint(role: ShareRole, thread: ChatThread) -> String? {
         if thread.canWrite { return nil }
