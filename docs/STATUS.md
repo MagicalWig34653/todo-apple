@@ -1,5 +1,11 @@
 # Apple – Status
 
+## 6.12.2026 TestFlight 0.1.1 (39) nachgeholt (Karte A99A2B17, Erwartung f-c7210c0c)
+- Hochgeladen aus `72b7230` (origin/main, Nummer 39 in `2d2e84a`): iOS 16:33 (Build-ID `26447484-f379-4b7d-a7e9-fd1b76e49a2f`) und macOS 16:35 (`c9988bde-f68a-4f29-9586-31dfefca6bff`), beide `VALID`, Gruppe „intern“ (`IN_BETA_TESTING`), extern nur zuweisbar (`READY_FOR_BETA_SUBMISSION`, nichts eingereicht), `usesNonExemptEncryption=false`, „Was testen“ de-DE gelesen und gleich der Datei. Upload nur über `tools/testflight-upload.sh` nach Freigabe des Upload-Tors (16:31). Belege `~/Development/orchestrator/runtime/nachweise/todolino-apple-39-k5/`.
+- Enthalten: 145 Commits seit Build 37 (Telefon T2-U/T3, Umbau Schritt 1, Freigeben für, Seitenleisten-Markierung, Zeitanzeige).
+- Tests auf `72b7230`: TodoCore 716 Tests, 49 übersprungen, 0 Fehler; `GeruestUITests` 5 bestanden (ein Test erst im Wiederholungslauf), `PhoneCallUITests` 5/5. Nicht gelaufen: volle UI-Suite, iPad, Mac-UI. Offen: Gerätetest (Lino); das Gespräch wirkt erst nach dem Server-Deploy.
+- Lehre: Simulator-Warteschlange kostete über eine Stunde; UI-Läufe früh starten. Ein fehlendes Backend-Binary mit `swift build --scratch-path` im Backend-Repo (`~/Development/PhpstormProjects/todo`) bauen, nicht im Hauptcheckout.
+
 ## 6.12.2026 (Auftrag f-b373bb9c, Karte 48BD0E19, PR #21)
 - PR #21 auf origin/main (2d2e84a) gebracht (Merge f767931, Konflikte nur in STATUS.md und entscheidungen.md, beide Seiten behalten); `swift test --package-path TodoCore` 714 Tests, 47 übersprungen, 0 Fehler. Mergebar; keine CI-Checks, `runner.yml` läuft nur für `TodoRunner/**`.
 - Smoke 1E1E5195 jetzt als PR #40 (auf #21 gestapelt, Commit 96e4c8a, 716 Tests grün). Nicht gemergt.
