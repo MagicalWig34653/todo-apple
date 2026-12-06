@@ -480,6 +480,25 @@ struct GroupChecks: View {
     }
 }
 
+/// One checkbox per own connection; the brain and "gets new projects anyway" show as a second line.
+struct AccessChecks: View {
+    let choices: [AccessChoice]
+    @Binding var chosen: Set<UUID>
+
+    var body: some View {
+        ForEach(choices) { c in
+            Toggle(isOn: Binding(get: { chosen.contains(c.grantID) }, set: { on in if on { chosen.insert(c.grantID) } else { chosen.remove(c.grantID) } })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: c.name).lineLimit(2)
+                    if c.brain { Text("projectAccess.brain").font(.caption).foregroundStyle(Color.textSecondary) }
+                    if c.automatic { Text("projectAccess.automatic").font(.caption).foregroundStyle(Color.textSecondary) }
+                }
+            }
+            .accessibilityIdentifier("project.access.\(c.name)")
+        }
+    }
+}
+
 /// New project: name and, when the person has groups, the groups it joins.
 struct NewProjectSheet: View {
     @Environment(AppModel.self) private var app
@@ -488,11 +507,19 @@ struct NewProjectSheet: View {
     @State private var name = ""
     @State private var groups: [ProjectGroup] = []
     @State private var chosen: Set<UUID> = []
+    // Card 752EA185: own connections (Brain, Wächter …) that get the project; the last choice is remembered on this device.
+    @State private var access: [AccessChoice] = []
+    @State private var accessChosen: Set<UUID> = []
 
     var body: some View {
         NavigationStack {
             Form {
                 Section { TextField(accessible: "project.name", text: $name).accessibilityIdentifier("project.new.name") }
+                if !access.isEmpty {
+                    Section {
+                        AccessChecks(choices: access, chosen: $accessChosen)
+                    } header: { Text("projectAccess.title") } footer: { Text("projectAccess.hint") }
+                }
                 if !groups.isEmpty {
                     Section { GroupChecks(groups: groups, chosen: $chosen) } header: { Text("project.groups") } footer: { Text("project.groups.hint") }
                 }
@@ -507,14 +534,23 @@ struct NewProjectSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("save") {
                         let n = name, g = Array(chosen), parent = parentID
+                        let shared = access.map(\.grantID).filter(accessChosen.contains)
+                        if !access.isEmpty { NewProjectAccess.remember(RememberedAccess(known: access.map(\.grantID), checked: shared)) }
                         dismiss()
-                        Task { await app.addProject(name: n, parentID: parent, groupIDs: g) }
+                        Task { await app.addProject(name: n, parentID: parent, groupIDs: g, shareWith: shared) }
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("project.new.save")
                 }
             }
             .task { if let client = app.client { groups = (try? await client.projectGroups()) ?? [] } }
+            .task {
+                guard let client = app.client else { return }
+                async let grants = try? client.connections(), mandates = try? client.brainMandates()
+                guard let grants = await grants else { return }
+                access = NewProjectAccess.choices(grants: grants, mandates: await mandates ?? [])
+                accessChosen = Set(NewProjectAccess.checkedByDefault(access, remembered: NewProjectAccess.remembered()))
+            }
         }
         .presentationDetents([.medium, .large])
         #if os(macOS)

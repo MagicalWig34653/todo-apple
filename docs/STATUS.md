@@ -1,5 +1,12 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 „Freigeben für“ beim Anlegen eines Projekts (Karte 752EA185, Erwartung f-00fdbe5f), Branch `k9/swift-freigeben-fuer`
+- Neu: Der Dialog „Neues Projekt“ zeigt „Freigeben für“ mit einem Schalter je eigener, nicht widerrufener Verbindung (Brain, Wächter …). Auswahl, Vorbelegung und Texte wie die PWA (todo 995ab04): beim ersten Mal nur Verbindungen mit aktiver Brain-Vollmacht an, danach die letzte Wahl dieses Geräts. Nach dem Anlegen kommt das Projekt in die angehakten Verbindungen und bei Brain auch in die Vollmacht (Regel bleibt). Logik: `TodoCore/Sources/TodoCore/NewProjectAccess.swift`; Dialog `NewProjectSheet`/`AccessChecks` (`ProjectGroupsViews.swift`); Ablauf `AppModel.addProject(shareWith:)`. iPhone, iPad und Mac teilen den Code (SwiftUI).
+- Geprüft: `NewProjectAccessTests` erst rot (Kompilierfehler, Typen fehlten), dann 13/13 grün; `LiveNewProjectAccessTests` gegen natives Backend (SQLite) grün (Brain: Verbindung und Vollmacht, Wächter: Verbindung, Codex nicht); ganze TodoCore-Suite 693 Tests, 47 übersprungen, 0 Fehler; UI-Test `NewProjectAccessTour` auf iPhone 18 Pro und iPad Pro 13" (M5) grün (hell und dunkel, Serverstand per `GET /oauth/grants` zurückgelesen); macOS-Build (`Todo-macOS`, unsigniert) grün.
+- Bilder: iPhone und iPad je `projekt-freigeben-hell.png`, `projekt-freigeben-dunkel.png` (Karte 752EA185).
+- Offen: Mac ohne eigenes Bild und ohne UI-Lauf (gleicher SwiftUI-Code, nur Build geprüft); Gerätetest; kein Deploy, kein TestFlight.
+- Lehre: Der sparsam-Platz kostete über eine Stunde Wartezeit; Suite und Tour je einzeln mit dem längsten Zeitlimit starten, nicht zusammen in einem Hintergrundlauf (der erste wurde beim 10-min-Limit beendet).
+
 ## Nachtrag 06.12.2026 Umbau Schritt 1 Gerüst (Karte 1B8D2CE0, Erwartung f-fd4bb6d2), Branch `k5/umbau-schritt1-geruest`
 - Neu: vier Reiter (Für dich, Aufgaben, Projekte, Suche), „+“ und Avatar oben rechts statt schwebendem Knopf, Aufgaben mit Liste/Kalender (Heute/Anstehend/Eingang) und Etiketten in der Kopfzeile, „Weitere Ansichten“ in Für dich (Jetzt, Überblick, Aktivität, Brain), iPad-Seitenleiste mit „Aufgabe erstellen“, vier Bereichen, Projekten und Konto unten. Worte wie die PWA („Aufgaben“, „Überblick“).
 - Geprüft: `GeruestUITests` (erst rot, dann grün; jedes bisherige Ziel in höchstens 2 Tipps), TodoCore 678 Tests grün, iOS- und macOS-Build grün (macOS unsigniert), Anlege-Tests, Jetzt/Pipeline/Brain angepasst und grün.
