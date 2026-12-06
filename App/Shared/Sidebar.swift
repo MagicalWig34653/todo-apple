@@ -37,6 +37,8 @@ struct SidebarList: View {
     }
     private var favoriteProjects: [Project] { model.favoriteProjects }
 
+    @State private var macPhoneInfo = false
+
     var body: some View {
         @Bindable var model = model
         let counts = openCounts
@@ -60,6 +62,21 @@ struct SidebarList: View {
                     #if os(iOS)
                     // Card 18ADA170: always there; what is missing (right, limit, Mac) stands right below it.
                     PhoneEntryButton(look: .row).listRowBackground(Color.clear)
+                    #else
+                    // The call screen is iOS-only for now: the entry stays visible on the Mac and says so (card 18ADA170).
+                    Button { macPhoneInfo = true } label: {
+                        HStack(spacing: Space.s) {
+                            Image(systemName: "phone.fill").foregroundStyle(Color.brand)
+                            Text("phone.button").font(.body.weight(.semibold))
+                            Spacer()
+                        }
+                        .frame(minHeight: rowMinHeight)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("phone.entry")
+                    .listRowBackground(Color.clear)
+                    .alert("phone.mac.title", isPresented: $macPhoneInfo) { Button("phone.entry.close", role: .cancel) {} } message: { Text("phone.mac.text") }
                     #endif
                 }
                 // The four areas of the PWA; Jetzt, Überblick, Aktivität and Brain are "Weitere Ansichten" in Für dich.

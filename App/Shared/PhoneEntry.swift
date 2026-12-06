@@ -124,6 +124,7 @@ struct PhoneEntryButton: View {
             .accessibilityIdentifier("brain.call")
         case .bar, .row, .card:
             VStack(alignment: .leading, spacing: Space.xs) {
+                if look == .card { Divider() }
                 Button { entry.open(app, focus: focus) } label: {
                     HStack(spacing: Space.s) {
                         Image(systemName: "phone.fill").foregroundStyle(Color.brand).accessibilityHidden(true)
@@ -132,8 +133,9 @@ struct PhoneEntryButton: View {
                     }
                     .padding(.horizontal, Space.m)
                     .frame(maxWidth: look == .card ? nil : .infinity, minHeight: TapTarget.minimum, alignment: .leading)
-                    .background(Color.brand.opacity(0.12), in: Capsule())
-                    .overlay(Capsule().stroke(Color.brand.opacity(0.6), lineWidth: 1))
+                    // On a card the button must not look like an answer option: no fill, no frame, only a rule above it.
+                    .background(Color.brand.opacity(look == .card ? 0 : 0.12), in: Capsule())
+                    .overlay(Capsule().stroke(Color.brand.opacity(look == .card ? 0 : 0.6), lineWidth: 1))
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -196,6 +198,10 @@ struct PhoneEntryExplanation: View {
             return ("lock", "phone.start.notAllowed.title", "phone.failure.notAllowed")
         case .noRoute: return ("phone.down.circle", "phone.start.noRoute.title", "phone.failure.noRoute")
         case .limitReached:
+            if account?.usage?.limitCents == 0 {
+                if let who = account?.limitManagedBy { return ("exclamationmark.octagon", "phone.limit.title", "phone.limit.text.zero.by \(who)") }
+                return ("exclamationmark.octagon", "phone.limit.title", "phone.limit.text.zero")
+            }
             if let who = account?.limitManagedBy { return ("exclamationmark.octagon", "phone.limit.title", "phone.limit.text.by \(label) \(who)") }
             return ("exclamationmark.octagon", "phone.limit.title", "phone.limit.text.self \(label)")
         }

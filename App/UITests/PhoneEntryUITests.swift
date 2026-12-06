@@ -102,4 +102,15 @@ final class PhoneEntryUITests: XCTestCase {
         XCTAssertTrue(any(app, "phone.entry.explain").waitForExistence(timeout: 5))
         shot(app, "10-nicht-eingerichtet")
     }
+
+    func testLimitOfZeroSaysThatNothingIsFreeInsteadOfZeroOfZero() {
+        let app = launch("entry-limitzero")
+        XCTAssertTrue(app.buttons["phone.entry"].waitForExistence(timeout: 30))
+        app.buttons["phone.entry"].tap()
+        let text = any(app, "phone.entry.explain")
+        XCTAssertTrue(text.waitForExistence(timeout: 5))
+        XCTAssertTrue(text.label.contains("steht auf 0 €"), text.label)
+        XCTAssertFalse(text.label.contains("0 € von 0 €"), text.label)
+        shot(app, "11-grenze-null")
+    }
 }

@@ -14556,6 +14556,50 @@
           }
         }
       }
+    },
+    "phone.limit.text.zero": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Monatsgrenze für OpenAI steht auf 0 €, es ist nichts frei. Bis du die Grenze anhebst, kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.limit.text.zero.by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Monatsgrenze für OpenAI steht auf 0 €, es ist nichts frei. %@ kann die Grenze anheben. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.mac.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräche gibt es am Mac noch nicht"
+          }
+        }
+      }
+    },
+    "phone.mac.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gespräch mit dem Brain läuft auf dem iPhone und im Web. Schreiben kannst du dem Brain am Mac jederzeit."
+          }
+        }
+      }
     }
   }
 }

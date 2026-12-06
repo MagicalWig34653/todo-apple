@@ -89,6 +89,7 @@ struct PhoneCallPreviewHost: View {
         let json = switch scene {
         case "limit-before": #"{"allowed":true,\#(reached),"limitManagedBy":"Kim"}"#
         case "entry-limitreached": #"{"allowed":true,"routeConfigured":true,"brainReachable":true,\#(reached),"limitManagedBy":"Kim"}"#
+        case "entry-limitzero": #"{"allowed":true,"routeConfigured":true,"brainReachable":true,"usage":{"usedCents":0,"limitCents":0,"warning":false,"reached":true,"label":"0 € von 0 €"},"limitManagedBy":"Kim"}"#
         case "entry-notallowed": #"{"allowed":false,"routeConfigured":true,"brainReachable":true,"limitManagedBy":"Lino"}"#
         case "entry-noroute": #"{"allowed":true,"routeConfigured":false,"brainReachable":true,\#(usage),"limitManagedBy":"Lino"}"#
         case "entry-online": #"{"allowed":true,"routeConfigured":true,"brainReachable":true,\#(usage)}"#

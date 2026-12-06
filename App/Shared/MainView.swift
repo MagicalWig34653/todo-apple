@@ -350,7 +350,7 @@ struct PhoneTabs: View {
                 #if os(iOS)
                 // Card 18ADA170: fixed on every tab root, inside the tab's own safe area so the floating tab bar never covers it.
                 .safeAreaInset(edge: .bottom, spacing: 0) {
-                    PhoneEntryButton(look: .bar).padding(.horizontal, Space.page).padding(.vertical, Space.xs)
+                    PhoneEntryButton(look: .bar).padding(.horizontal, Space.page).padding(.vertical, Space.xs).frame(maxWidth: .infinity).background(Color.canvas)
                 }
                 #endif
                 // Tab roots only: pushed screens keep their own toolbar (project actions, command-center mode).
