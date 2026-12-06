@@ -14482,7 +14482,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server meldet einen Fehler"
+            "value": "Gespräch nicht gestartet"
           }
         }
       }
@@ -14492,7 +14492,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Server hat den Gesprächsbeginn nicht angenommen. Das liegt nicht an deiner Verbindung. Schreib dem Brain; wer den Server betreibt, schaut ins Server-Protokoll."
+            "value": "Das Gespräch konnte nicht starten. Der Fehler liegt bei deinem Server, nicht bei dir. Versuche es gleich noch einmal. Klappt es weiter nicht, sag dem Betreiber des Servers den Code unten."
           }
         }
       }
@@ -14502,7 +14502,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kanal für die Stimme kommt nicht durch"
+            "value": "Stimme kommt nicht durch"
           }
         }
       }
@@ -14512,7 +14512,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server ist erreichbar, aber die Leitung für die Stimme (WebSocket) kommt nicht durch. Meist lässt die Vorschaltung (Proxy) sie nicht passieren. Wer den Server betreibt, muss das freigeben. Bis dahin kannst du schreiben."
+            "value": "Das Gespräch hat angefangen, aber die Verbindung für die Stimme kommt nicht durch. Das muss der Betreiber deines Servers einrichten. Bis dahin kannst du schreiben."
           }
         }
       }
@@ -14522,7 +14522,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "OpenAI nicht erreichbar"
+            "value": "Sprachdienst nicht erreichbar"
           }
         }
       }
@@ -14532,7 +14532,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Server kommt gerade nicht zu OpenAI durch. Wer den Server betreibt, prüft Schlüssel und Internetzugang. Bis dahin kannst du schreiben."
+            "value": "Dein Server erreicht den Sprachdienst (OpenAI) gerade nicht. Das muss der Betreiber prüfen. Bis dahin kannst du schreiben."
           }
         }
       }
@@ -14543,6 +14543,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Technik: %@"
+          }
+        }
+      }
+    },
+    "phone.start.signedOut.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr angemeldet"
+          }
+        }
+      }
+    },
+    "phone.failure.signedOut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht mehr angemeldet. Melde dich neu an und versuche es dann noch einmal."
+          }
+        }
+      }
+    },
+    "phone.start.disconnected.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch unterbrochen"
           }
         }
       }

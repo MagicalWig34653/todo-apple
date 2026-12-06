@@ -2,7 +2,7 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused`
+// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused|signedout|streamblocked`
 
 private actor PreviewStream: PhoneStream {
     private var queue: [PhoneServerEvent]
@@ -40,10 +40,13 @@ private struct PreviewBackend: PhoneBackend {
         if scene == "notallowed" { throw APIError.forbidden(reason: nil) }
         if scene == "unreachable" { throw APIError.transport("offline") }
         if scene == "refused" { throw APIError.server(status: 502, reason: nil) }
+        if scene == "signedout" { throw APIError.unauthorized(reason: nil) }
         let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(#"{"localOnlySkipped":2}"#.utf8))
         return PhoneStart(id: UUID(), streamPath: "/preview", agenda: scene == "kubus" ? agenda : nil)
     }
     func openPhoneStream(_ path: String) async throws -> any PhoneStream {
+        if scene == "provider" { return PreviewStream([.state("Z11"), .ended("fehler")]) }
+        if scene == "streamblocked" { throw PhoneStreamError.handshake(status: 521) }
         let item = """
         {"type":"item","kind":"question","id":"\(UUID().uuidString)","project":"Todolino","task":"Server entschlacken",
          "text":"Sollen wir die alten Sync-Pfade jetzt entfernen?",

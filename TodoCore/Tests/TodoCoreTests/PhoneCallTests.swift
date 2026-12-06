@@ -174,6 +174,16 @@ private actor FakeBackend: PhoneBackend {
 }
 
 /// Abnahme f-5ba5a096 Runde 2 (N10): the month's state is read before any call.
+/// 0612 (AB95EE20): a retry is offered after a failed call, except where it cannot help.
+final class PhoneRetryTests: XCTestCase {
+    func testRetryOnlyWhereItCanHelp() {
+        for failure in [PhoneFailure.unreachable, .refused(code: 502), .streamBlocked(code: 521), .provider, .disconnected, .microphone, .noRoute] {
+            XCTAssertTrue(failure.canRetry, "\(failure)")
+        }
+        for failure in [PhoneFailure.signedOut, .notAllowed, .serverTooOld] { XCTAssertFalse(failure.canRetry, "\(failure)") }
+    }
+}
+
 final class PhoneAccountTests: XCTestCase {
     func testDecodesRightUsageAndWhoRaisesTheLimit() throws {
         let json = #"{"allowed":true,"usage":{"usedCents":500,"limitCents":500,"warning":true,"reached":true,"label":"5 € von 5 €"},"limitManagedBy":"Kim"}"#
@@ -287,7 +297,7 @@ final class PhoneAccountTests: XCTestCase {
                                  // 0612 (AB95EE20): an answer with an error is not „Server nicht erreichbar“.
                                  (.server(status: 500, reason: nil), .refused(code: 500)),
                                  (.server(status: 502, reason: nil), .refused(code: 502)),
-                                 (.unauthorized(reason: nil), .refused(code: 401)),
+                                 (.unauthorized(reason: nil), .signedOut),
                                  (.decoding("x"), .refused(code: nil))] {
             let call = PhoneCall(backend: FakeBackend(streams: [], startError: error), audio: FakeAudio())
             await call.start()

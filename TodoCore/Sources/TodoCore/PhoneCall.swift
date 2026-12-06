@@ -198,7 +198,9 @@ public enum PhoneFailure: Error, Hashable, Sendable {
     case microphone
     /// The network does not reach the server at all (offline, DNS, TLS, timeout).
     case unreachable
-    /// The server answered the start with an error that is not a decision (401, 5xx, a proxy page, an unreadable answer).
+    /// The server answered 401: the sign-in is gone; the person signs in again (no retry helps).
+    case signedOut
+    /// The server answered the start with an error that is not a decision (5xx, a proxy page, an unreadable answer).
     /// `code` is the HTTP status when there is one. Karte AB95EE20: this used to read „Server nicht erreichbar“.
     case refused(code: Int?)
     /// The server is reachable and the call began, but the call channel (WebSocket) never came up: a proxy in front of the
@@ -211,13 +213,15 @@ public enum PhoneFailure: Error, Hashable, Sendable {
     case actionFailed
 
     /// No call came about; shown as a sheet over #brain instead of an end screen.
+    /// A new call can help: not without the right, against an old server or without a sign-in.
+    public var canRetry: Bool { self != .notAllowed && self != .serverTooOld && self != .signedOut && self != .actionFailed }
     public var preventsStart: Bool { self != .disconnected && self != .actionFailed }
 
     /// Short technical addition for the sheet (never text of a server answer).
     public var detail: String? {
         switch self {
         case let .refused(code): code.map { "Code \($0)" }
-        case let .streamBlocked(code): code.map { "Gesprächskanal: Code \($0)" } ?? "Gesprächskanal: keine Antwort"
+        case let .streamBlocked(code): code.map { "Stimme: Code \($0)" } ?? "Stimme: keine Antwort"
         default: nil
         }
     }
@@ -299,7 +303,7 @@ public protocol PhoneBackend: Sendable {
         case .conflict: .noRoute
         case .notFound: .serverTooOld
         case let .server(status, _): .refused(code: status)
-        case .unauthorized: .refused(code: 401)
+        case .unauthorized: .signedOut
         case .decoding, .invalidResponse, .invalidInput: .refused(code: nil)
         default: .unreachable
         }
