@@ -76,6 +76,10 @@ struct SidebarList: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("phone.entry")
                     .listRowBackground(Color.clear)
+                    Text("phone.mac.note").font(.caption).foregroundStyle(Color.textSecondary).lineLimit(4)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("phone.entry.note")
+                        .listRowBackground(Color.clear)
                     .alert("phone.mac.title", isPresented: $macPhoneInfo) { Button("phone.entry.close", role: .cancel) {} } message: { Text("phone.mac.text") }
                     #endif
                 }

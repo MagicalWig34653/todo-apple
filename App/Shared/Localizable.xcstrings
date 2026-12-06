@@ -14600,6 +14600,17 @@
           }
         }
       }
+    },
+    "phone.mac.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Mac noch nicht möglich. Sprechen auf dem iPhone oder im Web, schreiben auch hier."
+          }
+        }
+      }
     }
   }
 }

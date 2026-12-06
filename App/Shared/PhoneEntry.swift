@@ -128,14 +128,15 @@ struct PhoneEntryButton: View {
                 Button { entry.open(app, focus: focus) } label: {
                     HStack(spacing: Space.s) {
                         Image(systemName: "phone.fill").foregroundStyle(Color.brand).accessibilityHidden(true)
-                        Text(title).font(look == .card ? .subheadline.weight(.medium) : .body.weight(.semibold)).foregroundStyle(Color.primary)
+                        Text(title).font(look == .card ? .subheadline.weight(.semibold) : .body.weight(.semibold)).foregroundStyle(look == .card ? Color.brand : Color.primary)
                         if look != .card { Spacer(minLength: 0) }
                     }
                     .padding(.horizontal, Space.m)
                     .frame(maxWidth: look == .card ? nil : .infinity, minHeight: TapTarget.minimum, alignment: .leading)
                     // On a card the button must not look like an answer option: no fill, no frame, only a rule above it.
+                    // On a card: an outlined button in the brand colour, unlike the filled answer options.
                     .background(Color.brand.opacity(look == .card ? 0 : 0.12), in: Capsule())
-                    .overlay(Capsule().stroke(Color.brand.opacity(look == .card ? 0 : 0.6), lineWidth: 1))
+                    .overlay(Capsule().stroke(look == .card ? Color.brand : Color.brand.opacity(0.6), lineWidth: look == .card ? 1.5 : 1))
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
