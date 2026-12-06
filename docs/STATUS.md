@@ -1,5 +1,9 @@
 # Apple – Status
 
+## 6.12.2026 (Auftrag f-b373bb9c, Karte 48BD0E19, PR #21)
+- PR #21 auf origin/main (2d2e84a) gebracht (Merge f767931, Konflikte nur in STATUS.md und entscheidungen.md, beide Seiten behalten); `swift test --package-path TodoCore` 714 Tests, 47 übersprungen, 0 Fehler. Mergebar; keine CI-Checks, `runner.yml` läuft nur für `TodoRunner/**`.
+- Smoke 1E1E5195 jetzt als PR #40 (auf #21 gestapelt, Commit 96e4c8a, 716 Tests grün). Nicht gemergt.
+
 ## 5.12.2026 (Nachforderung R3, Karte 48BD0E19, PR #21)
 - R3-1: Kopfzeile Brain: „Gespräch“ (roter Hörer) und „Anrufe“ (Uhr-Symbol), beide mit Wort. UI-Test `PhoneCallUITests/testHeaderButtonsAreTold` rot (Zeile 36), danach grün, `PhoneCallUITests` hell und dunkel 5/5. Bilder `docs/screenshots/telefon-t2-r4/`.
 - R3-4, R3-6, R3-7: unverändert, begründet in `entscheidungen.md`. R3-5 betrifft nur das Bildlabel an der Karte.
