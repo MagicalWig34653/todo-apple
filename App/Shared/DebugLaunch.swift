@@ -215,7 +215,7 @@ enum DebugLaunch {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("mac-jetzt-\(dark ? "dark" : "light").png"))
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         exit(0)
     }
@@ -249,7 +249,7 @@ enum DebugLaunch {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(shot.name).png"))
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         exit(0)
     }
@@ -282,7 +282,7 @@ enum DebugLaunch {
             guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
             host.cacheDisplay(in: host.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(shot.name).png"))
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         exit(0)
     }
@@ -323,7 +323,7 @@ enum DebugLaunch {
                 guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
                 host.cacheDisplay(in: host.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(name)-\(dark ? "dunkel" : "hell").png"))
-                window.contentView = nil
+                window.orderOut(nil); window.contentView = nil
             }
         }
         exit(0)
@@ -361,22 +361,35 @@ enum DebugLaunch {
             ((try? await client.connections()) ?? []).active.reduce(into: [:]) { $0[$1.displayName] = $1.projectIDs.count }
         }
         func open(dark: Bool) async -> (NSHostingView<AnyView>, NSWindow) {
+            // A real window with a hosting controller, so the sheet's title and its "Abbrechen"/"Sichern" items appear; the
+            // window is never shown, so it is told to look active (accent colour in the switches, enabled title bar).
             let view = AnyView(NewProjectSheet(parentID: nil).environment(model).tint(.brand)
+                .environment(\.controlActiveState, .key)
                 .environment(\.colorScheme, dark ? .dark : .light).preferredColorScheme(dark ? .dark : .light))
-            let host = NSHostingView(rootView: view)
-            host.frame = CGRect(origin: .zero, size: CGSize(width: 480, height: 520))
-            let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
+            let controller = NSHostingController(rootView: view)
+            let window = NSWindow(contentViewController: controller)
+            window.styleMask = [.titled, .closable]
+            window.setContentSize(CGSize(width: 480, height: 460))
             window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-            window.contentView = host
-            host.layoutSubtreeIfNeeded()
+            window.title = "Neues Projekt"
+            // Only a key window draws the switches in the app colour, so it is really shown for the moment of the pictures.
+            NSApp.setActivationPolicy(.regular)
+            window.setFrameOrigin(NSPoint(x: 80, y: 120))
+            NSApp.activate(ignoringOtherApps: true)
+            window.makeKeyAndOrderFront(nil)
+            window.layoutIfNeeded()
+            guard let host = controller.view as? NSHostingView<AnyView> else { exit(2) }
             for _ in 0..<60 where switches(in: host).count < 3 { try? await Task.sleep(for: .milliseconds(250)) }
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: .seconds(2))
+            window.layoutIfNeeded()
             return (host, window)
         }
         func shot(_ host: NSHostingView<AnyView>, _ name: String) {
-            host.layoutSubtreeIfNeeded()
-            guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
-            host.cacheDisplay(in: host.bounds, to: rep)
+            // The whole window frame: title bar, title and toolbar buttons around the content.
+            let frame = host.window?.contentView?.superview ?? host
+            frame.layoutSubtreeIfNeeded()
+            guard let rep = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { exit(2) }
+            frame.cacheDisplay(in: frame.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: url.appendingPathComponent("\(name).png"))
         }
         // The dialog lists the connections by name.
@@ -416,8 +429,9 @@ enum DebugLaunch {
             let first = state(host)
             report["firstTime-\(dark ? "dark" : "light")"] = first
             check(first == ["Brain": true, "Codex": false, "Wächter": false], "first time \(dark ? "dark" : "light"): \(first)")
+            await type("Neu Mac", in: host, window: window)
             shot(host, "mac-freigeben-erstes-mal-\(dark ? "dunkel" : "hell")")
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         // Light: Wächter on, name, save.
         do {
@@ -433,7 +447,7 @@ enum DebugLaunch {
             check(after["Brain"] == (before["Brain"] ?? 0) + 1, "light: brain \(after)")
             check(after["Wächter"] == (before["Wächter"] ?? 0) + 1, "light: wächter \(after)")
             check(after["Codex"] == before["Codex"], "light: codex \(after)")
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         // The choice was remembered after the create succeeded.
         for dark in [false, true] {
@@ -441,12 +455,12 @@ enum DebugLaunch {
             let again = state(host)
             report["remembered-\(dark ? "dark" : "light")"] = again
             check(again == ["Brain": true, "Codex": false, "Wächter": true], "remembered \(dark ? "dark" : "light"): \(again)")
+            await type("Neu Mac", in: host, window: window)
             shot(host, "mac-freigeben-vorbelegt-\(dark ? "dunkel" : "hell")")
             if dark {
                 flip("Wächter", in: host)
                 try? await Task.sleep(for: .milliseconds(600))
                 check(state(host)["Wächter"] == false, "Wächter did not switch off")
-                await type("Neu Mac Dunkel", in: host, window: window)
                 check(save(host), "save (dark) not pressable")
                 let afterLight = report["afterLight"] as? [String: Int] ?? [:]
                 let afterDark = await waitGrants { $0["Brain"] == (afterLight["Brain"] ?? 0) + 1 }
@@ -454,7 +468,7 @@ enum DebugLaunch {
                 check(afterDark["Brain"] == (afterLight["Brain"] ?? 0) + 1, "dark: brain \(afterDark)")
                 check(afterDark["Wächter"] == afterLight["Wächter"], "dark: wächter must not change \(afterDark)")
             }
-            window.contentView = nil
+            window.orderOut(nil); window.contentView = nil
         }
         report["failures"] = failures
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
@@ -500,7 +514,7 @@ enum DebugLaunch {
                     guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { exit(2) }
                     host.cacheDisplay(in: host.bounds, to: rep)
                     try? rep.representation(using: .png, properties: [:])?.write(to: file)
-                    window.contentView = nil
+                    window.orderOut(nil); window.contentView = nil
                 } else {
                     try? await Task.sleep(for: .seconds(settle))
                     let renderer = ImageRenderer(content: view)
