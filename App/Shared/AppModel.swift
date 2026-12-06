@@ -446,7 +446,7 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
@@ -824,12 +824,17 @@ final class AppModel {
         async let t = client.today()
         async let u = client.upcoming()
         async let n = client.upNext()
-        let result = await (try? t, try? u, try? n)
+        var nextOutcome = UpNextOutcome.loaded
+        var next: [PlanningTask]?
+        do { next = try await n } catch { nextOutcome = UpNextOutcome(error: error) }
+        let result = await (try? t, try? u)
         guard generation == sessionGeneration else { return }
+        // A cancelled load (view left, pull given up) is no answer: no error, no "loaded" either, the lists keep their state.
+        if nextOutcome == .cancelled { return }
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
-        if let n = result.2 { upNext = n }
-        upNextFailed = result.2 == nil
+        if let next { upNext = next }
+        upNextFailed = nextOutcome.failed(previous: upNextFailed)
         agendaLoaded = true
     }
 
@@ -862,6 +867,17 @@ final class AppModel {
     /// The last reload of `commandSummary` failed: the sidebar marks may be out of date.
     var attentionStale = false
 
+    /// "n neu" of the project chats (card 10a): per project for the sidebar, `forYou` for the "Für dich" row.
+    var chatUnread: ChatUnread?
+
+    /// Light fetch of the chat numbers; a failure (offline, older server without chat) keeps the last value.
+    func refreshChatUnread() async {
+        guard let client else { return }
+        let generation = sessionGeneration
+        guard let new = try? await client.chatUnread(), generation == sessionGeneration, new != chatUnread else { return }
+        chatUnread = new
+    }
+
     /// Up to three cards of the "Läuft" lane for the agent overview on "Für dich".
     var runningCards: [CommandCard] = []
 
@@ -879,6 +895,7 @@ final class AppModel {
             let running = center.lanes?.first { $0.lane == .running }?.cards ?? []
             if running != runningCards { runningCards = running }
             PushCoordinator.shared.updateBadge(attentionCount)
+            await refreshChatUnread()
         } catch is CancellationError {
         } catch APIError.notFound {
             // Older server without a command center: no marks, nothing to warn about.

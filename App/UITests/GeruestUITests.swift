@@ -384,6 +384,90 @@ final class PlanControlsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["„Als Nächstes“ konnte nicht geladen werden"].exists)
     }
 
+    // MARK: "Als Nächstes": the error state goes away (Nachforderung Build 40)
+
+    private let upNextErrorTitle = "„Als Nächstes“ konnte nicht geladen werden"
+    private let upNextEmptyTitle = "Nichts offen, das nicht blockiert ist."
+
+    private func openUpNext() {
+        let mode = app.buttons["Liste"]
+        if mode.waitForExistence(timeout: 5) { mode.tap() }
+        let section = app.segmentedControls["planSection"].buttons["Als Nächstes"]
+        XCTAssertTrue(section.waitForExistence(timeout: 15), "segment Als Nächstes")
+        section.tap()
+    }
+
+    private func shoot(_ name: String) throws {
+        guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { return }
+        Thread.sleep(forTimeInterval: 1.5)
+        try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(isPad ? "ipad" : "iphone")-aufgaben-als-naechstes-\(name).png"))
+    }
+
+    /// Before / during / after: the list, then the error state, then the list again after "Neu laden"; the error is gone.
+    func testUpNextErrorGoesAwayAfterReloadBeforeDuringAfter() throws {
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "before: the list")
+        XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists, "before: no error")
+        try shoot("vorher")
+        app.terminate()
+        try rules(["up-next": ["status": 500]])
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "during: the error state")
+        XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "during: not the empty state")
+        try shoot("fehler")
+        try rules([:])
+        app.buttons["Neu laden"].tap()
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "after: the list is back")
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "after: the error is gone")
+        XCTAssertFalse(app.buttons["Neu laden"].exists, "after: no \"Neu laden\" left")
+        try shoot("nachher")
+    }
+
+    /// "Nichts Neues": the reload is answered with an empty list. That is an answer: the error goes, "Nichts offen" stands.
+    func testUpNextErrorGoesAwayWhenTheAnswerIsEmpty() throws {
+        try rules(["up-next": ["status": 500]])
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "error state")
+        try rules(["up-next": ["status": 200, "body": [Any]()]])
+        app.buttons["Neu laden"].tap()
+        XCTAssertTrue(app.staticTexts[upNextEmptyTitle].waitForExistence(timeout: 20), "the empty answer says \"Nichts offen\"")
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "the error is gone")
+        XCTAssertFalse(app.buttons["Neu laden"].exists, "no \"Neu laden\" for an answered request")
+    }
+
+    /// Abbruch: the request breaks off without an answer. The error stays (no "Nichts offen"), "Neu laden" works again after.
+    func testUpNextErrorStaysWhenTheRequestBreaksOffAndGoesAfterTheNextAnswer() throws {
+        try rules(["up-next": ["status": 500]])
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "error state")
+        try rules(["up-next": ["drop": true]])
+        app.buttons["Neu laden"].tap()
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].exists, "still the error after a broken-off request")
+        XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "not \"Nichts offen\"")
+        XCTAssertTrue(app.buttons["Neu laden"].exists && app.buttons["Neu laden"].isHittable, "\"Neu laden\" is offered again")
+        try rules([:])
+        app.buttons["Neu laden"].tap()
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "the list after the next answer")
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "the error is gone")
+    }
+
+    /// A load the user walks away from (switches the section while it waits) is cancelled: that is no failure. While the answer
+    /// is still outstanding the view must not claim an error, and "Nichts offen" is not the answer either.
+    func testUpNextLeavingWhileLoadingShowsNoErrorAndTheListComesAfterwards() throws {
+        try rules(["up-next": ["hold": true]])
+        launch(); openTasks(); openUpNext()
+        app.segmentedControls["planSection"].buttons["Heute"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.segmentedControls["planSection"].buttons["Als Nächstes"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists, "a cancelled load is no error")
+        XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "and no \"Nichts offen\" while nothing was answered")
+        try rules([:])
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 30), "the list comes once the answer does")
+        XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists)
+    }
+
     private func rules(_ rules: [String: Any]) throws {
         var request = URLRequest(url: URL(string: "\(proxy)/__control")!)
         request.httpMethod = "POST"

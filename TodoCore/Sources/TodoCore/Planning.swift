@@ -238,3 +238,22 @@ extension APIClient {
         try await send("GET", "v1/planning/up-next", query: [.init(name: "timeZone", value: timeZone.identifier)])
     }
 }
+
+/// How the last "Als Nächstes" load ended. Only a real failure shows the error state: an answer (also an empty list) clears
+/// it, and a cancelled load (view left, pull given up) leaves the state as it was.
+public enum UpNextOutcome: Equatable, Sendable {
+    case loaded, failed, cancelled
+
+    public init(error: Error) {
+        if error is CancellationError || (error as? URLError)?.code == .cancelled { self = .cancelled } else { self = .failed }
+    }
+
+    /// The value of the "could not be loaded" flag after this outcome.
+    public func failed(previous: Bool) -> Bool {
+        switch self {
+        case .loaded: false
+        case .failed: true
+        case .cancelled: previous
+        }
+    }
+}

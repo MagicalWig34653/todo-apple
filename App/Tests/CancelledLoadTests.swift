@@ -92,10 +92,11 @@ final class CancelledLoadTests: XCTestCase {
         XCTAssertNil(app.noticeKey)
     }
 
-    func testProjectCommentsActivityAndAgents() async {
-        let comments = ProjectCommentsModel(projectID: UUID())
-        await cancelWhileLoading { await comments.load(self.app) }
-        XCTAssertFalse(comments.loaded)
+    func testProjectChatActivityAndAgents() async {
+        let chat = ProjectChatModel(projectID: UUID())
+        await cancelWhileLoading { await chat.load(self.app) }
+        XCTAssertFalse(chat.loaded)
+        XCTAssertFalse(chat.loadFailed)
         let activity = ActivityModel()
         await cancelWhileLoading { await activity.load(self.app) }
         XCTAssertFalse(activity.loaded)

@@ -2,6 +2,17 @@
 
 Bilder und Messungen zur Nachbesserung nach der Abnahme f-fd4bb6d2. Alle Bilder sind in `inventar.md` aufgeführt (Zustand | Bild | Anhang). Jedes App-Bild hat eine PWA-Entsprechung gleichen Namens (`pwa/pwa-<gerät>-…`), gleiches Backend, gleiches Konto, gleicher Tag (B13).
 
+# Nachforderung zum Upload-Tor Build 40 („Als Nächstes“, Fehleranzeige)
+
+| Punkt | Stand | Beleg |
+|---|---|---|
+| (1) Eintrag unter `anzeigen` im Nachweis | geliefert | `runtime/nachweise/todolino-apple-41/nachweis.json` (Build 41, weil sich der Code geändert hat; Build 40 wird nicht hochgeladen) |
+| (2) Bildfolge vorher, während, nachher | geliefert | `iphone/iphone-aufgaben-als-naechstes-vorher`, `…-fehler`, `…-nachher` (drei verschiedene Bilder, im Inventar beschriftet) |
+| (3) Tests zum Verschwinden bei Fehler, Abbruch, nichts Neues | rot dann grün | TodoCore `UpNextOutcomeTests` (rot: Typ fehlte; grün 4/4). UI: `testUpNextErrorGoesAwayAfterReloadBeforeDuringAfter`, `…WhenTheAnswerIsEmpty` (nichts Neues), `…StaysWhenTheRequestBreaksOffAndGoesAfterTheNextAnswer` (Abbruch der Anfrage), `testUpNextLeavingWhileLoadingShowsNoErrorAndTheListComesAfterwards` (Abbruch durch Wegschalten: **rot mit altem Code**, „a cancelled load is no error“, grün mit Korrektur). Die drei anderen UI-Tests waren auch mit altem Code grün (Beschreibung des Verhaltens, kein Rot-Beweis) |
+| (4) Lauf gegen das echte Backend | geliefert, mit Grenze | Proxy-Log und Backend-Log desselben Laufs im Nachweisordner. Die Fehler (500, Verbindungsabbruch, leere Antwort) spielt der Testproxy ein, das echte Backend kann man nicht auf Zuruf scheitern lassen; Vorher und Nachher stammen vom echten Backend (`forwarded: True`, GET `/v1/planning/up-next` im Backend-Log) |
+
+Gefunden dabei: ein abgebrochenes Laden (Ansicht verlassen) wurde als Ladefehler gewertet und zeigte die Fehleranzeige, obwohl nichts gescheitert war (`bba65e1` hatte `try?`). Jetzt `UpNextOutcome` in TodoCore: Antwort (auch leer) löscht den Fehler, Fehler und Verbindungsabbruch zeigen ihn, ein Abbruch ändert nichts.
+
 # Runde 2 (Abnahme f-b6526273: „Block“, Befunde B1–B14)
 
 Alle Bilder in diesem Ordner sind in Runde 2 neu aufgenommen (Inventar: `inventar.md`, 170 Bilder, keine zwei mit gleichem Inhalt). „Größte Schrift“ = AccessibilityXXXL.

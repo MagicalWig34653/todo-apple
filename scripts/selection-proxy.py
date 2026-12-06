@@ -12,7 +12,8 @@ failed and cancelled states can be seen and asserted.
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
                   up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, calls-list, calls-get, calls-outcome)
                   A rule may hold a request ({"hold": true}) until the next /__control.
-                  A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
+                  A rule with "drop": true closes the connection without an answer (a broken-off request).
+                A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
   GET  /__log     [{"rule": "preview", "status": 200, "forwarded": true, "request": {...}}, ...] answered requests of a
                   rule, oldest first ("request": the JSON body the app sent, if any)
 
@@ -85,6 +86,10 @@ class Proxy(BaseHTTPRequestHandler):
         # "hold": true keeps the request until the next /__control replaces the rules (the app gives up after its 60 s timeout).
         while rule.get("hold") and rules.get(name) is rule:
             time.sleep(0.2)
+        if rule.get("drop"):   # the request breaks off without any answer (connection closed)
+            if name: log.append({"rule": name, "status": 0, "forwarded": False}); print(log[-1], flush=True)
+            self.close_connection = True
+            return self.connection.close()
         status = rule.get("status", 200)
         if "body" in rule:
             headers, data, forwarded = [("content-type", "application/json")], json.dumps(rule["body"]).encode(), False
