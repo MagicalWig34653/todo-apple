@@ -1,515 +1,527 @@
 {
-  "control" : {
-    "dark" : "#000000",
-    "light" : "#000000"
+ "control": {
+  "dark": "#000000",
+  "light": "#000000"
+ },
+ "environment": {
+  "activationPolicy": "prohibited",
+  "appActive": false,
+  "frame": "{{-20000, -20052}, {1280, 872}}",
+  "hostingController": true,
+  "windowClass": "NSWindow",
+  "windowOnScreen": false
+ },
+ "shots": [
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-feed-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.feed)",
+   "scheme": "light",
+   "screen": "feed",
+   "selectedRowIndex": 4,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
   },
-  "environment" : {
-    "activationPolicy" : "prohibited",
-    "appActive" : false,
-    "frame" : "{{-20000, -20052}, {1280, 872}}",
-    "hostingController" : true,
-    "windowClass" : "NSWindow",
-    "windowOnScreen" : false
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-tasks-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.tasks)",
+   "scheme": "light",
+   "screen": "tasks",
+   "selectedRowIndex": 5,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
   },
-  "shots" : [
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-projects-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.projects)",
+   "scheme": "light",
+   "screen": "projects",
+   "selectedRowIndex": 6,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-search-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.search)",
+   "scheme": "light",
+   "screen": "search",
+   "selectedRowIndex": 7,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-commandcenter-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.commandCenter)",
+   "scheme": "light",
+   "screen": "commandcenter",
+   "selectedRowIndex": -1,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-upnext-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.tasks)",
+   "scheme": "light",
+   "screen": "upnext",
+   "selectedRowIndex": 5,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-calendar-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.tasks)",
+   "scheme": "light",
+   "screen": "calendar",
+   "selectedRowIndex": 5,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-project-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.project(39950C0D-BCFE-40F0-BDDC-DC66BC7617D2))",
+   "scheme": "light",
+   "screen": "project",
+   "selectedRowIndex": 11,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": [
     {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-feed-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.feed)",
-      "scheme" : "light",
-      "screen" : "feed",
-      "selectedRowIndex" : 4,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
+     "height": 32,
+     "placeholder": "Name",
+     "width": 636
     },
     {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-tasks-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.tasks)",
-      "scheme" : "light",
-      "screen" : "tasks",
-      "selectedRowIndex" : 5,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-projects-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.projects)",
-      "scheme" : "light",
-      "screen" : "projects",
-      "selectedRowIndex" : 6,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-search-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.search)",
-      "scheme" : "light",
-      "screen" : "search",
-      "selectedRowIndex" : 7,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-commandcenter-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.commandCenter)",
-      "scheme" : "light",
-      "screen" : "commandcenter",
-      "selectedRowIndex" : -1,
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : true,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-upnext-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.tasks)",
-      "scheme" : "light",
-      "screen" : "upnext",
-      "selectedRowIndex" : 5,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-calendar-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.tasks)",
-      "scheme" : "light",
-      "screen" : "calendar",
-      "selectedRowIndex" : 5,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-project-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.project(DDAC5976-A590-4B35-B78D-625719582B25))",
-      "scheme" : "light",
-      "screen" : "project",
-      "selectedRowIndex" : 11,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-        {
-          "height" : 32,
-          "placeholder" : "Name",
-          "width" : 636
-        },
-        {
-          "height" : 16,
-          "placeholder" : "Beschreibung hinzufügen",
-          "width" : 636
-        }
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-task-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.project(DDAC5976-A590-4B35-B78D-625719582B25))",
-      "scheme" : "light",
-      "screen" : "task",
-      "selectedRowIndex" : 11,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-        {
-          "height" : 32,
-          "placeholder" : "Name",
-          "width" : 536
-        },
-        {
-          "height" : 16,
-          "placeholder" : "Beschreibung hinzufügen",
-          "width" : 536
-        },
-        {
-          "height" : 28.5,
-          "placeholder" : "Titel",
-          "width" : 340
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Beschreibung",
-          "width" : 320
-        },
-        {
-          "height" : 21,
-          "placeholder" : "Neues Label",
-          "width" : 310
-        },
-        {
-          "height" : 22,
-          "placeholder" : "Unteraufgabe hinzufügen",
-          "width" : 316
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Nachricht schreiben",
-          "width" : 312
-        }
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-account-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.account)",
-      "scheme" : "light",
-      "screen" : "account",
-      "selectedRowIndex" : -1,
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : true,
-      "textFields" : [
-        {
-          "height" : 28.5,
-          "placeholder" : "Titel",
-          "width" : 340
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Beschreibung",
-          "width" : 320
-        },
-        {
-          "height" : 21,
-          "placeholder" : "Neues Label",
-          "width" : 310
-        },
-        {
-          "height" : 22,
-          "placeholder" : "Unteraufgabe hinzufügen",
-          "width" : 316
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Nachricht schreiben",
-          "width" : 312
-        }
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-zeit-board-light.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.search)",
-      "scheme" : "light",
-      "screen" : "zeit-board",
-      "selectedRowIndex" : 7,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-feed-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.feed)",
-      "scheme" : "dark",
-      "screen" : "feed",
-      "selectedRowIndex" : 4,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-tasks-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.tasks)",
-      "scheme" : "dark",
-      "screen" : "tasks",
-      "selectedRowIndex" : 5,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-projects-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.projects)",
-      "scheme" : "dark",
-      "screen" : "projects",
-      "selectedRowIndex" : 6,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : true,
-      "contentHasText" : false,
-      "file" : "mac-search-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.search)",
-      "scheme" : "dark",
-      "screen" : "search",
-      "selectedRowIndex" : 7,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-commandcenter-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.commandCenter)",
-      "scheme" : "dark",
-      "screen" : "commandcenter",
-      "selectedRowIndex" : -1,
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : true,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-upnext-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.tasks)",
-      "scheme" : "dark",
-      "screen" : "upnext",
-      "selectedRowIndex" : 5,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-calendar-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.tasks)",
-      "scheme" : "dark",
-      "screen" : "calendar",
-      "selectedRowIndex" : 5,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-project-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.project(DDAC5976-A590-4B35-B78D-625719582B25))",
-      "scheme" : "dark",
-      "screen" : "project",
-      "selectedRowIndex" : 11,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-        {
-          "height" : 32,
-          "placeholder" : "Name",
-          "width" : 636
-        },
-        {
-          "height" : 16,
-          "placeholder" : "Beschreibung hinzufügen",
-          "width" : 636
-        }
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-task-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.project(DDAC5976-A590-4B35-B78D-625719582B25))",
-      "scheme" : "dark",
-      "screen" : "task",
-      "selectedRowIndex" : 11,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-        {
-          "height" : 32,
-          "placeholder" : "Name",
-          "width" : 536
-        },
-        {
-          "height" : 16,
-          "placeholder" : "Beschreibung hinzufügen",
-          "width" : 536
-        },
-        {
-          "height" : 28.5,
-          "placeholder" : "Titel",
-          "width" : 340
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Beschreibung",
-          "width" : 320
-        },
-        {
-          "height" : 21,
-          "placeholder" : "Neues Label",
-          "width" : 310
-        },
-        {
-          "height" : 22,
-          "placeholder" : "Unteraufgabe hinzufügen",
-          "width" : 316
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Nachricht schreiben",
-          "width" : 312
-        }
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-account-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.account)",
-      "scheme" : "dark",
-      "screen" : "account",
-      "selectedRowIndex" : -1,
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : true,
-      "textFields" : [
-        {
-          "height" : 28.5,
-          "placeholder" : "Titel",
-          "width" : 340
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Beschreibung",
-          "width" : 320
-        },
-        {
-          "height" : 21,
-          "placeholder" : "Neues Label",
-          "width" : 310
-        },
-        {
-          "height" : 22,
-          "placeholder" : "Unteraufgabe hinzufügen",
-          "width" : 316
-        },
-        {
-          "height" : 24,
-          "placeholder" : "Nachricht schreiben",
-          "width" : 312
-        }
-      ]
-    },
-    {
-      "clickPath" : false,
-      "contentHasText" : false,
-      "file" : "mac-zeit-board-dark.png",
-      "modelSelection" : "Optional(TodoApp.SidebarItem.search)",
-      "scheme" : "dark",
-      "screen" : "zeit-board",
-      "selectedRowIndex" : 7,
-      "selectionColor" : "#000000",
-      "selectionLabelColor" : "n\/a",
-      "selectionOK" : true,
-      "sidebarSelectionLegible" : false,
-      "textFields" : [
-
-      ]
+     "height": 16,
+     "placeholder": "Beschreibung hinzuf\u00fcgen",
+     "width": 636
     }
-  ],
-  "sidebarRows" : [
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    ""
-  ]
+   ]
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-task-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.project(39950C0D-BCFE-40F0-BDDC-DC66BC7617D2))",
+   "scheme": "light",
+   "screen": "task",
+   "selectedRowIndex": 11,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": [
+    {
+     "height": 32,
+     "placeholder": "Name",
+     "width": 536
+    },
+    {
+     "height": 16,
+     "placeholder": "Beschreibung hinzuf\u00fcgen",
+     "width": 536
+    },
+    {
+     "height": 28.5,
+     "placeholder": "Titel",
+     "width": 340
+    },
+    {
+     "height": 24,
+     "placeholder": "Beschreibung",
+     "width": 320
+    },
+    {
+     "height": 21,
+     "placeholder": "Neues Label",
+     "width": 310
+    },
+    {
+     "height": 22,
+     "placeholder": "Unteraufgabe hinzuf\u00fcgen",
+     "width": 316
+    },
+    {
+     "height": 24,
+     "placeholder": "Nachricht schreiben",
+     "width": 312
+    }
+   ]
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-account-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.account)",
+   "scheme": "light",
+   "screen": "account",
+   "selectedRowIndex": -1,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": [
+    {
+     "height": 28.5,
+     "placeholder": "Titel",
+     "width": 340
+    },
+    {
+     "height": 24,
+     "placeholder": "Beschreibung",
+     "width": 320
+    },
+    {
+     "height": 21,
+     "placeholder": "Neues Label",
+     "width": 310
+    },
+    {
+     "height": 22,
+     "placeholder": "Unteraufgabe hinzuf\u00fcgen",
+     "width": 316
+    },
+    {
+     "height": 24,
+     "placeholder": "Nachricht schreiben",
+     "width": 312
+    }
+   ]
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-zeit-board-light.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.search)",
+   "scheme": "light",
+   "screen": "zeit-board",
+   "selectedRowIndex": 7,
+   "selectionColor": "#EAEAEE",
+   "selectionContrast": 17.5,
+   "selectionOK": true,
+   "sidebarBackground": "#F8F8F8",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-feed-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.feed)",
+   "scheme": "dark",
+   "screen": "feed",
+   "selectedRowIndex": 4,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-tasks-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.tasks)",
+   "scheme": "dark",
+   "screen": "tasks",
+   "selectedRowIndex": 5,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-projects-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.projects)",
+   "scheme": "dark",
+   "screen": "projects",
+   "selectedRowIndex": 6,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": true,
+   "contentHasText": false,
+   "file": "mac-search-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.search)",
+   "scheme": "dark",
+   "screen": "search",
+   "selectedRowIndex": 7,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-commandcenter-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.commandCenter)",
+   "scheme": "dark",
+   "screen": "commandcenter",
+   "selectedRowIndex": -1,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-upnext-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.tasks)",
+   "scheme": "dark",
+   "screen": "upnext",
+   "selectedRowIndex": 5,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-calendar-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.tasks)",
+   "scheme": "dark",
+   "screen": "calendar",
+   "selectedRowIndex": 5,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-project-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.project(39950C0D-BCFE-40F0-BDDC-DC66BC7617D2))",
+   "scheme": "dark",
+   "screen": "project",
+   "selectedRowIndex": 11,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": [
+    {
+     "height": 32,
+     "placeholder": "Name",
+     "width": 636
+    },
+    {
+     "height": 16,
+     "placeholder": "Beschreibung hinzuf\u00fcgen",
+     "width": 636
+    }
+   ]
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-task-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.project(39950C0D-BCFE-40F0-BDDC-DC66BC7617D2))",
+   "scheme": "dark",
+   "screen": "task",
+   "selectedRowIndex": 11,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": [
+    {
+     "height": 32,
+     "placeholder": "Name",
+     "width": 536
+    },
+    {
+     "height": 16,
+     "placeholder": "Beschreibung hinzuf\u00fcgen",
+     "width": 536
+    },
+    {
+     "height": 28.5,
+     "placeholder": "Titel",
+     "width": 340
+    },
+    {
+     "height": 24,
+     "placeholder": "Beschreibung",
+     "width": 320
+    },
+    {
+     "height": 21,
+     "placeholder": "Neues Label",
+     "width": 310
+    },
+    {
+     "height": 22,
+     "placeholder": "Unteraufgabe hinzuf\u00fcgen",
+     "width": 316
+    },
+    {
+     "height": 24,
+     "placeholder": "Nachricht schreiben",
+     "width": 312
+    }
+   ]
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-account-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.account)",
+   "scheme": "dark",
+   "screen": "account",
+   "selectedRowIndex": -1,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": [
+    {
+     "height": 28.5,
+     "placeholder": "Titel",
+     "width": 340
+    },
+    {
+     "height": 24,
+     "placeholder": "Beschreibung",
+     "width": 320
+    },
+    {
+     "height": 21,
+     "placeholder": "Neues Label",
+     "width": 310
+    },
+    {
+     "height": 22,
+     "placeholder": "Unteraufgabe hinzuf\u00fcgen",
+     "width": 316
+    },
+    {
+     "height": 24,
+     "placeholder": "Nachricht schreiben",
+     "width": 312
+    }
+   ]
+  },
+  {
+   "clickPath": false,
+   "contentHasText": false,
+   "file": "mac-zeit-board-dark.png",
+   "modelSelection": "Optional(TodoApp.SidebarItem.search)",
+   "scheme": "dark",
+   "screen": "zeit-board",
+   "selectedRowIndex": 7,
+   "selectionColor": "#4A4A4C",
+   "selectionContrast": 8.79,
+   "selectionOK": true,
+   "sidebarBackground": "#323235",
+   "sidebarSelectionLegible": true,
+   "source": "windowserver",
+   "textFields": []
+  }
+ ],
+ "sidebarRows": [
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  "",
+  ""
+ ]
 }

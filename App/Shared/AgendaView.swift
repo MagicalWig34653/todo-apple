@@ -42,6 +42,7 @@ struct TodayView: View {
     var body: some View {
         List {
             ScreenHeader(title: "view.plan", subtitle: Date().formatted(.dateTime.weekday(.wide).day().month(.wide)) + summary)
+            PlanControls.row
             if overdue.isEmpty && today.isEmpty && !model.agendaLoaded {
                 SkeletonRows().listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.canvas)
             }
@@ -108,6 +109,7 @@ struct UpcomingView: View {
         ScrollViewReader { proxy in
             List {
                 ScreenHeader(title: "view.plan", subtitle: selected.formatted(.dateTime.month(.wide).year()))
+                PlanControls.row
                 WeekStrip(days: days, selected: $selected, hasTasks: { groups[$0] != nil }) { day in
                     withAnimation { proxy.scrollTo(day, anchor: .top) }
                 }
@@ -149,6 +151,7 @@ struct UpNextView: View {
     var body: some View {
         List {
             ScreenHeader(title: "view.plan", subtitle: String(localized: "upNext.hint"))
+            PlanControls.row
             if model.upNext.isEmpty && !model.agendaLoaded {
                 SkeletonRows().listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.canvas)
             }
@@ -157,7 +160,19 @@ struct UpNextView: View {
         .taskListStyle()
         .overlay {
             if model.upNext.isEmpty && model.agendaLoaded {
-                EmptyState(symbol: "checkmark.circle", title: "upNext.empty", tint: .tileGreen)
+                if model.upNextFailed {
+                    // Not "Nichts offen": the answer did not come. What happened plus the way out.
+                    ContentUnavailableView {
+                        Label { Text("upNext.failed").lineLimit(nil).fixedSize(horizontal: false, vertical: true) } icon: { Image(systemName: "exclamationmark.triangle").foregroundStyle(Color.dueOverdue) }
+                    } description: {
+                        Text("upNext.failedHint").foregroundStyle(Color.textSecondary)
+                    } actions: {
+                        Button("upNext.reload") { Task { await model.reloadAgenda() } }.buttonStyle(.borderedProminent).accessibilityIdentifier("upNext.reload")
+                    }
+                    .accessibilityIdentifier("upNext.failed")
+                } else {
+                    EmptyState(symbol: "checkmark.circle", title: "upNext.empty", tint: .tileGreen)
+                }
             }
         }
         .toolbarTitleDisplayMode(.inline)

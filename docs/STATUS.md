@@ -1,5 +1,13 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 Umbau Schritt 1 Nachbesserung 2 (Auftrag f-b6526273, Abnahme „Block“, Karte 1B8D2CE0), Branch `umbau-schritt1-nachbesserung2`
+- Befund → Commit: B1/B6/B10 `bba65e1`, `7749b0a`; B2 `5f7d6fa`; B3/B5 `2b0bfd1`, `e85db70`; B4 `49ecd42` und neue Bilder `ec0fef9`; Tests angepasst `8e26c02`. Zeile je Befund: `design/app-wie-pwa/belege/schritt1-nachbesserung/README.md`.
+- Tests rot zuerst: `PlanControlsUITests` 3/3 rot mit altem Code, dann grün; Push-Test mit erfundener Kennung rot. Grün nach Merge von origin/main: TodoCore 716 Tests (49 übersprungen), `PlanControlsUITests`, Plan-Test, drei iPad-Tests (frischer Simulator), `SidebarAttentionUITests` (Seed `SIDEBAR`).
+- Nicht lückenlos: `SidebarAttentionUITests.testLight` war im ersten Lauf nach Kaltstart rot, im Einzellauf grün. Gesamtlauf der Suite nicht gelaufen (Zeitlimit), nur klassenweise.
+- Mac dunkel (B2): Ursache war das Aufnahmewerkzeug; die App war dunkel (Auswahlkontrast 8,79 : 1 dunkel, 17,5 : 1 hell).
+- Lehre: `cacheDisplay` rendert AppKit-Seitenleisten falsch, Window-Server-Aufnahme nutzen; Aussehen nicht innerhalb eines App-Laufs wechseln. Push-Test mit erfundener Kennung zeigt „nicht mehr offen“. Seeds je Testklasse beachten (`SIDEBAR` für `SidebarAttentionUITests`, `CONFIRMATIONS=1` bricht die Bestätigungs-Tests). Fehlendes Backend-Binary: `swift build --product App` im Backend-Worktree.
+- Build 39 (Karte A99A2B17) enthält nur Runde 1; Runde 2 braucht einen neuen Build (Upload erst nach Freigabe des Brain).
+
 ## 6.12.2026 TestFlight 0.1.1 (39) nachgeholt (Karte A99A2B17, Erwartung f-c7210c0c)
 - Hochgeladen aus `72b7230` (origin/main, Nummer 39 in `2d2e84a`): iOS 16:33 (Build-ID `26447484-f379-4b7d-a7e9-fd1b76e49a2f`) und macOS 16:35 (`c9988bde-f68a-4f29-9586-31dfefca6bff`), beide `VALID`, Gruppe „intern“ (`IN_BETA_TESTING`), extern nur zuweisbar (`READY_FOR_BETA_SUBMISSION`, nichts eingereicht), `usesNonExemptEncryption=false`, „Was testen“ de-DE gelesen und gleich der Datei. Upload nur über `tools/testflight-upload.sh` nach Freigabe des Upload-Tors (16:31). Belege `~/Development/orchestrator/runtime/nachweise/todolino-apple-39-k5/`.
 - Enthalten: 145 Commits seit Build 37 (Telefon T2-U/T3, Umbau Schritt 1, Freigeben für, Seitenleisten-Markierung, Zeitanzeige).

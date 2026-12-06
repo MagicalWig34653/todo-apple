@@ -14417,6 +14417,36 @@
         }
       }
     },
+    "upNext.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„Als Nächstes“ konnte nicht geladen werden"
+          }
+        }
+      }
+    },
+    "upNext.failedHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort vom Server fehlt. Deine Aufgaben sind nicht weg."
+          }
+        }
+      }
+    },
+    "upNext.reload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        }
+      }
+    },
     "upNext.empty": {
       "localizations": {
         "de": {
