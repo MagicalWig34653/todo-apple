@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 Mac-Bilder Runde 3 (Karte 752EA185, Abnahme f-00fdbe5f Runde 2, Befund B4), Branch `k9/swift-freigeben-fuer`
+
+- Befund B4: Die Mac-Bilder zeigten nur den Inhalt eines nie angezeigten Fensters (kein Titel, keine Knöpfe, graue Schalter). Der Render (`DebugLaunch.renderAccess`, nur DEBUG/macOS) hostet den Dialog jetzt per `NSHostingController` in einem echten, kurz angezeigten und aktiven Fenster (Titel „Neues Projekt“, Abbrechen/Sichern, Schalter in App-Farbe) und fotografiert den ganzen Fensterrahmen; vor jedem Bild ist ein Name getippt, „Sichern“ ist aktiv (N4).
+- Lauf `scripts/mac-access-e2e.sh`: `access-render: OK`, keine Fehler; Server vor/nach hell/nach dunkel: Brain 1/2/3, Wächter 1/2/2, Codex 1/1/1. Produktcode unverändert, nur Beleg-Werkzeug.
+- Nicht erneut gelaufen: iPad-UI-Test nach ff84387 (N5, Simulator-Warteschlange, Produktcode seitdem unverändert).
+
 ## Nachtrag 06.12.2026 Nachforderung zu „Freigeben für“ (Karte 752EA185, Abnahme f-00fdbe5f „Needs changes“), Branch `k9/swift-freigeben-fuer`
 - Befund 1 (Mac-Beleg) → `DebugLaunch.renderAccess` (`TODO_DEBUG_ACCESS_RENDER=<dir>`, nur DEBUG/macOS): das echte `NewProjectSheet` offscreen im echten Mac-Programm, die echten `NSSwitch`-Schalter per `performClick`, „Sichern“ über die DEBUG-Naht `DebugLaunch.pressSave` (die Funktion `save()` hinter dem Knopf; offscreen gibt es keine Werkzeugleiste). Gegen natives Backend, Serverstand zurückgelesen, `report.json` ohne Fehler: erstes Mal nur Brain an (hell und dunkel); Wächter an + Name + Sichern: Brain 1→2, Wächter 1→2, Codex 1; danach vorbelegt Brain und Wächter; Wächter aus + Sichern: Brain 3, Wächter 2, Codex 1. Lauf: `scripts/mac-access-e2e.sh`. Bilder `mac-freigeben-*.png` (hell und dunkel). Grenze: Der Knopf selbst wird nicht angeklickt (Naht), die Schalter schon; die Schalter wirken grau, weil das Fenster offscreen nicht aktiv ist.
 - Befund 2 (Bild „erstes Mal“) → `NewProjectAccessTour` macht `projekt-freigeben-erstes-mal-hell.png` vor dem Umschalten; `-gewaehlt-hell` und `-vorbelegt-dunkel` heißen jetzt eindeutig. iPhone-Lauf grün.
