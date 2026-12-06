@@ -158,7 +158,11 @@ struct SplitLayout: View {
     var body: some View {
         NavigationSplitView {
             SidebarList(linking: false)
+                #if os(iOS)
+                .navigationTitle("")   // the title bar of the list below already says "Todolino"
+                #else
                 .navigationTitle("app.title")
+                #endif
                 .navigationSplitViewColumnWidth(
                     min: min(sidebarMin, 400), ideal: min(sidebarIdeal, 400), max: max(SidebarMetrics.columnMax, min(sidebarIdeal, 400)))
                 .safeAreaInset(edge: .bottom) { SyncStatusBar() }
@@ -241,15 +245,12 @@ private struct DetailInspector: ViewModifier {
 /// agents sit behind the avatar menu.
 enum PhoneTab: Hashable { case forYou, tasks, projects, search }
 
-/// Segments of the list view of "Aufgaben" (Heute, Anstehend, Eingang).
+/// Segments of the list view of "Aufgaben", in the order of the PWA (Heute, Anstehend, Als Nächstes, Eingang).
 enum PlanSection: String, CaseIterable, Identifiable {
-    case today, upcoming, inbox
+    case today, upcoming, upNext, inbox
     var id: String { rawValue }
-    var item: SidebarItem {
-        switch self { case .today: .today; case .upcoming: .upcoming; case .inbox: .inbox }
-    }
     var title: LocalizedStringKey {
-        switch self { case .today: "view.today"; case .upcoming: "view.upcoming"; case .inbox: "view.inbox" }
+        switch self { case .today: "view.today"; case .upcoming: "view.upcoming"; case .upNext: "view.upNext"; case .inbox: "view.inbox" }
     }
 }
 
@@ -362,7 +363,7 @@ struct PhoneTabs: View {
     }
 }
 
-/// "Aufgaben": list (Heute, Anstehend, Eingang as segments) or calendar; labels and filters from the toolbar.
+/// "Aufgaben": list (Heute, Anstehend, Als Nächstes, Eingang as segments) or calendar; labels and filters from the toolbar.
 struct PlanView: View {
     @Environment(AppModel.self) private var model
 
@@ -375,6 +376,7 @@ struct PlanView: View {
                 switch model.planSection {
                 case .today: TodayView()
                 case .upcoming: UpcomingView()
+                case .upNext: UpNextView()
                 case .inbox: InboxView()
                 }
             }
@@ -388,7 +390,8 @@ struct PlanView: View {
                     .pickerStyle(.segmented).labelsHidden()
                     .accessibilityIdentifier("planMode")
                     // Filter und Etiketten: not in the bar, where "+" and the avatar stand alone.
-                    NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag").labelStyle(.iconOnly).tapTarget() }
+                    NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag").font(.subheadline).tapTarget() }
+                        .fixedSize()
                         .accessibilityIdentifier("plan.labels")
                 }
                 if model.planMode == .list {
@@ -417,13 +420,13 @@ struct InboxView: View {
 
     var body: some View {
         List {
-            ScreenHeader(title: "view.inbox", subtitle: items.isEmpty ? nil : String(localized: "agenda.openCount \(items.count)"))
+            ScreenHeader(title: "view.plan", subtitle: items.isEmpty ? nil : String(localized: "agenda.openCount \(items.count)"))
             ForEach(items) { TaskRow(task: $0).taskRowInsets() }
         }
         .taskListStyle()
         .overlay { if items.isEmpty { EmptyState(symbol: "tray", title: "inbox.empty", message: "inbox.emptyHint", tint: .tileBlue) } }
         .toolbarTitleDisplayMode(.inline)
-        .navigationTitle("view.inbox")
+        .navigationTitle(TodayView.barTitle)
         .refreshable { await model.reload() }
         .quickAdd()
     }
@@ -463,6 +466,7 @@ private struct PlanPreview: View {
 #Preview("Plan Heute light") { PlanPreview(.today).preferredColorScheme(.light) }
 #Preview("Plan Heute dark") { PlanPreview(.today).preferredColorScheme(.dark) }
 #Preview("Plan Heute accessibility5") { PlanPreview(.today).dynamicTypeSize(.accessibility5) }
+#Preview("Plan Als Nächstes light") { PlanPreview(.upNext).preferredColorScheme(.light) }
 #Preview("Plan Anstehend light") { PlanPreview(.upcoming).preferredColorScheme(.light) }
 #Preview("Plan Eingang dark") { PlanPreview(.inbox).preferredColorScheme(.dark) }
 #Preview("Plan Kalender light") { PlanPreview(.today, .calendar).preferredColorScheme(.light) }

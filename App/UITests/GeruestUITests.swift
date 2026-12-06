@@ -55,7 +55,7 @@ final class GeruestUITests: XCTestCase {
             tapScrolling(app.buttons[row])
             XCTAssertTrue(arrived(title), "\(row) -> \(title) in 1 tap")
         }
-        for (segment, mode) in [("Heute", "Liste"), ("Anstehend", "Liste"), ("Eingang", "Liste"), ("Kalender", "Kalender")] {
+        for (segment, mode) in [("Heute", "Liste"), ("Anstehend", "Liste"), ("Als Nächstes", "Liste"), ("Eingang", "Liste"), ("Kalender", "Kalender")] {
             home()
             app.tabBars.buttons["Aufgaben"].tap()                                   // Tipp 1
             XCTAssertTrue(app.buttons["Liste"].waitForExistence(timeout: 10), "Liste / Kalender umschalten")
@@ -64,7 +64,7 @@ final class GeruestUITests: XCTestCase {
             if mode == "Liste" {
                 XCTAssertTrue(app.segmentedControls["planSection"].buttons[segment].isSelected, "\(segment) selected")
             } else {
-                XCTAssertTrue(app.navigationBars["Kalender"].waitForExistence(timeout: 10), "Kalender")
+                XCTAssertTrue(app.buttons["Kalender"].isSelected, "Kalender selected")
             }
         }
         home()
@@ -107,7 +107,7 @@ final class GeruestUITests: XCTestCase {
         // Aufgaben: Tipp 1 Seitenleiste, Tipp 2 Segment.
         app.descendants(matching: .any)["sidebar.tasks"].tap()
         app.buttons["Kalender"].tap()
-        XCTAssertTrue(app.navigationBars["Kalender"].waitForExistence(timeout: 10), "Kalender in 2 taps")
+        XCTAssertTrue(app.buttons["Kalender"].isSelected, "Kalender in 2 taps")
         app.buttons["Liste"].tap()
         app.segmentedControls["planSection"].buttons["Eingang"].tap()
         XCTAssertTrue(app.segmentedControls["planSection"].buttons["Eingang"].isSelected, "Eingang in 3 taps at most from the sidebar")
@@ -118,29 +118,124 @@ final class GeruestUITests: XCTestCase {
         }
     }
 
+    // MARK: Abnahme f-fd4bb6d2 (iPhone and iPad)
+
+    /// B1/B7: "Aufgaben" has the PWA's four segments, "Als Nächstes" lists what is open and not blocked, and the title
+    /// stays "Aufgaben" whatever segment is open.
+    func testTasksHasUpNextAndKeepsItsTitle() throws {
+        openArea("Aufgaben", "sidebar.tasks")
+        app.buttons["Liste"].tap()
+        let segments = app.segmentedControls["planSection"].buttons
+        XCTAssertEqual(segments.allElementsBoundByIndex.map(\.label), ["Heute", "Anstehend", "Als Nächstes", "Eingang"])
+        for name in ["Heute", "Anstehend", "Als Nächstes", "Eingang"] {
+            segments[name].tap()
+            XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier == 'screenTitle' AND label == 'Aufgaben'"))
+                .firstMatch.waitForExistence(timeout: 10), "\(name): title Aufgaben")
+        }
+        segments["Als Nächstes"].tap()
+        XCTAssertTrue(app.staticTexts["Offen und nicht blockiert, nach Priorität und Fälligkeit."].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 15), "seeded open tasks listed")
+        XCTAssertFalse(app.staticTexts["Nichts offen, das nicht blockiert ist."].exists, "not the empty state")
+        attach("aufgaben-als-naechstes")
+        // B8: labels and filters are named, not only a tag symbol.
+        XCTAssertGreaterThan(app.buttons["plan.labels"].frame.width, 70, "Etiketten with its word")
+    }
+
+    /// B2: one destination, one name.
+    func testForYouUsesTheNamesOfThePWA() throws {
+        openArea("Für dich", "sidebar.forYou")
+        let overview = app.buttons["forYou.commandCenter"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 15))
+        XCTAssertEqual(overview.label, "Überblick")
+        let all = app.buttons["forYou.today.all"]
+        if isPad == false {
+            for _ in 0..<8 where !all.exists { app.swipeUp() }
+            XCTAssertEqual(all.label, "Alle in Aufgaben")
+        }
+    }
+
+    /// B3: "Weitere Ansichten" is announced at the top of "Für dich"; every one of them is two taps away.
+    func testMoreViewsAreAnnouncedAtTheTop() throws {
+        for (row, title) in [("moreViews.now", "Jetzt"), ("moreViews.overview", "Überblick"),
+                             ("moreViews.activity", "Aktivität"), ("moreViews.brain", "Brain")] {
+            home()
+            openArea("Für dich", "sidebar.forYou")
+            let jump = app.buttons["moreViews.jump"]
+            XCTAssertTrue(jump.waitForExistence(timeout: 15), "entry at the top")
+            if !jump.isHittable { app.swipeDown(); app.swipeDown() }
+            XCTAssertLessThan(jump.frame.minY, app.frame.height / 2, "on the first screen, upper half")
+            let named = jump.label + " " + String(describing: jump.value ?? "")
+            for name in ["Jetzt", "Überblick", "Aktivität", "Brain"] { XCTAssertTrue(named.contains(name), "\(name) named") }
+            jump.tap()                                                              // Tipp 1
+            let target = app.buttons[row]
+            XCTAssertTrue(target.waitForExistence(timeout: 5) && target.isHittable, "\(row) on screen without scrolling")
+            target.tap()                                                            // Tipp 2
+            XCTAssertTrue(arrived(title), "\(row) -> \(title)")
+        }
+    }
+
+    /// B9: iPad: "+" sits at the same place in all four areas (and "Aufgabe erstellen" stays in the sidebar).
+    func testPadPlusIsInEveryArea() throws {
+        try XCTSkipUnless(isPad, "iPad")
+        for id in ["sidebar.forYou", "sidebar.tasks", "sidebar.projects", "sidebar.search"] {
+            app.descendants(matching: .any)[id].tap()
+            XCTAssertTrue(app.buttons["quickAddButton"].waitForExistence(timeout: 10), "\(id): +")
+        }
+    }
+
     // MARK: Bilder (nur mit TODO_TOUR_OUT)
 
-    /// Je Bereich ein Bild, hell und dunkel: iPhone die vier Reiter, iPad die vier Bereiche der Seitenleiste.
+    /// Bilder für die Abnahme, hell und dunkel, normale und größte Schrift (iPhone und iPad im Hochformat):
+    /// die vier Bereiche, Aufgaben mit jedem Segment und Kalender, „Weitere Ansichten“ und das Avatar-Menü.
     func testTourScreens() throws {
         guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { throw XCTSkip("TODO_TOUR_OUT not set") }
         try FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
         let device = isPad ? "ipad" : "iphone"
-        for look in ["light", "dark"] {
+        for (look, large) in [("light", false), ("dark", false), ("light", true), ("dark", true)] {
             app.terminate()
             if isPad { XCUIDevice.shared.orientation = .portrait }   // im Querformat schneidet der Screenshot ab
             app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", look]
+                + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] : [])
             app.launch()
-            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30))
+            // Am iPad mit größter Schrift startet die App ohne Seitenleiste (nur Inhalt): dann über "+" erkennen, Seitenleiste öffnen.
+            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30)
+                          || app.buttons["quickAddButton"].waitForExistence(timeout: 10), "app is up (\(look), large \(large))")
+            let suffix = (look == "light" ? "hell" : "dunkel") + (large ? "-gross" : "")
+            func shot(_ name: String) throws {
+                Thread.sleep(forTimeInterval: 2)
+                try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(device)-\(name)-\(suffix).png"))
+            }
             for (name, tab, side) in [("fuer-dich", "Für dich", "sidebar.forYou"), ("aufgaben", "Aufgaben", "sidebar.tasks"),
                                       ("projekte", "Projekte", "sidebar.projects"), ("suche", "Suche", "sidebar.search")] {
-                if isPad { app.descendants(matching: .any)[side].tap() } else { app.tabBars.buttons[tab].tap() }
-                Thread.sleep(forTimeInterval: 2)
-                try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(device)-\(name)-\(look == "light" ? "hell" : "dunkel").png"))
+                openArea(tab, side)
+                try shot(name)
             }
+            if large { continue }
+            openArea("Für dich", "sidebar.forYou")
+            let jump = app.buttons["moreViews.jump"]
+            if jump.waitForExistence(timeout: 10) { jump.tap(); try shot("weitere-ansichten") }
+            openArea("Aufgaben", "sidebar.tasks")
+            if app.buttons["Liste"].waitForExistence(timeout: 10) { app.buttons["Liste"].tap() }
+            for (name, segment) in [("anstehend", "Anstehend"), ("als-naechstes", "Als Nächstes"), ("eingang", "Eingang")] {
+                app.segmentedControls["planSection"].buttons[segment].tap(); try shot("aufgaben-\(name)")
+            }
+            app.buttons["Kalender"].tap(); try shot("aufgaben-kalender")
+            app.buttons["accountMenu"].tap(); try shot("avatar-menue")
         }
     }
 
     // MARK: helpers
+
+    private func openArea(_ tab: String, _ sidebar: String) {
+        if isPad {
+            let row = app.descendants(matching: .any)[sidebar]
+            if !row.waitForExistence(timeout: 3) {   // Seitenleiste zugeklappt (größte Schrift): über den Knopf der Leiste öffnen
+                let toggle = app.buttons.matching(NSPredicate(format: "identifier == 'ToggleSidebar' OR label CONTAINS[c] 'Seitenleiste'")).firstMatch
+                if toggle.exists { toggle.tap() }
+            }
+            row.tap()
+        } else { app.tabBars.buttons[tab].tap() }
+    }
 
     /// The screen is open: its bar title, or its page header where the bar stays empty (Jetzt, Überblick).
     private func arrived(_ title: String) -> Bool {

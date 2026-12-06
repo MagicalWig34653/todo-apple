@@ -72,7 +72,7 @@ final class AppModel {
     var pendingPrefs: [UUID: ProjectPrefsPatch] = [:]
     var prefsFlushing = false
     var selection: SidebarItem? = nil { didSet { adoptPlan(selection) } }
-    /// Which view of "Aufgaben" is open: list (Heute, Anstehend, Eingang) or calendar. Selecting one of the old
+    /// Which view of "Aufgaben" is open: list (Heute, Anstehend, Als Nächstes, Eingang) or calendar. Selecting one of the old
     /// destinations (`.today`, `.calendar`, from a push or a link) switches the view here.
     var planSection: PlanSection = .today
     var planMode: PlanMode = .list
@@ -118,6 +118,8 @@ final class AppModel {
     @ObservationIgnored var pushLinkRefreshing = false
     var today: [PlanningTask] = []
     var upcoming: [PlanningTask] = []
+    /// "Als Nächstes": open and not blocked, by priority and due date (server order).
+    var upNext: [PlanningTask] = []
     var teams: [Team] = []
     var teamInvitations: [TeamMembership] = []
     /// Localization key of a transient notice (for example after a version conflict).
@@ -444,7 +446,7 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
@@ -821,10 +823,12 @@ final class AppModel {
         let generation = sessionGeneration
         async let t = client.today()
         async let u = client.upcoming()
-        let result = await (try? t, try? u)
+        async let n = client.upNext()
+        let result = await (try? t, try? u, try? n)
         guard generation == sessionGeneration else { return }
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
+        if let n = result.2 { upNext = n }
         agendaLoaded = true
     }
 

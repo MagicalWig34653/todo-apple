@@ -47,6 +47,7 @@ struct FeedView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if showsSystemStatus { SystemStatusBar() }
+                if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
                 if !Self.debugPostsOnly { ForMeSection(model: forMe) { await reload() } }
                 if showsAgentOverview { AgentOverviewCard() }
                 if model.unsupported {
@@ -62,7 +63,7 @@ struct FeedView: View {
                     if !today.isEmpty { todaySection(today) }
                     if !model.state.posts.isEmpty { posts }
                 }
-                if showsAgentOverview, !Self.debugPostsOnly { moreViews }
+                if showsAgentOverview, !Self.debugPostsOnly { moreViews.id(Self.moreViewsAnchor) }
             }
             .pageMargins().padding(.top, Space.m)
             // Room below the last card.
@@ -207,6 +208,34 @@ struct FeedView: View {
             }
             .cardSurface()
         }
+    }
+
+    private static let moreViewsAnchor = "moreViews.anchor"
+
+    /// B3: "Weitere Ansichten" sit at the end of "Für dich" like in the PWA; this line at the top says so and names them,
+    /// so Jetzt, Überblick, Aktivität and Brain are two taps away (this line, then the row) without hunting.
+    private func moreViewsJump(_ proxy: ScrollViewProxy) -> some View {
+        Button { withAnimation { proxy.scrollTo(Self.moreViewsAnchor, anchor: .top) } } label: {
+            HStack(spacing: Space.s) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text("moreViews.title").font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
+                    Text("moreViews.jump.list").font(.footnote).foregroundStyle(Color.textSecondary)
+                }
+                Spacer(minLength: Space.s)
+                Image(systemName: "chevron.down").font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+            }
+            .padding(.horizontal, Space.m)
+            .tapTarget()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("moreViews.title"))
+        .accessibilityValue(Text("moreViews.jump.list"))
+        .accessibilityAddTraits(.isButton)
+        .accessibilityIdentifier("moreViews.jump")
     }
 
     private func moreRow(_ id: String, _ title: LocalizedStringKey, _ item: SidebarItem) -> some View {
