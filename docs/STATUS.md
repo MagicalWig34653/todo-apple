@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 Build 41 hochgeladen (Auftrag f-d74a0019, Karte 1B8D2CE0)
+- Build 41 (Version 0.1.1, Archiv aus main `10eb2e3`, Bundle `de.linolaske.todo`) über `tools/testflight-upload.sh todolino-apple 41 …` hochgeladen: „Upload succeeded“, EXPORT SUCCEEDED; vorher per `asc builds list` frei (höchste 39). Build 40 nie hochgeladen.
+- App Store Connect: Build-ID `f74bc2b5-24cc-461a-9320-267659c7f03d`, `VALID`; Gruppe „intern“ (automatisch, `IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false` (Exportkonformität); „Was testen“ (`de-DE`, 734 Zeichen) gesetzt und per `test-notes view` gleich der Datei `runtime/nachweise/todolino-apple-41/was-testen-de-41.txt`.
+- Offen: Gerätetest durch Lino. Kein App-Store-Release.
+- Lehre: Die interne Gruppe „intern“ bekommt jeden Build selbst; `add-groups` dafür liefert 422 und ist unnötig.
+
 ## Nachtrag 06.12.2026 Nachforderung zum Upload-Tor Build 40 (Auftrag f-b6526273, „Als Nächstes“), Branch `nachforderung-build40-als-naechstes`
 - Fehler gefunden: ein abgebrochenes Laden (Ansicht verlassen) zeigte die Fehleranzeige von „Als Nächstes“. Behoben mit `UpNextOutcome` (TodoCore) und Rückkehr ohne Zustandsänderung in `reloadAgenda`.
 - Tests: `UpNextOutcomeTests` rot (Typ fehlte), dann grün; vier UI-Tests, davon der Abbruch-Test rot mit altem `AppModel`, grün mit Korrektur. Bildfolge vorher/während/nachher und Proxy-/Backend-Log: `design/app-wie-pwa/belege/schritt1-nachbesserung/` und `runtime/nachweise/todolino-apple-41/`.

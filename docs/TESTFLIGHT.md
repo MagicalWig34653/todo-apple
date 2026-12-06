@@ -271,3 +271,8 @@ Deploy wie PhpStorm: Sync-Ansicht je Ziel, Holen als Pull Request, Prod über SF
 - macOS: "Upload succeeded" 00:59, EXPORT SUCCEEDED, Build-ID `e1cba811-41c0-4f57-bb46-5e3de619bccd`, `VALID`.
 - Beide: Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt und per `test-notes view` gleich der Datei (1706 Zeichen). Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-37/`.
 - Kein App-Store-Release. Wirkt gegen den Live-Server erst nach dessen Deploy (Vertrag deploy.yaml 1.10.0, bleibt bei Lino). Nicht geprüft: Gerätetest.
+
+## Upload Stand 10eb2e3 (2026-12-06, nur iOS, Version 0.1.1 (41), Karte 1B8D2CE0)
+Fehleranzeige „Als Nächstes“ (abgebrochenes Laden ist kein Fehler) und Aufbau wie die PWA. Nummer 41 durch `build-number.sh` in `10eb2e3` reserviert (vorher per `asc builds list` frei, höchste 39). Nachweis `runtime/nachweise/todolino-apple-41/`, Freigabe Brain (Upload-Tor), Upload nur über `tools/testflight-upload.sh`.
+- iOS: „Upload succeeded“, EXPORT SUCCEEDED, Build-ID `f74bc2b5-24cc-461a-9320-267659c7f03d`, `VALID`.
+- Gruppe „intern“ (`IN_BETA_TESTING`, automatisch), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; „Was testen“ (`de-DE`) gleich der Datei. Nicht geprüft: Gerätetest.
