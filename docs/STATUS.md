@@ -1,5 +1,14 @@
 # Apple – Status
 
+## Nachtrag 06.12.2026 Umbau Schritt 1 Nachbesserung (Auftrag f-b6526273, Karte 1B8D2CE0), Branch `umbau-schritt1-nachbesserung`
+- Behoben: B1 „Als Nächstes“ in Aufgaben (wie PWA), B2 ein Name „Überblick“ und „Alle in Aufgaben“ (`AppWordingTests`), B3 „Weitere Ansichten“ oben in Für dich (zwei Tipps), B7 Titel „Aufgaben“, B8 Etiketten mit Text, B9 „+“ am iPad in allen Bereichen, B11 Seitenleistentitel; B6 und B11 (iPad-Fenstertitel) begründet. Mac-Prüfwerkzeug (`DebugWindowShots`, `verify-mac-window.py`) auf die neue Seitenleiste umgestellt.
+- Tests: rot zuerst (`AppWordingTests` 5 Schlüssel). Grün: `swift test --package-path TodoCore` 679 Tests, 45 übersprungen, 0 Fehler; `GeruestUITests` iPhone und iPad; `PushDeepLinkUITests` 9/9; `SidebarAttentionUITests.testLight` (Ursache der Röte: Backend-Binary vom 03.12., jetzt frisches Binary); `testLargeTextReachesTheSameDestinations` (veraltete Annahme seit 65124E26, Assertion auf Umbruch); `IncomingCallUITests` und `AttachmentViewerUITests` 28/28; `PipelineUITests`, `RecurrenceUITests`. Mac-Fenster-Harness 22 Bilder.
+- Nicht lückenlos: Der eine Gesamtlauf der iPhone-Suite hat das Zeitlimit erreicht (nach ReviewNoteLock abgebrochen) und zeigte 8 rote Tests in Klassen, die danach einzeln grün liefen (Folgefehler im langen Lauf, Zustand der Simulator-App). Klassen hinter ReviewNoteLock im Alphabet nur einzeln (SidebarAttention) gelaufen.
+- Bilder: `design/app-wie-pwa/belege/schritt1-nachbesserung/` (Inventar, README mit Zeile je Befund, Kontrastmessung `scripts/kontrast-messung.py`).
+- Korrektur (B14): PR #35 hatte keine Checks für die Apple-Dateien, aber Prüfungen des Backends liefen grün; der Satz „keine CI-Checks“ in Nachtrag Schritt 1 galt nur für `runner.yml`.
+- Build 38 wird nicht hochgeladen; nach dem Merge neuer Build, Meldung am Upload-Tor, Upload erst nach Freigabe des Brain.
+- Lehre: Ein veraltetes Backend-Binary färbt UI-Tests rot; vor Rotbefunden `TODO_BACKEND_BIN` auf frischen Build setzen. Lange Gesamtläufe zerfallen bei Zeitlimit: Suite klassenweise starten.
+
 ## Nachtrag 06.12.2026 Umbau Schritt 1 Gerüst (Karte 1B8D2CE0, Erwartung f-fd4bb6d2), Branch `k5/umbau-schritt1-geruest`
 - Neu: vier Reiter (Für dich, Aufgaben, Projekte, Suche), „+“ und Avatar oben rechts statt schwebendem Knopf, Aufgaben mit Liste/Kalender (Heute/Anstehend/Eingang) und Etiketten in der Kopfzeile, „Weitere Ansichten“ in Für dich (Jetzt, Überblick, Aktivität, Brain), iPad-Seitenleiste mit „Aufgabe erstellen“, vier Bereichen, Projekten und Konto unten. Worte wie die PWA („Aufgaben“, „Überblick“).
 - Geprüft: `GeruestUITests` (erst rot, dann grün; jedes bisherige Ziel in höchstens 2 Tipps), TodoCore 678 Tests grün, iOS- und macOS-Build grün (macOS unsigniert), Anlege-Tests, Jetzt/Pipeline/Brain angepasst und grün.
