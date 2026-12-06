@@ -197,7 +197,9 @@ final class GeruestUITests: XCTestCase {
             app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", look]
                 + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] : [])
             app.launch()
-            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30))
+            // Am iPad mit größter Schrift startet die App ohne Seitenleiste (nur Inhalt): dann über "+" erkennen, Seitenleiste öffnen.
+            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30)
+                          || app.buttons["quickAddButton"].waitForExistence(timeout: 10), "app is up (\(look), large \(large))")
             let suffix = (look == "light" ? "hell" : "dunkel") + (large ? "-gross" : "")
             func shot(_ name: String) throws {
                 Thread.sleep(forTimeInterval: 2)
@@ -225,7 +227,14 @@ final class GeruestUITests: XCTestCase {
     // MARK: helpers
 
     private func openArea(_ tab: String, _ sidebar: String) {
-        if isPad { app.descendants(matching: .any)[sidebar].tap() } else { app.tabBars.buttons[tab].tap() }
+        if isPad {
+            let row = app.descendants(matching: .any)[sidebar]
+            if !row.waitForExistence(timeout: 3) {   // Seitenleiste zugeklappt (größte Schrift): über den Knopf der Leiste öffnen
+                let toggle = app.buttons.matching(NSPredicate(format: "identifier == 'ToggleSidebar' OR label CONTAINS[c] 'Seitenleiste'")).firstMatch
+                if toggle.exists { toggle.tap() }
+            }
+            row.tap()
+        } else { app.tabBars.buttons[tab].tap() }
     }
 
     /// The screen is open: its bar title, or its page header where the bar stays empty (Jetzt, Überblick).
