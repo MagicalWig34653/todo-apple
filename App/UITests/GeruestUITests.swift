@@ -210,7 +210,16 @@ final class GeruestUITests: XCTestCase {
                 openArea(tab, side)
                 try shot(name)
             }
-            if large { continue }
+            if large {
+                // B1/B5: at the largest size the switch is a menu; the calendar must be reachable and is shown too.
+                openArea("Aufgaben", "sidebar.tasks")
+                let mode = app.descendants(matching: .any)["planMode"]
+                if mode.waitForExistence(timeout: 10) {
+                    mode.tap()
+                    if app.buttons["Kalender"].waitForExistence(timeout: 5) { app.buttons["Kalender"].tap(); try shot("aufgaben-kalender") }
+                }
+                continue
+            }
             openArea("Für dich", "sidebar.forYou")
             let jump = app.buttons["moreViews.jump"]
             if jump.waitForExistence(timeout: 10) { jump.tap(); try shot("weitere-ansichten") }
