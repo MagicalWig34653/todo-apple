@@ -449,7 +449,7 @@ private struct ChatLineBreak: LayoutValueKey { static let defaultValue = false }
 private struct ChatGlue: LayoutValueKey { static let defaultValue = false }
 
 /// Words and chips left to right, wrapping at the proposed width; a `ChatLineBreak` view starts a new line.
-private struct ChatFlowLayout: Layout {
+struct ChatFlowLayout: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
 
@@ -554,7 +554,6 @@ struct ChatMessageComposer: View {
     let send: (String) -> Void
     @FocusState private var focused: Bool
 
-    private var trigger: ChatTrigger? { ChatRefs.activeTrigger(in: draft) }
     private var empty: Bool { draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     private var knownCards: [(id: UUID, title: String)] {
         var seen = Set<UUID>()
@@ -566,7 +565,7 @@ struct ChatMessageComposer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            suggestions
+            ChatPickList(draft: $draft, cards: knownCards, people: people) { focused = true }
             HStack(alignment: .bottom, spacing: Space.s) {
                 TextField(accessible: thread.kind == .project ? "chat.placeholder.project" : "chat.placeholder.card", text: $draft, axis: .vertical)
                     .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($focused)
@@ -592,17 +591,25 @@ struct ChatMessageComposer: View {
         let text = draft; draft = ""
         send(text)
     }
+}
 
-    @ViewBuilder private var suggestions: some View {
-        if let t = trigger {
-            let cards = t.kind == .card ? ChatRefs.filterCards(knownCards, query: t.query, title: \.title) : []
+/// The cards (`#`) and people (`@`) offered while one is being typed; used by the chat and the assistant field.
+struct ChatPickList: View {
+    @Binding var draft: String
+    let cards: [(id: UUID, title: String)]
+    var people: [Assignee] = []
+    let picked: () -> Void
+
+    var body: some View {
+        if let t = ChatRefs.activeTrigger(in: draft) {
+            let found = t.kind == .card ? ChatRefs.filterCards(cards, query: t.query, title: \.title) : []
             let named = t.kind == .user ? ChatRefs.filterCards(people, query: t.query, title: \.displayName) : []
-            if !cards.isEmpty || !named.isEmpty {
+            if !found.isEmpty || !named.isEmpty {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(t.kind == .card ? "chat.pick.card" : "chat.pick.person").font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary)
                         .padding(.horizontal, Space.m).padding(.top, Space.s)
-                    ForEach(cards, id: \.id) { c in pick(Text(verbatim: c.title), token: ChatRefs.cardToken(title: c.title, id: c.id), id: "chat.pick.card.\(c.id)") }
-                    ForEach(named) { p in pick(Text(verbatim: p.displayName), token: ChatRefs.userToken(name: p.displayName, id: p.userID), id: "chat.pick.person") }
+                    ForEach(found, id: \.id) { c in pick(t, Text(verbatim: c.title), token: ChatRefs.cardToken(title: c.title, id: c.id), id: "chat.pick.card.\(c.id)") }
+                    ForEach(named) { p in pick(t, Text(verbatim: p.displayName), token: ChatRefs.userToken(name: p.displayName, id: p.userID), id: "chat.pick.person") }
                 }
                 .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m))
                 .overlay(RoundedRectangle(cornerRadius: Radius.m).strokeBorder(Color.hairline))
@@ -611,10 +618,10 @@ struct ChatMessageComposer: View {
         }
     }
 
-    private func pick(_ label: Text, token: String, id: String) -> some View {
+    private func pick(_ trigger: ChatTrigger, _ label: Text, token: String, id: String) -> some View {
         Button {
-            if let t = trigger { draft = ChatRefs.applyPick(to: draft, trigger: t, token: token) }
-            focused = true
+            draft = ChatRefs.applyPick(to: draft, trigger: trigger, token: token)
+            picked()
         } label: { label.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.m).tapTarget() }
         .buttonStyle(.plain).accessibilityIdentifier(id)
     }

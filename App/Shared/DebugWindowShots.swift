@@ -51,6 +51,18 @@ enum DebugWindowShots {
             if let p = m.projects.first(where: { $0.name == "Todolino" }) { m.selectedProjectID = p.id }
             try? await Task.sleep(for: .seconds(2))
         },
+        // Chat 10b App: the assistant as right column; run with TODO_DEBUG_WINDOW_ONLY=assistant and E2E_ASSISTANT_RUNNER.
+        Step(key: "assistant", item: nil, offset: nil) { m in
+            m.path = []; m.selection = .search
+            try? await Task.sleep(for: .milliseconds(500))
+            if let p = m.projects.first(where: { $0.name == "Todolino" }) { m.selectedProjectID = p.id }
+            try? await Task.sleep(for: .seconds(1))
+            m.assistant.open()
+            for _ in 0..<100 where !m.assistant.started { try? await Task.sleep(for: .milliseconds(100)) }
+            if m.assistant.messages?.isEmpty == true { m.assistant.send("Was ist bei diesem Projekt noch offen?", context: m.assistantViewContext, m) }
+            for _ in 0..<300 where m.assistant.messages?.contains(where: { $0.role == .assistant }) != true { try? await Task.sleep(for: .milliseconds(100)) }
+            try? await Task.sleep(for: .seconds(1))
+        },
         Step(key: "account", item: nil, offset: nil) { $0.selection = .account },
         // Card 5483B935 (filter of the project overview); run with TODO_DEBUG_WINDOW_ONLY=ueberblick,ueberblick-leer
         Step(key: "ueberblick", item: nil, offset: nil) { m in await overview(m, OverviewFilter(status: "open")) },
@@ -99,7 +111,7 @@ enum DebugWindowShots {
     /// `TODO_DEBUG_WINDOW_ONLY=a,b`: only these steps.
     private static var activeSteps: [Step] {
         // "zeit-board" needs its own seed (LiveZeitanzeigeTests): without it the step only repeats "Suche" under another name.
-        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { $0.key != "zeit-board" && !$0.key.hasPrefix("ueberblick") } }
+        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { !["zeit-board", "assistant"].contains($0.key) && !$0.key.hasPrefix("ueberblick") } }
         let keys = only.split(separator: ",").map(String.init)
         return steps.filter { keys.contains($0.key) }
     }

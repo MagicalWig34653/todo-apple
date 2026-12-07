@@ -1,0 +1,596 @@
+import SwiftUI
+import TodoCore
+
+// MARK: Assistant: sheet on the iPhone, right column on iPad and Mac (concept §10.11, mock-ups apple-*-assistent r3).
+
+/// The button "Assistent" in the bar; it keeps its word on every width and shows whether the assistant is open.
+struct AssistantButton: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        Button { app.toggleAssistant() } label: {
+            Text("assistant.title").fontWeight(.semibold)
+                .padding(.horizontal, Space.s).padding(.vertical, Space.xxs)
+                .background(app.assistant.isOpen ? Color.brand.opacity(0.14) : .clear, in: Capsule())
+        }
+        .accessibilityValue(app.assistant.isOpen ? Text("assistant.opened") : Text(verbatim: ""))
+        .accessibilityIdentifier("assistant.open")
+    }
+}
+
+struct AssistantPanel: View {
+    enum Style { case sheet, column }
+    let style: Style
+    @Environment(AppModel.self) private var app
+
+    private var assistant: AssistantModel { app.assistant }
+    private var ready: Bool { assistant.started && assistant.status?.available == true }
+    private var viewContext: AssistantViewContext { app.assistantViewContext }
+    private var context: AssistantViewContext { assistant.detached == viewContext ? .none : viewContext }
+
+    var body: some View {
+        Group {
+            switch style {
+            case .sheet:
+                NavigationStack {
+                    content
+                        .navigationTitle("assistant.title")
+                        #if os(iOS)
+                        .navigationBarTitleDisplayMode(.inline)
+                        #endif
+                        .toolbar {
+                            if ready {
+                                ToolbarItem(placement: .cancellationAction) { historyToggle }
+                            }
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("done") { assistant.close() }.accessibilityIdentifier("assistant.done")
+                            }
+                        }
+                }
+            case .column:
+                VStack(spacing: 0) {
+                    columnHeader
+                    Divider()
+                    content
+                }
+            }
+        }
+        .tint(.brand)
+        .task(id: assistant.reloads) {
+            await assistant.start(app)
+            await assistant.poll(app)
+        }
+        .onChange(of: viewContext) { assistant.detached = nil }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("assistant.panel")
+    }
+
+    private var columnHeader: some View {
+        HStack(spacing: Space.s) {
+            Text("assistant.title").font(.headline).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: Space.s)
+            if ready {
+                historyToggle.buttonStyle(.bordered)
+                if !assistant.showsHistory, assistant.conversationID != nil {
+                    Button("assistant.new") { assistant.show(nil) }.buttonStyle(.bordered).accessibilityIdentifier("assistant.new")
+                }
+            }
+        }
+        .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+    }
+
+    private var historyToggle: some View {
+        Button(assistant.showsHistory ? "assistant.history.back" : "assistant.history") {
+            assistant.showsHistory.toggle()
+            if assistant.showsHistory {
+                assistant.deleteFailed = false
+                Task { await assistant.loadConversations(app) }
+            }
+        }
+        .accessibilityIdentifier("assistant.history")
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            if ready, !assistant.showsHistory {
+                contextLine
+                Divider()
+            }
+            if assistant.statusFailed, assistant.status == nil {
+                AssistantFailure(id: "assistant.statusFailed") { Task { await assistant.start(app) } }
+                Spacer()
+            } else if !assistant.started {
+                loading
+                Spacer()
+            } else if let status = assistant.status {
+                if !status.available { AssistantBlocked(status: status, projectID: context.projectID, leave: leave) }
+                else if assistant.showsHistory { AssistantHistory() }
+                else { AssistantConversationView(status: status, context: context, leave: leave) }
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.canvas)
+    }
+
+    private var loading: some View {
+        HStack(spacing: Space.s) {
+            ProgressView()
+            Text("assistant.loading").font(.subheadline).foregroundStyle(Color.textSecondary)
+        }
+        .padding(Space.l)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("assistant.loading")
+    }
+
+    private var contextLine: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            ChatFlowLayout(spacing: Space.s, lineSpacing: Space.xs) {
+                Text("assistant.context.label").font(.footnote).foregroundStyle(Color.textSecondary).frame(minHeight: Space.xl + Space.xs)
+                if let label = contextLabel, context != .none {
+                    HStack(spacing: 0) {
+                        Text(verbatim: label).font(.footnote.weight(.semibold)).lineLimit(1).truncationMode(.middle).padding(.leading, Space.s)
+                        Button { assistant.detached = viewContext } label: {
+                            Image(systemName: "xmark").font(.caption2.weight(.bold)).frame(width: 28, height: 28).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("assistant.context.remove \(label)"))
+                        .accessibilityIdentifier("assistant.context.remove")
+                    }
+                    .foregroundStyle(Color.brand)
+                    .frame(maxWidth: 280, alignment: .leading)
+                    .fixedSize()
+                    .background(Color.brand.opacity(0.12), in: Capsule())
+                } else {
+                    Text("assistant.context.none").font(.footnote).foregroundStyle(Color.textSecondary).frame(minHeight: Space.xl + Space.xs)
+                }
+            }
+            Text("assistant.private").font(.footnote).foregroundStyle(Color.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, Space.l).padding(.vertical, Space.s)
+    }
+
+    private var contextLabel: String? {
+        switch viewContext {
+        case .none: nil
+        case .project(_, let label): String(localized: "assistant.context.project \(label)")
+        case .task(_, _, let label): String(localized: "assistant.context.task \(label)")
+        }
+    }
+
+    /// Leaves for a card or the project chat. The sheet steps aside first; the column stays where it is.
+    private func leave(_ go: @escaping () -> Void) {
+        guard style == .sheet else { go(); return }
+        assistant.afterClose = go
+        assistant.close()
+    }
+}
+
+private struct AssistantFailure: View {
+    let id: String
+    let reload: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("assistant.loadFailed").font(.subheadline)
+            Button("assistant.reload", action: reload).buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Space.l)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// "Der Assistent ist vorerst nur für Lino und Vaty da." (§10.7).
+private struct AssistantBlocked: View {
+    @Environment(AppModel.self) private var app
+    let status: AssistantStatus
+    let projectID: UUID?
+    let leave: (@escaping () -> Void) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: Space.m) {
+                Text("assistant.blocked.title").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+                Text("assistant.blocked.hint").font(.subheadline).foregroundStyle(Color.textSecondary)
+                switch status.requestStep {
+                case .ask:
+                    Button { Task { await app.assistant.askForAccess(app) } } label: { Text("assistant.blocked.ask").frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent).controlSize(.large).disabled(app.assistant.asking)
+                case .asked: note("assistant.blocked.asked", id: "assistant.asked")
+                case .declined: note("assistant.blocked.declined", id: "assistant.declined")
+                case .unavailable: EmptyView()
+                }
+                if app.assistant.askFailed {
+                    Text("assistant.blocked.askFailed").font(.footnote).foregroundStyle(Color.dueOverdue)
+                }
+                Button { leave { app.openProjectChat(projectID) } } label: { Text("assistant.toProjectChat").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered).controlSize(.large)
+            }
+            .multilineTextAlignment(.center)
+            .padding(Space.xl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("assistant.blocked")
+        }
+    }
+
+    private func note(_ key: LocalizedStringKey, id: String) -> some View {
+        Text(key).font(.subheadline.weight(.semibold)).padding(Space.m).frame(maxWidth: .infinity)
+            .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m))
+            .accessibilityIdentifier(id)
+    }
+}
+
+/// Earlier conversations: first question, date, context, number of messages; each opens, "Löschen" removes one (§10.4).
+private struct AssistantHistory: View {
+    @Environment(AppModel.self) private var app
+
+    private var assistant: AssistantModel { app.assistant }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("assistant.history.title").font(.headline).accessibilityAddTraits(.isHeader)
+                Text("assistant.privateMany").font(.footnote).foregroundStyle(Color.textSecondary)
+                if assistant.historyFailed {
+                    AssistantFailure(id: "assistant.history.failed") { Task { await assistant.loadConversations(app) } }
+                } else if let list = assistant.conversations {
+                    if list.isEmpty { Text("assistant.history.empty").font(.subheadline).foregroundStyle(Color.textSecondary) }
+                    ForEach(list) { row($0) }
+                } else {
+                    ProgressView().frame(maxWidth: .infinity).padding(Space.l)
+                }
+                if assistant.deleteFailed { Text("assistant.actionFailed").font(.footnote).foregroundStyle(Color.dueOverdue) }
+                Button { assistant.show(nil) } label: { Text("assistant.history.new").frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered).controlSize(.large).padding(.top, Space.s)
+            }
+            .padding(Space.l)
+        }
+    }
+
+    private func row(_ conversation: AssistantConversation) -> some View {
+        HStack(alignment: .center, spacing: Space.s) {
+            Button { assistant.show(conversation.id); Task { await assistant.loadMessages(app) } } label: {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(verbatim: ChatRefs.plainText(conversation.title)).font(.subheadline.weight(.semibold)).lineLimit(2)
+                    Text(verbatim: line(conversation)).font(.caption).foregroundStyle(Color.textSecondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                .tapTarget()
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("assistant.conversation.row")
+            Button("assistant.history.delete", role: .destructive) { Task { await assistant.delete(conversation.id, app) } }
+                .buttonStyle(.borderless).font(.subheadline).tapTarget()
+                .accessibilityLabel(Text("assistant.history.deleteLabel \(ChatRefs.plainText(conversation.title))"))
+        }
+        .padding(Space.m)
+        .background(conversation.id == assistant.conversationID ? Color.brand.opacity(0.12) : Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.l))
+    }
+
+    private func line(_ c: AssistantConversation) -> String {
+        let label = c.context?.label ?? ""
+        let place: String = switch c.context?.kind {
+        case "task" where !label.isEmpty: String(localized: "assistant.context.task \(label)")
+        case "project" where !label.isEmpty: String(localized: "assistant.context.project \(label)")
+        default: String(localized: "assistant.history.allProjects")
+        }
+        return [ChatWording.clock(c.updatedAt), place, AssistantWording.messageCount(c.messageCount)].joined(separator: " · ")
+    }
+}
+
+private struct AssistantConversationView: View {
+    @Environment(AppModel.self) private var app
+    let status: AssistantStatus
+    let context: AssistantViewContext
+    let leave: (@escaping () -> Void) -> Void
+    @FocusState private var focused: Bool
+
+    private var assistant: AssistantModel { app.assistant }
+    private var messages: [AssistantMessage] { assistant.messages ?? [] }
+    private var open: AssistantMessage? { AssistantRules.pendingQuestion(messages) }
+    private var waitsForRunner: Bool { open?.notice == .runnerOffline }
+    private var empty: Bool { assistant.messages?.isEmpty == true && assistant.outgoing == nil }
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.s) {
+                    if assistant.loadFailed {
+                        AssistantFailure(id: "assistant.loadFailed") { Task { await assistant.loadMessages(app) } }
+                    } else if assistant.messages == nil {
+                        ProgressView().frame(maxWidth: .infinity).padding(Space.xl).accessibilityLabel(Text("assistant.loading"))
+                    } else if empty {
+                        emptyState
+                    }
+                    ForEach(messages) { message in
+                        bubble(message)
+                        if message.id == open?.id { notice(message) }
+                    }
+                    if let outgoing = assistant.outgoing { outgoingRow(outgoing) }
+                    if assistant.actionFailed { Text("assistant.actionFailed").font(.footnote).foregroundStyle(Color.dueOverdue) }
+                    Color.clear.frame(height: 1).id("end")
+                }
+                .padding(Space.m)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onChange(of: messages, initial: true) { proxy.scrollTo("end", anchor: .bottom) }
+            .onChange(of: assistant.outgoing) { proxy.scrollTo("end", anchor: .bottom) }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: Space.m) {
+            Text("assistant.empty.title").font(.title3.weight(.bold)).accessibilityAddTraits(.isHeader)
+            Text("assistant.empty.body").font(.subheadline).foregroundStyle(Color.textSecondary)
+            ForEach(context.suggestions, id: \.self) { suggestion in
+                let text = wording(suggestion)
+                Button { ask(text) } label: { Text(verbatim: text).frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered).controlSize(.large)
+                    .accessibilityIdentifier("assistant.suggestion")
+            }
+        }
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, Space.m).padding(.vertical, Space.xl)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("assistant.empty")
+    }
+
+    private func wording(_ suggestion: AssistantSuggestion) -> String {
+        switch suggestion {
+        case .today: String(localized: "assistant.suggest.today")
+        case .overdue: String(localized: "assistant.suggest.overdue")
+        case .week: String(localized: "assistant.suggest.week")
+        case .summaryCard: String(localized: "assistant.suggest.summaryCard")
+        case .openPoints: String(localized: "assistant.suggest.open")
+        case .summaryProject(let name): String(localized: "assistant.suggest.summaryProject \(name)")
+        }
+    }
+
+    private func bubble(_ message: AssistantMessage) -> some View {
+        let mine = message.role == .user
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            Text(mine ? "assistant.me" : "assistant.title").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
+            ChatRefText(raw: message.text)
+            if !mine, let sources = message.sources, !sources.isEmpty { sourceRow(sources) }
+        }
+        .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+        .background(mine ? Color.brand.opacity(0.16) : Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.l))
+        .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
+        .padding(mine ? .leading : .trailing, Space.xl)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(mine ? "assistant.question" : "assistant.answer")
+    }
+
+    private func sourceRow(_ sources: [AssistantSource]) -> some View {
+        // No extra line spacing: the tap targets already keep wrapped chips apart.
+        ChatFlowLayout(spacing: Space.xs, lineSpacing: 0) {
+            Text("assistant.sources").font(.caption).foregroundStyle(Color.textSecondary).tapTarget()
+            ForEach(sources, id: \.self) { source in
+                if source.isTask {
+                    Button { leave { app.open(.task(taskID: source.id, projectID: source.projectID)) } } label: {
+                        Text(verbatim: "# \(source.title)").font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(Color.brand)
+                            .padding(.horizontal, Space.s).padding(.vertical, Space.xs).frame(maxWidth: 240)
+                            .fixedSize()
+                            .background(Color.brand.opacity(0.10), in: Capsule())
+                            .overlay(Capsule().inset(by: 0.5).stroke(Color.brand.opacity(0.55), lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .tapTarget()
+                    .accessibilityIdentifier("assistant.source")
+                } else {
+                    Text(verbatim: projectChatLabel(source)).font(.caption).foregroundStyle(Color.textSecondary).tapTarget()
+                        .accessibilityIdentifier("assistant.source.chat")
+                }
+            }
+        }
+    }
+
+    private func projectChatLabel(_ source: AssistantSource) -> String {
+        guard let date = AssistantWording.shortDate(source.date) else { return String(localized: "assistant.source.projectChat") }
+        return String(localized: "assistant.source.projectChatDate \(date)")
+    }
+
+    // MARK: Under an open question
+
+    @ViewBuilder private func notice(_ message: AssistantMessage) -> some View {
+        switch message.notice {
+        case .working(let progress):
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("assistant.title").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
+                Text(verbatim: progress ?? String(localized: "assistant.working")).font(.subheadline)
+                ProgressView().progressViewStyle(.linear)
+                if message.canWithdraw { withdrawButton("assistant.cancel", message, id: "assistant.cancel") }
+            }
+            .modifier(AssistantBox(id: "assistant.working", fill: Color.canvasRaised))
+        case .runnerOffline:
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text(status.paired ? "assistant.runnerOffline.title" : "assistant.unpaired.title").font(.subheadline.weight(.bold))
+                Text(verbatim: awayBody).font(.subheadline)
+                Text("assistant.runnerOffline.note").font(.caption).foregroundStyle(Color.textSecondary)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s) { awayButtons(message) }
+                    VStack(alignment: .leading, spacing: Space.s) { awayButtons(message) }
+                }
+            }
+            .modifier(AssistantBox(id: "assistant.runnerOffline", fill: Color.questionFill))
+        case .limit(let retryAt):
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text(verbatim: limitText(retryAt)).font(.subheadline)
+                if message.canWithdraw { withdrawButton("assistant.withdraw", message, id: "assistant.withdraw") }
+            }
+            .modifier(AssistantBox(id: "assistant.limit", fill: Color.questionFill))
+        case .failed(let byRunner):
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text(byRunner ? "assistant.failed.runner" : "assistant.failed.connection").font(.subheadline)
+                Button("assistant.retry") { Task { await assistant.retry(message, app) } }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget()
+                    .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.retry")
+            }
+            .modifier(AssistantBox(id: "assistant.failed", fill: Color.questionFill))
+        case nil:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder private func awayButtons(_ message: AssistantMessage) -> some View {
+        withdrawButton("assistant.withdraw", message, id: "assistant.withdraw")
+        Button("assistant.toProjectChat") { leave { app.openProjectChat(context.projectID) } }
+            .buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget().accessibilityIdentifier("assistant.toChat")
+    }
+
+    private func withdrawButton(_ title: LocalizedStringKey, _ message: AssistantMessage, id: String) -> some View {
+        Button(title) { Task { await assistant.withdraw(message, app) } }
+            .buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget()
+            .disabled(assistant.busyID != nil).accessibilityIdentifier(id)
+    }
+
+    /// A notification is only named when it can arrive.
+    private var awayBody: String {
+        let body = status.paired ? String(localized: "assistant.runnerOffline.body")
+            : app.user?.isAdmin == true ? String(localized: "assistant.unpaired.bodyAdmin") : String(localized: "assistant.unpaired.body")
+        return status.notify ? "\(body) \(String(localized: "assistant.notifyThen"))" : body
+    }
+
+    private func limitText(_ retryAt: Date?) -> String {
+        [String(localized: "assistant.limit.title"),
+         retryAt.map { String(localized: "assistant.limit.from \($0.formatted(date: .omitted, time: .shortened))") },
+         String(localized: "assistant.limit.saved")].compactMap { $0 }.joined(separator: " ")
+    }
+
+    private func outgoingRow(_ outgoing: AssistantModel.Outgoing) -> some View {
+        VStack(alignment: .trailing, spacing: Space.xs) {
+            ChatRefText(raw: outgoing.ask.text).padding(.horizontal, Space.m).padding(.vertical, Space.s)
+                .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.l))
+            switch outgoing.state {
+            case .sending: Text("chat.sending").font(.caption).foregroundStyle(Color.textSecondary)
+            case .failed:
+                Text("assistant.sendFailed").font(.caption).foregroundStyle(Color.dueOverdue)
+                HStack(spacing: Space.s) {
+                    Button("chat.resend") { Task { await assistant.deliver(outgoing.ask, app) } }.accessibilityIdentifier("assistant.resend")
+                    Button("chat.discard", role: .destructive) { assistant.discardOutgoing() }
+                }
+                .buttonStyle(.bordered).buttonBorderShape(.capsule)
+            case .rejected(let reason):
+                Text("assistant.sendRejected \(reason)").font(.caption).foregroundStyle(Color.dueOverdue)
+                Button("chat.discard", role: .destructive) { assistant.discardOutgoing() }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+            }
+        }
+        .multilineTextAlignment(.trailing)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("assistant.outgoing")
+    }
+
+    // MARK: Field
+
+    private var cards: [(id: UUID, title: String)] {
+        app.tasks.filter { context.projectID == nil || $0.projectID == context.projectID }.map { (id: $0.id, title: $0.title) }
+    }
+
+    private var composer: some View {
+        @Bindable var assistant = app.assistant
+        let isEmpty = assistant.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            ChatPickList(draft: $assistant.draft, cards: cards) { focused = true }
+            HStack(alignment: .bottom, spacing: Space.s) {
+                TextField(accessible: waitsForRunner ? "assistant.placeholderWaiting" : "assistant.placeholder", text: $assistant.draft, axis: .vertical)
+                    .font(.subheadline)   // the whole hint "… # verknüpft eine Karte" fits beside "Senden" on 390 pt
+                    .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($focused)
+                    .accessibilityLabel(Text("assistant.fieldLabel"))
+                    .accessibilityIdentifier("assistant.field")
+                    #if os(macOS)
+                    .onSubmit { ask(assistant.draft) }
+                    #endif
+                Button { ask(assistant.draft) } label: { Text("assistant.send").font(.subheadline.weight(.semibold)) }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget()
+                    .disabled(isEmpty || assistant.outgoing?.state == .sending)
+                    .accessibilityIdentifier("assistant.send")
+            }
+            Text(hint).font(.caption).foregroundStyle(Color.textSecondary)
+        }
+        .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+        .background(.bar)
+    }
+
+    private var hint: LocalizedStringKey {
+        switch status.composerLine(waiting: waitsForRunner) {
+        case .online: "assistant.hint.online"
+        case .offline: "assistant.hint.offline"
+        case .unpaired: "assistant.hint.unpaired"
+        }
+    }
+
+    private func ask(_ text: String) {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, assistant.outgoing?.state != .sending else { return }
+        if text == assistant.draft { assistant.draft = "" }
+        focused = false
+        assistant.send(text, context: context, app)
+    }
+}
+
+private struct AssistantBox: ViewModifier {
+    let id: String
+    let fill: Color
+
+    func body(content: Content) -> some View {
+        content
+            .padding(Space.m)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(fill, in: RoundedRectangle(cornerRadius: Radius.l))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(id)
+    }
+}
+
+/// "Für dich" of an administrator: "… möchte den Assistenten nutzen" with "Freigeben" and "Ablehnen" (§10.7).
+struct AssistantRequestsSection: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            ForEach(app.assistant.requests) { request in
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text("assistant.title").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                    Text("assistant.ask.title \(request.name)").font(.subheadline.weight(.semibold))
+                    HStack(spacing: Space.s) {
+                        Button("assistant.ask.approve") { decide(request, true) }.buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("assistant.ask.approve")
+                        Button("assistant.ask.decline") { decide(request, false) }.buttonStyle(.bordered)
+                            .accessibilityIdentifier("assistant.ask.decline")
+                    }
+                    .buttonBorderShape(.capsule).tapTarget().disabled(app.assistant.busyID != nil)
+                }
+                .padding(Space.m)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .cardSurface()
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("assistant.ask")
+            }
+            if app.assistant.requestFailed { Text("assistant.actionFailed").font(.footnote).foregroundStyle(Color.dueOverdue) }
+        }
+    }
+
+    private func decide(_ request: AssistantAccessRequest, _ approve: Bool) {
+        Task { await app.assistant.decide(request, approve: approve, app) }
+    }
+}
+
+/// iPhone (and iPad at accessibility sizes): the assistant as a sheet.
+struct AssistantSheet: ViewModifier {
+    let shown: Bool
+    @Environment(AppModel.self) private var app
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: Binding(get: { shown && app.detailAsSheet && app.assistant.isOpen }, set: { if !$0, app.detailAsSheet, shown { app.assistant.close() } }), onDismiss: {
+            let next = app.assistant.afterClose
+            app.assistant.afterClose = nil
+            next?()
+        }) {
+            AssistantPanel(style: .sheet).environment(app).presentationDragIndicator(.visible)
+        }
+    }
+}

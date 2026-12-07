@@ -54,6 +54,8 @@ public enum PushCategory: String, Codable, Sendable, CaseIterable {
     case confirmations
     /// Opt-in daily brief (`daily_brief`); additive in contract 1.1.0, default off.
     case dailyBrief = "daily_brief"
+    /// Answers, requests and decisions of the assistant (Chat 10b, concept §10.10); default on.
+    case assistant
 }
 
 public struct PushCategories: Codable, Sendable, Equatable {
@@ -64,9 +66,10 @@ public struct PushCategories: Codable, Sendable, Equatable {
     public var comments: Bool
     public var confirmations: Bool
     public var dailyBrief: Bool
+    public var assistant: Bool
 
     enum CodingKeys: String, CodingKey {
-        case reminders, assignments, comments, confirmations
+        case reminders, assignments, comments, confirmations, assistant
         case agentQuestions = "agent_questions"
         case agentReviews = "agent_reviews"
         case dailyBrief = "daily_brief"
@@ -74,10 +77,10 @@ public struct PushCategories: Codable, Sendable, Equatable {
 
     /// Server defaults (ADR 0021, contract 1.1.0).
     public init(reminders: Bool = true, agentQuestions: Bool = true, agentReviews: Bool = true, assignments: Bool = false, comments: Bool = false,
-                confirmations: Bool = true, dailyBrief: Bool = false) {
+                confirmations: Bool = true, dailyBrief: Bool = false, assistant: Bool = true) {
         self.reminders = reminders; self.agentQuestions = agentQuestions; self.agentReviews = agentReviews
         self.assignments = assignments; self.comments = comments
-        self.confirmations = confirmations; self.dailyBrief = dailyBrief
+        self.confirmations = confirmations; self.dailyBrief = dailyBrief; self.assistant = assistant
     }
 
     /// Servers before contract 1.1.0 do not send `confirmations` and `daily_brief`; those keep their defaults.
@@ -90,6 +93,7 @@ public struct PushCategories: Codable, Sendable, Equatable {
         comments = try c.decode(Bool.self, forKey: .comments)
         confirmations = try c.decodeIfPresent(Bool.self, forKey: .confirmations) ?? true
         dailyBrief = try c.decodeIfPresent(Bool.self, forKey: .dailyBrief) ?? false
+        assistant = try c.decodeIfPresent(Bool.self, forKey: .assistant) ?? true
     }
 
     public subscript(category: PushCategory) -> Bool {
@@ -102,6 +106,7 @@ public struct PushCategories: Codable, Sendable, Equatable {
             case .comments: comments
             case .confirmations: confirmations
             case .dailyBrief: dailyBrief
+            case .assistant: assistant
             }
         }
         set {
@@ -113,6 +118,7 @@ public struct PushCategories: Codable, Sendable, Equatable {
             case .comments: comments = newValue
             case .confirmations: confirmations = newValue
             case .dailyBrief: dailyBrief = newValue
+            case .assistant: assistant = newValue
             }
         }
     }
@@ -252,6 +258,8 @@ public enum PushLink: Equatable, Sendable {
     case forYou(requestID: UUID?)
     /// A card with one of its questions or its review brought up.
     case card(taskID: UUID, projectID: UUID?, focus: CardFocus)
+    /// The assistant: an answer names its conversation (`aps.thread-id`); a request or its decision only its subject.
+    case assistant(conversationID: UUID?, subjectID: UUID?)
 }
 
 /// What to bring up on an opened card; nil = the open question or pending review, whichever the id (older server) names.
@@ -277,7 +285,7 @@ extension PushLink {
         switch self {
         case .task(_, let projectID), .commandCenter(_, let projectID), .card(_, let projectID, _): projectID
         case .project(let id): id
-        case .forYou: nil
+        case .forYou, .assistant: nil
         }
     }
 
@@ -296,6 +304,8 @@ public struct PushPayload: Equatable, Sendable {
         case assignment
         /// Daily brief: no identifiers.
         case dailyBrief = "daily_brief"
+        /// Chat 10b: answer, access request or its decision.
+        case assistant
     }
 
     public let kind: Kind?
@@ -341,6 +351,8 @@ public struct PushPayload: Equatable, Sendable {
         case .dailyBrief:
             if taskID != nil || projectID != nil { return .commandCenter(taskID: taskID, projectID: projectID) }
             return .commandCenter(taskID: nil, projectID: nil)
+        case .assistant:
+            return .assistant(conversationID: threadID.flatMap { UUID(uuidString: $0) }, subjectID: subjectID)
         case .test, nil:
             return nil
         }
@@ -356,6 +368,7 @@ public enum PushIdentifiers {
     public static let confirmation = "TODO_CONFIRMATION"
     public static let dailyBrief = "TODO_DAILY_BRIEF"
     public static let assignment = "TODO_ASSIGNMENT"
+    public static let assistant = "TODO_ASSISTANT"
     public static let actionDone = "TODO_DONE"
     public static let actionSnooze = "TODO_SNOOZE"
     public static let actionAnswer = "TODO_ANSWER"
@@ -411,6 +424,7 @@ public enum PushGrouping {
         case PushIdentifiers.confirmation: "push.summary.confirmations"
         case PushIdentifiers.dailyBrief: "push.summary.dailyBrief"
         case PushIdentifiers.assignment: "push.summary.assignments"
+        case PushIdentifiers.assistant: "push.summary.assistant"
         default: nil
         }
     }

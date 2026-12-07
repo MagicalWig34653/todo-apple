@@ -357,6 +357,7 @@ private struct RootBar: ViewModifier {
             .environment(\.quickAddBox, box)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
+                    AssistantButton()
                     Button { Haptics.tap(); show = true } label: { Label("task.add", systemImage: "plus") }
                         .accessibilityIdentifier("quickAddButton")
                     AccountMenuButton()

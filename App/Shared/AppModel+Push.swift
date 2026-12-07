@@ -82,6 +82,8 @@ extension AppModel {
             path = []
             confirmationFocus = requestID
             selection = .feed
+        case .assistant(let conversationID, let subjectID):
+            openAssistantPush(conversationID: conversationID, subjectID: subjectID)
         }
     }
 

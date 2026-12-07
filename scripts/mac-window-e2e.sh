@@ -22,8 +22,8 @@ ORIGIN="http://127.0.0.1:$PORT"
 WORK="$(mktemp -d /private/tmp/todo-mac-window.XXXXXX)"
 OUT="${TODO_WINDOW_OUT:-$WORK/shots}"
 mkdir -p "$OUT"
-BACKEND_PID=""
-cleanup() { [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null || true; [ "${KEEP:-0}" = 1 ] || rm -rf "$WORK"; }
+BACKEND_PID="" RUNNER_PID=""
+cleanup() { [ -n "$RUNNER_PID" ] && kill "$RUNNER_PID" 2>/dev/null || true; [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null || true; [ "${KEEP:-0}" = 1 ] || rm -rf "$WORK"; }
 trap cleanup EXIT INT TERM
 
 export DATABASE_DRIVER=sqlite DB_NAME="$WORK/e2e.sqlite" OAUTH_ISSUER="$ORIGIN" BOOTSTRAP_TOKEN=dev-bootstrap-only
@@ -39,6 +39,19 @@ SEED_TEST='LiveEtappe2Tests/testSeedDemoData'; [ "${E2E_SEED:-}" = zeit ] && SEE
 (cd TodoCore && TODO_LIVE_BASE_URL="$ORIGIN" TODO_LIVE_SEED_OUT="$WORK/seed.json" TODO_LIVE_SEED_STATE=1 TODO_LIVE_SEED_FEED=1 TODO_LIVE_SEED_BOARD=1 TODO_LIVE_SEED_CHAT="${E2E_SEED_CHAT:-0}" \
   swift test --filter "$SEED_TEST" >"$WORK/seed.log" 2>&1) || { echo "seed failed"; tail -20 "$WORK/seed.log"; exit 1; }
 TOKEN="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$WORK/seed.json")"
+
+# E2E_ASSISTANT_RUNNER=<todo-runner>: the account gets the assistant and the real runner answers (stand-in for the model:
+# scripts/assistant-fake-claude.py). Use with TODO_DEBUG_WINDOW_ONLY=assistant, VERIFY_SCREENS=assistant and E2E_SEED_CHAT=1.
+if [ -n "${E2E_ASSISTANT_RUNNER:-}" ]; then
+  api() { curl -fsS -X "$1" "$ORIGIN$2" -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" ${3:+-d "$3"}; }
+  me="$(api GET /v1/me | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("id") or d["user"]["id"])')"
+  api PUT "/v1/admin/assistant-access/accounts/$me" >/dev/null
+  code="$(api POST /v1/agents/devices '{"label":"Mac-Bildlauf"}' | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["code"])')"
+  export TODO_RUNNER_HOME="$WORK/runner" TODO_RUNNER_SECRETS=file TODO_RUNNER_CLAUDE="$PWD/scripts/assistant-fake-claude.py" TODO_RUNNER_INTERVAL=1 TODO_RUNNER_ASSISTANT_POLL=1
+  "$E2E_ASSISTANT_RUNNER" pair "$ORIGIN" "$code" >"$WORK/runner.log" 2>&1
+  "$E2E_ASSISTANT_RUNNER" run >>"$WORK/runner.log" 2>&1 & RUNNER_PID=$!
+  for _ in $(seq 1 60); do api GET /v1/assistant/status | grep -q '"runner":"online"' && break; sleep 1; done
+fi
 
 # One scheme per app run: switching appearance inside a run leaves the sidebar cells/selection as drawn before (never-key window).
 for scheme in dark light; do
