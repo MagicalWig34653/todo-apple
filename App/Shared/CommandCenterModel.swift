@@ -15,7 +15,9 @@ final class CommandCenterModel {
     /// What the overview filter needs besides the cards (project scope only): nil until the milestones arrived.
     private(set) var milestones: [MilestoneWithTasks]?
     private(set) var milestonesFailed = false
-    private(set) var savedFilters: [SavedFilter] = []
+    /// nil until the list arrived once: then the menu says "loading" or "failed", never "no saved filters".
+    private(set) var savedFilters: [SavedFilter]?
+    private(set) var savedFiltersFailed = false
     private(set) var loading = false
     /// True when the server has no command-center endpoint (404): old backend.
     private(set) var unsupported = false
@@ -105,7 +107,7 @@ final class CommandCenterModel {
     private func refreshFilterData(_ app: AppModel) async {
         guard let client = app.client, let projectID else { return }
         async let people: Void = app.directory.load(projectID, app)
-        async let stored = try? client.savedFilters()
+        async let stored: Void = loadSavedFilters(client)
         do {
             let list = try await client.milestones(projectID: projectID)
             milestones = list; milestonesFailed = false
@@ -113,11 +115,26 @@ final class CommandCenterModel {
         } catch {
             if milestones == nil { milestonesFailed = true }
         }
-        if let list = await stored { savedFilters = list }
+        await stored
         await people
     }
 
     /// "Erneut versuchen" after the milestones could not be loaded: shows the loading state again.
+    private func loadSavedFilters(_ client: APIClient) async {
+        do {
+            savedFilters = try await client.savedFilters(); savedFiltersFailed = false
+        } catch is CancellationError {
+        } catch {
+            if savedFilters == nil { savedFiltersFailed = true }
+        }
+    }
+
+    func retrySavedFilters(_ app: AppModel) async {
+        guard let client = app.client else { return }
+        savedFiltersFailed = false
+        await loadSavedFilters(client)
+    }
+
     func retryMilestones(_ app: AppModel) async {
         milestonesFailed = false
         await refresh(app)
@@ -128,8 +145,10 @@ final class CommandCenterModel {
     func saveFilter(name: String, criteria: SavedFilterCriteria, _ app: AppModel) async {
         guard let client = app.client else { return }
         do {
-            savedFilters.append(try await client.createFilter(name: name, criteria: criteria))
+            let created = try await client.createFilter(name: name, criteria: criteria)
             Haptics.success()
+            // Saved while the list had not arrived: fetch it, instead of showing the new one as the only one.
+            if savedFilters == nil { await retrySavedFilters(app) } else { savedFilters?.append(created) }
         } catch is CancellationError {
         } catch {
             errorKey = AppModel.key(for: error)
@@ -140,9 +159,9 @@ final class CommandCenterModel {
         guard let client = app.client else { return }
         do {
             try await client.deleteFilter(filter.id)
-            savedFilters.removeAll { $0.id == filter.id }
+            savedFilters?.removeAll { $0.id == filter.id }
         } catch APIError.notFound {
-            savedFilters.removeAll { $0.id == filter.id }
+            savedFilters?.removeAll { $0.id == filter.id }
         } catch is CancellationError {
         } catch {
             errorKey = AppModel.key(for: error)

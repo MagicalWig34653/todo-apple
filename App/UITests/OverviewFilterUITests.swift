@@ -42,7 +42,7 @@ final class OverviewFilterUITests: XCTestCase {
         return try XCTUnwrap(answer?["id"] as? String, "id of \(path)")
     }
 
-    private struct Seeded { let project: String, label: String, milestone: String, login: String, export: String; var filler = "" }
+    private struct Seeded { let project: String, label: String, milestone: String, login: String, export: String; var filler = "", id = "" }
 
     /// A project with `cards` cards: one that every filter dimension finds, one that none of them finds, and the others.
     private func seed(cards: Int = 160) async throws -> Seeded {
@@ -51,6 +51,7 @@ final class OverviewFilterUITests: XCTestCase {
         let me = try await call("GET", server + "/v1/me") as? [String: Any]
         let userID = try XCTUnwrap(me?["id"] as? String)
         let project = try await id("POST", "/v1/projects", ["name": s.project])
+        s.id = project
         try await call("PATCH", server + "/v1/me/project-prefs/\(project)", body: ["revision": 0, "mode": "management"])
         let login = try await id("POST", "/v1/tasks", ["projectID": project, "title": s.login])
         _ = try await id("POST", "/v1/tasks", ["projectID": project, "title": s.export])
@@ -288,6 +289,90 @@ final class OverviewFilterUITests: XCTestCase {
         reopenOverview()
         XCTAssertTrue(card(s.export).waitForExistence(timeout: 10))
         milestoneMenu(nil, shot: "ms-menu-7-wieder-da")
+    }
+
+    /// Opens the menu of a chip, checks which of `lines` it shows (exactly `expected`), takes the picture and closes it
+    /// again, or taps `then` in it.
+    private func menu(_ chip: String, opened: String, lines: [String], shows expected: [String], shot name: String, then: String? = nil) {
+        let button = element("ofilter.\(chip)")
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "chip \(chip)")
+        for _ in 0..<2 where !button.isHittable { element("ofilter.chips").swipeLeft() }
+        button.tap()
+        XCTAssertTrue(app.buttons[opened].firstMatch.waitForExistence(timeout: 5), "menu \(chip) open")
+        for line in lines {
+            XCTAssertEqual(app.buttons[line].exists || app.collectionViews.staticTexts[line].exists, expected.contains(line),
+                           "menu \(name): \(line)")
+        }
+        shot(name)
+        if let then { app.buttons[then].firstMatch.tap() }
+        else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap() }   // the page title, outside the menu
+        XCTAssertTrue(app.buttons[opened].firstMatch.waitForNonExistence(timeout: 5), "menu \(chip) closed")
+    }
+
+    func testSavedFiltersMenuSaysLoadingAndFailureAndReloads() async throws {
+        let s = try await seed(cards: 3)
+        let name = "Nur Offenes \(stamp)"
+        let none = "Noch keine gespeicherten Filter", loading = "Gespeicherte Filter werden geladen …"
+        let failed = "Gespeicherte Filter konnten nicht geladen werden", retry = "Erneut versuchen"
+        func saved(_ expected: [String], _ picture: String, then: String? = nil) {
+            menu("saved", opened: "Aktuellen Filter speichern …", lines: [none, loading, failed, retry, name], shows: expected,
+                 shot: "gespeichert-\(picture)", then: then)
+        }
+        try await rules([:])
+        openOverview(s.project)
+        XCTAssertTrue(card(s.export).waitForExistence(timeout: 20), "cards of the project")
+        saved([none], "0-wirklich-leer")   // loaded and empty: only now there are none
+        try await call("POST", server + "/v1/filters", body: ["name": name, "criteria": ["status": "open", "projectID": s.id]])
+
+        // Loading: before (overview opening), while (held), after (the saved filter).
+        try await rules(["filters": ["hold": true]])
+        reopenOverview()
+        shot("gespeichert-laden-1-vorher")
+        saved([loading], "laden-2-waehrend")
+        try await rules([:])
+        try await Task.sleep(for: .seconds(1))
+        saved([name], "laden-3-nachher")
+
+        // Failure: before (loading), while (message with retry), after "Erneut versuchen" (message gone).
+        try await rules(["filters": ["hold": true]])
+        reopenOverview()
+        saved([loading], "fehler-1-vorher")
+        try await rules(["filters": ["status": 500]])
+        try await Task.sleep(for: .seconds(1))
+        saved([failed, retry], "fehler-2-waehrend")
+        try await rules([:])
+        saved([failed, retry], "fehler-2b-erneut-tippen", then: retry)
+        try await Task.sleep(for: .seconds(1))
+        saved([name], "fehler-3-nachher")
+    }
+
+    func testPeopleInTheAssigneeMenuSayLoadingAndFailureAndReload() async throws {
+        let s = try await seed(cards: 3)
+        let person = "Alex Beispiel", loading = "Personen werden geladen …", failed = "Personen konnten nicht geladen werden"
+        let retry = "Erneut versuchen"
+        // The local server knows only this account, so the proxy answers with a second person.
+        let people: [String: Any] = ["body": [["userID": UUID().uuidString, "displayName": person, "assignableTo": ["task"], "isMe": false] as [String: Any]]]
+        func who(_ expected: [String], _ picture: String, then: String? = nil) {
+            menu("who", opened: "Niemandem", lines: [loading, failed, retry, person], shows: expected, shot: "personen-\(picture)", then: then)
+        }
+        try await rules(["assignees": ["hold": true]])
+        openOverview(s.project)
+        shot("personen-laden-1-vorher")
+        who([loading], "laden-2-waehrend")
+        try await rules(["assignees": people])
+        try await Task.sleep(for: .seconds(1))
+        who([person], "laden-3-nachher")
+
+        try await rules(["assignees": ["hold": true]])
+        openOverview(s.project)   // a fresh start: the app keeps the people for a minute
+        who([loading], "fehler-1-vorher")
+        try await rules(["assignees": ["status": 500]])
+        try await Task.sleep(for: .seconds(1))
+        who([failed, retry], "fehler-2-waehrend")
+        try await rules(["assignees": people])
+        who([failed, retry], "fehler-2b-erneut-tippen", then: retry)
+        try await Task.sleep(for: .seconds(1))
+        who([person], "fehler-3-nachher")
     }
 
     func testEmptyStateStaysAboveTheKeyboardWhileTyping() async throws {
