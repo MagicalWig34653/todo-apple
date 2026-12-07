@@ -5,7 +5,26 @@
 - Ganze iOS-UI-Suite auf dem App-Stand von Build 46: 225 Tests, 148 bestanden, 75 übersprungen, 2 rot (`IncomingCallUITests.testAnsweredCall…`: Test erwartet den alten Leertext; iOS zeigt seit 48BD0E19 `brain.emptyHintCall`, daneben sagt die Anrufkarte noch „Telefonieren geht noch nicht“). Eigene Karte nötig. Übersicht `tests/ui-suite.md`.
 - `scripts/ui-tests.sh`: `TODO_UITEST_SEED_FILTER` für Tests mit eigenem Konto (Zeitanzeige, Review-Varianten). Das Backend-Binary im Hauptrepo ist vom 03.12. und zu alt für die Anruf-Tests.
 - Nits 5–7 der Abnahme nicht geändert (jede Änderung am App-Code bräuchte Build 47 und alle Nachweise neu). Offen aus der Selbstabnahme: lädt die Liste gespeicherter Filter nicht, sagt das Menü „keine“.
-- Build 46 unverändert, **nicht hochgeladen**.
+- Build 46 unverändert, **nicht hochgeladen**. Ihm fehlt der ITMS-90626-Fix (siehe unten); der Filter-Code ist in main derselbe, Alternative ist also ein Build ab 48 aus main (Entscheidung beim Brain).
+
+## 07.12.2026: Telefon, abgemeldet nur „Fertig“ (Karte `EC801178`, Branch `k8/telefon-0612-abgemeldet`)
+
+- „Nicht mehr angemeldet“ bot „Nachricht schreiben“ an, obwohl abgemeldet nichts geht; jetzt „Fertig“ wie in der PWA. UI-Test `testNewStartFailureSheets` rot (2 Fehler „signedout“), dann PhoneCallUITests 6/6 hell und dunkel; PhoneE2ETests 2/2 gegen Server-Image sha-d7acf88.
+- Gemergt (PR #54, `54eb7ce`). Signiertes Archiv Build 47 daraus liegt bereit: `/private/tmp/claude-501/tf-telefon47b/Todo-iOS.xcarchive` (temporär; sonst neu mit `TODO_BUILD_NUMBER=47 TODO_ARCHIVE_ONLY=1 scripts/testflight-archive.sh`). Es enthält auch den ITMS-90626-Fix.
+- Offen: **Build 47 ist nicht hochgeladen.** Das Upload-Tor wartet auf die Bildsichtung des Brains (Nachweis `orchestrator/runtime/nachweise/todolino-apple-47-telefon.json`). Danach nur über `tools/testflight-upload.sh`, dann interne Gruppe, Exportkonformität, „Was testen“ und Eintrag in `docs/TESTFLIGHT.md`. Build 46 (f-e3c02b20) vorher klären.
+
+## 07.12.2026 ITMS-90626 auf main (Karte C54E83FB, Auftrag f-6b47d1db)
+- Der Hotfix `dbc0220` lag nur auf `t3/telefon-siri-itms-90626`; Builds 41–47 haben ihn nicht. Jetzt auf aktuelles main gemergt (PR).
+- Geprüft: `SiriVocabularyTests` rot ohne die Plists, grün mit; TodoCore 760 (50 übersprungen, 0 Fehler); Release-Build `Todo-iOS` (unsigniert) enthält beide `AppIntentVocabulary.plist` im Bundle. Keine CI für App/TodoCore (`runner.yml` nur `TodoRunner/**`).
+- Upload: nicht ausgeführt, weil Build 46 (f-e3c02b20) noch offen ist. **Der erste Build, der den Fix trägt, ist der nächste aus main nach diesem Merge (Nummer 48 oder höher).** Die Archive 45 und 46 enthalten ihn nicht; ihr Upload löst die Mail erneut aus.
+- Lehre: Ein Hotfix ist erst fertig, wenn er in main ist, nicht mit dem Archiv.
+
+## 07.12.2026: Telefon-Fehlerblätter (Karte EC801178, Abnahme f-1d429d18, PR #45)
+
+- Neu: je Ursache eigener Titel, „Erneut versuchen“ und „Nachricht schreiben“ (wie PWA), „Für den Betreiber: Code …“, 401 ohne Neuversuch.
+- Behoben: Die Vorschau-Szene `streamblocked` scheiterte beim Öffnen statt beim Empfang, das neue Blatt erschien nie; der UI-Test prüft jetzt den Titel (rot, dann grün).
+- Tests: TodoCore 759 (0 Fehler), PhoneCallUITests 6/6 hell und dunkel.
+- Offen bei Lino: Diagnose-Skript am Live-Server (Hauptrepo `docs/telefon-t2/DIAGNOSE-0612.md`).
 
 ## Nachtrag 07.12.2026 Überblick-Filter: Nachweise vor Build-Upload (Auftrag f-e3c02b20), Branch `k7/ueberblick-filter-nachweis`
 - Tastatur-Befund: die hellen Bilder zu Build 45 stammten von vor dem Fix 871e36e (damals tippte der Test ohne Return). Echt war außerdem: beim Tippen ohne Treffer verdeckte die Tastatur den Leerzustandstext; behoben (kompakter Zustand bei wenig Platz).
@@ -58,6 +77,9 @@
 - Mac dunkel (B2): Ursache war das Aufnahmewerkzeug; die App war dunkel (Auswahlkontrast 8,79 : 1 dunkel, 17,5 : 1 hell).
 - Lehre: `cacheDisplay` rendert AppKit-Seitenleisten falsch, Window-Server-Aufnahme nutzen; Aussehen nicht innerhalb eines App-Laufs wechseln. Push-Test mit erfundener Kennung zeigt „nicht mehr offen“. Seeds je Testklasse beachten (`SIDEBAR` für `SidebarAttentionUITests`, `CONFIRMATIONS=1` bricht die Bestätigungs-Tests). Fehlendes Backend-Binary: `swift build --product App` im Backend-Worktree.
 - Build 39 (Karte A99A2B17) enthält nur Runde 1; Runde 2 braucht einen neuen Build (Upload erst nach Freigabe des Brain).
+
+## 6.12.2026 Hotfix ITMS-90626 (Karte C54E83FB, Erwartung f-6cfc60f0)
+- Ursache: `INStartCallIntent` (Siri/Rückruf, gewollt) ohne Beispielsätze. Neu `App/Shared/de.lproj` und `en.lproj/AppIntentVocabulary.plist`, 3 Sätze je Sprache; Test `SiriVocabularyTests` (rot ohne Plist, grün mit; TodoCore 717 Tests, 0 Fehler). Commit `dbc0220`.
 
 ## 6.12.2026 TestFlight 0.1.1 (39) nachgeholt (Karte A99A2B17, Erwartung f-c7210c0c)
 - Hochgeladen aus `72b7230` (origin/main, Nummer 39 in `2d2e84a`): iOS 16:33 (Build-ID `26447484-f379-4b7d-a7e9-fd1b76e49a2f`) und macOS 16:35 (`c9988bde-f68a-4f29-9586-31dfefca6bff`), beide `VALID`, Gruppe „intern“ (`IN_BETA_TESTING`), extern nur zuweisbar (`READY_FOR_BETA_SUBMISSION`, nichts eingereicht), `usesNonExemptEncryption=false`, „Was testen“ de-DE gelesen und gleich der Datei. Upload nur über `tools/testflight-upload.sh` nach Freigabe des Upload-Tors (16:31). Belege `~/Development/orchestrator/runtime/nachweise/todolino-apple-39-k5/`.
