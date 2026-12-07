@@ -12,7 +12,8 @@ final class PhoneE2ETests: XCTestCase {
     private final class Audio: PhoneAudio {
         var played: [Data] = []
         var stopped = false
-        func start(onChunk: @escaping @Sendable (Data) -> Void) async throws {}
+        var speak: (@Sendable (Data) -> Void)?
+        func start(onChunk: @escaping @Sendable (Data) -> Void) async throws { speak = onChunk }
         func play(_ pcm: Data) { played.append(pcm) }
         func flush() {}
         func stop() { stopped = true }
@@ -79,6 +80,10 @@ final class PhoneE2ETests: XCTestCase {
         XCTAssertEqual(agenda.items.map(\.id), [q1.id, q2.id])
         XCTAssertEqual(agenda.items.map(\.status), ["open", "open"])
 
+        // Free question (card 691C652C): spoken → the server looks it up → answer on screen and in #brain.
+        audio.speak?(Data(repeating: 0, count: 4800))
+        await wait("free answer") { call.state.answer == "Eine Frage wartet auf dich." }
+
         // Weiter → item card, then propose (option A) → sentence to repeat, nothing saved yet.
         await call.control(.next)
         await wait("item q1") { call.state.item?.id == q1.id }
@@ -112,6 +117,8 @@ final class PhoneE2ETests: XCTestCase {
         let summary = brain.items.compactMap(\.text).first { $0.contains("Fragen per Telefon") }
         XCTAssertEqual(summary.map { $0.contains("1 beantwortet") && $0.contains("1 auf später") }, true, "\(brain.items.compactMap(\.text))")
         XCTAssertNotNil(call.state.summary)
+        XCTAssertEqual(brain.items.compactMap(\.text).contains { $0.contains("Per Telefon gefragt: „Wie steht es?“") }, true,
+                       "\(brain.items.compactMap(\.text))")
         XCTAssertTrue(audio.stopped)
     }
 

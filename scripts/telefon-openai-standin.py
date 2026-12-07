@@ -78,6 +78,7 @@ class Handler(socketserver.BaseRequestHandler):
             sock.sendall(frame(8, struct.pack(">H", 4000)))
             return
         responses = 0
+        heard = answer_next = False
         try:
             while True:
                 opcode, data = read_frame(sock)
@@ -94,15 +95,28 @@ class Handler(socketserver.BaseRequestHandler):
                 if kind == "session.update":
                     self.send({"type": "session.updated", "session": {}})
                 elif kind == "input_audio_buffer.append":
+                    if heard:
+                        continue
+                    heard = True
                     self.send({"type": "input_audio_buffer.speech_started", "item_id": "i1"})
                     self.send({"type": "input_audio_buffer.speech_stopped", "item_id": "i1"})
                     self.send({"type": "conversation.item.input_audio_transcription.completed", "item_id": "i1",
                                "transcript": "Wie steht es?"})
+                    # The free question: the model looks the board up and then speaks the answer.
+                    answer_next = True
+                    self.send({"type": "response.created", "response": {"id": "f1"}})
+                    self.send({"type": "response.function_call_arguments.done", "call_id": "c1", "name": "look_up",
+                               "arguments": "{}"})
+                    self.send({"type": "response.done", "response": {"id": "f1", "usage": {}}})
                 elif kind == "response.create":
                     responses += 1
                     rid = f"r{responses}"
                     self.send({"type": "response.created", "response": {"id": rid}})
                     self.send({"type": "response.audio.delta", "response_id": rid, "delta": "UklGRg=="})
+                    if answer_next:
+                        answer_next = False
+                        self.send({"type": "response.output_audio_transcript.done", "response_id": rid,
+                                   "transcript": "Eine Frage wartet auf dich."})
                     self.send({"type": "response.done", "response": {"id": rid, "status": "completed", "usage": {
                         "input_token_details": {"audio_tokens": 100, "text_tokens": 10, "cached_tokens": 0},
                         "output_token_details": {"audio_tokens": 200, "text_tokens": 5}}}})
