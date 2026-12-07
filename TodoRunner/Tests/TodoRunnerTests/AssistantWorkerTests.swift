@@ -4,7 +4,8 @@ import Testing
 
 actor FakeAssistantServer: AssistantServer {
     var queue: [AssistantJob] = []
-    var cancelAfterHeartbeats: Int?
+    /// Cancels as soon as this file has content: the job is cancelled only once the process really runs, however slow the machine is.
+    var cancelOnceWritten: URL?
     var heartbeatError: RunnerServerError?
     var resultError: RunnerServerError?
     private(set) var heartbeats = 0
@@ -12,7 +13,7 @@ actor FakeAssistantServer: AssistantServer {
     private(set) var capabilityReports: [[String]] = []
 
     func enqueue(_ job: AssistantJob) { queue.append(job) }
-    func set(cancelAfterHeartbeats n: Int?) { cancelAfterHeartbeats = n }
+    func set(cancelOnceWritten file: URL?) { cancelOnceWritten = file }
     func set(heartbeatError e: RunnerServerError?) { heartbeatError = e }
     func set(resultError e: RunnerServerError?) { resultError = e }
 
@@ -21,7 +22,7 @@ actor FakeAssistantServer: AssistantServer {
     func heartbeatAssistantJob(id: UUID, generation: Int) async throws -> AssistantHeartbeat {
         heartbeats += 1
         if let heartbeatError { throw heartbeatError }
-        return AssistantHeartbeat(leaseUntil: Date().addingTimeInterval(60), cancelled: cancelAfterHeartbeats.map { heartbeats >= $0 } ?? false)
+        return AssistantHeartbeat(leaseUntil: Date().addingTimeInterval(60), cancelled: cancelOnceWritten.map { ((try? Data(contentsOf: $0))?.isEmpty == false) } ?? false)
     }
     func submitAssistantResult(id: UUID, result: AssistantResult) async throws {
         if let resultError { throw resultError }
@@ -154,11 +155,11 @@ actor FakeAssistantServer: AssistantServer {
     @Test func cancelledJobStopsTheProcessAndPublishesNothing() async throws {
         let pidFile = root.appendingPathComponent("pid.txt")
         let claude = try fakeClaude("echo $$ > \"\(pidFile.path)\"; exec sleep 30")
-        let server = FakeAssistantServer(); await server.enqueue(job()); await server.set(cancelAfterHeartbeats: 4)
+        let server = FakeAssistantServer(); await server.enqueue(job()); await server.set(cancelOnceWritten: pidFile)
         let started = Date()
         let outcome = await worker(server, claude: claude).pollOnce()
         #expect(outcome == .cancelled)
-        #expect(Date().timeIntervalSince(started) < 10)
+        #expect(Date().timeIntervalSince(started) < 20, "stopped long before the 30 s sleep ends")
         #expect(await server.results.isEmpty)
         let pid = try #require(Int32(try String(contentsOf: pidFile, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)))
         try await Task.sleep(for: .milliseconds(200))

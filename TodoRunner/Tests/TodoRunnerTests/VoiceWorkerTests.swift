@@ -292,12 +292,12 @@ struct VoiceRig {
 
     @Test func lostLeaseStopsPublishingAndCleansUp() async {
         let rig = VoiceRig(); defer { rig.cleanup() }
-        rig.stt.delay = .seconds(5)
+        rig.stt.delay = .seconds(60)
         await rig.server.set(leaseError: .gone("lease_lost"))
         await rig.server.enqueue(voiceJob())
         let started = Date()
         #expect(await rig.worker(lease: .milliseconds(30)).pollOnce() == .leaseLost)
-        #expect(Date().timeIntervalSince(started) < 3, "the slow engine must be cancelled")
+        #expect(Date().timeIntervalSince(started) < 30, "the slow engine (60 s) must be cancelled, also on a loaded machine")
         #expect(await rig.server.results.isEmpty)
         #expect(await rig.server.uploads.isEmpty)
         #expect(rig.leftovers().isEmpty)

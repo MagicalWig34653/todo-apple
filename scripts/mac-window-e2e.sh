@@ -51,6 +51,11 @@ if [ -n "${E2E_ASSISTANT_RUNNER:-}" ]; then
   "$E2E_ASSISTANT_RUNNER" pair "$ORIGIN" "$code" >"$WORK/runner.log" 2>&1
   "$E2E_ASSISTANT_RUNNER" run >>"$WORK/runner.log" 2>&1 & RUNNER_PID=$!
   for _ in $(seq 1 60); do api GET /v1/assistant/status | grep -q '"runner":"online"' && break; sleep 1; done
+  # E2E_ASSISTANT_RUNNER_OFF=1: the runner was there and is gone again (picture "Runner nicht erreichbar", step assistant-aus).
+  if [ "${E2E_ASSISTANT_RUNNER_OFF:-0}" = 1 ]; then
+    kill "$RUNNER_PID"; RUNNER_PID=""
+    for _ in $(seq 1 75); do api GET /v1/assistant/status | grep -q '"runner":"offline"' && break; sleep 2; done
+  fi
 fi
 
 # One scheme per app run: switching appearance inside a run leaves the sidebar cells/selection as drawn before (never-key window).

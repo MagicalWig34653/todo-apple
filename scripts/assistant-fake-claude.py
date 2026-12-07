@@ -3,6 +3,7 @@
 -> server -> app is real and only the model is replaced. The question decides what happens:
   "langsam"  answers after 20 s (the working state can be seen and cancelled)
   "kaputt"   fails the first time and answers on the second ("Noch einmal senden")
+  "abo voll" answers with the subscription limit message of the CLI
   otherwise  answers at once and names the first card of the context, so the source chip appears."""
 import json, os, re, sys, time
 
@@ -15,6 +16,12 @@ marker = os.path.join(os.environ.get("TODO_RUNNER_HOME") or os.environ.get("HOME
 if "kaputt" in question and not os.path.exists(marker):
     open(marker, "w").close()
     print(json.dumps({"result": "boom", "is_error": True}))
+    sys.exit(1)
+if "geht nie" in question:  # fails every time: the Mac picture run asks once per colour scheme
+    print(json.dumps({"result": "boom", "is_error": True}))
+    sys.exit(1)
+if "abo voll" in question:
+    print(json.dumps({"result": f"Claude AI usage limit reached|{int(time.time()) + 3600}", "is_error": True}))
     sys.exit(1)
 if "langsam" in question:
     time.sleep(20)

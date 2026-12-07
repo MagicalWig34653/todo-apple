@@ -467,7 +467,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Frage ist gespeichert. Koppel einen Runner unter Einstellungen › Agenten & Runner, dann wird sie beantwortet."
+            "value": "Deine Frage ist gespeichert. Kopple einen Runner unter Einstellungen › Agenten & Runner, dann wird sie beantwortet."
           }
         }
       }
@@ -16215,6 +16215,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gespräch unterbrochen"
+          }
+        }
+      }
+    },
+    "assistant.history.confirmTitle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch löschen?"
+          }
+        }
+      }
+    },
+    "assistant.history.confirm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch löschen"
+          }
+        }
+      }
+    },
+    "assistant.history.confirmMessage %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ wird endgültig gelöscht."
           }
         }
       }

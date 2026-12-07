@@ -77,7 +77,7 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(answer.waitForExistence(timeout: 60), "the runner answers the stored question")
         XCTAssertTrue(away.waitForNonExistence(timeout: 10), "the box is gone with the answer")
         XCTAssertTrue(app.buttons.matching(identifier: "assistant.source").firstMatch.exists, "the answer names its source")
-        shot("5-antwort", "Die Antwort vom Runner mit „Quellen:“ zum Antippen; der Hinweis zum Runner ist weg.")
+        shot("5-antwort", "Antwort (Testmodell über den echten Runner) mit „Quellen:“ zum Antippen; der Hinweis zum Runner ist weg.")
 
         ask("Bitte langsam alles prüfen")
         let working = element("assistant.working")
@@ -94,15 +94,31 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(failed.waitForNonExistence(timeout: 60), "the error goes away")
         XCTAssertTrue(waitForCount(app.descendants(matching: .any).matching(identifier: "assistant.answer"), atLeast: 2), "answered on the second try")
 
+        // The subscription of the runner is used up: said as such, the question is kept.
+        ask("Ist das Abo voll?")
+        let limit = element("assistant.limit")
+        XCTAssertTrue(limit.waitForExistence(timeout: 60), "subscription limit")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Die Claude-Abos sind gerade ausgelastet.")).firstMatch.exists)
+        shot("10-abo", "Abo ausgelastet: wann es weitergeht, die Frage ist gespeichert, „Frage zurückziehen“.")
+        app.buttons["assistant.withdraw"].tap()
+        XCTAssertTrue(limit.waitForNonExistence(timeout: 15))
+
         // Paired, but gone: the server counts it as offline 90 s after its last sign of life.
         try await call(control, "GET", "/stop")
         try await waitForRunnerOffline()
+        // The server says "notify" only with APNs and a registered device, which the test backend has not: its own status
+        // with that one flag set.
+        var reachable = try await call(server, "GET", "/v1/assistant/status", token: token)
+        reachable["notify"] = true
+        try await call(proxy, "POST", "/__control", body: ["assistant-status": ["body": reachable]])
         ask("Noch eine Frage")
         XCTAssertTrue(away.waitForExistence(timeout: 30))
         XCTAssertTrue(app.staticTexts["Runner nicht erreichbar."].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Du bekommst dann eine Mitteilung.")).firstMatch.waitForExistence(timeout: 40), "the box says that a notification will come")
         shot("8-runner-aus", "Runner aus: „Runner nicht erreichbar.“, „Frage zurückziehen“ und „Zum Projekt-Chat“.")
         app.buttons["assistant.withdraw"].tap()
         XCTAssertTrue(away.waitForNonExistence(timeout: 15))
+        try await call(proxy, "POST", "/__control", body: [:])
 
         app.buttons["assistant.history"].tap()
         XCTAssertTrue(app.buttons.matching(identifier: "assistant.conversation.row").firstMatch.waitForExistence(timeout: 15))
@@ -113,20 +129,80 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(empty.waitForNonExistence(timeout: 10))
     }
 
+    func testDeleteAsksFirstLight() async throws { try await deleting("hell") }
+    func testDeleteAsksFirstDark() async throws { try await deleting("dunkel") }
+
+    /// "Löschen" removes a conversation for good, so it asks first; backing out keeps it.
+    private func deleting(_ look: String) async throws {
+        self.look = look
+        try await grantAccess()
+        _ = try await ask(api: "Die ältere Frage zum Konzept", token: token)
+        _ = try await ask(api: "Was fehlt noch für die Mockups?", token: token)
+        launch()
+        openProject("Todolino")
+        openAssistant()
+        app.buttons["assistant.history"].tap()
+        let rows = app.buttons.matching(identifier: "assistant.conversation.row")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertEqual(rows.count, 2)
+        shot("loeschen-1-vorher", "Zwei frühere Gespräche, „Löschen“ je Zeile.")
+
+        let delete = app.buttons["Gespräch „Die ältere Frage zum Konzept“ löschen"]
+        delete.tap()
+        let confirm = app.buttons["Gespräch löschen"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10), "asks before it deletes")
+        shot("loeschen-2-rueckfrage", "Nach „Löschen“ kommt erst die Rückfrage; gelöscht ist noch nichts.")
+        let cancel = app.buttons["Abbrechen"]
+        if cancel.exists { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap() }
+        XCTAssertTrue(confirm.waitForNonExistence(timeout: 10))
+        XCTAssertEqual(rows.count, 2, "backing out keeps the conversation")
+
+        delete.tap()
+        XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        confirm.tap()
+        XCTAssertTrue(delete.waitForNonExistence(timeout: 15))
+        XCTAssertEqual(rows.count, 1)
+        var request = URLRequest(url: URL(string: server + "/v1/assistant/conversations")!)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, _) = try await URLSession.shared.data(for: request)
+        XCTAssertEqual((try JSONSerialization.jsonObject(with: data) as? [Any])?.count, 1, "gone on the server too")
+        shot("loeschen-3-nachher", "Bestätigt: das Gespräch ist weg, das andere bleibt.")
+    }
+
     /// 7B4DCABF / §10.10: the tap on "Deine Antwort ist da." opens exactly that conversation, not the newest one.
     func testPushOpensItsConversation() async throws {
         try await grantAccess()
         let older = try await ask(api: "Die ältere Frage zum Konzept", token: token)
         try await startRunner()
         _ = try await ask(api: "Die neueste Frage", token: token)
-        launch(extra: ["TODO_DEBUG_DELIVER_DELAY": "3", "TODO_DEBUG_DELIVER_RESPONSE": json([
-            "kind": "assistant", "subjectID": UUID().uuidString,
-            "aps": ["category": "TODO_ASSISTANT", "thread-id": older, "alert": ["title": "Assistent", "body": "Deine Antwort ist da."]],
-        ])])
-        XCTAssertTrue(element("assistant.panel").waitForExistence(timeout: 40), "the tap opens the assistant")
-        XCTAssertTrue(app.staticTexts["Die ältere Frage zum Konzept"].waitForExistence(timeout: 20), "with the conversation of the push")
+        // A notification in the server's payload format, shown and tapped like a push (see `PushOpenUITests`).
+        let payload: [String: Any] = ["kind": "assistant", "subjectID": UUID().uuidString,
+            "aps": ["category": "TODO_ASSISTANT", "thread-id": older, "alert": ["title": "Assistent", "body": "Deine Antwort ist da."]]]
+        launch(extra: ["TODO_DEBUG_LOCAL_PUSH": json(payload), "TODO_DEBUG_LOCAL_PUSH_DELAY": "25"])
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allow = NSPredicate(format: "label IN %@", ["Erlauben", "Allow"])
+        for _ in 0..<8 {
+            if springboard.buttons.matching(allow).firstMatch.exists { springboard.buttons.matching(allow).firstMatch.tap(); break }
+            if app.buttons.matching(allow).firstMatch.exists { app.buttons.matching(allow).firstMatch.tap(); break }
+            sleep(1)
+        }
+        openProject("Todolino")
+        openAssistant()
+        XCTAssertTrue(app.staticTexts["Die neueste Frage"].waitForExistence(timeout: 20), "the assistant shows the newest conversation")
+        shot("push-1-vorher", "Vor der Mitteilung: der Assistent zeigt das neueste Gespräch („Die neueste Frage“).")
+        XCUIDevice.shared.press(.home)
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Deine Antwort ist da.")).firstMatch
+        if !banner.waitForExistence(timeout: 30) {
+            // This simulator presents no banners (see `PushOpenUITests`): pull down the notification list instead.
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.001))
+                .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)))
+        }
+        XCTAssertTrue(banner.waitForExistence(timeout: 20), "the notification is shown")
+        shot("push-2-mitteilung", "Die Mitteilung „Deine Antwort ist da.“ gehört zum ÄLTEREN Gespräch. Antippen.")
+        banner.tap()
+        XCTAssertTrue(app.staticTexts["Die ältere Frage zum Konzept"].waitForExistence(timeout: 30), "with the conversation of the push")
         XCTAssertFalse(app.staticTexts["Die neueste Frage"].exists)
-        shot("push-antwort", "Tipp auf „Deine Antwort ist da.“ öffnet genau dieses Gespräch (nicht das neueste).")
+        shot("push-3-nachher", "Nach dem Tipp: genau das ältere Gespräch, nicht das neueste (Antwort vom Testmodell).")
     }
 
     /// 7B4DCABF: the request is seen and decided in the app; the other account asks in the app.
@@ -154,6 +230,7 @@ final class AssistantUITests: XCTestCase {
         let card = element("assistant.ask")
         XCTAssertTrue(card.waitForExistence(timeout: 40), "the tap on the request opens „Für dich“ with the request")
         XCTAssertTrue(app.staticTexts["Mara möchte den Assistenten nutzen"].exists)
+        XCTAssertFalse(element("forMe.empty").exists, "something waits: no „Nichts wartet auf dich“ beside the request")
         XCTAssertFalse(element("assistant.panel").exists)
         shot("c-anfrage", "„Für dich“ beim Administrator: die Anfrage mit „Freigeben“ und „Ablehnen“.")
         app.buttons["assistant.ask.approve"].tap()
