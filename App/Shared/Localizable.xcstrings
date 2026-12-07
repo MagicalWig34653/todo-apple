@@ -15308,6 +15308,106 @@
           }
         }
       }
+    },
+    "phone.start.refused.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch nicht gestartet"
+          }
+        }
+      }
+    },
+    "phone.failure.refused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gespräch konnte nicht starten. Der Fehler liegt bei deinem Server, nicht bei dir. Versuche es gleich noch einmal. Klappt es weiter nicht, sag dem Betreiber des Servers den Code unten."
+          }
+        }
+      }
+    },
+    "phone.start.streamBlocked.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stimme kommt nicht durch"
+          }
+        }
+      }
+    },
+    "phone.failure.streamBlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gespräch hat angefangen, aber die Verbindung für die Stimme kommt nicht durch. Das muss der Betreiber deines Servers einrichten. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.start.provider.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachdienst nicht erreichbar"
+          }
+        }
+      }
+    },
+    "phone.failure.provider": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Server erreicht den Sprachdienst (OpenAI) gerade nicht. Das muss der Betreiber prüfen. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.failure.detail %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für den Betreiber: %@"
+          }
+        }
+      }
+    },
+    "phone.start.signedOut.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht mehr angemeldet"
+          }
+        }
+      }
+    },
+    "phone.failure.signedOut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht mehr angemeldet. Melde dich neu an und versuche es dann noch einmal."
+          }
+        }
+      }
+    },
+    "phone.start.disconnected.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch unterbrochen"
+          }
+        }
+      }
     }
   }
 }

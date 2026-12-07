@@ -1,5 +1,12 @@
 # Apple – Status
 
+## 07.12.2026: Telefon-Fehlerblätter (Karte EC801178, Abnahme f-1d429d18, PR #45)
+
+- Neu: je Ursache eigener Titel, „Erneut versuchen“ und „Nachricht schreiben“ (wie PWA), „Für den Betreiber: Code …“, 401 ohne Neuversuch.
+- Behoben: Die Vorschau-Szene `streamblocked` scheiterte beim Öffnen statt beim Empfang, das neue Blatt erschien nie; der UI-Test prüft jetzt den Titel (rot, dann grün).
+- Tests: TodoCore 759 (0 Fehler), PhoneCallUITests 6/6 hell und dunkel.
+- Offen bei Lino: Diagnose-Skript am Live-Server (Hauptrepo `docs/telefon-t2/DIAGNOSE-0612.md`).
+
 ## Nachtrag 07.12.2026 Überblick-Filter: Nachweise vor Build-Upload (Auftrag f-e3c02b20), Branch `k7/ueberblick-filter-nachweis`
 - Tastatur-Befund: die hellen Bilder zu Build 45 stammten von vor dem Fix 871e36e (damals tippte der Test ohne Return). Echt war außerdem: beim Tippen ohne Treffer verdeckte die Tastatur den Leerzustandstext; behoben (kompakter Zustand bei wenig Platz).
 - Neu: Fehlerzustand mit „Erneut versuchen“, wenn der gewählte Meilenstein nicht lädt; keine Trefferzahl, solange seine Daten fehlen; Hinweistext bei großen Projekten ohne „je Spalte“.
