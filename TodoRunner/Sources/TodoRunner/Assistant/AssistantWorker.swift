@@ -277,7 +277,7 @@ enum ClaudeOnce {
     }
 
     static let arguments = ["-p", "--output-format", "json", "--tools", "", "--no-session-persistence", "--disable-slash-commands",
-                            "--strict-mcp-config", "--setting-sources", "user"]
+                            "--strict-mcp-config", "--safe-mode"]
 
     private final class Box: @unchecked Sendable {
         let process = Process()

@@ -89,6 +89,8 @@ actor FakeAssistantServer: AssistantServer {
         let tools = try #require(args.firstIndex(of: "--tools"))
         #expect(args[tools + 1] == "", "all tools switched off")
         #expect(args.contains("--no-session-persistence") && args.contains("--disable-slash-commands") && args.contains("--strict-mcp-config"))
+        // Questions of other accounts pass through this Mac (shared runner): no hooks, plugins or CLAUDE.md may see them.
+        #expect(args.contains("--safe-mode") && !args.contains("--setting-sources"))
         let cwd = try String(contentsOf: root.appendingPathComponent("cwd.txt"), encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
         #expect(cwd.contains("/work/") && cwd.hasSuffix("/cwd"), "runs in a temporary empty directory under the work folder")
         #expect(!FileManager.default.fileExists(atPath: cwd), "the directory is removed afterwards")
