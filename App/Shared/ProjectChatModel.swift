@@ -14,6 +14,12 @@ final class ProjectChatModel {
     /// Key of the open conversation (`project`, `task:<id>`); nil = the list.
     var selectedKey: String?
     var prefsFailed = false
+    /// Role asked for in this session (the server also reports an open request in `threads.roleRequest`).
+    var roleAsked: ShareRole?
+    var roleAskFailed = false
+    /// 409 `role_already_granted`: not a failure; shown until the reloaded list makes the thread writable.
+    var roleAlreadyThere = false
+    var roleAsking = false
 
     init(projectID: UUID) { self.projectID = projectID }
 
@@ -45,13 +51,33 @@ final class ProjectChatModel {
         await app.refreshChatUnread()
     }
 
+    /// The open request of the account, from this session or from the server.
+    var openRoleRequest: ShareRole? { [roleAsked, threads?.roleRequest].compactMap { $0 }.max() }
+
+    /// "Rolle ‚Bearbeiten‘ anfragen" (as in the web app): one open request per person; asking again replaces it.
+    func requestRole(_ role: ShareRole, _ app: AppModel) async {
+        guard let client = app.client, !roleAsking else { return }
+        roleAsking = true; roleAskFailed = false; roleAlreadyThere = false
+        defer { roleAsking = false }
+        do {
+            roleAsked = try await client.requestChatRole(projectID: projectID, role: role).role ?? role
+        } catch is CancellationError { return
+        } catch APIError.conflict(let reason) where reason == "role_already_granted" {
+            roleAlreadyThere = true
+            await load(app)   // the list now shows the thread writable
+        } catch {
+            roleAskFailed = true
+            await load(app)
+        }
+    }
+
     func setNotify(_ on: Bool, _ app: AppModel) async {
         guard let client = app.client else { return }
         do {
             let saved = try await client.setChatPrefs(projectID: projectID, ChatPrefs(notifyProjectChat: on))
             if let t = threads {
                 threads = ChatThreads(projectID: t.projectID, role: t.role, canWriteProjectChat: t.canWriteProjectChat, canWriteCards: t.canWriteCards,
-                                      unreadTotal: t.unreadTotal, notifyProjectChat: saved.notifyProjectChat, threads: t.threads)
+                                      unreadTotal: t.unreadTotal, notifyProjectChat: saved.notifyProjectChat, roleRequest: t.roleRequest, threads: t.threads)
             }
             prefsFailed = false
         } catch { prefsFailed = true }
@@ -73,10 +99,19 @@ final class ChatConversationModel {
     var messages: [ChatMessage] = []
     var questions: [Question] = []
     var outbox: [ChatOutgoing] = []
+    /// When the last message of this person arrived at the server (shows "Gesendet 19:42 · …").
+    var lastSent: Date?
     var loaded = false
     var loadFailed = false
+    /// No connection: the last read or send did not reach the server. Messages already on the screen stay.
+    var offline = false
+    /// Waits between the automatic tries to send what is waiting; the last one repeats.
+    private let retryDelays: [Duration]
+    private var retryTask: Task<Void, Never>?
 
-    init(projectID: UUID, key: String) { self.projectID = projectID; self.key = key }
+    init(projectID: UUID, key: String, retryDelays: [Duration] = [.seconds(5), .seconds(10), .seconds(20), .seconds(60)]) {
+        self.projectID = projectID; self.key = key; self.retryDelays = retryDelays.isEmpty ? [.seconds(5)] : retryDelays
+    }
 
     private var taskID: UUID? { key.hasPrefix("task:") ? UUID(uuidString: String(key.dropFirst(5))) : nil }
 
@@ -92,11 +127,13 @@ final class ChatConversationModel {
             let new = try await fetch(client)
             if new != messages { messages = new }
             loadFailed = false
+            offline = false
             if let taskID {
                 let open = (try? await client.questions(projectID: projectID, taskID: taskID, state: .open)) ?? questions
                 if open != questions { questions = open }
             }
         } catch is CancellationError { return
+        } catch APIError.transport { offline = true; loadFailed = messages.isEmpty
         } catch { loadFailed = messages.isEmpty }
         loaded = true
     }
@@ -127,11 +164,33 @@ final class ChatConversationModel {
             if let taskID { _ = try await client.addComment(taskID: taskID, body: item.text, idempotencyKey: item.id) }
             else { _ = try await client.addProjectComment(projectID, body: item.text, idempotencyKey: item.id) }
             outbox.removeAll { $0.id == item.id }
+            lastSent = Date()
+            offline = false
             await load(app)
+        } catch is CancellationError {
+            update(item.id) { $0.state = .failed }
         } catch APIError.transport {
             update(item.id) { $0.state = .failed }
+            offline = true
+            retryLater(app)
         } catch {
             update(item.id) { $0.state = .rejected(Self.reason(error)) }
+        }
+    }
+
+    /// "wird von selbst gesendet": what waits for the network is tried again, with growing pauses, until it is stored. The outbox id
+    /// is the idempotency key, so a try after a lost answer never stores the message twice. Rejected messages are not tried again.
+    private func retryLater(_ app: AppModel) {
+        guard retryTask == nil else { return }
+        retryTask = Task { [weak self] in
+            var step = 0
+            while !Task.isCancelled {
+                guard let self, self.outbox.contains(where: { $0.state == .failed }), app.client != nil else { break }
+                try? await Task.sleep(for: self.retryDelays[min(step, self.retryDelays.count - 1)])
+                step += 1
+                for item in self.outbox where item.state == .failed { await self.resend(item, app) }
+            }
+            self?.retryTask = nil
         }
     }
 

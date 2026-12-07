@@ -6,9 +6,12 @@ struct ProjectView: View {
     @Environment(AppModel.self) private var model
     @Environment(TaskMeta.self) private var meta
     @Environment(\.projectActions) private var actions
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let projectID: UUID
     @State private var board: BoardModel
     @State private var showOptions = false
+    /// iPhone: an open chat conversation uses the whole screen (card 10a, §10.3), so the project head and the tabs step aside.
+    @State private var chatFull = false
     @State private var tab: ProjectTab = {
         #if DEBUG
         if ProcessInfo.processInfo.environment["TODO_DEBUG_PROJECT_TAB"] == "chat" { return .chat }
@@ -51,9 +54,9 @@ struct ProjectView: View {
         Group {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
-                    header(project)
+                    if !(tab == .chat && chatFull) { header(project) }
                     switch tab {
-                    case .chat: ProjectChatView(projectID: projectID)
+                    case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
                     default:
                         switch mode {
                         case .list: ProjectListView(projectID: projectID, board: board, options: options)
@@ -71,6 +74,10 @@ struct ProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbarContent }
+        #if os(iOS)
+        // iPhone, open conversation: "‹ Chat" is the one way back, so the bar with its second back button and "Meine Projekte /" steps aside.
+        .toolbar(tab == .chat && chatFull && sizeClass != .regular ? .hidden : .automatic, for: .navigationBar)
+        #endif
         .task(id: refreshKey) { await board.load(model) }
         .onAppear { title = project?.name ?? ""; descriptionText = project?.description ?? "" }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }

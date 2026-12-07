@@ -52,6 +52,9 @@ enum DebugWindowShots {
             try? await Task.sleep(for: .seconds(2))
         },
         Step(key: "account", item: nil, offset: nil) { $0.selection = .account },
+        // Card 5483B935 (filter of the project overview); run with TODO_DEBUG_WINDOW_ONLY=ueberblick,ueberblick-leer
+        Step(key: "ueberblick", item: nil, offset: nil) { m in await overview(m, OverviewFilter(status: "open")) },
+        Step(key: "ueberblick-leer", item: nil, offset: nil) { m in await overview(m, OverviewFilter(due: .today, text: "gibt es nicht")) },
         // Card 65124E26 (time display like the PWA); seed `LiveZeitanzeigeTests.testSeedZeitanzeige`, run with TODO_DEBUG_WINDOW_ONLY=zeit-board
         Step(key: "zeit-board", item: nil, offset: nil) { m in
             m.path = []; m.selection = .search
@@ -59,6 +62,12 @@ enum DebugWindowShots {
             if let p = m.projects.first(where: { $0.name == "Zeitanzeige" }) { m.selectedProjectID = p.id }
         },
     ]
+
+    private static func overview(_ m: AppModel, _ filter: OverviewFilter) async {
+        guard let p = m.projects.first(where: { $0.name == "Website-Relaunch" }) ?? m.tree.first?.project else { return }
+        m.path = []; m.overviewFilters[p.id] = filter; m.selection = .projectCommandCenter(p.id)
+        try? await Task.sleep(for: .seconds(2))
+    }
 
     /// `TODO_DEBUG_ZEIT_DETAIL=<dir>` (card 65124E26): the real task detail (a sheet in the app, which the window render does not
     /// capture) of the seeded cards, in an off-screen hosting window, light and dark.
@@ -90,7 +99,7 @@ enum DebugWindowShots {
     /// `TODO_DEBUG_WINDOW_ONLY=a,b`: only these steps.
     private static var activeSteps: [Step] {
         // "zeit-board" needs its own seed (LiveZeitanzeigeTests): without it the step only repeats "Suche" under another name.
-        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { $0.key != "zeit-board" } }
+        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { $0.key != "zeit-board" && !$0.key.hasPrefix("ueberblick") } }
         let keys = only.split(separator: ",").map(String.init)
         return steps.filter { keys.contains($0.key) }
     }

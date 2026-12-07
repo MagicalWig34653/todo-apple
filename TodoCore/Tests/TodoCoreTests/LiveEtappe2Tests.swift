@@ -528,6 +528,13 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addComment(taskID: chat.id, body: "Magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
             _ = try await a.askQuestion(taskID: chat.id, prompt: "Soll der Chat auch auf dem Mac im Reiter liegen?", options: ["Ja", "Nein"], blocking: false, agentName: "Claude")
             for key in [ChatThread.projectKey, ChatThread.cardKey(deploy.id), ChatThread.cardKey(accent.id)] { try await a.markChatRead(projectID: todolino.id, key: key) }
+            // Abnahme f-f5d4c9d7 (Rollenanfrage): Bob owns "Vereinsfest", Alice may only read there: no field, but a way to ask for the role.
+            let fest = try await f.bob.createProject(name: "Vereinsfest")
+            let poster = try await f.bob.createTask(projectID: fest.id, title: "Plakat drucken")
+            _ = try await f.bob.setGrant(projectID: fest.id, principalType: .person, principalID: f.adminUser.id, role: .read)
+            _ = try await f.bob.addProjectComment(fest.id, body: "Wer druckt die Plakate bis Freitag?")
+            _ = try await f.bob.addComment(taskID: poster.id, body: "Der Entwurf liegt im Ordner.")
+            for key in [ChatThread.projectKey, ChatThread.cardKey(poster.id)] { try await a.markChatRead(projectID: fest.id, key: key) }
         }
         let token = try XCTUnwrap(try f.adminStore.load())
         try JSONSerialization.data(withJSONObject: ["token": token, "displayName": f.adminUser.displayName]).write(to: URL(fileURLWithPath: out))

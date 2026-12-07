@@ -1,5 +1,37 @@
 # Apple – Status
 
+## Nachtrag 07.12.2026 Überblick-Filter: Nachweise vor Build-Upload (Auftrag f-e3c02b20), Branch `k7/ueberblick-filter-nachweis`
+- Tastatur-Befund: die hellen Bilder zu Build 45 stammten von vor dem Fix 871e36e (damals tippte der Test ohne Return). Echt war außerdem: beim Tippen ohne Treffer verdeckte die Tastatur den Leerzustandstext; behoben (kompakter Zustand bei wenig Platz).
+- Neu: Fehlerzustand mit „Erneut versuchen“, wenn der gewählte Meilenstein nicht lädt; keine Trefferzahl, solange seine Daten fehlen; Hinweistext bei großen Projekten ohne „je Spalte“.
+- Tests: `OverviewFilterUITests` (4) iPhone und iPad hell/dunkel grün; TodoCore 752 (50 übersprungen) und Todo-macOS 86 grün; Mac-Fensterbilder Überblick/leer hell/dunkel angesehen. Ganze iOS-UI-Suite nicht gelaufen.
+- Build 45 ist überholt und soll nicht hochgeladen werden. **Build 46** ist archiviert (Stand 016c1a0, `/private/tmp/claude-501/tf-k7-46/Todo-iOS.xcarchive`), **nicht hochgeladen**; Nachweis `orchestrator/runtime/nachweise/todolino-apple-46.json`, `upload-tor.py pruefen` meldet nur „brain_gesehen ist nicht true“. Nächster Schritt: Brain sichtet die Bilder, dann Upload. PR #52 (CI-Workflow läuft nur bei TodoRunner-Änderungen, hier keine Prüfungen).
+
+## Nachtrag 07.12.2026 Überblick-Filter (Auftrag f-ba021d11, Karte 5483B935), Branch `k7/ueberblick-filter`
+- Projekt-Überblick filtert (iPhone/iPad/Mac) nach Zuständigkeit, Status, Label, Meilenstein, Frist und Text; gespeicherte Server-Filter wählen/speichern/löschen. Verhalten: `docs/UEBERBLICK-FILTER.md`.
+- Tests: TodoCore 752 (50 übersprungen) grün; Todo-macOS 86 grün; UI `OverviewFilterUITests` iPhone und iPad hell/dunkel grün, 9 berührte UI-Tests grün (nicht die ganze UI-Suite); Mac-Fensterlauf hell/dunkel OK. Bilder `docs/screenshots/ueberblick-filter/`.
+- Gemergt: PR #50 (3461135). Build 45 archiviert (Stand f59c131, `/private/tmp/claude-501/tf-k7-45/Todo-iOS.xcarchive`), **noch nicht hochgeladen**: Nachweis `orchestrator/runtime/nachweise/todolino-apple-45.json`, `upload-tor.py pruefen` meldet nur „brain_gesehen ist nicht true“. Nächster Schritt: Brain sichtet die Bilder, dann Export mit `destination=upload` über `testflight-upload.sh`, Gruppe „ich“, „Was testen“ per asc.
+- Offen: Server speichert Zuständigkeit/Meilenstein/Frist nicht (Karte Server); PWA-Teil (Karte PWA). Texte beider Karten in `docs/UEBERBLICK-FILTER.md`.
+
+## Nachtrag 07.12.2026 Nachprüfung 1 (Auftrag f-f5d4c9d7), Branch `k5/chat-10a-build44`
+- Lieferstand: PR auf `main`, Build 44 reserviert (Archiv gebaut, **kein Upload**, bleibt bei Lino). Tests, Bilder und Archiv gehören zu einem Commit (im Kopf jedes Logs, in `nachweis.json`).
+- Nit 4: 409 „Rolle schon da“ ist kein Fehler mehr; Nit 7: Bildunterschrift; Nit 3 bewusst unverändert (Grund in `docs/entscheidungen.md`).
+
+## Nachtrag 07.12.2026 Abnahme-Nachforderung Chat 10a (Auftrag f-f5d4c9d7, Karte 9D7426AB), Branch `k5/chat-10a-build43`
+- Erledigt: (1) ohne Netz geschriebene Nachrichten gehen von selbst raus (Wiederholung 5/10/20/60 s, gleicher Idempotenz-Schlüssel), Zustand „kein Netz“ mit Hinweis; abgelehnte Nachrichten werden nicht von selbst wiederholt. (2) „Rolle ‚Bearbeiten‘/‚Kommentieren‘ anfragen“ wie PWA (`chat/role-request`, PR #117), danach „Angefragt: …“. (3) Rückfrage-Kopf bei Rolle Lesen ohne „deine Entscheidung“. (4) Mac-Bilder beschriftet, `cd-*` aus dem Nachweis entfernt (cacheDisplay-Vergleichsbild mit weißer Seitenleiste im Dunkel, siehe `docs/entscheidungen.md`). (5) Mac-Lauf auf dem neuen Stand: 84 Tests grün. (6) iPhone: nur noch ein Zurück-Knopf im Vollbild-Gespräch; iPad: Projektkopf bei offener Tastatur weg. „💬 1“ ohne Wort (Befund 7) bewusst unverändert, Grund in `docs/entscheidungen.md`.
+- Tests: TodoCore 741 grün; Todo-macOS 84 grün; ChatTabUITests 4 Tests je iPhone und iPad, einzeln gelaufen (ein Lauf mit mehreren Tests teilt den Seed und verbraucht „2 neu“ und die Rollen-Anfrage). Rote Läufe vorher in `runtime/nachweise/todolino-apple-43/tests/`.
+- Offen: Build 43 enthält diese Änderungen nicht; ein Upload bräuchte eine neue Buildnummer (nicht ausgeführt, bleibt bei Lino). Der Apple-Repo hat keine CI für App/TodoCore (`runner.yml` prüft nur `TodoRunner/**`).
+- Bekannt: Eine App-Beendigung ohne Netz verliert die Ausgangsnachrichten (nur im Speicher).
+
+## Nachtrag 07.12.2026 Nachweis Build 43 (Auftrag f-f5d4c9d7, Karte 9D7426AB)
+- Archiv `/private/tmp/claude-501/tf-out43/Todo-iOS.xcarchive` (main `c1e427e`). Nachweis mit 42 Bildern (iPhone/iPad/Mac hell+dunkel, Zustandsbilder), Logs und Inventar in `~/Development/orchestrator/runtime/nachweise/todolino-apple-43/`.
+- Tests: UI iPhone und iPad hell/dunkel 4/4 grün, TodoCore 736 (0 Fehler), Mac 81 mit 1 vorbestehend rotem `SidebarSelectionMacTests.testArrowKeyMovesSelection`.
+- Upload-Tor: `upload-tor.py pruefen` meldet nur „brain_gesehen ist nicht true“; kein Upload, Freigabe holt das Brain.
+
+## Nachtrag 06.12.2026 Chat 10a Nachforderung (Abnahme f-b258a679), Branch `k5/chat-10a-nachforderung`
+- Behoben: Rückfrage bei Rolle „Lesen“ ohne Knopf mit Satz (Befunde 1, 2), Zustände „Keine Verbindung“, „Wartet auf Verbindung“, „Gesendet HH:MM“ (3), iPhone-Gespräch im Vollbild (4), Uhrzeit statt Dauer, „Claude (Agent)“ (7, 8), Verweise als umrandete Kapseln, Tipp öffnet die Karte (10, 15), Mac-Bilder und Zustandsbilder mit „Hier prüfen“ (5, 9, 11), Bildunterschrift stimmt mit dem Bild (8).
+- „Rolle anfragen“ (Befund 1, erster Teil) gibt es in der PWA und im Vertrag nicht; begründet in `docs/entscheidungen.md`.
+- Tests: `ChatTests` zuerst rot (Typ-Member fehlten, Log `runtime/nachweise/todolino-apple-42/tests/core-rot-nachforderung.log`), dann grün; `ChatStatesMacTests` (2), `ChatTabUITests` hell/dunkel iPhone und iPad mit Chip-Tipp. CI: `Runner` läuft nur bei `TodoRunner/`, für Chat-PRs gibt es keinen Lauf.
+
 ## Nachtrag 06.12.2026 Chat 10a, Apple-Teil (Karte 9D7426AB, Erwartung f-b258a679), Branch `k5/chat-10a-app`
 - Gebaut: Reiter „Chat“ im Projekt (iPhone, iPad, Mac): Projekt-Chat oben, Gespräche an Karten mit „n neu“ und „1 Rückfrage offen“, Filter „Alle / Nur neue“, Gespräch mit Eingabe, `#`-Karten- und `@`-Personenverweisen als Chips, „nur mitlesen“ nach Rolle, Mitteilungen für den Projekt-Chat zuschaltbar; „n neu“ an der Projektzeile der Seitenleiste. Code: `TodoCore/Chat.swift`, `App/Shared/ProjectChat*.swift`, Reiterleiste in `ProjectPage.swift`.
 - Tests: `ChatTests` (TodoCore, zuerst rot durch fehlende Typen, dann grün), `LiveChatTests` gegen den echten Server (rot: Pfad `%3A` ergab 404, Schlüssel groß; dann grün), `ChatTabUITests` hell und dunkel (iPhone, iPad) gegen den echten Server mit Seed `TODO_UITEST_SEEDS=CHAT`. Server: Binary des PWA-PR #114.
