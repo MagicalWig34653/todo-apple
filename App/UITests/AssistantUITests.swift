@@ -1,0 +1,325 @@
+import XCTest
+
+/// Card F23E453D (Chat 10b App): the assistant against the real backend and the real todo-runner (only the model is replaced
+/// by `scripts/assistant-fake-claude.py`). One fresh backend per method:
+/// `TODO_UITEST_SEEDS=CHAT TODO_UITEST_RUNNER_BIN=<todo-runner> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/AssistantUITests/testStatesLight`
+/// With `TODO_TOUR_OUT=<dir>` pictures are written with a line "Hier prüfen: …" (mock-ups apple-iphone-assistent / apple-mac-assistent r3).
+@MainActor
+final class AssistantUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var look = "hell"
+    private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private var server = "", proxy = "", control = "", token = ""
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"], let proxy = env["TODO_UITEST_DELAY_PROXY"],
+              let control = env["TODO_UITEST_RUNNER"], !control.isEmpty else { throw XCTSkip("needs TODO_UITEST_RUNNER_BIN (scripts/ui-tests.sh)") }
+        (self.server, self.token, self.proxy, self.control) = (server, token, proxy, control)
+        XCUIDevice.shared.orientation = pad ? .landscapeLeft : .portrait
+    }
+
+    override func tearDown() async throws {
+        if let run = testRun, run.totalFailureCount > 0, app != nil { shot("fehlerbild", "Fehlerbild") }
+        app?.terminate()
+        _ = try? await call(proxy, "POST", "/__control", body: [:])
+        _ = try? await call(control, "GET", "/stop")
+    }
+
+    func testStatesLight() async throws { try await states("hell") }
+    func testStatesDark() async throws { try await states("dunkel") }
+
+    /// Loading, load error, empty, no runner, answer, working, failed, runner offline: each appears and disappears again.
+    private func states(_ look: String) async throws {
+        self.look = look
+        try await grantAccess()
+        try await call(proxy, "POST", "/__control", body: ["assistant-status": ["hold": true]])
+        launch()
+        openProject("Todolino")
+        openAssistant()
+
+        let loading = element("assistant.loading")
+        XCTAssertTrue(loading.waitForExistence(timeout: 15), "loading state while the server has not answered")
+        shot("1-laedt", "Assistent beim Öffnen: „Der Assistent wird geladen …“.")
+        try await call(proxy, "POST", "/__control", body: [:])
+        let empty = element("assistant.empty")
+        XCTAssertTrue(empty.waitForExistence(timeout: 20), "empty conversation")
+        XCTAssertFalse(loading.exists)
+        closeAssistant()
+
+        try await call(proxy, "POST", "/__control", body: ["assistant-status": ["status": 500, "body": [:]]])
+        openAssistant()
+        let broken = element("assistant.statusFailed")
+        XCTAssertTrue(broken.waitForExistence(timeout: 20), "load error")
+        shot("2-ladefehler", "Der Server antwortet nicht: „Der Assistent ist gerade nicht erreichbar.“ mit „Neu laden“.")
+        try await call(proxy, "POST", "/__control", body: [:])
+        app.buttons["Neu laden"].tap()
+        XCTAssertTrue(empty.waitForExistence(timeout: 20))
+        XCTAssertFalse(broken.exists)
+
+        XCTAssertTrue(app.staticTexts["Frag deinen Assistenten."].exists)
+        XCTAssertTrue(app.staticTexts["Projekt Todolino"].exists, "the open project is the context")
+        XCTAssertTrue(app.staticTexts["Nur du siehst dieses Gespräch."].exists)
+        XCTAssertEqual(app.buttons.matching(identifier: "assistant.suggestion").count, 3)
+        shot("3-leer", "Leeres Gespräch: Erklärung und drei Fragen zum Antippen, oben „Bezieht sich auf: Projekt Todolino“.")
+
+        // Never paired: the question is kept and says so.
+        app.buttons["Was braucht mich heute?"].tap()
+        let away = element("assistant.runnerOffline")
+        XCTAssertTrue(away.waitForExistence(timeout: 20), "waiting without a runner")
+        XCTAssertTrue(app.staticTexts["Noch kein Runner für dein Konto."].exists)
+        XCTAssertFalse(empty.exists)
+        shot("4-ohne-runner", "Noch kein Runner gekoppelt: die Frage ist gespeichert und wartet.")
+
+        try await startRunner()
+        let answer = element("assistant.answer")
+        XCTAssertTrue(answer.waitForExistence(timeout: 60), "the runner answers the stored question")
+        XCTAssertTrue(away.waitForNonExistence(timeout: 10), "the box is gone with the answer")
+        XCTAssertTrue(app.buttons.matching(identifier: "assistant.source").firstMatch.exists, "the answer names its source")
+        shot("5-antwort", "Die Antwort vom Runner mit „Quellen:“ zum Antippen; der Hinweis zum Runner ist weg.")
+
+        ask("Bitte langsam alles prüfen")
+        let working = element("assistant.working")
+        XCTAssertTrue(working.waitForExistence(timeout: 20), "working state")
+        shot("6-arbeitet", "Der Assistent arbeitet: was er liest, ein Balken und „Abbrechen“.")
+        app.buttons["assistant.cancel"].tap()
+        XCTAssertTrue(working.waitForNonExistence(timeout: 15), "withdrawn question leaves the conversation")
+
+        ask("Das ist kaputt")
+        let failed = element("assistant.failed")
+        XCTAssertTrue(failed.waitForExistence(timeout: 60), "the runner could not answer")
+        shot("7-fehler", "Die Antwort ist nicht angekommen: „Noch einmal senden“.")
+        app.buttons["assistant.retry"].tap()
+        XCTAssertTrue(failed.waitForNonExistence(timeout: 60), "the error goes away")
+        XCTAssertTrue(waitForCount(app.descendants(matching: .any).matching(identifier: "assistant.answer"), atLeast: 2), "answered on the second try")
+
+        // Paired, but gone: the server counts it as offline 90 s after its last sign of life.
+        try await call(control, "GET", "/stop")
+        try await waitForRunnerOffline()
+        ask("Noch eine Frage")
+        XCTAssertTrue(away.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts["Runner nicht erreichbar."].exists)
+        shot("8-runner-aus", "Runner aus: „Runner nicht erreichbar.“, „Frage zurückziehen“ und „Zum Projekt-Chat“.")
+        app.buttons["assistant.withdraw"].tap()
+        XCTAssertTrue(away.waitForNonExistence(timeout: 15))
+
+        app.buttons["assistant.history"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "assistant.conversation.row").firstMatch.waitForExistence(timeout: 15))
+        shot("9-gespraeche", "Frühere Gespräche: erste Frage, Datum, Bezug, Zahl der Nachrichten, „Löschen“ je Gespräch.")
+        app.buttons["Neues Gespräch"].tap()
+        XCTAssertTrue(empty.waitForExistence(timeout: 15))
+        closeAssistant()
+        XCTAssertTrue(empty.waitForNonExistence(timeout: 10))
+    }
+
+    /// 7B4DCABF / §10.10: the tap on "Deine Antwort ist da." opens exactly that conversation, not the newest one.
+    func testPushOpensItsConversation() async throws {
+        try await grantAccess()
+        let older = try await ask(api: "Die ältere Frage zum Konzept", token: token)
+        try await startRunner()
+        _ = try await ask(api: "Die neueste Frage", token: token)
+        launch(extra: ["TODO_DEBUG_DELIVER_DELAY": "3", "TODO_DEBUG_DELIVER_RESPONSE": json([
+            "kind": "assistant", "subjectID": UUID().uuidString,
+            "aps": ["category": "TODO_ASSISTANT", "thread-id": older, "alert": ["title": "Assistent", "body": "Deine Antwort ist da."]],
+        ])])
+        XCTAssertTrue(element("assistant.panel").waitForExistence(timeout: 40), "the tap opens the assistant")
+        XCTAssertTrue(app.staticTexts["Die ältere Frage zum Konzept"].waitForExistence(timeout: 20), "with the conversation of the push")
+        XCTAssertFalse(app.staticTexts["Die neueste Frage"].exists)
+        shot("push-antwort", "Tipp auf „Deine Antwort ist da.“ öffnet genau dieses Gespräch (nicht das neueste).")
+    }
+
+    /// 7B4DCABF: the request is seen and decided in the app; the other account asks in the app.
+    func testRequestAndApproval() async throws {
+        try await grantAccess()
+        let mara = try await call(control, "GET", "/account?name=Mara")["token"] as? String ?? ""
+        launch(token: mara)
+        openAssistant()
+        let blocked = element("assistant.blocked")
+        XCTAssertTrue(blocked.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["Der Assistent ist vorerst nur für Lino und Vaty da."].exists)
+        shot("a-nicht-frei", "Ein anderes Konto: für wen der Assistent da ist, „Bei Lino anfragen“, „Zum Projekt-Chat“.")
+        app.buttons["Bei Lino anfragen"].tap()
+        XCTAssertTrue(element("assistant.asked").waitForExistence(timeout: 20))
+        XCTAssertFalse(app.buttons["Bei Lino anfragen"].exists)
+        shot("b-angefragt", "Nach dem Tipp steht statt des Knopfes „Angefragt · Die Anfrage liegt bei Lino“.")
+        app.terminate()
+
+        let requests = try await call(server, "GET", "/v1/admin/assistant-access", token: token)["requests"] as? [[String: Any]] ?? []
+        let request = requests.first?["id"] as? String ?? ""
+        launch(extra: ["TODO_DEBUG_DELIVER_DELAY": "3", "TODO_DEBUG_DELIVER_RESPONSE": json([
+            "kind": "assistant", "subjectID": request,
+            "aps": ["category": "TODO_ASSISTANT", "alert": ["title": "Assistent angefragt", "body": "Mara möchte den Assistenten nutzen."]],
+        ])])
+        let card = element("assistant.ask")
+        XCTAssertTrue(card.waitForExistence(timeout: 40), "the tap on the request opens „Für dich“ with the request")
+        XCTAssertTrue(app.staticTexts["Mara möchte den Assistenten nutzen"].exists)
+        XCTAssertFalse(element("assistant.panel").exists)
+        shot("c-anfrage", "„Für dich“ beim Administrator: die Anfrage mit „Freigeben“ und „Ablehnen“.")
+        app.buttons["assistant.ask.approve"].tap()
+        XCTAssertTrue(card.waitForNonExistence(timeout: 20), "decided requests leave the feed")
+        let status = try await call(server, "GET", "/v1/assistant/status", token: mara)
+        XCTAssertEqual(status["available"] as? Bool, true)
+    }
+
+    /// The same way with the real `claude` CLI (`TODO_UITEST_CLAUDE=~/.local/bin/claude TODO_UITEST_REAL_CLAUDE=1`).
+    func testRealAnswer() async throws {
+        guard ProcessInfo.processInfo.environment["TODO_UITEST_REAL_CLAUDE"] == "1" else { throw XCTSkip("real claude only on request") }
+        try await grantAccess()
+        try await startRunner()
+        launch()
+        openProject("Todolino")
+        openAssistant()
+        XCTAssertTrue(element("assistant.empty").waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("Welche Karten sind in diesem Projekt offen? Antworte in höchstens drei kurzen Zeilen.")
+        shot("echt-1-frage", "Echter Ablauf, Schritt 1: die Frage im Projekt Todolino.")
+        app.buttons["assistant.send"].tap()
+        XCTAssertTrue(element("assistant.working").waitForExistence(timeout: 20))
+        shot("echt-2-arbeitet", "Echter Ablauf, Schritt 2: der Runner hat die Frage abgeholt.")
+        XCTAssertTrue(element("assistant.answer").waitForExistence(timeout: 180), "claude answers through the runner")
+        dismissKeyboard()
+        shot("echt-3-antwort", "Echter Ablauf, Schritt 3: die Antwort von Claude über den Runner, mit Quellen.")
+    }
+
+    // MARK: App
+
+    private var field: XCUIElement { app.descendants(matching: .any).matching(identifier: "assistant.field").firstMatch }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any).matching(identifier: id).firstMatch }
+
+    private func launch(token override: String? = nil, extra: [String: String] = [:]) {
+        app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = override ?? token
+        for (key, value) in extra { app.launchEnvironment[key] = value }
+        app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dunkel" ? "dark" : "light",
+                                "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+    }
+
+    private func openProject(_ name: String) {
+        if !pad {
+            XCTAssertTrue(app.tabBars.buttons["Projekte"].waitForExistence(timeout: 30), "app is signed in")
+            app.tabBars.buttons["Projekte"].tap()
+        }
+        let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 30), "project \(name) is listed")
+        if pad { _ = app.staticTexts["Meine Projekte"].waitForExistence(timeout: 10) }
+        (pad ? rows.element(boundBy: max(rows.count - 1, 0)) : rows.firstMatch).tap()
+        XCTAssertTrue(app.buttons["project.tab.chat"].waitForExistence(timeout: 20))
+    }
+
+    private func openAssistant() {
+        let button = app.buttons["assistant.open"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 30), "the button „Assistent“ is in the bar")
+        button.tap()
+    }
+
+    private func closeAssistant() {
+        if pad { app.buttons["assistant.open"].firstMatch.tap() } else { app.buttons["assistant.done"].tap() }
+    }
+
+    private func ask(_ text: String) {
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        field.tap()
+        field.typeText(text)
+        app.buttons["assistant.send"].tap()
+        dismissKeyboard()
+    }
+
+    private func dismissKeyboard() {
+        let done = app.buttons["assistant.keyboardDone"]
+        if done.exists { done.tap() }
+    }
+
+    private func waitForCount(_ query: XCUIElementQuery, atLeast count: Int) -> Bool {
+        let end = Date().addingTimeInterval(30)
+        while Date() < end {
+            if query.count >= count { return true }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        return false
+    }
+
+    // MARK: Backend
+
+    @discardableResult
+    private func call(_ base: String, _ method: String, _ path: String, body: [String: Any]? = nil, token: String? = nil) async throws -> [String: Any] {
+        var request = URLRequest(url: URL(string: base + path)!)
+        request.httpMethod = method
+        request.timeoutInterval = 90
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        let (data, response) = try await URLSession.shared.data(for: request)
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        XCTAssertLessThan(status, 300, "\(method) \(path): \(status) \(String(decoding: data, as: UTF8.self))")
+        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
+    private func grantAccess() async throws {
+        let me = try await call(server, "GET", "/v1/me", token: token)
+        let id = me["id"] as? String ?? (me["user"] as? [String: Any])?["id"] as? String ?? ""
+        try await call(server, "PUT", "/v1/admin/assistant-access/accounts/\(id)", token: token)
+    }
+
+    private func startRunner() async throws {
+        let pairing = try await call(server, "POST", "/v1/agents/devices", body: ["label": "UI-Test-Runner"], token: token)
+        let code = pairing["code"] as? String ?? ""
+        let url = server.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? server
+        try await call(control, "GET", "/start?server=\(url)&code=\(code)")
+        try await wait(seconds: 60, "runner online") { try await self.call(self.server, "GET", "/v1/assistant/status", token: self.token)["runner"] as? String == "online" }
+    }
+
+    private func waitForRunnerOffline() async throws {
+        try await wait(seconds: 150, "runner offline") { try await self.call(self.server, "GET", "/v1/assistant/status", token: self.token)["runner"] as? String == "offline" }
+    }
+
+    private func wait(seconds: Double, _ what: String, _ condition: () async throws -> Bool) async throws {
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end {
+            if try await condition() { return }
+            try await Task.sleep(for: .seconds(2))
+        }
+        XCTFail("timeout: \(what)")
+    }
+
+    private func ask(api text: String, token: String) async throws -> String {
+        let sent = try await call(server, "POST", "/v1/assistant/messages", body: ["text": text, "clientUUID": UUID().uuidString], token: token)
+        return sent["conversationID"] as? String ?? ""
+    }
+
+    private func json(_ object: [String: Any]) -> String {
+        String(decoding: (try? JSONSerialization.data(withJSONObject: object)) ?? Data(), as: UTF8.self)
+    }
+
+    // MARK: Pictures
+
+    private func shot(_ name: String, _ caption: String) {
+        let full = "assistent-\(pad ? "ipad" : "iphone")-\(look)-\(name)"
+        Thread.sleep(forTimeInterval: 1)
+        let screen = XCUIScreen.main.screenshot().image
+        let width = screen.size.width
+        let text = NSAttributedString(string: "\(pad ? "iPad" : "iPhone") · \(look) · Hier prüfen: \(caption)",
+                                      attributes: [.font: UIFont.boldSystemFont(ofSize: 17), .foregroundColor: UIColor.black])
+        let head = ceil(text.boundingRect(with: CGSize(width: width - 24, height: 400), options: .usesLineFragmentOrigin, context: nil).height) + 24
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = screen.scale
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: width, height: screen.size.height + head), format: format).image { context in
+            UIColor(red: 1, green: 0.93, blue: 0.55, alpha: 1).setFill()
+            context.fill(CGRect(x: 0, y: 0, width: width, height: head))
+            text.draw(with: CGRect(x: 12, y: 12, width: width - 24, height: head - 24), options: .usesLineFragmentOrigin, context: nil)
+            screen.draw(at: CGPoint(x: 0, y: head))
+        }
+        let attachment = XCTAttachment(image: picture)
+        attachment.name = full
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { return }
+        try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        try? picture.pngData()?.write(to: URL(fileURLWithPath: "\(out)/\(full).png"))
+    }
+}

@@ -19,6 +19,9 @@
 #                      change the system text size while the app runs; a taken port is refused, never killed
 #   TODO_UITEST_PROXY_PORT  loopback port of scripts/selection-proxy.py (default 28095) in front of the backend, so UI tests can
 #                      delay or fail single requests (pipeline sending states); a taken port is refused, never killed
+#   TODO_UITEST_RUNNER_BIN  todo-runner binary; starts scripts/assistant-runner-control.py (port TODO_UITEST_RUNNER_PORT,
+#                      default 28097) for AssistantUITests, with the stand-in scripts/assistant-fake-claude.py as claude
+#                      (TODO_UITEST_CLAUDE replaces it; TODO_UITEST_REAL_CLAUDE=1 tells the test the real CLI answers)
 #   TODO_UITEST_POST_CMD  shell command run after xcodebuild against the same backend (env TODO_UITEST_SERVER/TOKEN); its exit code is reported, not returned
 #   TODO_UITEST_TMP    scratch directory (default mktemp); TODO_UITEST_KEEP=1 keeps it
 set -euo pipefail
@@ -27,11 +30,12 @@ port="${TODO_UITEST_PORT:-28080}"
 base="http://127.0.0.1:$port"
 runtime="${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
 scratch="${TODO_UITEST_TMP:-$(mktemp -d)}"
-backend_pid="" sim_created="" helper_pid="" proxy_pid=""
+backend_pid="" sim_created="" helper_pid="" proxy_pid="" control_pid=""
 
 die() { echo "ui-tests: $*" >&2; exit 2; }
 cleanup() {
   local code=$?
+  [[ -n "$control_pid" ]] && kill "$control_pid" 2>/dev/null && wait "$control_pid" 2>/dev/null || true
   [[ -n "$helper_pid" ]] && kill "$helper_pid" 2>/dev/null && wait "$helper_pid" 2>/dev/null || true
   [[ -n "$proxy_pid" ]] && kill "$proxy_pid" 2>/dev/null && wait "$proxy_pid" 2>/dev/null || true
   [[ -n "$backend_pid" ]] && kill "$backend_pid" 2>/dev/null && wait "$backend_pid" 2>/dev/null || true
@@ -85,6 +89,15 @@ proxy_port="${TODO_UITEST_PROXY_PORT:-28095}"
 nc -z 127.0.0.1 "$proxy_port" 2>/dev/null && die "port $proxy_port is already in use; stop it or set TODO_UITEST_PROXY_PORT"
 python3 -I scripts/selection-proxy.py "$proxy_port" "$port" >"$scratch/proxy.log" 2>&1 & proxy_pid=$!
 
+control_url=""
+if [[ -n "${TODO_UITEST_RUNNER_BIN:-}" ]]; then
+  control_port="${TODO_UITEST_RUNNER_PORT:-28097}"
+  nc -z 127.0.0.1 "$control_port" 2>/dev/null && die "port $control_port is already in use; stop it or set TODO_UITEST_RUNNER_PORT"
+  python3 -I scripts/assistant-runner-control.py "$control_port" "$TODO_UITEST_RUNNER_BIN" \
+    "${TODO_UITEST_CLAUDE:-$PWD/scripts/assistant-fake-claude.py}" "$scratch/runner-home" "$DB_NAME" & control_pid=$!
+  control_url="http://127.0.0.1:$control_port"
+fi
+
 xcodegen generate >/dev/null
 echo "ui-tests: running Todo-iOS-UITests on simulator $sim"
 skip=(-skip-testing:Todo-iOS-UITests/AuditTimesServerE2E -skip-testing:Todo-iOS-UITests/ReviewVariantsServerE2E)
@@ -93,6 +106,7 @@ retry=(); (( ${TODO_UITEST_RETRIES:-1} > 0 )) && retry=(-retry-tests-on-failure 
 set +e
 TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TEST_RUNNER_TODO_UITEST_HELPER="http://127.0.0.1:$helper_port" \
   TEST_RUNNER_TODO_UITEST_DELAY_PROXY="http://127.0.0.1:$proxy_port" \
+  TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
   xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" \
   -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
 code=$?
