@@ -130,11 +130,16 @@ struct CommandCenterView: View {
             let filter = app.overviewFilters[projectID] ?? OverviewFilter()
             let hits = filter.isActive ? cc.hits(filter, app, meta) : nil
             VStack(spacing: 0) {
-                OverviewFilterBar(cc: cc, projectID: projectID, count: hits?.count)
+                // Without the milestone's cards there is nothing to count yet.
+                OverviewFilterBar(cc: cc, projectID: projectID, count: filter.milestoneID != nil && cc.milestones == nil ? nil : hits?.count)
                     .pageMargins().padding(.bottom, Space.s)
                 if hits?.count == 0 {
-                    ScrollView { OverviewFilterEmpty(cc: cc, projectID: projectID).frame(maxWidth: .infinity).pageMargins().padding(.vertical, Space.xl) }
-                        .refreshable { await cc.refresh(app) }
+                    // The keyboard shrinks the space under the bar: then the state is shown without symbol so it stays readable.
+                    GeometryReader { space in
+                        let compact = space.size.height < 320
+                        ScrollView { OverviewFilterEmpty(cc: cc, projectID: projectID, compact: compact).frame(maxWidth: .infinity).pageMargins().padding(.vertical, compact ? 0 : Space.xl) }
+                            .refreshable { await cc.refresh(app) }
+                    }
                 } else if cc.mode == .kanban {
                     KanbanLanes(cc: cc, lanes: hits?.lanes ?? cc.lanes, showProject: true)
                 } else {

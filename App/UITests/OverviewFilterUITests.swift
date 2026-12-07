@@ -9,7 +9,7 @@ final class OverviewFilterUITests: XCTestCase {
     private var server = ""
     private var proxy = ""
     private var token = ""
-    private let stamp = Int(Date().timeIntervalSince1970) % 100000
+    private let stamp = Int.random(in: 10000...99999)   // all test instances are created at once: time would repeat names
 
     override func setUpWithError() throws {
         continueAfterFailure = false
@@ -42,11 +42,11 @@ final class OverviewFilterUITests: XCTestCase {
         return try XCTUnwrap(answer?["id"] as? String, "id of \(path)")
     }
 
-    private struct Seeded { let project: String, label: String, milestone: String, login: String, export: String }
+    private struct Seeded { let project: String, label: String, milestone: String, login: String, export: String; var filler = "" }
 
-    /// A project with 160 cards: one that every filter dimension finds, one that none of them finds, and 158 others.
-    private func seed() async throws -> Seeded {
-        let s = Seeded(project: "Filterprojekt \(stamp)", label: "dringend-\(stamp)", milestone: "Beta \(stamp)",
+    /// A project with `cards` cards: one that every filter dimension finds, one that none of them finds, and the others.
+    private func seed(cards: Int = 160) async throws -> Seeded {
+        var s = Seeded(project: "Filterprojekt \(stamp)", label: "dringend-\(stamp)", milestone: "Beta \(stamp)",
                        login: "Login-Formular bauen", export: "Export prüfen")
         let me = try await call("GET", server + "/v1/me") as? [String: Any]
         let userID = try XCTUnwrap(me?["id"] as? String)
@@ -54,7 +54,7 @@ final class OverviewFilterUITests: XCTestCase {
         try await call("PATCH", server + "/v1/me/project-prefs/\(project)", body: ["revision": 0, "mode": "management"])
         let login = try await id("POST", "/v1/tasks", ["projectID": project, "title": s.login])
         _ = try await id("POST", "/v1/tasks", ["projectID": project, "title": s.export])
-        for i in 1...158 { _ = try await id("POST", "/v1/tasks", ["projectID": project, "title": "Füllkarte \(i)"]) }
+        for i in 1...max(1, cards - 2) { s.filler = try await id("POST", "/v1/tasks", ["projectID": project, "title": "Füllkarte \(i)"]) }
         try await call("PUT", server + "/v1/tasks/\(login)/assignee", body: ["assigneeID": userID])
         let label = try await id("POST", "/v1/labels", ["name": s.label])
         try await call("PUT", server + "/v1/tasks/\(login)/labels/\(label)")
@@ -85,7 +85,8 @@ final class OverviewFilterUITests: XCTestCase {
         let row = isPad ? app.staticTexts.matching(named).firstMatch : app.buttons.matching(named).firstMatch
         // The first launch after an install can answer 401 to its first requests; one fresh start absorbs it.
         if !row.waitForExistence(timeout: 30) { app.terminate(); app.launch() }
-        XCTAssertTrue(row.waitForExistence(timeout: 30), "the new project is listed")
+        for _ in 0..<8 where !row.waitForExistence(timeout: 3) { app.swipeUp() }   // the list is lazy; earlier tests left projects
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "the new project is listed")
         for _ in 0..<5 where !(row.exists && row.frame.maxY < app.frame.height - 100) { app.swipeUp() }
         row.tap()
         let tab = app.buttons["project.agents"].firstMatch
@@ -132,11 +133,12 @@ final class OverviewFilterUITests: XCTestCase {
 
         let search = element("ofilter.search")
         search.tap()
-        search.typeText("login\n")
+        search.typeText("login")
         count("1 Treffer", "text")
         XCTAssertTrue(card(s.login).exists)
         XCTAssertFalse(card(s.export).exists)
-        element("ofilter.reset").tap()
+        element("ofilter.reset").tap()   // while the keyboard is still open
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "reset closes the keyboard")
         XCTAssertTrue(element("ofilter.count").waitForNonExistence(timeout: 5), "no count without a filter")
 
         choose("who", "Mir"); count("1 Treffer", "mine")
@@ -145,11 +147,18 @@ final class OverviewFilterUITests: XCTestCase {
         choose("milestone", s.milestone); count("1 Treffer", "with milestone")
         choose("due", "Überfällig"); count("1 Treffer", "all dimensions")
         XCTAssertTrue(card(s.login).exists)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard after search, reset and menu choices")
         shot("2-kombiniert")
         choose("due", "Ohne Frist")
         XCTAssertTrue(element("ofilter.empty").waitForExistence(timeout: 5), "understandable empty state")
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "no keyboard over the empty state")
+        let resets = app.buttons.matching(NSPredicate(format: "label == %@", "Alle zurücksetzen")).allElementsBoundByIndex
+        XCTAssertEqual(resets.count, 2, "reset in the bar and in the empty state")
+        XCTAssertTrue(resets.allSatisfy(\.isHittable), "both are reachable")
         shot("3-leer")
         app.buttons["Alle zurücksetzen"].firstMatch.tap()
+        XCTAssertTrue(element("ofilter.empty").waitForNonExistence(timeout: 5), "the empty state goes away with the reset")
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 5), "the cards are back")
         choose("who", "Niemandem"); count("159 Treffer", "nobody")
 
         let log = try await call("GET", proxy + "/__log") as? [[String: Any]] ?? []
@@ -181,5 +190,148 @@ final class OverviewFilterUITests: XCTestCase {
             left = items.contains { $0["name"] as? String == name }
         }
         XCTAssertFalse(left, "deleted on the server")
+    }
+
+    // MARK: State displays: before, during, gone again
+
+    private static let loadingText = "Meilensteine werden geladen …"
+    private static let failedText = "Meilensteine konnten nicht geladen werden"
+
+    private func text(_ label: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
+    }
+
+    private func rules(_ rules: [String: Any]) async throws { try await call("POST", proxy + "/__control", body: rules) }
+
+    /// A fresh overview of the same project: the filter stays (it lives in the app), the milestones load again.
+    private func reopenOverview() {
+        // iPhone: back to the project page. iPad: the overview has no back button, its project line leads there.
+        if isPad { element("cc.scope.project").tap() } else { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        let tab = app.buttons["project.agents"].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "back on the project page")
+        tab.tap()
+        XCTAssertTrue(element("ofilter.search").waitForExistence(timeout: 20), "filter bar again")
+    }
+
+    private func milestoneMenu(_ expected: String?, shot name: String) {
+        let chip = element("ofilter.milestone")
+        if !chip.isHittable { element("ofilter.chips").swipeLeft() }
+        chip.tap()
+        XCTAssertTrue(app.buttons["Alle"].firstMatch.waitForExistence(timeout: 5), "menu open")
+        for message in [Self.loadingText, Self.failedText] {
+            XCTAssertEqual(app.buttons[message].exists || app.collectionViews.staticTexts[message].exists, message == expected,
+                           "menu \(name): \(message)")
+        }
+        shot(name)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()   // the page title, outside the menu
+        XCTAssertTrue(app.buttons["Alle"].firstMatch.waitForNonExistence(timeout: 5), "menu closed")
+    }
+
+    func testMilestoneLoadingAndFailureAppearAndGoAway() async throws {
+        let s = try await seed(cards: 3)
+        try await rules([:])
+        openOverview(s.project)
+        XCTAssertTrue(card(s.export).waitForExistence(timeout: 20), "cards of the project")
+        shot("ms-0-ohne-filter")
+        milestoneMenu(nil, shot: "ms-menu-0-ohne-filter")
+        choose("milestone", s.milestone)
+        count("1 Treffer", "milestone")
+        milestoneMenu(nil, shot: "ms-menu-1-vorher")
+        shot("ms-1-vorher")
+
+        // Loading: spinner instead of "Keine Karte passt", no "0 Treffer"; then the cards.
+        try await rules(["milestones": ["hold": true]])
+        reopenOverview()
+        XCTAssertTrue(text(Self.loadingText).waitForExistence(timeout: 10), "says that the milestones are loading")
+        XCTAssertFalse(element("ofilter.empty").exists, "no empty state while loading")
+        XCTAssertFalse(element("ofilter.count").exists, "no count while loading")
+        shot("ms-2-laden")
+        milestoneMenu(Self.loadingText, shot: "ms-menu-2-laden")
+        try await rules([:])
+        XCTAssertTrue(text(Self.loadingText).waitForNonExistence(timeout: 10), "loading display goes away")
+        count("1 Treffer", "after loading")
+        XCTAssertTrue(card(s.login).exists)
+        shot("ms-3-geladen")
+        milestoneMenu(nil, shot: "ms-menu-3-geladen")
+
+        // Loading that ends in a failure: spinner goes away, the failure is named; retry brings the cards back.
+        try await rules(["milestones": ["hold": true]])
+        reopenOverview()
+        XCTAssertTrue(text(Self.loadingText).waitForExistence(timeout: 10))
+        try await rules(["milestones": ["status": 500]])
+        XCTAssertTrue(element("ofilter.failed").waitForExistence(timeout: 15), "failure state")
+        XCTAssertTrue(text(Self.loadingText).waitForNonExistence(timeout: 5), "loading display goes away on failure too")
+        XCTAssertTrue(text(Self.failedText).exists)
+        XCTAssertFalse(element("ofilter.empty").exists, "a failure is not \"Keine Karte passt\"")
+        XCTAssertFalse(element("ofilter.count").exists, "no count after a failure")
+        shot("ms-4-fehler")
+        milestoneMenu(Self.failedText, shot: "ms-menu-4-fehler")
+        try await rules([:])
+        app.buttons["Erneut versuchen"].firstMatch.tap()
+        XCTAssertTrue(element("ofilter.failed").waitForNonExistence(timeout: 10), "failure goes away after the retry")
+        XCTAssertTrue(text(Self.failedText).waitForNonExistence(timeout: 5))
+        count("1 Treffer", "after the retry")
+        shot("ms-5-erholt")
+        milestoneMenu(nil, shot: "ms-menu-5-erholt")
+
+        // The reset also leaves the failure state.
+        try await rules(["milestones": ["status": 500]])
+        reopenOverview()
+        XCTAssertTrue(element("ofilter.failed").waitForExistence(timeout: 15))
+        element("ofilter.reset").tap()
+        XCTAssertTrue(element("ofilter.failed").waitForNonExistence(timeout: 5), "gone without a filter")
+        XCTAssertTrue(card(s.export).waitForExistence(timeout: 5))
+        XCTAssertFalse(text(Self.failedText).exists)
+        shot("ms-6-zurueckgesetzt")
+        milestoneMenu(Self.failedText, shot: "ms-menu-6-zurueckgesetzt")   // still not loaded: the menu keeps saying so
+        try await rules([:])
+        reopenOverview()
+        XCTAssertTrue(card(s.export).waitForExistence(timeout: 10))
+        milestoneMenu(nil, shot: "ms-menu-7-wieder-da")
+    }
+
+    func testEmptyStateStaysAboveTheKeyboardWhileTyping() async throws {
+        let s = try await seed(cards: 3)
+        openOverview(s.project)
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 20), "cards of the project")
+        let search = element("ofilter.search")
+        search.tap()
+        search.typeText("gibtesnicht")
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 5), "keyboard while typing")
+        XCTAssertTrue(element("ofilter.empty").waitForExistence(timeout: 5))
+        let message = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Ändere einen Filter")).firstMatch
+        for part in [app.staticTexts["Keine Karte passt"].firstMatch, message, element("ofilter.reset")] {
+            XCTAssertTrue(part.exists)
+            XCTAssertLessThanOrEqual(part.frame.maxY, keyboard.frame.minY, "not covered by the keyboard: \(part.label)")
+        }
+        shot("tastatur-leer")
+        element("ofilter.reset").tap()
+        XCTAssertTrue(element("ofilter.empty").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(keyboard.waitForNonExistence(timeout: 5), "reset closes the keyboard")
+    }
+
+    func testHintAboutUnsearchedCardsAppearsAndGoesAway() async throws {
+        let s = try await seed(cards: 201)
+        openOverview(s.project)
+        XCTAssertTrue(card("Füllkarte").waitForExistence(timeout: 30), "cards of the project")
+        XCTAssertFalse(element("ofilter.incomplete").exists, "no hint without a filter")
+        shot("200-1-vorher")
+        choose("status", "Offen")
+        XCTAssertTrue(element("ofilter.incomplete").waitForExistence(timeout: 5), "says that not everything is searched")
+        count("200 Treffer", "only the loaded cards")
+        shot("200-2-hinweis")
+        element("ofilter.reset").tap()
+        XCTAssertTrue(element("ofilter.incomplete").waitForNonExistence(timeout: 5), "hint goes away with the filter")
+        shot("200-3-zurueckgesetzt")
+
+        // The project shrinks to what the server hands out: the filter stays, the hint goes.
+        choose("status", "Offen")
+        XCTAssertTrue(element("ofilter.incomplete").waitForExistence(timeout: 5))
+        try await call("DELETE", server + "/v1/tasks/\(s.filler)")
+        reopenOverview()
+        count("200 Treffer", "all cards are searched now")
+        XCTAssertTrue(element("ofilter.incomplete").waitForNonExistence(timeout: 10), "hint goes away when everything is loaded")
+        shot("200-4-alles-geladen")
     }
 }

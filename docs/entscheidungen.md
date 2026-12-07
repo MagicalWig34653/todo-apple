@@ -83,3 +83,6 @@
   200 je Spalte/Liste). Grund: Filterwechsel ohne Nachladen; der Server kann weder Zuständigkeit noch Meilenstein noch Frist filtern.
 - 07.12.2026 Gespeicherte Filter sind die vorhandenen Server-Filter (`/v1/filters`), keine lokale zweite Ablage; was der Server nicht
   halten kann (Zuständigkeit, Meilenstein, Frist), wird nicht gespeichert und im Dialog genannt. Grund: eine Lösung für App und PWA.
+- 07.12.2026 Überblick-Filter, wenig Platz (Tastatur offen): Leer-/Fehlerzustand ohne Symbol und ohne zweiten Zurücksetzen-Knopf
+  (der in der Leiste bleibt sichtbar). Grund: der volle Zustand lag halb unter der Tastatur. Fehlt der gewählte Meilenstein, steht
+  ein eigener Fehlerzustand statt „Keine Karte passt“, ohne Trefferzahl. Grund: „0 Treffer“ wäre eine falsche Aussage.
