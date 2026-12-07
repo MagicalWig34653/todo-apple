@@ -3,6 +3,7 @@
 ## Nachtrag 07.12.2026 Überblick-Filter (Auftrag f-ba021d11, Karte 5483B935), Branch `k7/ueberblick-filter`
 - Projekt-Überblick filtert (iPhone/iPad/Mac) nach Zuständigkeit, Status, Label, Meilenstein, Frist und Text; gespeicherte Server-Filter wählen/speichern/löschen. Verhalten: `docs/UEBERBLICK-FILTER.md`.
 - Tests: TodoCore 752 (50 übersprungen) grün; Todo-macOS 86 grün; UI `OverviewFilterUITests` iPhone und iPad hell/dunkel grün, 9 berührte UI-Tests grün (nicht die ganze UI-Suite); Mac-Fensterlauf hell/dunkel OK. Bilder `docs/screenshots/ueberblick-filter/`.
+- Gemergt: PR #50 (3461135). Build 45 archiviert (Stand f59c131, `/private/tmp/claude-501/tf-k7-45/Todo-iOS.xcarchive`), **noch nicht hochgeladen**: Nachweis `orchestrator/runtime/nachweise/todolino-apple-45.json`, `upload-tor.py pruefen` meldet nur „brain_gesehen ist nicht true“. Nächster Schritt: Brain sichtet die Bilder, dann Export mit `destination=upload` über `testflight-upload.sh`, Gruppe „ich“, „Was testen“ per asc.
 - Offen: Server speichert Zuständigkeit/Meilenstein/Frist nicht (Karte Server); PWA-Teil (Karte PWA). Texte beider Karten in `docs/UEBERBLICK-FILTER.md`.
 
 ## Nachtrag 07.12.2026 Nachprüfung 1 (Auftrag f-f5d4c9d7), Branch `k5/chat-10a-build44`
