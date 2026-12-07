@@ -1,0 +1,27 @@
+#!/usr/bin/python3 -I
+"""Stand-in for the `claude` CLI in the assistant UI tests: the REAL todo-runner calls it, so the way app -> server -> runner
+-> server -> app is real and only the model is replaced. The question decides what happens:
+  "langsam"  answers after 20 s (the working state can be seen and cancelled)
+  "kaputt"   fails the first time and answers on the second ("Noch einmal senden")
+  otherwise  answers at once and names the first card of the context, so the source chip appears."""
+import json, os, re, sys, time
+
+prompt = sys.stdin.read()
+question = re.findall(r"<frage>\s*(.*?)\s*</frage>", prompt, re.S)
+question = question[-1].lower() if question else ""
+# The runner's working folder is temporary per job: remember a first failure next to this script's state folder.
+marker = os.path.join(os.environ.get("TODO_RUNNER_HOME") or os.environ.get("HOME", "/tmp"), "fake-claude-failed")
+
+if "kaputt" in question and not os.path.exists(marker):
+    open(marker, "w").close()
+    print(json.dumps({"result": "boom", "is_error": True}))
+    sys.exit(1)
+if "langsam" in question:
+    time.sleep(20)
+
+card = re.search(r"^- #([0-9a-f]{8}) \| (.*?) \|", prompt, re.M)
+if card:
+    answer = f"Zwei Punkte sind offen:\n• Die Mockups fürs Handy fehlen.\n• „{card.group(2)}“ wartet auf dich (#{card.group(1)})."
+else:
+    answer = "Heute braucht dich nichts Dringendes."
+print(json.dumps({"result": answer, "is_error": False}))

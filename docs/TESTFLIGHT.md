@@ -271,3 +271,6 @@ Deploy wie PhpStorm: Sync-Ansicht je Ziel, Holen als Pull Request, Prod über SF
 - macOS: "Upload succeeded" 00:59, EXPORT SUCCEEDED, Build-ID `e1cba811-41c0-4f57-bb46-5e3de619bccd`, `VALID`.
 - Beide: Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, keine externe Gruppe, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) gesetzt und per `test-notes view` gleich der Datei (1706 Zeichen). Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-37/`.
 - Kein App-Store-Release. Wirkt gegen den Live-Server erst nach dessen Deploy (Vertrag deploy.yaml 1.10.0, bleibt bei Lino). Nicht geprüft: Gerätetest.
+
+## Build 49 (07.12.2026, Chat 10b App)
+iOS und macOS 0.1.1 (49) aus `20fe3ec` mit `TODO_ARCHIVE_ONLY=1` archiviert (beide ARCHIVE SUCCEEDED), Archive unter `~/Development/orchestrator/runtime/nachweise/todolino-apple-chat10b/out{,-mac}/`. Upload offen: Freigabe durch das Brain, danach `upload_befehl` aus den Nachweisen `todolino-apple-49.json` und `todolino-apple-mac-49.json`. Build 48 nie hochgeladen, Inhalt in 49.

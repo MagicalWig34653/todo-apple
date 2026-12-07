@@ -606,6 +606,7 @@ struct TaskDetailView: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("done") { saveText(); app.path = []; dismiss() }.fontWeight(.semibold) }
             ToolbarItem(placement: .principal) { breadcrumb }
+            if app.detailAsSheet { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { Task { await model.setStatus(model.task.isDone ? .open : .done, app) } } label: {

@@ -22,6 +22,756 @@
         }
       }
     },
+    "assistant.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistent"
+          }
+        }
+      }
+    },
+    "assistant.opened": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geöffnet"
+          }
+        }
+      }
+    },
+    "assistant.new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "+ Neu"
+          }
+        }
+      }
+    },
+    "assistant.history": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräche"
+          }
+        }
+      }
+    },
+    "assistant.history.back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‹ Zurück"
+          }
+        }
+      }
+    },
+    "assistant.history.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frühere Gespräche"
+          }
+        }
+      }
+    },
+    "assistant.history.new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Gespräch"
+          }
+        }
+      }
+    },
+    "assistant.history.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine früheren Gespräche."
+          }
+        }
+      }
+    },
+    "assistant.history.delete": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Löschen"
+          }
+        }
+      }
+    },
+    "assistant.history.deleteLabel %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch „%@“ löschen"
+          }
+        }
+      }
+    },
+    "assistant.history.allProjects": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "alle Projekte"
+          }
+        }
+      }
+    },
+    "assistant.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Assistent wird geladen …"
+          }
+        }
+      }
+    },
+    "assistant.loadFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Assistent ist gerade nicht erreichbar."
+          }
+        }
+      }
+    },
+    "assistant.reload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu laden"
+          }
+        }
+      }
+    },
+    "assistant.context.label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bezieht sich auf:"
+          }
+        }
+      }
+    },
+    "assistant.context.none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Ansicht verknüpft"
+          }
+        }
+      }
+    },
+    "assistant.context.remove %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ nicht mehr verknüpfen"
+          }
+        }
+      }
+    },
+    "assistant.context.project %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt %@"
+          }
+        }
+      }
+    },
+    "assistant.context.task %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte %@"
+          }
+        }
+      }
+    },
+    "assistant.private": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur du siehst dieses Gespräch."
+          }
+        }
+      }
+    },
+    "assistant.privateMany": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur du siehst diese Gespräche."
+          }
+        }
+      }
+    },
+    "assistant.blocked.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Assistent ist vorerst nur für Lino und Vaty da."
+          }
+        }
+      }
+    },
+    "assistant.blocked.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Projekt-Chat kannst du wie gewohnt nutzen."
+          }
+        }
+      }
+    },
+    "assistant.blocked.ask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bei Lino anfragen"
+          }
+        }
+      }
+    },
+    "assistant.blocked.asked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angefragt · Die Anfrage liegt bei Lino"
+          }
+        }
+      }
+    },
+    "assistant.blocked.declined": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lino hat die Anfrage abgelehnt."
+          }
+        }
+      }
+    },
+    "assistant.blocked.askFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anfrage ist nicht angekommen. Bitte versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "assistant.toProjectChat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Projekt-Chat"
+          }
+        }
+      }
+    },
+    "assistant.empty.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag deinen Assistenten."
+          }
+        }
+      }
+    },
+    "assistant.empty.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er kennt deine Projekte und Karten und antwortet nur dir. Er ändert nichts, bevor du es bestätigst."
+          }
+        }
+      }
+    },
+    "assistant.suggest.today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was braucht mich heute?"
+          }
+        }
+      }
+    },
+    "assistant.suggest.summaryProject %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasse das Projekt %@ zusammen"
+          }
+        }
+      }
+    },
+    "assistant.suggest.overdue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welche Karten sind überfällig?"
+          }
+        }
+      }
+    },
+    "assistant.suggest.week": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ist diese Woche passiert?"
+          }
+        }
+      }
+    },
+    "assistant.suggest.summaryCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fasse diese Karte zusammen"
+          }
+        }
+      }
+    },
+    "assistant.suggest.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ist hier noch offen?"
+          }
+        }
+      }
+    },
+    "assistant.me": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du"
+          }
+        }
+      }
+    },
+    "assistant.sources": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quellen:"
+          }
+        }
+      }
+    },
+    "assistant.source.projectChat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt-Chat"
+          }
+        }
+      }
+    },
+    "assistant.source.projectChatDate %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt-Chat, %@"
+          }
+        }
+      }
+    },
+    "assistant.working": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf die Antwort …"
+          }
+        }
+      }
+    },
+    "assistant.cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "assistant.unpaired.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Runner für dein Konto."
+          }
+        }
+      }
+    },
+    "assistant.unpaired.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Frage ist gespeichert. Sie wird beantwortet, sobald Lino seinen Runner für dich freigibt."
+          }
+        }
+      }
+    },
+    "assistant.unpaired.bodyAdmin": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Frage ist gespeichert. Koppel einen Runner unter Einstellungen › Agenten & Runner, dann wird sie beantwortet."
+          }
+        }
+      }
+    },
+    "assistant.runnerOffline.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner nicht erreichbar."
+          }
+        }
+      }
+    },
+    "assistant.runnerOffline.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Frage ist gespeichert. Sie wird beantwortet, sobald der Runner wieder da ist."
+          }
+        }
+      }
+    },
+    "assistant.notifyThen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bekommst dann eine Mitteilung."
+          }
+        }
+      }
+    },
+    "assistant.runnerOffline.note": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Projekt-Chat geht weiter wie gewohnt."
+          }
+        }
+      }
+    },
+    "assistant.withdraw": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage zurückziehen"
+          }
+        }
+      }
+    },
+    "assistant.limit.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Claude-Abos sind gerade ausgelastet. Das liegt am Abo, nicht an Todolino."
+          }
+        }
+      }
+    },
+    "assistant.limit.from %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voraussichtlich ab %@ geht es weiter."
+          }
+        }
+      }
+    },
+    "assistant.limit.saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Frage ist gespeichert und wird dann beantwortet."
+          }
+        }
+      }
+    },
+    "assistant.failed.connection": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort ist nicht angekommen. Die Verbindung wurde unterbrochen. Deine Frage ist gespeichert."
+          }
+        }
+      }
+    },
+    "assistant.failed.runner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Antwort ist nicht angekommen. Der Runner konnte die Frage nicht beantworten. Deine Frage ist gespeichert."
+          }
+        }
+      }
+    },
+    "assistant.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch einmal senden"
+          }
+        }
+      }
+    },
+    "assistant.actionFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt. Bitte versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "assistant.sendFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendet: Der Server hat nicht geantwortet. Deine Frage bleibt hier stehen."
+          }
+        }
+      }
+    },
+    "assistant.sendRejected %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendet: %@"
+          }
+        }
+      }
+    },
+    "assistant.rejected": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hat die Frage nicht angenommen."
+          }
+        }
+      }
+    },
+    "assistant.tooManyOpen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es warten schon zu viele Fragen. Warte auf eine Antwort oder zieh eine Frage zurück."
+          }
+        }
+      }
+    },
+    "assistant.tooLong": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Frage ist zu lang (höchstens 4000 Zeichen)."
+          }
+        }
+      }
+    },
+    "assistant.announce.answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Assistent hat geantwortet."
+          }
+        }
+      }
+    },
+    "assistant.placeholder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag etwas … # verknüpft eine Karte"
+          }
+        }
+      }
+    },
+    "assistant.placeholderWaiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weitere Frage … sie wartet mit"
+          }
+        }
+      }
+    },
+    "assistant.fieldLabel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage an den Assistenten"
+          }
+        }
+      }
+    },
+    "assistant.send": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden"
+          }
+        }
+      }
+    },
+    "assistant.hint.online": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft über den Runner · ohne Begrenzung"
+          }
+        }
+      }
+    },
+    "assistant.hint.offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner nicht erreichbar · Fragen warten, bis er wieder da ist"
+          }
+        }
+      }
+    },
+    "assistant.hint.unpaired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Runner für dein Konto · Fragen warten"
+          }
+        }
+      }
+    },
+    "assistant.ask.title %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ möchte den Assistenten nutzen"
+          }
+        }
+      }
+    },
+    "assistant.ask.approve": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeben"
+          }
+        }
+      }
+    },
+    "assistant.ask.decline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablehnen"
+          }
+        }
+      }
+    },
+    "push.cat.assistant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistent"
+          }
+        }
+      }
+    },
+    "push.summary.assistant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%u weitere Mitteilungen vom Assistenten"
+          }
+        }
+      }
+    },
     "phone.start.serverTooOld.title": {
       "localizations": {
         "de": {

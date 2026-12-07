@@ -91,6 +91,10 @@ final class AppModel {
     var newProjectRequests = 0
     /// Detail navigation path (task details pushed on the detail stack).
     var path: [TodoTask] = []
+    /// Assistant of this session (`AssistantModel`).
+    var assistant = AssistantModel()
+    /// Project whose chat should show ("Zum Projekt-Chat"); the project page takes it and clears it.
+    var projectChatRequest: UUID?
     /// Calls from the brain and the card after a call without a conversation (card 20B90D05, iPhone).
     let callLog = CallLog()
     /// True while the open task is shown as a sheet (compact width, iPad accessibility text sizes), false for the inspector.
@@ -450,6 +454,7 @@ final class AppModel {
         cachedUser = nil
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
+        assistant = AssistantModel(); projectChatRequest = nil
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
