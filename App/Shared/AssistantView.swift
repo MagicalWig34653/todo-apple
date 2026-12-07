@@ -366,7 +366,8 @@ private struct AssistantConversationView: View {
     }
 
     private func sourceRow(_ sources: [AssistantSource]) -> some View {
-        ChatFlowLayout(spacing: Space.xs, lineSpacing: Space.xs) {
+        // No extra line spacing: the tap targets already keep wrapped chips apart.
+        ChatFlowLayout(spacing: Space.xs, lineSpacing: 0) {
             Text("assistant.sources").font(.caption).foregroundStyle(Color.textSecondary).tapTarget()
             ForEach(sources, id: \.self) { source in
                 if source.isTask {
