@@ -6,7 +6,7 @@ Exit 0 only if every claim holds; each failure is printed. No third-party module
 """
 import json, struct, sys, zlib, os
 
-EXPECTED = ["feed", "tasks", "projects", "search", "commandcenter", "upnext", "calendar", "project", "task", "account"]
+EXPECTED = os.environ["VERIFY_SCREENS"].split(",") if os.environ.get("VERIFY_SCREENS") else ["feed", "tasks", "projects", "search", "commandcenter", "upnext", "calendar", "project", "task", "account"]
 fails = []
 
 def fail(msg):
@@ -86,12 +86,18 @@ def main(out):
             if len({bytes(r[i:i + 12]) for r in rows[::25] for i in range(0, len(r) - 12, 600)}) < 8: fail(f"{s['file']} looks empty")
             if not s.get("selectionOK"): fail(f"{screen}/{scheme}: model selection is {s.get('modelSelection')} after the click path")
             if s.get("clickPath") and s.get("selectedRowIndex", -1) < 0: fail(f"{screen}/{scheme}: no sidebar row selected in the outline view")
-            artefact = near_black(control.get(scheme))
-            if s.get("clickPath") and not s.get("sidebarSelectionLegible") and not artefact: fail(f"{screen}/{scheme}: selected sidebar row not legible (colour {s.get('selectionColor')}, label {s.get('selectionLabelColor')})")
+            if s.get("source") != "windowserver": fail(f"{screen}/{scheme}: picture is not the window server's (source {s.get('source')}); cacheDisplay draws the sidebar with the wrong appearance")
+            bgc = s.get("sidebarBackground")
+            if bgc:
+                lum_bg = (int(bgc[1:3], 16) * 299 + int(bgc[3:5], 16) * 587 + int(bgc[5:7], 16) * 114) / 1000
+                if scheme == "dark" and lum_bg > 70: fail(f"{screen}/dark: sidebar background {bgc} is not dark")
+                if scheme == "light" and lum_bg < 180: fail(f"{screen}/light: sidebar background {bgc} is not light")
+            else: fail(f"{screen}/{scheme}: no sidebar background measured")
+            if s.get("clickPath") and s.get("selectionContrast", 0) < 4.5: fail(f"{screen}/{scheme}: selected sidebar row contrast {s.get('selectionContrast')} : 1, expected >= 4.5 (selection {s.get('selectionColor')})")
         if len(lums) == 2 and not lums["dark"] < lums["light"] - 40:
             fail(f"{screen}: dark ({lums['dark']:.0f}) is not clearly darker than light ({lums['light']:.0f})")
     # The empty chat field of the task column is one line high and shows its placeholder (28.11.2026: about five lines).
-    for scheme in ("light", "dark"):
+    for scheme in (("light", "dark") if "task" in EXPECTED else ()):
         fields = (shots.get(("task", scheme)) or {}).get("textFields", [])
         composer = [f for f in fields if f["placeholder"] == "Nachricht schreiben"]
         if not composer: fail(f"task/{scheme}: no chat field with placeholder 'Nachricht schreiben' in {fields}")

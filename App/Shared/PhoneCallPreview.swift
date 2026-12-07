@@ -2,14 +2,17 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable`
+// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused|signedout|streamblocked`
 
 private actor PreviewStream: PhoneStream {
     private var queue: [PhoneServerEvent]
     private var waiter: CheckedContinuation<PhoneServerEvent, any Error>?
     private var closed = false
 
-    init(_ queue: [PhoneServerEvent]) { self.queue = queue }
+    /// A channel that never comes up fails like the real one: the open succeeds, the first receive throws.
+    private let refusal: PhoneStreamError?
+
+    init(_ queue: [PhoneServerEvent], refusal: PhoneStreamError? = nil) { self.queue = queue; self.refusal = refusal }
 
     private func push(_ event: PhoneServerEvent) {
         if let waiter { self.waiter = nil; waiter.resume(returning: event) } else { queue.append(event) }
@@ -21,6 +24,7 @@ private actor PreviewStream: PhoneStream {
         }
     }
     func receive() async throws -> PhoneServerEvent {
+        if let refusal { throw refusal }
         if !queue.isEmpty { return queue.removeFirst() }
         if closed { throw CancellationError() }
         return try await withCheckedThrowingContinuation { waiter = $0 }
@@ -38,11 +42,15 @@ private struct PreviewBackend: PhoneBackend {
         if scene == "connecting" { try await Task.sleep(for: .seconds(600)) }
         if scene == "failure" { throw APIError.notFound }
         if scene == "notallowed" { throw APIError.forbidden(reason: nil) }
-        if scene == "unreachable" { throw APIError.invalidResponse }
+        if scene == "unreachable" { throw APIError.transport("offline") }
+        if scene == "refused" { throw APIError.server(status: 502, reason: nil) }
+        if scene == "signedout" { throw APIError.unauthorized(reason: nil) }
         let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(#"{"localOnlySkipped":2}"#.utf8))
         return PhoneStart(id: UUID(), streamPath: "/preview", agenda: scene == "kubus" ? agenda : nil)
     }
     func openPhoneStream(_ path: String) async throws -> any PhoneStream {
+        if scene == "provider" { return PreviewStream([.state("Z11"), .ended("fehler")]) }
+        if scene == "streamblocked" { return PreviewStream([], refusal: .handshake(status: 521)) }
         let item = """
         {"type":"item","kind":"question","id":"\(UUID().uuidString)","project":"Todolino","task":"Server entschlacken",
          "text":"Sollen wir die alten Sync-Pfade jetzt entfernen?",

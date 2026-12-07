@@ -58,7 +58,11 @@ struct PhoneCallButton: ViewModifier {
             }
             .task { await loadAccount() }
             .fullScreenCover(item: $call, onDismiss: ended) { call in
-                PhoneCallView(call: call) { startFailure = $0; self.call = nil }
+                PhoneCallView(call: call, onStartFailure: { startFailure = $0; self.call = nil }, onRetry: {
+                    // The cover has to be gone before the next one comes up (as after the consent sheet).
+                    self.call = nil
+                    Task { try? await Task.sleep(for: .milliseconds(600)); begin() }
+                })
             }
             .sheet(item: $startFailure) { failure in
                 PhoneFailureSheet(failure: failure, retry: { startFailure = nil; begin() }, close: { startFailure = nil })
@@ -131,6 +135,10 @@ struct PhoneFailureSheet: View {
         case .serverTooOld: ("arrow.down.circle", "phone.start.serverTooOld.title", "phone.failure.serverTooOld")
         case .microphone: ("mic.slash", "phone.start.microphone.title", "phone.failure.microphone")
         case .unreachable, .disconnected, .actionFailed: ("wifi.exclamationmark", "phone.start.unreachable.title", "phone.failure.unreachable")
+        case .signedOut: ("person.crop.circle.badge.exclamationmark", "phone.start.signedOut.title", "phone.failure.signedOut")
+        case .refused: ("exclamationmark.triangle", "phone.start.refused.title", "phone.failure.refused")
+        case .streamBlocked: ("point.3.connected.trianglepath.dotted", "phone.start.streamBlocked.title", "phone.failure.streamBlocked")
+        case .provider: ("cloud.bolt", "phone.start.provider.title", "phone.failure.provider")
         }
     }
 
@@ -141,11 +149,15 @@ struct PhoneFailureSheet: View {
                     Image(systemName: content.symbol).font(.system(size: 44)).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
                     Text(content.title).font(.headline).accessibilityAddTraits(.isHeader)
                     Text(content.text).accessibilityIdentifier("phone.failure")
+                    if let detail = failure.detail {
+                        Text("phone.failure.detail \(detail)").font(.footnote).foregroundStyle(Color.textSecondary)
+                            .textSelection(.enabled).accessibilityIdentifier("phone.failure.detail")
+                    }
                 }
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, Space.l)
             }
             // Without the right or against an old server a retry cannot help.
-            if failure != .notAllowed, failure != .serverTooOld {
+            if failure != .notAllowed, failure != .serverTooOld, failure != .signedOut {
                 Button(action: retry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.retry")
             }
@@ -169,6 +181,7 @@ private struct Breathing: ViewModifier {
 struct PhoneCallView: View {
     let call: PhoneCall
     var onStartFailure: (PhoneFailure) -> Void = { _ in }
+    var onRetry: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @State private var began = Date()
     @State private var typing = false
@@ -191,9 +204,21 @@ struct PhoneCallView: View {
                 .padding(.vertical, Space.s)
             }
             if ended {
-                Button { dismiss() } label: { Text("phone.done").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand)
-                    .accessibilityIdentifier("phone.done")
+                // A failed call can be tried again (not without the right, against an old server or without a sign-in).
+                if let failure = call.failure, failure.canRetry {
+                    Button(action: onRetry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.retry")
+                    Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
+                } else if call.failure != nil, call.failure != .actionFailed {
+                    // Same way out as on the start sheet and in the PWA; „Fertig“ stays for a call that ended normally.
+                    Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
+                } else {
+                    Button { dismiss() } label: { Text("phone.done").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand)
+                        .accessibilityIdentifier("phone.done")
+                }
             } else {
                 if typing { keyboardRow }
                 bottomBar
@@ -394,9 +419,13 @@ struct PhoneCallView: View {
         VStack(spacing: Space.m) {
             Image(systemName: call.failure == nil ? "phone.down.circle.fill" : "exclamationmark.triangle.fill")
                 .font(.system(size: 44)).foregroundStyle(call.failure == nil ? Color.chipPurple : .orange).accessibilityHidden(true)
-            Text("phone.ended.title").font(.headline)
+            Text(call.failure.flatMap { Self.endTitle($0) } ?? "phone.ended.title").font(.headline)
             if let failure = call.failure, failure != .actionFailed {
                 Text(Self.explanation(failure)).multilineTextAlignment(.center).accessibilityIdentifier("phone.failure")
+                if let detail = failure.detail {
+                    Text("phone.failure.detail \(detail)").font(.footnote).foregroundStyle(Color.textSecondary)
+                        .textSelection(.enabled).accessibilityIdentifier("phone.failure.detail")
+                }
             } else {
                 if state.endReason == "grenze" { Text("phone.ended.limit").multilineTextAlignment(.center) }
                 Text("phone.ended.counts \(state.savedCount) \(state.laterCount)").foregroundStyle(Color.textSecondary)
@@ -412,6 +441,19 @@ struct PhoneCallView: View {
         .padding(.top, Space.l)
     }
 
+    /// A call that never began or broke off is not „Gespräch beendet“; the titles match the start sheet.
+    private static func endTitle(_ failure: PhoneFailure) -> LocalizedStringKey? {
+        switch failure {
+        case .provider: "phone.start.provider.title"
+        case .disconnected: "phone.start.disconnected.title"
+        case .streamBlocked: "phone.start.streamBlocked.title"
+        case .refused: "phone.start.refused.title"
+        case .unreachable: "phone.start.unreachable.title"
+        case .signedOut: "phone.start.signedOut.title"
+        default: nil
+        }
+    }
+
     private static func explanation(_ failure: PhoneFailure) -> LocalizedStringKey {
         switch failure {
         case .notAllowed: "phone.failure.notAllowed"
@@ -419,6 +461,10 @@ struct PhoneCallView: View {
         case .serverTooOld: "phone.failure.serverTooOld"
         case .microphone: "phone.failure.microphone"
         case .unreachable: "phone.failure.unreachable"
+        case .signedOut: "phone.failure.signedOut"
+        case .refused: "phone.failure.refused"
+        case .streamBlocked: "phone.failure.streamBlocked"
+        case .provider: "phone.failure.provider"
         case .disconnected: "phone.failure.disconnected"
         case .actionFailed: "phone.hint.actionFailed"
         }

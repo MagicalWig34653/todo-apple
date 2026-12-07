@@ -195,7 +195,7 @@ final class GeruestUITests: XCTestCase {
             app.terminate()
             if isPad { XCUIDevice.shared.orientation = .portrait }   // im Querformat schneidet der Screenshot ab
             app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", look]
-                + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"] : [])
+                + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] : [])
             app.launch()
             // Am iPad mit größter Schrift startet die App ohne Seitenleiste (nur Inhalt): dann über "+" erkennen, Seitenleiste öffnen.
             XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30)
@@ -210,7 +210,16 @@ final class GeruestUITests: XCTestCase {
                 openArea(tab, side)
                 try shot(name)
             }
-            if large { continue }
+            if large {
+                // B1/B5: at the largest size the switch is a menu; the calendar must be reachable and is shown too.
+                openArea("Aufgaben", "sidebar.tasks")
+                let mode = app.descendants(matching: .any)["planMode"]
+                if mode.waitForExistence(timeout: 10) {
+                    mode.tap()
+                    if app.buttons["Kalender"].waitForExistence(timeout: 5) { app.buttons["Kalender"].tap(); try shot("aufgaben-kalender") }
+                }
+                continue
+            }
             openArea("Für dich", "sidebar.forYou")
             let jump = app.buttons["moreViews.jump"]
             if jump.waitForExistence(timeout: 10) { jump.tap(); try shot("weitere-ansichten") }
@@ -265,5 +274,208 @@ final class GeruestUITests: XCTestCase {
 
     private func attach(_ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
+    }
+}
+
+/// Abnahme f-b6526273 (B1, B6, B10): the controls of "Aufgaben" under the title, reachable at the largest text size, and an error
+/// state with "Neu laden" for "Als Nächstes". Needs the delay proxy of `scripts/ui-tests.sh` (`TODO_UITEST_DELAY_PROXY`).
+final class PlanControlsUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var proxy = "", token = ""
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        let env = ProcessInfo.processInfo.environment
+        guard let token = env["TODO_UITEST_TOKEN"], let proxy = env["TODO_UITEST_DELAY_PROXY"] else { throw XCTSkip("server variables not set") }
+        self.proxy = proxy; self.token = token
+        try rules([:])
+    }
+
+    override func tearDownWithError() throws { if !proxy.isEmpty { try rules([:]) } }
+
+    private func launch(_ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+        app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + extra
+        if isPad { XCUIDevice.shared.orientation = .portrait }
+        app.launch()
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30) || app.buttons["quickAddButton"].waitForExistence(timeout: 10), "app is up")
+    }
+
+    private func openTasks() {
+        if isPad {
+            let row = app.descendants(matching: .any)["sidebar.tasks"]
+            if !row.waitForExistence(timeout: 3) {
+                let toggle = app.buttons.matching(NSPredicate(format: "identifier == 'ToggleSidebar' OR label CONTAINS[c] 'Seitenleiste'")).firstMatch
+                if toggle.exists { toggle.tap() }
+            }
+            row.tap()
+        } else { app.tabBars.buttons["Aufgaben"].tap() }
+    }
+
+    /// B10: the title comes first, the controls (Liste/Kalender, Etiketten, sections) under it, like the PWA.
+    func testControlsSitUnderTheTitle() throws {
+        launch(); openTasks()
+        let title = app.staticTexts.matching(NSPredicate(format: "identifier == 'screenTitle'")).firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 15))
+        let mode = app.descendants(matching: .any)["planMode"], section = app.descendants(matching: .any)["planSection"]
+        XCTAssertTrue(mode.waitForExistence(timeout: 10) && section.exists)
+        XCTAssertLessThanOrEqual(title.frame.maxY, mode.frame.minY + 1, "title above Liste/Kalender")
+        XCTAssertLessThanOrEqual(mode.frame.maxY, section.frame.minY + 1, "Liste/Kalender above the sections")
+    }
+
+    /// B1/B5: at the largest text size (AccessibilityXXXL) "Liste/Kalender" is whole and reachable; the calendar opens.
+    func testLargestTextKeepsListAndCalendarReachable() throws {
+        launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]); openTasks()
+        let mode = app.descendants(matching: .any)["planMode"], labels = app.buttons["plan.labels"]
+        XCTAssertTrue(mode.waitForExistence(timeout: 15), "Liste/Kalender on screen")
+        XCTAssertTrue(mode.isHittable, "Liste/Kalender reachable")
+        XCTAssertGreaterThan(mode.frame.width, 120, "not a sliver")
+        XCTAssertGreaterThan(mode.frame.height, 40, "not a sliver")
+        XCTAssertTrue(labels.exists && labels.isHittable, "Filter und Etiketten reachable")
+        XCTAssertFalse(mode.frame.intersects(labels.frame), "the two do not overlap")
+        mode.tap()
+        let calendar = app.buttons["Kalender"]
+        XCTAssertTrue(calendar.waitForExistence(timeout: 5), "Kalender is offered")
+        calendar.tap()
+        XCTAssertFalse(app.descendants(matching: .any)["planSection"].waitForExistence(timeout: 3), "calendar open: no list sections")
+        let mode2 = app.descendants(matching: .any)["planMode"]
+        XCTAssertTrue(mode2.waitForExistence(timeout: 5) && mode2.isHittable, "switch still reachable in the calendar")
+        mode2.tap()
+        app.buttons["Liste"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["planSection"].waitForExistence(timeout: 5), "back to the list")
+    }
+
+    /// Selbstabnahme: at the largest size "Ohne Termin" in the calendar stays in one piece (it broke into "Ohn/e/Ter-/min").
+    func testUnscheduledBarKeepsItsLabelWholeAtTheLargestText() throws {
+        try XCTSkipIf(isPad, "iPhone calendar bar")
+        launch(["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]); openTasks()
+        let mode = app.descendants(matching: .any)["planMode"]
+        XCTAssertTrue(mode.waitForExistence(timeout: 15)); mode.tap()
+        app.buttons["Kalender"].tap()
+        let bar = app.buttons["calendar.unscheduledButton"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 15), "bar")
+        let label = bar.staticTexts["Ohne Termin"]
+        XCTAssertTrue(label.exists, "label")
+        let font = UIFont.preferredFont(forTextStyle: .body, compatibleWith: UITraitCollection(preferredContentSizeCategory: .accessibilityExtraExtraExtraLarge))
+        XCTAssertLessThan(label.frame.height, font.lineHeight * 2.2, "at most two lines (between the words), not four broken inside them (\(label.frame))")
+    }
+
+    /// B6: when "Als Nächstes" cannot be loaded the view says so and offers "Neu laden"; it does not claim "Nichts offen".
+    func testUpNextSaysWhenItCannotBeLoadedAndReloads() throws {
+        try rules(["up-next": ["status": 500]])
+        launch(); openTasks()
+        let mode = app.buttons["Liste"]
+        if mode.waitForExistence(timeout: 5) { mode.tap() }
+        app.segmentedControls["planSection"].buttons["Als Nächstes"].tap()
+        XCTAssertTrue(app.staticTexts["„Als Nächstes“ konnte nicht geladen werden"].waitForExistence(timeout: 20), "error state")
+        XCTAssertFalse(app.staticTexts["Nichts offen, das nicht blockiert ist."].exists, "not the empty state")
+        let reload = app.buttons["Neu laden"]
+        XCTAssertTrue(reload.exists && reload.isHittable, "Neu laden")
+        if let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] {
+            try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(isPad ? "ipad" : "iphone")-aufgaben-als-naechstes-fehler.png"))
+        }
+        try rules([:])
+        reload.tap()
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "the list is there after reloading")
+        XCTAssertFalse(app.staticTexts["„Als Nächstes“ konnte nicht geladen werden"].exists)
+    }
+
+    // MARK: "Als Nächstes": the error state goes away (Nachforderung Build 40)
+
+    private let upNextErrorTitle = "„Als Nächstes“ konnte nicht geladen werden"
+    private let upNextEmptyTitle = "Nichts offen, das nicht blockiert ist."
+
+    private func openUpNext() {
+        let mode = app.buttons["Liste"]
+        if mode.waitForExistence(timeout: 5) { mode.tap() }
+        let section = app.segmentedControls["planSection"].buttons["Als Nächstes"]
+        XCTAssertTrue(section.waitForExistence(timeout: 15), "segment Als Nächstes")
+        section.tap()
+    }
+
+    private func shoot(_ name: String) throws {
+        guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { return }
+        Thread.sleep(forTimeInterval: 1.5)
+        try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(isPad ? "ipad" : "iphone")-aufgaben-als-naechstes-\(name).png"))
+    }
+
+    /// Before / during / after: the list, then the error state, then the list again after "Neu laden"; the error is gone.
+    func testUpNextErrorGoesAwayAfterReloadBeforeDuringAfter() throws {
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "before: the list")
+        XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists, "before: no error")
+        try shoot("vorher")
+        app.terminate()
+        try rules(["up-next": ["status": 500]])
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "during: the error state")
+        XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "during: not the empty state")
+        try shoot("fehler")
+        try rules([:])
+        app.buttons["Neu laden"].tap()
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "after: the list is back")
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "after: the error is gone")
+        XCTAssertFalse(app.buttons["Neu laden"].exists, "after: no \"Neu laden\" left")
+        try shoot("nachher")
+    }
+
+    /// "Nichts Neues": the reload is answered with an empty list. That is an answer: the error goes, "Nichts offen" stands.
+    func testUpNextErrorGoesAwayWhenTheAnswerIsEmpty() throws {
+        try rules(["up-next": ["status": 500]])
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "error state")
+        try rules(["up-next": ["status": 200, "body": [Any]()]])
+        app.buttons["Neu laden"].tap()
+        XCTAssertTrue(app.staticTexts[upNextEmptyTitle].waitForExistence(timeout: 20), "the empty answer says \"Nichts offen\"")
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "the error is gone")
+        XCTAssertFalse(app.buttons["Neu laden"].exists, "no \"Neu laden\" for an answered request")
+    }
+
+    /// Abbruch: the request breaks off without an answer. The error stays (no "Nichts offen"), "Neu laden" works again after.
+    func testUpNextErrorStaysWhenTheRequestBreaksOffAndGoesAfterTheNextAnswer() throws {
+        try rules(["up-next": ["status": 500]])
+        launch(); openTasks(); openUpNext()
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "error state")
+        try rules(["up-next": ["drop": true]])
+        app.buttons["Neu laden"].tap()
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].exists, "still the error after a broken-off request")
+        XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "not \"Nichts offen\"")
+        XCTAssertTrue(app.buttons["Neu laden"].exists && app.buttons["Neu laden"].isHittable, "\"Neu laden\" is offered again")
+        try rules([:])
+        app.buttons["Neu laden"].tap()
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "the list after the next answer")
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "the error is gone")
+    }
+
+    /// A load the user walks away from (switches the section while it waits) is cancelled: that is no failure. While the answer
+    /// is still outstanding the view must not claim an error, and "Nichts offen" is not the answer either.
+    func testUpNextLeavingWhileLoadingShowsNoErrorAndTheListComesAfterwards() throws {
+        try rules(["up-next": ["hold": true]])
+        launch(); openTasks(); openUpNext()
+        app.segmentedControls["planSection"].buttons["Heute"].tap()
+        Thread.sleep(forTimeInterval: 1)
+        app.segmentedControls["planSection"].buttons["Als Nächstes"].tap()
+        Thread.sleep(forTimeInterval: 3)
+        XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists, "a cancelled load is no error")
+        XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "and no \"Nichts offen\" while nothing was answered")
+        try rules([:])
+        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 30), "the list comes once the answer does")
+        XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists)
+    }
+
+    private func rules(_ rules: [String: Any]) throws {
+        var request = URLRequest(url: URL(string: "\(proxy)/__control")!)
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        var status = 0
+        let done = expectation(description: "proxy")
+        URLSession.shared.dataTask(with: request) { _, r, _ in status = (r as? HTTPURLResponse)?.statusCode ?? 0; done.fulfill() }.resume()
+        wait(for: [done], timeout: 20)
+        XCTAssertEqual(status, 200, "proxy rules")
     }
 }

@@ -112,6 +112,8 @@ final class AppModel {
     var cardFocus: CardFocusRequest?
     /// Roles and assignable people per project; a new one per session.
     var directory = AssigneeDirectory()
+    /// Filter of each project overview; kept while the app runs, dropped with the session.
+    var overviewFilters: [UUID: OverviewFilter] = [:]
     /// True once this session has loaded its lists (sync or REST, even if that failed offline); a pending push link whose
     /// project is not known yet waits for it.
     @ObservationIgnored var initialDataLoaded = false
@@ -446,9 +448,9 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; teams = []; teamInvitations = []; commandSummary = nil; attentionStale = false; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
-        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
+        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut
@@ -824,13 +826,22 @@ final class AppModel {
         async let t = client.today()
         async let u = client.upcoming()
         async let n = client.upNext()
-        let result = await (try? t, try? u, try? n)
+        var nextOutcome = UpNextOutcome.loaded
+        var next: [PlanningTask]?
+        do { next = try await n } catch { nextOutcome = UpNextOutcome(error: error) }
+        let result = await (try? t, try? u)
         guard generation == sessionGeneration else { return }
+        // A cancelled load (view left, pull given up) is no answer: no error, no "loaded" either, the lists keep their state.
+        if nextOutcome == .cancelled { return }
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
-        if let n = result.2 { upNext = n }
+        if let next { upNext = next }
+        upNextFailed = nextOutcome.failed(previous: upNextFailed)
         agendaLoaded = true
     }
+
+    /// The last "Als Nächstes" load did not answer (the view then says so and offers "Neu laden" instead of "Nichts offen").
+    var upNextFailed = false
 
     /// False until the first agenda load finished (lists show skeleton rows instead of an empty state).
     var agendaLoaded = false
@@ -858,6 +869,17 @@ final class AppModel {
     /// The last reload of `commandSummary` failed: the sidebar marks may be out of date.
     var attentionStale = false
 
+    /// "n neu" of the project chats (card 10a): per project for the sidebar, `forYou` for the "Für dich" row.
+    var chatUnread: ChatUnread?
+
+    /// Light fetch of the chat numbers; a failure (offline, older server without chat) keeps the last value.
+    func refreshChatUnread() async {
+        guard let client else { return }
+        let generation = sessionGeneration
+        guard let new = try? await client.chatUnread(), generation == sessionGeneration, new != chatUnread else { return }
+        chatUnread = new
+    }
+
     /// Up to three cards of the "Läuft" lane for the agent overview on "Für dich".
     var runningCards: [CommandCard] = []
 
@@ -875,6 +897,7 @@ final class AppModel {
             let running = center.lanes?.first { $0.lane == .running }?.cards ?? []
             if running != runningCards { runningCards = running }
             PushCoordinator.shared.updateBadge(attentionCount)
+            await refreshChatUnread()
         } catch is CancellationError {
         } catch APIError.notFound {
             // Older server without a command center: no marks, nothing to warn about.

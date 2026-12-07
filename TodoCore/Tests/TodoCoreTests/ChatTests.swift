@@ -1,0 +1,197 @@
+import XCTest
+@testable import TodoCore
+
+/// Reiter „Chat“ im Projekt (Baukarte 10a, Vertrag `contracts/chat.yaml` der PWA, Konzept §10): Gesprächsliste, „n neu“,
+/// Verweise `#[Titel](task:id)` und `@[Name](user:id)`, Rollen. Dieselben Regeln wie `web/src/lib/chat.ts` und `chatRefs.ts`.
+final class ChatTests: XCTestCase {
+    private let taskID = "6F1D9B7A-1111-4222-8333-444455556666"
+    private let userID = "0A0B0C0D-1111-4222-8333-444455556666"
+
+    // MARK: Server format
+
+    func testThreadsDecodeFromTheContract() throws {
+        let json = """
+        {"projectID":"6F1D9B7A-1111-4222-8333-444455556666","role":"comment","canWriteProjectChat":false,"canWriteCards":true,
+         "unreadTotal":2,"notifyProjectChat":false,"threads":[
+          {"key":"project","kind":"project","title":"Todolino","unread":0,"openQuestions":0,"openQuestionForMe":false,"canWrite":false,
+           "lastMessage":{"authorName":"Vaty","authorKind":"person","body":"Kann ich die neuen Farben schon sehen?","createdAt":"2026-12-05T10:00:00Z"}},
+          {"key":"task:6F1D9B7A-1111-4222-8333-444455556666","kind":"card","taskID":"6F1D9B7A-1111-4222-8333-444455556666","title":"Chat sichtbar machen",
+           "unread":2,"openQuestions":1,"openQuestionForMe":true,"canWrite":true,"lastMessage":null}]}
+        """
+        let value = try APIClient.decoder.decode(ChatThreads.self, from: Data(json.utf8))
+        XCTAssertEqual(value.role, .comment)
+        XCTAssertFalse(value.canWriteProjectChat)
+        XCTAssertEqual(value.unreadTotal, 2)
+        XCTAssertEqual(value.threads.count, 2)
+        XCTAssertEqual(value.threads[0].lastMessage?.authorName, "Vaty")
+        XCTAssertNotNil(value.threads[0].lastMessage?.createdAt)
+        XCTAssertEqual(value.threads[1].taskID, UUID(uuidString: taskID))
+        XCTAssertNil(value.threads[1].lastMessage)
+        XCTAssertTrue(value.threads[1].openQuestionForMe)
+    }
+
+    func testUnreadAnswerDecodes() throws {
+        let json = """
+        {"total":3,"projects":[{"projectID":"\(taskID)","unread":3}],"forYou":[
+          {"projectID":"\(taskID)","projectName":"Todolino","key":"project","title":"Todolino","unread":1,"reason":"mention"}]}
+        """
+        let value = try APIClient.decoder.decode(ChatUnread.self, from: Data(json.utf8))
+        XCTAssertEqual(value.total, 3)
+        XCTAssertEqual(value.forYou.first?.reason, .mention)
+        XCTAssertEqual(value.unread(forProject: UUID(uuidString: taskID)!), 3)
+        XCTAssertEqual(value.unread(forProject: UUID()), 0)
+    }
+
+    // MARK: Words on the screen
+
+    func testNewLabel() {
+        XCTAssertEqual(ChatWording.newLabel(2), "2 neu")
+        XCTAssertNil(ChatWording.newLabel(0))
+    }
+
+    func testQuestionLabel() {
+        XCTAssertNil(ChatWording.questionLabel(0))
+        XCTAssertEqual(ChatWording.questionLabel(1), "1 Rückfrage offen")
+        XCTAssertEqual(ChatWording.questionLabel(3), "3 Rückfragen offen")
+    }
+
+    func testLastLineNamesWhoSpoke() {
+        func preview(_ name: String?, _ kind: String?, _ body: String) -> ChatMessagePreview {
+            ChatMessagePreview(authorName: name, authorKind: kind, body: body, createdAt: Date())
+        }
+        XCTAssertEqual(ChatWording.lastLine(preview("Vaty", "person", "Danke, passt.")), "Vaty: Danke, passt.")
+        XCTAssertEqual(ChatWording.lastLine(preview("Claude", "agent", "Die Mockups sind fertig.")), "Claude (Agent): Die Mockups sind fertig.")
+        XCTAssertEqual(ChatWording.lastLine(preview(nil, "agent", "Fertig.")), "Agent: Fertig.")
+        XCTAssertEqual(ChatWording.lastLine(preview(nil, "person", "Hallo")), "Jemand: Hallo")
+        // The row shows references as `#Titel`, never as tokens or ids.
+        XCTAssertEqual(ChatWording.lastLine(preview("Lino", "person", "Siehe #[Deploy](task:\(taskID))")), "Lino: Siehe #Deploy")
+        XCTAssertNil(ChatWording.lastLine(nil))
+    }
+
+    // MARK: List and roles
+
+    private func thread(_ key: String, unread: Int = 0, canWrite: Bool = true) -> ChatThread {
+        ChatThread(key: key, kind: key == "project" ? .project : .card, taskID: nil, title: key, lastMessage: nil, unread: unread,
+                   openQuestions: 0, openQuestionForMe: false, canWrite: canWrite)
+    }
+
+    func testUnreadFilterKeepsTheProjectChat() {
+        let all = [thread("project"), thread("task:a", unread: 2), thread("task:b")]
+        XCTAssertEqual(ChatThreadFilter.all.apply(all).map(\.key), ["project", "task:a", "task:b"])
+        XCTAssertEqual(ChatThreadFilter.unread.apply(all).map(\.key), ["project", "task:a"])
+    }
+
+    func testComposerHintByRole() {
+        // Project chat: writing starts at "edit"; commenters and readers only read along (ADR 0050).
+        XCTAssertNil(ChatWording.readOnlyHint(role: .edit, thread: thread("project")))
+        XCTAssertNil(ChatWording.readOnlyHint(role: .manage, thread: thread("project")))
+        XCTAssertEqual(ChatWording.readOnlyHint(role: .comment, thread: thread("project", canWrite: false)),
+                       "Im Projekt-Chat liest du mit. Hier schreibt, wer die Rolle ‚Bearbeiten‘ hat. In den Gesprächen an Karten kannst du weiterschreiben.")
+        XCTAssertEqual(ChatWording.readOnlyHint(role: .read, thread: thread("project", canWrite: false)),
+                       "Du kannst hier mitlesen. Zum Schreiben brauchst du die Rolle ‚Bearbeiten‘.")
+        XCTAssertEqual(ChatWording.readOnlyHint(role: .read, thread: thread("task:a", canWrite: false)),
+                       "Du kannst hier mitlesen. Zum Schreiben an Karten brauchst du die Rolle ‚Kommentieren‘.")
+        XCTAssertNil(ChatWording.readOnlyHint(role: .comment, thread: thread("task:a")))
+    }
+
+    func testThreadKeyHelpers() {
+        XCTAssertEqual(ChatThread.cardKey(UUID(uuidString: taskID)!), "task:\(taskID)")
+        XCTAssertEqual(thread("task:\(taskID)").taskIDFromKey, UUID(uuidString: taskID))
+        XCTAssertNil(thread("project").taskIDFromKey)
+    }
+
+    // MARK: Messages of both kinds in one list
+
+    func testMessagesAreMergedByAuthorKind() {
+        let me = UUID(), other = UUID()
+        let a = ChatMessage(id: UUID(), authorID: me, authorName: "Lino", isAgent: false, agentName: nil, body: "x", createdAt: Date())
+        let b = ChatMessage(id: UUID(), authorID: me, authorName: "Lino", isAgent: true, agentName: "Claude", body: "y", createdAt: Date())
+        let c = ChatMessage(id: UUID(), authorID: other, authorName: "Vaty", isAgent: false, agentName: nil, body: "z", createdAt: Date())
+        XCTAssertEqual(a.sender(me: me), .me)
+        XCTAssertEqual(b.sender(me: me), .agent("Claude"), "an agent writing with the person's token is still the agent")
+        XCTAssertEqual(c.sender(me: me), .person("Vaty"))
+    }
+
+    // MARK: Verweise
+
+    func testParseCardAndUserTokens() {
+        let body = "Zu #[Akzentfarbe je Nutzer](task:\(taskID)) fragt @[Vaty](user:\(userID)) nach."
+        XCTAssertEqual(ChatRefs.parse(body), [
+            .text("Zu "), .card(title: "Akzentfarbe je Nutzer", id: taskID), .text(" fragt "), .user(name: "Vaty", id: userID), .text(" nach."),
+        ])
+    }
+
+    func testWrongMarkOrBrokenTokenStaysText() {
+        let swapped = "#[Vaty](user:\(userID))"
+        XCTAssertEqual(ChatRefs.parse(swapped), [.text(swapped)], "`#` belongs to cards, `@` to people")
+        XCTAssertEqual(ChatRefs.parse("#[](task:\(taskID))"), [.text("#[](task:\(taskID))")])
+        XCTAssertEqual(ChatRefs.parse("#[x](task:kurz)"), [.text("#[x](task:kurz)")])
+        XCTAssertEqual(ChatRefs.parse(""), [])
+    }
+
+    func testPlainTextShowsMarkAndTitle() {
+        XCTAssertEqual(ChatRefs.plainText("Zu #[Deploy](task:\(taskID)) @[Vaty](user:\(userID)): ok"), "Zu #Deploy @Vaty: ok")
+    }
+
+    func testTokensCleanTheLabel() {
+        let id = UUID(uuidString: taskID)!
+        XCTAssertEqual(ChatRefs.cardToken(title: "Fix [a]\nb", id: id), "#[Fix a b](task:\(taskID))")
+        XCTAssertEqual(ChatRefs.userToken(name: "  ", id: id), "@[Person](user:\(taskID))")
+        // What the composer writes can be read back.
+        XCTAssertEqual(ChatRefs.parse(ChatRefs.cardToken(title: "Deploy", id: id)), [.card(title: "Deploy", id: taskID)])
+    }
+
+    // MARK: Eingabe: # und @
+
+    func testActiveTriggerAtTheEnd() {
+        XCTAssertEqual(ChatRefs.activeTrigger(in: "Zu #Akz")?.kind, .card)
+        XCTAssertEqual(ChatRefs.activeTrigger(in: "Zu #Akz")?.query, "Akz")
+        XCTAssertEqual(ChatRefs.activeTrigger(in: "@Va")?.kind, .user)
+        XCTAssertEqual(ChatRefs.activeTrigger(in: "@")?.query, "")
+        XCTAssertNil(ChatRefs.activeTrigger(in: "mail@example"), "a mark inside a word is no trigger")
+        XCTAssertNil(ChatRefs.activeTrigger(in: "#Karte\nZeile"), "a line break ends the trigger")
+        XCTAssertNil(ChatRefs.activeTrigger(in: "kein Zeichen"))
+        XCTAssertNil(ChatRefs.activeTrigger(in: "#[x](task:\(taskID))"))
+    }
+
+    func testApplyPickReplacesTheTypedPart() {
+        let trigger = ChatRefs.activeTrigger(in: "Zu #Akz")!
+        let token = ChatRefs.cardToken(title: "Akzentfarbe", id: UUID(uuidString: taskID)!)
+        XCTAssertEqual(ChatRefs.applyPick(to: "Zu #Akz", trigger: trigger, token: token), "Zu \(token) ")
+    }
+
+    func testFiltersMatchTitleAndNameCaseInsensitive() {
+        struct Card: Equatable { let id: UUID; let title: String }
+        let cards = ["Akzentfarbe je Nutzer", "Deploy: Vergleich", "Zeitleiste"].map { Card(id: UUID(), title: $0) }
+        XCTAssertEqual(ChatRefs.filterCards(cards, query: "dep", title: \.title).map(\.title), ["Deploy: Vergleich"])
+        XCTAssertEqual(ChatRefs.filterCards(cards, query: "", title: \.title, limit: 2).count, 2)
+        XCTAssertEqual(ChatRefs.filterCards(cards, query: "  ZEIT ", title: \.title).map(\.title), ["Zeitleiste"])
+    }
+
+    // Nachforderung Abnahme f-b258a679: Wortlaut wie PWA (de-chat.ts), Uhrzeit statt Dauer.
+
+    func testAskerNameMarksAgentsAndKeepsPeople() {
+        XCTAssertEqual(ChatWording.askerName(type: "Run", label: "Claude", name: nil), "Claude (Agent)")
+        XCTAssertEqual(ChatWording.askerName(type: "Integration", label: nil, name: nil), "Agent")
+        XCTAssertEqual(ChatWording.askerName(type: "Run", label: "Claude (Agent)", name: nil), "Claude (Agent)")
+        XCTAssertEqual(ChatWording.askerName(type: "Person", label: nil, name: "Vaty"), "Vaty")
+        XCTAssertEqual(ChatWording.askerName(type: "Person", label: nil, name: nil), "Jemand")
+    }
+
+    func testClockShowsTimeToday() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 20, minute: 0))!
+        let today = cal.date(from: DateComponents(year: 2026, month: 12, day: 6, hour: 19, minute: 42))!
+        let earlier = cal.date(from: DateComponents(year: 2026, month: 12, day: 4, hour: 9, minute: 5))!
+        XCTAssertEqual(ChatWording.clock(today, now: now, calendar: cal), "19:42")
+        XCTAssertEqual(ChatWording.clock(earlier, now: now, calendar: cal), "04.12. 09:05")
+    }
+
+    func testSentHintAndQuestionRole() {
+        XCTAssertEqual(ChatWording.sentHint(kind: .card, time: "19:42"), "Gesendet 19:42 · Der Agent liest das bei seinem nächsten Schritt.")
+        XCTAssertEqual(ChatWording.sentHint(kind: .project, time: "19:42"), "Gesendet 19:42")
+        XCTAssertEqual(ChatWording.questionNeedsRole, "Beantworten kann, wer die Rolle ‚Kommentieren‘ hat.")
+        XCTAssertEqual(ChatWording.waiting, "Wartet auf Verbindung · wird von selbst gesendet")
+        XCTAssertEqual(ChatWording.offline, "Keine Verbindung. Du kannst weiterschreiben. Nachrichten werden gesendet, sobald du wieder online bist.")
+    }
+}

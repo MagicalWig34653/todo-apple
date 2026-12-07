@@ -6,10 +6,18 @@ struct ProjectView: View {
     @Environment(AppModel.self) private var model
     @Environment(TaskMeta.self) private var meta
     @Environment(\.projectActions) private var actions
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let projectID: UUID
     @State private var board: BoardModel
     @State private var showOptions = false
-    @State private var showComments = false
+    /// iPhone: an open chat conversation uses the whole screen (card 10a, §10.3), so the project head and the tabs step aside.
+    @State private var chatFull = false
+    @State private var tab: ProjectTab = {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_PROJECT_TAB"] == "chat" { return .chat }
+        #endif
+        return .tasks
+    }()
     @State private var showGroups = false
     @State private var showDeploy = false
     @State private var title = ""
@@ -46,10 +54,14 @@ struct ProjectView: View {
         Group {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
-                    header(project)
-                    switch mode {
-                    case .list: ProjectListView(projectID: projectID, board: board, options: options)
-                    case .board: BoardView(board: board, showCompleted: options.showCompleted)
+                    if !(tab == .chat && chatFull) { header(project) }
+                    switch tab {
+                    case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
+                    default:
+                        switch mode {
+                        case .list: ProjectListView(projectID: projectID, board: board, options: options)
+                        case .board: BoardView(board: board, showCompleted: options.showCompleted)
+                        }
                     }
                 }
                 .background(Color.canvas)
@@ -62,13 +74,13 @@ struct ProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbarContent }
-        .task(id: refreshKey) { await board.load(model) }
-        #if DEBUG
-        .task { if ProcessInfo.processInfo.environment["TODO_DEBUG_COMMENTS"] == "1" { try? await Task.sleep(for: .seconds(1)); showComments = true } }
+        #if os(iOS)
+        // iPhone, open conversation: "‹ Chat" is the one way back, so the bar with its second back button and "Meine Projekte /" steps aside.
+        .toolbar(tab == .chat && chatFull && sizeClass != .regular ? .hidden : .automatic, for: .navigationBar)
         #endif
+        .task(id: refreshKey) { await board.load(model) }
         .onAppear { title = project?.name ?? ""; descriptionText = project?.description ?? "" }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }
-        .sheet(isPresented: $showComments) { ProjectCommentsView(projectID: projectID).environment(model) }
         .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brand) } }
         .sheet(isPresented: $showDeploy) { if let project { DeployTargetsSheet(project: project).environment(model).tint(.brand) } }
         .onChange(of: project?.name) { _, new in if !titleFocus { title = new ?? "" } }
@@ -90,7 +102,8 @@ struct ProjectView: View {
             TextField(accessible: "project.descriptionPlaceholder", text: $descriptionText, axis: .vertical)
                 .font(.body).foregroundStyle(Color.textSecondary).textFieldStyle(.plain).lineLimit(1...4).fixedSize(horizontal: false, vertical: true).focused($descriptionFocus)
                 .onChange(of: descriptionFocus) { _, f in if !f { commitDescription(project) } }
-            viewSwitcher
+            tabBar
+            if tab != .chat { viewSwitcher }
         }
         // Same page margin as the list rows below, so the title lines up with the row content.
         .pageMargins().padding(.top, Space.s).padding(.bottom, Space.m)
@@ -100,8 +113,7 @@ struct ProjectView: View {
         }
     }
 
-    /// Labeled switch between list and board plus the project's agent view (navigation variant A: a project opens
-    /// as list, board or agent overview; before, these were unlabeled toolbar symbols).
+    /// Labeled switch between list and board (the agent overview is the "Überblick" tab).
     private var viewSwitcher: some View {
         AdaptiveStack(spacing: Space.s) {
             Picker("display.layout", selection: Binding(get: { model.prefs(for: projectID).view }, set: { model.setPrefs(ProjectPrefsPatch(view: $0), for: projectID) })) {
@@ -110,14 +122,19 @@ struct ProjectView: View {
             }
             .pickerStyle(.segmented).labelsHidden().fixedSize()
             .accessibilityIdentifier("project.layout")
-            // Classic projects are plain to-do lists: no agent overview (PWA: project mode, per account).
-            if model.mode(for: projectID) == .management {
-                Button { model.selection = .projectCommandCenter(projectID) } label: {
-                    Label("project.agents", systemImage: "rectangle.3.group")
-                        .font(.subheadline.weight(.semibold))
-                }
-                .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(Color.brand)
-                .accessibilityIdentifier("project.agents")
+        }
+        .padding(.top, Space.xs)
+    }
+
+    /// The four areas of the PWA: Aufgaben, Überblick, Chat (with "n neu"), Deploy. Aufgaben and Chat show in place; Überblick and
+    /// Deploy open their existing screens. Classic projects are plain to-do lists: no agent overview (PWA: project mode, per account).
+    private var tabBar: some View {
+        let tabs: [ProjectTab] = model.mode(for: projectID) == .management ? [.tasks, .overview, .chat, .deploy] : [.tasks, .chat, .deploy]
+        return ProjectTabBar(tabs: tabs, selected: tab, unread: model.chatUnread?.unread(forProject: projectID) ?? 0) { picked in
+            switch picked {
+            case .overview: model.selection = .projectCommandCenter(projectID)
+            case .deploy: showDeploy = true
+            case .tasks, .chat: tab = picked
             }
         }
         .padding(.top, Space.xs)
@@ -149,7 +166,6 @@ struct ProjectView: View {
                     }
                 // Rarely used actions with text labels in one menu instead of a row of unlabeled symbols.
                 Menu {
-                    Button { showComments = true } label: { Label("project.comments", systemImage: "bubble.left") }
                     Button { actions.share(project) } label: { Label("project.share", systemImage: "person.badge.plus") }
                     Button { showGroups = true } label: { Label("project.groups", systemImage: "square.stack.3d.up") }
                     Button { showDeploy = true } label: { Label("deploy.title", systemImage: "arrow.left.arrow.right") }
@@ -373,3 +389,61 @@ private struct ProjectPreview: View {
 #Preview("Display options dark") { DisplayOptions(projectID: ProjectPreviewData.projectID, hasColumns: true).environment(ProjectPreviewData.model).preferredColorScheme(.dark) }
 #Preview("Display options accessibility5") { DisplayOptions(projectID: ProjectPreviewData.projectID, hasColumns: true).environment(ProjectPreviewData.model).dynamicTypeSize(.accessibility5) }
 #endif
+
+
+enum ProjectTab: Hashable {
+    case tasks, overview, chat, deploy
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .tasks: "project.tab.tasks"
+        case .overview: "project.tab.overview"
+        case .chat: "chat.tab"
+        case .deploy: "project.tab.deploy"
+        }
+    }
+    var identifier: String {
+        switch self {
+        case .tasks: "project.tab.tasks"
+        case .overview: "project.agents"
+        case .chat: "project.tab.chat"
+        case .deploy: "project.tab.deploy"
+        }
+    }
+}
+
+/// Segmented bar of the project areas, built like the PWA's: the active area raised, "n neu" as a brand capsule at Chat.
+struct ProjectTabBar: View {
+    let tabs: [ProjectTab]
+    let selected: ProjectTab
+    let unread: Int
+    let pick: (ProjectTab) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.xs))
+        layout {
+            ForEach(tabs, id: \.self) { tab in
+                Button { pick(tab) } label: {
+                    HStack(spacing: Space.xs) {
+                        Text(tab.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        if tab == .chat, let n = ChatWording.newLabel(unread) { NewPill(text: n) }
+                    }
+                    .frame(maxWidth: .infinity).tapTarget()
+                    .foregroundStyle(tab == selected ? Color.primary : Color.textSecondary)
+                    .background(tab == selected ? Color.canvasRaised : Color.clear, in: RoundedRectangle(cornerRadius: Radius.m))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(tab == selected ? [.isButton, .isSelected] : .isButton)
+                .accessibilityValue(Text(verbatim: tab == .chat ? ChatWording.newLabel(unread) ?? "" : ""))
+                .accessibilityIdentifier(tab.identifier)
+            }
+        }
+        .padding(Space.xs)
+        .background(Color.hairline.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.m + Space.xs))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("project.tabs"))
+        .accessibilityIdentifier("project.tabs")
+    }
+}

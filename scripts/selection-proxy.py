@@ -10,9 +10,10 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  deploy-targets, deploy-github, deploy-compare, admin-settings, calls-list, calls-get, calls-outcome)
+                  up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, calls-list, calls-get, calls-outcome, milestones)
                   A rule may hold a request ({"hold": true}) until the next /__control.
-                  A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
+                  A rule with "drop": true closes the connection without an answer (a broken-off request).
+                A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
   GET  /__log     [{"rule": "preview", "status": 200, "forwarded": true, "request": {...}}, ...] answered requests of a
                   rule, oldest first ("request": the JSON body the app sent, if any)
 
@@ -29,7 +30,7 @@ RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/sett
          ("POST", "/v1/push/devices"): "push-register", ("GET", "/v1/me/push-prefs"): "push-prefs-get",
          ("POST", "/v1/me/push-prefs"): "push-prefs-set", ("POST", "/v1/auth/logout"): "logout", ("GET", "/v1/sync/wait"): "live", ("GET", "/v1/sync/head"): "live-head",
          ("GET", "/v1/feed"): "feed", ("GET", "/v1/command-center"): "command-center",
-         ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/admin/settings"): "admin-settings"}
+         ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/planning/milestones"): "milestones", ("GET", "/v1/planning/up-next"): "up-next", ("GET", "/v1/admin/settings"): "admin-settings"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []
 
@@ -82,9 +83,16 @@ class Proxy(BaseHTTPRequestHandler):
         name = rule_name(self.command, path)
         rule = rules.get(name, {}) if name else {}
         time.sleep(rule.get("delay", 0))
-        # "hold": true keeps the request until the next /__control replaces the rules (the app gives up after its 60 s timeout).
-        while rule.get("hold") and rules.get(name) is rule:
-            time.sleep(0.2)
+        # "hold": true keeps the request until the next /__control replaces the rules (the app gives up after its 60 s timeout);
+        # the rule that replaces it then applies to the held request.
+        if rule.get("hold"):
+            while rules.get(name) is rule:
+                time.sleep(0.2)
+            rule = rules.get(name, {})   # the new rule decides how the held request ends (e.g. loading, then failed)
+        if rule.get("drop"):   # the request breaks off without any answer (connection closed)
+            if name: log.append({"rule": name, "status": 0, "forwarded": False}); print(log[-1], flush=True)
+            self.close_connection = True
+            return self.connection.close()
         status = rule.get("status", 200)
         if "body" in rule:
             headers, data, forwarded = [("content-type", "application/json")], json.dumps(rule["body"]).encode(), False

@@ -154,9 +154,10 @@ struct SplitLayout: View {
 
     /// Whole width, for the iPad's detail column.
     @State private var width: CGFloat = 0
+    @State private var columnVisibility: NavigationSplitViewVisibility = .automatic
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             SidebarList(linking: false)
                 #if os(iOS)
                 .navigationTitle("")   // the title bar of the list below already says "Todolino"
@@ -164,7 +165,7 @@ struct SplitLayout: View {
                 .navigationTitle("app.title")
                 #endif
                 .navigationSplitViewColumnWidth(
-                    min: min(sidebarMin, 400), ideal: min(sidebarIdeal, 400), max: max(SidebarMetrics.columnMax, min(sidebarIdeal, 400)))
+                    min: min(sidebarMin, sidebarCap), ideal: min(sidebarIdeal, sidebarCap), max: max(SidebarMetrics.columnMax, min(sidebarIdeal, sidebarCap)))
                 .safeAreaInset(edge: .bottom) { SyncStatusBar() }
         } detail: {
             NavigationStack {
@@ -176,7 +177,12 @@ struct SplitLayout: View {
         .modifier(PadDetailColumn(placed: isPad, shows: showsInspector,
                                   width: width < InspectorMetrics.ideal + InspectorMetrics.listMin ? InspectorMetrics.min : InspectorMetrics.ideal))
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        // iPad at accessibility sizes: the sidebar lies over the content; choosing an area closes it again (it covered the chosen screen).
+        .onChange(of: model.selection) { if isPad && typeSize.isAccessibilitySize { columnVisibility = .detailOnly } }
     }
+
+    /// Wider at accessibility sizes so "Für dich" and "Aufgabe erstellen" break between words, not inside them.
+    private var sidebarCap: CGFloat { typeSize.isAccessibilitySize ? 620 : 400 }
 
     /// Constant per device, so the branches in `DetailInspector` and `PadDetailColumn` never change view identity.
     private var isPad: Bool {
@@ -381,31 +387,69 @@ struct PlanView: View {
                 }
             }
         }
+        // Liste: the controls sit in the list, under the title "Aufgaben" (like the PWA). Kalender has no list header, so they stay on top.
         .safeAreaInset(edge: .top, spacing: 0) {
-            VStack(spacing: Space.s) {
-                HStack(spacing: Space.m) {
-                    Picker("plan.mode", selection: $model.planMode) {
-                        ForEach(PlanMode.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented).labelsHidden()
-                    .accessibilityIdentifier("planMode")
-                    // Filter und Etiketten: not in the bar, where "+" and the avatar stand alone.
-                    NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag").font(.subheadline).tapTarget() }
-                        .fixedSize()
-                        .accessibilityIdentifier("plan.labels")
-                }
-                if model.planMode == .list {
-                    Picker("view.plan", selection: $model.planSection) {
-                        ForEach(PlanSection.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented).labelsHidden()
-                    .accessibilityIdentifier("planSection")
-                }
+            if model.planMode == .calendar {
+                PlanControls().pageMargins().padding(.vertical, Space.s).readableWidth().background(Color.canvas)
             }
-            .pageMargins().padding(.vertical, Space.s)
-            .readableWidth()
-            .background(Color.canvas)
         }
+    }
+}
+
+/// Liste/Kalender, "Filter und Etiketten" and the four sections of "Aufgaben". At accessibility text sizes the pieces stack and the
+/// pickers become menus, so nothing is cut off and the calendar stays reachable.
+struct PlanControls: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        @Bindable var model = model
+        let large = typeSize.isAccessibilitySize
+        VStack(alignment: .leading, spacing: Space.s) {
+            if large {
+                modePicker($model.planMode, large: true)
+                labelsLink
+            } else {
+                HStack(spacing: Space.m) { modePicker($model.planMode, large: false); labelsLink }
+            }
+            if model.planMode == .list {
+                Picker("view.plan", selection: $model.planSection) {
+                    ForEach(PlanSection.allCases) { Text($0.title).tag($0) }
+                }
+                .modifier(PlanPickerStyle(menu: large))
+                .accessibilityIdentifier("planSection")
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func modePicker(_ selection: Binding<PlanMode>, large: Bool) -> some View {
+        Picker("plan.mode", selection: selection) {
+            ForEach(PlanMode.allCases) { Text($0.title).tag($0) }
+        }
+        .modifier(PlanPickerStyle(menu: large))
+        .accessibilityIdentifier("planMode")
+    }
+
+    // Filter und Etiketten: not in the bar, where "+" and the avatar stand alone.
+    private var labelsLink: some View {
+        NavigationLink(value: SidebarItem.labels) { Label("view.labels", systemImage: "tag").font(.subheadline).tapTarget() }
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityIdentifier("plan.labels")
+    }
+}
+
+private struct PlanPickerStyle: ViewModifier {
+    let menu: Bool
+    func body(content: Content) -> some View {
+        if menu { content.pickerStyle(.menu).labelsHidden() } else { content.pickerStyle(.segmented).labelsHidden() }
+    }
+}
+
+/// A list row that holds `PlanControls` right under the page title.
+extension PlanControls {
+    static var row: some View {
+        PlanControls().modifier(PageRowInsets(top: Space.xs, bottom: Space.s)).listRowSeparator(.hidden).listRowBackground(Color.canvas)
     }
 }
 
@@ -421,6 +465,7 @@ struct InboxView: View {
     var body: some View {
         List {
             ScreenHeader(title: "view.plan", subtitle: items.isEmpty ? nil : String(localized: "agenda.openCount \(items.count)"))
+            PlanControls.row
             ForEach(items) { TaskRow(task: $0).taskRowInsets() }
         }
         .taskListStyle()

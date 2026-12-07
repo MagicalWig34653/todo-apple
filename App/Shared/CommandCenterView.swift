@@ -5,6 +5,7 @@ import TodoCore
 /// all open questions. Refetches on appear, on foreground and on pull-to-refresh.
 struct CommandCenterView: View {
     @Environment(AppModel.self) private var app
+    @Environment(TaskMeta.self) private var meta
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     let projectID: UUID?
@@ -125,10 +126,31 @@ struct CommandCenterView: View {
         if cc.data == nil {
             if cc.loading { BoardSkeleton(width: 280).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top) }
             else { EmptyState(symbol: "wifi.exclamationmark", title: "cc.loadFailed").frame(maxWidth: .infinity, maxHeight: .infinity) }
+        } else if let projectID {
+            let filter = app.overviewFilters[projectID] ?? OverviewFilter()
+            let hits = filter.isActive ? cc.hits(filter, app, meta) : nil
+            VStack(spacing: 0) {
+                // Without the milestone's cards there is nothing to count yet.
+                OverviewFilterBar(cc: cc, projectID: projectID, count: filter.milestoneID != nil && cc.milestones == nil ? nil : hits?.count)
+                    .pageMargins().padding(.bottom, Space.s)
+                if hits?.count == 0 {
+                    // The keyboard shrinks the space under the bar: then the state is shown without symbol so it stays readable.
+                    GeometryReader { space in
+                        let compact = space.size.height < 320
+                        ScrollView { OverviewFilterEmpty(cc: cc, projectID: projectID, compact: compact).frame(maxWidth: .infinity).pageMargins().padding(.vertical, compact ? 0 : Space.xl) }
+                            .refreshable { await cc.refresh(app) }
+                    }
+                } else if cc.mode == .kanban {
+                    KanbanLanes(cc: cc, lanes: hits?.lanes ?? cc.lanes, showProject: true)
+                } else {
+                    CommandListSection(cc: cc, items: hits?.items ?? cc.items, filtered: hits != nil, showProject: true)
+                }
+            }
+            .scrollDismissesKeyboard(.immediately)
         } else if cc.mode == .kanban {
-            KanbanLanes(cc: cc, showProject: true)
+            KanbanLanes(cc: cc, lanes: cc.lanes, showProject: true)
         } else {
-            CommandListSection(cc: cc, showProject: true)
+            CommandListSection(cc: cc, items: cc.items, filtered: false, showProject: true)
         }
     }
 
@@ -179,13 +201,14 @@ struct KanbanLanes: View {
     /// Empty lanes stay narrow so they do not claim a full card width next to wide, filled lanes.
     @ScaledMetric(relativeTo: .body) private var emptyLaneWidth: CGFloat = 168
     let cc: CommandCenterModel
+    let lanes: [CommandLaneColumn]
     let showProject: Bool
 
     private func laneWidth(_ available: CGFloat, isEmpty: Bool) -> CGFloat {
         let inner = max(available - 2 * margin, 0)
         if isEmpty { return min(emptyLaneWidth, inner) }
         if sizeClass == .compact { return min(max(inner * 0.86, minLaneWidth), inner) }
-        let n = max(cc.lanes.count, 1)
+        let n = max(lanes.count, 1)
         return min(inner, max(baseWidth, min((inner - CGFloat(n) * Space.m) / CGFloat(n), 420)))
     }
 
@@ -195,7 +218,7 @@ struct KanbanLanes: View {
         ScrollView(.vertical) {
             ScrollView(.horizontal, showsIndicators: true) {
                 HStack(alignment: .top, spacing: Space.m) {
-                    ForEach(cc.lanes) { lane in
+                    ForEach(lanes) { lane in
                         LaneColumn(cc: cc, lane: lane, showProject: showProject)
                             .containerRelativeFrame(.horizontal, alignment: .top) { available, _ in laneWidth(available, isEmpty: lane.cards.isEmpty) }
                     }
@@ -240,7 +263,7 @@ struct LaneColumn: View {
                 LazyVStack(spacing: Space.m) {
                     ForEach(lane.cards) { CommandCardView(cc: cc, card: $0, showProject: showProject) }
                 }
-                if lane.truncated {
+                if lane.truncated, lane.count > lane.cards.count {
                     Text("cc.lane.truncated \(lane.count - lane.cards.count)").font(.caption).foregroundStyle(Color.textSecondary)
                 }
             }
@@ -257,18 +280,21 @@ struct LaneColumn: View {
 struct CommandListSection: View {
     @Environment(AppModel.self) private var app
     let cc: CommandCenterModel
+    let items: [CommandCard]
+    /// A filter is on: the hits replace the page, so "n weitere" would be wrong (the filter bar says what is not searched).
+    let filtered: Bool
     let showProject: Bool
 
     var body: some View {
         List {
-            ForEach(Array(cc.items.enumerated()), id: \.element.id) { index, card in
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, card in
                 VStack(alignment: .leading, spacing: Space.s) {
                     // One group header per run of equal lanes (not above every card).
-                    if index == 0 || cc.items[index - 1].lane != card.lane {
+                    if index == 0 || items[index - 1].lane != card.lane {
                         HStack(spacing: Space.s) {
                             Image(systemName: LanePresentation.symbol(card.lane)).foregroundStyle(LanePresentation.color(card.lane)).accessibilityHidden(true)
                             LanePresentation.title(card.lane, fallback: card.lane).font(.sectionTitle).foregroundStyle(LanePresentation.color(card.lane))
-                            CountBadge(count: cc.items.filter { $0.lane == card.lane }.count, tint: LanePresentation.color(card.lane))
+                            CountBadge(count: items.filter { $0.lane == card.lane }.count, tint: LanePresentation.color(card.lane))
                         }
                         .padding(.top, index == 0 ? 0 : Space.s)
                         .accessibilityElement(children: .combine)
@@ -280,14 +306,14 @@ struct CommandListSection: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: Space.xs, leading: Space.page, bottom: Space.xs, trailing: Space.page))
             }
-            if let total = cc.data?.total, total > cc.items.count {
-                Text("cc.list.more \(total - cc.items.count)").font(.footnote).foregroundStyle(Color.textSecondary).listRowBackground(Color.clear)
+            if !filtered, let total = cc.data?.total, total > items.count {
+                Text("cc.list.more \(total - items.count)").font(.footnote).foregroundStyle(Color.textSecondary).listRowBackground(Color.clear)
             }
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .readableWidth()
-        .overlay { if cc.items.isEmpty { EmptyState(symbol: "tray", title: "cc.empty", message: "cc.emptyHint") } }
+        .overlay { if items.isEmpty { EmptyState(symbol: "tray", title: "cc.empty", message: "cc.emptyHint") } }
         .refreshable { await cc.refresh(app) }
     }
 }

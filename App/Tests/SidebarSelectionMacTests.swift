@@ -60,7 +60,7 @@ final class SidebarSelectionMacTests: XCTestCase {
         table.keyDown(with: try XCTUnwrap(NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [.numericPad, .function], timestamp: 0,
             windowNumber: window.windowNumber, context: nil, characters: down, charactersIgnoringModifiers: down, isARepeat: false, keyCode: 125)))
         try await Task.sleep(for: .milliseconds(500))
-        XCTAssertEqual(model.selection, .commandCenter)
+        XCTAssertEqual(model.selection, .tasks, "Down from \"Für dich\" selects \"Aufgaben\" (sidebar order since the rebuild step 1)")
     }
 
     private func summary(_ model: AppModel, blocking: Int) throws {
