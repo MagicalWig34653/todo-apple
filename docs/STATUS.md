@@ -1,5 +1,10 @@
 # Apple – Status
 
+## Nachtrag 07.12.2026 Überblick-Filter (Auftrag f-ba021d11, Karte 5483B935), Branch `k7/ueberblick-filter`
+- Projekt-Überblick filtert (iPhone/iPad/Mac) nach Zuständigkeit, Status, Label, Meilenstein, Frist und Text; gespeicherte Server-Filter wählen/speichern/löschen. Verhalten: `docs/UEBERBLICK-FILTER.md`.
+- Tests: TodoCore 752 (50 übersprungen) grün; Todo-macOS 86 grün; UI `OverviewFilterUITests` iPhone und iPad hell/dunkel grün, 9 berührte UI-Tests grün (nicht die ganze UI-Suite); Mac-Fensterlauf hell/dunkel OK. Bilder `docs/screenshots/ueberblick-filter/`.
+- Offen: Server speichert Zuständigkeit/Meilenstein/Frist nicht (Karte Server); PWA-Teil (Karte PWA). Texte beider Karten in `docs/UEBERBLICK-FILTER.md`.
+
 ## Nachtrag 07.12.2026 Nachprüfung 1 (Auftrag f-f5d4c9d7), Branch `k5/chat-10a-build44`
 - Lieferstand: PR auf `main`, Build 44 reserviert (Archiv gebaut, **kein Upload**, bleibt bei Lino). Tests, Bilder und Archiv gehören zu einem Commit (im Kopf jedes Logs, in `nachweis.json`).
 - Nit 4: 409 „Rolle schon da“ ist kein Fehler mehr; Nit 7: Bildunterschrift; Nit 3 bewusst unverändert (Grund in `docs/entscheidungen.md`).

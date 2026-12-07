@@ -134,6 +134,7 @@ struct CommandCenterView: View {
                     .pageMargins().padding(.bottom, Space.s)
                 if hits?.count == 0 {
                     ScrollView { OverviewFilterEmpty(cc: cc, projectID: projectID).frame(maxWidth: .infinity).pageMargins().padding(.vertical, Space.xl) }
+                        .refreshable { await cc.refresh(app) }
                 } else if cc.mode == .kanban {
                     KanbanLanes(cc: cc, lanes: hits?.lanes ?? cc.lanes, showProject: true)
                 } else {
