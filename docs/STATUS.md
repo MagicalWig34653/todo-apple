@@ -1,5 +1,12 @@
 # Apple – Status
 
+## Nachtrag 07.12.2026 Überblick-Filter: Nachforderung der Abnahme f-e3c02b20 (nur Tests, Testskript, Doku)
+- Mac: `OverviewFilterStatesMacTests` (6) prüft Meilenstein lädt, Fehler mit „Erneut versuchen“, Hinweis über 200 Karten und Leerzustand je vorher/während/nachher, hell/dunkel; Todo-macOS 92 grün. Bilder und Inventar im Nachweisordner `todolino-apple-46/`.
+- Ganze iOS-UI-Suite auf dem App-Stand von Build 46: 225 Tests, 148 bestanden, 75 übersprungen, 2 rot (`IncomingCallUITests.testAnsweredCall…`: Test erwartet den alten Leertext; iOS zeigt seit 48BD0E19 `brain.emptyHintCall`, daneben sagt die Anrufkarte noch „Telefonieren geht noch nicht“). Eigene Karte nötig. Übersicht `tests/ui-suite.md`.
+- `scripts/ui-tests.sh`: `TODO_UITEST_SEED_FILTER` für Tests mit eigenem Konto (Zeitanzeige, Review-Varianten). Das Backend-Binary im Hauptrepo ist vom 03.12. und zu alt für die Anruf-Tests.
+- Nits 5–7 der Abnahme nicht geändert (jede Änderung am App-Code bräuchte Build 47 und alle Nachweise neu). Offen aus der Selbstabnahme: lädt die Liste gespeicherter Filter nicht, sagt das Menü „keine“.
+- Build 46 unverändert, **nicht hochgeladen**.
+
 ## Nachtrag 07.12.2026 Überblick-Filter: Nachweise vor Build-Upload (Auftrag f-e3c02b20), Branch `k7/ueberblick-filter-nachweis`
 - Tastatur-Befund: die hellen Bilder zu Build 45 stammten von vor dem Fix 871e36e (damals tippte der Test ohne Return). Echt war außerdem: beim Tippen ohne Treffer verdeckte die Tastatur den Leerzustandstext; behoben (kompakter Zustand bei wenig Platz).
 - Neu: Fehlerzustand mit „Erneut versuchen“, wenn der gewählte Meilenstein nicht lädt; keine Trefferzahl, solange seine Daten fehlen; Hinweistext bei großen Projekten ohne „je Spalte“.
