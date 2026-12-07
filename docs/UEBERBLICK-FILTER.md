@@ -22,11 +22,15 @@
   bzw. `limit=200` an (Servermaximum); ist mehr da, steht ein Hinweis unter der Leiste.
 - Kanban mit Filter zeigt nur Spalten mit Treffern; die Zähler zählen Treffer.
 - Leer: "Keine Karte passt" mit Erklärung und **Alle zurücksetzen**. Laden der Karten: vorhandenes Gerüst.
-- Filterzubehör (Meilensteine, gespeicherte Filter, Personen) lädt oder scheitert: Es gilt eine Regel. Solange der Filter
-  die fehlenden Daten nicht braucht, bleiben alle Karten stehen; nur das Meilenstein-Menü sagt "wird geladen" bzw.
-  "konnten nicht geladen werden". Braucht er sie, also ist ein Meilenstein gewählt, dessen Daten fehlen, lässt sich keine
-  Karte zuordnen: statt Karten oder "Keine Karte passt" steht "Meilensteine werden geladen" bzw. "Meilensteine konnten
-  nicht geladen werden" mit **Erneut versuchen**; so lange gibt es keine Trefferzahl.
+- Filterzubehör vom Server (Meilensteine, gespeicherte Filter, Personen) lädt oder scheitert: Es gilt eine Regel.
+  Sein Menü sagt "… werden geladen" bzw. "… konnten nicht geladen werden", bei einem Fehler mit **Erneut versuchen**
+  (gespeicherte Filter und Personen im Menü selbst). Eine leere Liste ("Noch keine gespeicherten Filter") heißt nur: erfolgreich
+  geladen und leer. Eine schon geladene Liste bleibt stehen, wenn ein späteres Nachladen scheitert. Die Karten bleiben stehen,
+  solange der Filter die fehlenden Daten nicht braucht. Braucht er sie, also ist ein Meilenstein gewählt, dessen Daten
+  fehlen, lässt sich keine Karte zuordnen: statt Karten oder "Keine Karte passt" steht "Meilensteine werden geladen" bzw.
+  "Meilensteine konnten nicht geladen werden" mit **Erneut versuchen**; so lange gibt es keine Trefferzahl.
+- Personen: Auf Karten genannte stehen sofort im Menü. Wer nicht zuweisen darf (Rolle unter "Bearbeiten"), bekommt keine
+  Liste vom Server und auch keine Lade- oder Fehlerzeile. Labels und Agenten kommen aus den geladenen Daten, nichts lädt nach.
 - Wenig Platz (Tastatur offen, kleiner Bildschirm): der Zustand steht ohne Symbol und ohne zweiten Zurücksetzen-Knopf, damit
   nichts verdeckt ist. **Alle zurücksetzen** in der Leiste schließt die Tastatur.
 - Der Filter gilt je Projekt, solange die App läuft (PWA: je Browsersitzung); Abmelden verwirft ihn.
@@ -35,6 +39,7 @@
 
 - Es sind die Filter des Kontos auf dem Server (dieselben wie in der PWA-Suche). Das Menü zeigt die dieses Projekts und die ohne
   Projekt. Wählen ersetzt den ganzen Filter. Speichern legt `q`, `labelID`, `status`, `projectID` ab; Löschen über das Untermenü.
+  Wird gespeichert, bevor die Liste da ist, lädt die App die Liste neu.
 - Zuständigkeit, Meilenstein und Frist kann der Server noch nicht speichern; der Speichern-Dialog sagt das. Ist nur so etwas
   gewählt, ist Speichern aus. Nachziehen: Server-Karte (unten), danach App und PWA ergänzen.
 

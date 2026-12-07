@@ -12,6 +12,11 @@ final class OverviewFilterStatesMacTests: XCTestCase {
     private var app: AppModel!
     private var windows: [NSWindow] = []
     private var mode: String?
+    private var popUp: (Method, IMP)?
+    private var tracking: NSObjectProtocol?
+    /// The menu AppKit was about to show; see `menu(_:_:)`.
+    nonisolated(unsafe) private static var poppedUp: NSMenu?
+    private static let popUpSelector = Selector(("_popUpMenuRelativeToRect:inView:width:flags:selectedItemIndexProvider:"))
 
     override func setUp() async throws {
         DeployStub.reset()
@@ -24,13 +29,26 @@ final class OverviewFilterStatesMacTests: XCTestCase {
         mode = UserDefaults.standard.string(forKey: CommandCenterModel.modeKey)
         UserDefaults.standard.set(CommandCenterModel.Mode.kanban.rawValue, forKey: CommandCenterModel.modeKey)
         DeployStub.answer("questions", "[]")
-        DeployStub.answer("filters", "[]")
+        DeployStub.answer("filters", filters())
+        DeployStub.answer("visibility", visibility("edit"))
+        DeployStub.answer("assignees", "[]")
+        // Keep every menu of this test off the screen: AppKit's pop-up call only hands the menu to the test.
+        let method = try XCTUnwrap(class_getInstanceMethod(NSMenu.self, Self.popUpSelector), "AppKit shows menus differently now")
+        let capture: @convention(block) (NSMenu) -> Bool = { menu in Self.poppedUp = menu; return false }
+        popUp = (method, method_setImplementation(method, imp_implementationWithBlock(capture)))
+        tracking = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { note in
+            nonisolated(unsafe) let menu = note.object as? NSMenu
+            RunLoop.main.add(Timer(timeInterval: 0.02, repeats: false) { _ in MainActor.assumeIsolated { menu?.cancelTrackingWithoutAnimation() } }, forMode: .common)
+        }
         DeployStub.answer("command-center", center(truncated: false))
         DeployStub.answer("milestones", milestones)
     }
 
     override func tearDown() async throws {
         windows.forEach { $0.close() }
+        if let popUp { method_setImplementation(popUp.0, popUp.1) }
+        Self.poppedUp = nil
+        if let tracking { NotificationCenter.default.removeObserver(tracking) }
         UserDefaults.standard.set(mode, forKey: CommandCenterModel.modeKey)
         DeployStub.reset()
     }
@@ -41,6 +59,111 @@ final class OverviewFilterStatesMacTests: XCTestCase {
     func testHintAboutUnsearchedCardsDark() async throws { try await hint(dark: true) }
     func testNoHitAndResetLight() async throws { try await noHit(dark: false) }
     func testNoHitAndResetDark() async throws { try await noHit(dark: true) }
+
+    func testSavedFiltersLoadingAndFailureLight() async throws { try await savedStates(dark: false) }
+    func testSavedFiltersLoadingAndFailureDark() async throws { try await savedStates(dark: true) }
+    func testPeopleLoadingLight() async throws { try await peopleLoading(dark: false) }
+    func testPeopleLoadingDark() async throws { try await peopleLoading(dark: true) }
+    func testPeopleFailureLight() async throws { try await peopleFailure(dark: false) }
+    func testPeopleFailureDark() async throws { try await peopleFailure(dark: true) }
+    func testPeopleWithoutRightToAssign() async throws {
+        DeployStub.answer("visibility", visibility("read"))
+        let host = open(dark: false)
+        try await waitUntil("cards") { self.shows(host, "Startseite bauen") }
+        try await waitUntil("asked") { DeployStub.asked("visibility") }
+        let who = try await titles(host, "Zuständig")
+        XCTAssertTrue(who.contains("Mir"), "\(who)")
+        for text in [peopleAreLoading, peopleFailed, retry] { XCTAssertFalse(who.contains(text), "\(who)") }
+    }
+
+    private let noneSaved = "Noch keine gespeicherten Filter"
+    private let savedAreLoading = "Gespeicherte Filter werden geladen …"
+    private let savedFailed = "Gespeicherte Filter konnten nicht geladen werden"
+    private let peopleAreLoading = "Personen werden geladen …"
+    private let peopleFailed = "Personen konnten nicht geladen werden"
+
+    private func savedStates(dark: Bool) async throws {
+        // Loading: before (menu closed), while (held), after (the saved filter).
+        DeployStub.hold("filters")
+        let host = open(dark: dark)
+        try await waitUntil("cards") { self.shows(host, "Startseite bauen") }
+        try shot(host, "gespeichert-laden-1-vorher", dark, "Vorher: Überblick steht, Menü „Gespeichert“ noch zu")
+        var saved = try await titles(host, "Gespeichert")
+        XCTAssertTrue(saved.contains(savedAreLoading), "\(saved)")
+        XCTAssertFalse(saved.contains(noneSaved), "\(saved)")
+        try await menuShot(host, "Gespeichert", "gespeichert-laden-2-waehrend", dark, "Während: „\(savedAreLoading)“, kein „\(noneSaved)“")
+
+        DeployStub.answer("filters", filters("Nur Offenes"))
+        DeployStub.release()
+        try await waitUntil("loaded") { (try? await self.titles(host, "Gespeichert").contains("Nur Offenes")) == true }
+        saved = try await titles(host, "Gespeichert")
+        for text in [savedAreLoading, savedFailed, noneSaved] { XCTAssertFalse(saved.contains(text), "\(saved)") }
+        try await menuShot(host, "Gespeichert", "gespeichert-laden-3-nachher", dark, "Nachher: Ladezeile weg, der gespeicherte Filter steht da")
+
+        // Failure: before (loading), while (message with retry), after "Erneut versuchen" (message gone).
+        DeployStub.answer("filters", #"{"error":true}"#, status: 500)
+        DeployStub.hold("filters")
+        show(host)
+        try await waitUntil("loading again") { (try? await self.titles(host, "Gespeichert").contains(self.savedAreLoading)) == true }
+        try await menuShot(host, "Gespeichert", "gespeichert-fehler-1-vorher", dark, "Vorher: lädt noch, keine Fehlermeldung")
+        DeployStub.release()
+        try await waitUntil("failed") { (try? await self.titles(host, "Gespeichert").contains(self.savedFailed)) == true }
+        saved = try await titles(host, "Gespeichert")
+        XCTAssertTrue(saved.contains(retry), "\(saved)")
+        for text in [savedAreLoading, noneSaved] { XCTAssertFalse(saved.contains(text), "\(saved)") }
+        try await menuShot(host, "Gespeichert", "gespeichert-fehler-2-waehrend", dark, "Während: „\(savedFailed)“ mit „\(retry)“, kein „\(noneSaved)“")
+
+        DeployStub.answer("filters", filters("Nur Offenes"))
+        try await choose(host, "Gespeichert", retry)
+        try await waitUntil("recovered") { (try? await self.titles(host, "Gespeichert").contains("Nur Offenes")) == true }
+        saved = try await titles(host, "Gespeichert")
+        for text in [savedAreLoading, savedFailed, retry, noneSaved] { XCTAssertFalse(saved.contains(text), "\(saved)") }
+        try await menuShot(host, "Gespeichert", "gespeichert-fehler-3-nachher", dark, "Nachher „\(retry)“: Meldung und Knopf weg, der Filter steht da")
+
+        // Only a successfully loaded, empty list says that there are none.
+        DeployStub.answer("filters", filters())
+        show(host)
+        try await waitUntil("none") { (try? await self.titles(host, "Gespeichert").contains(self.noneSaved)) == true }
+    }
+
+    private func peopleLoading(dark: Bool) async throws {
+        DeployStub.hold("assignees")
+        let host = open(dark: dark)
+        try await waitUntil("cards") { self.shows(host, "Startseite bauen") }
+        try shot(host, "personen-laden-1-vorher", dark, "Vorher: Überblick steht, Menü „Zuständig“ noch zu")
+        var who = try await titles(host, "Zuständig")
+        XCTAssertTrue(who.contains(peopleAreLoading), "\(who)")
+        XCTAssertFalse(who.contains("Alex Beispiel"), "\(who)")
+        try await menuShot(host, "Zuständig", "personen-laden-2-waehrend", dark, "Während: „\(peopleAreLoading)“")
+
+        DeployStub.answer("assignees", assignees)
+        DeployStub.release()
+        try await waitUntil("loaded") { (try? await self.titles(host, "Zuständig").contains("Alex Beispiel")) == true }
+        who = try await titles(host, "Zuständig")
+        XCTAssertFalse(who.contains(peopleAreLoading), "\(who)")
+        try await menuShot(host, "Zuständig", "personen-laden-3-nachher", dark, "Nachher: Ladezeile weg, Abschnitt „Personen“ steht da")
+    }
+
+    private func peopleFailure(dark: Bool) async throws {
+        DeployStub.answer("assignees", #"{"error":true}"#, status: 500)
+        DeployStub.hold("assignees")
+        let host = open(dark: dark)
+        try await waitUntil("cards") { self.shows(host, "Startseite bauen") }
+        try await menuShot(host, "Zuständig", "personen-fehler-1-vorher", dark, "Vorher: lädt noch, keine Fehlermeldung")
+        DeployStub.release()
+        try await waitUntil("failed") { (try? await self.titles(host, "Zuständig").contains(self.peopleFailed)) == true }
+        var who = try await titles(host, "Zuständig")
+        XCTAssertTrue(who.contains(retry), "\(who)")
+        XCTAssertFalse(who.contains(peopleAreLoading), "\(who)")
+        try await menuShot(host, "Zuständig", "personen-fehler-2-waehrend", dark, "Während: „\(peopleFailed)“ mit „\(retry)“")
+
+        DeployStub.answer("assignees", assignees)
+        try await choose(host, "Zuständig", retry)
+        try await waitUntil("recovered") { (try? await self.titles(host, "Zuständig").contains("Alex Beispiel")) == true }
+        who = try await titles(host, "Zuständig")
+        for text in [peopleAreLoading, peopleFailed, retry] { XCTAssertFalse(who.contains(text), "\(who)") }
+        try await menuShot(host, "Zuständig", "personen-fehler-3-nachher", dark, "Nachher „\(retry)“: Meldung und Knopf weg, „Personen“ steht da")
+    }
 
     private let loading = "Meilensteine werden geladen …"
     private let failed = "Meilensteine konnten nicht geladen werden"
@@ -129,6 +252,19 @@ final class OverviewFilterStatesMacTests: XCTestCase {
         #"[{"milestone":{"id":"\#(milestone)","projectID":"\#(pid)","title":"Livegang"},"tasks":[{"id":"\#(card)","projectID":"\#(pid)","title":"Startseite bauen","description":"","status":"open","version":1,"boardPosition":0}]}]"#
     }
 
+    private func filters(_ names: String...) -> String {
+        let items = names.map { #"{"id":"\#(UUID())","name":"\#($0)","version":1,"criteria":{"status":"open"}}"# }
+        return #"{"items":[\#(items.joined(separator: ","))]}"#
+    }
+
+    private func visibility(_ role: String) -> String {
+        #"{"projectID":"\#(pid)","role":"\#(role)","canTransferOwnership":false,"canDelete":false,"canManageTeam":false,"canStartAgent":false,"inherits":false,"userID":"\#(UUID())"}"#
+    }
+
+    private var assignees: String {
+        #"[{"userID":"\#(UUID())","displayName":"Alex Beispiel","assignableTo":["task"],"isMe":false}]"#
+    }
+
     private func center(truncated: Bool) -> String {
         func entry(_ id: UUID, _ title: String) -> String {
             ##"{"task":{"id":"\##(id)","title":"\##(title)","status":"open","version":1},"project":{"id":"\##(pid)","name":"Website-Relaunch","color":"#246FE0"},"kind":"task","isFeature":false,"lane":"ready","progress":{"percent":0,"source":"none","subtasksDone":0,"subtasksTotal":0,"criteriaDone":0,"criteriaTotal":0},"openQuestionCount":0,"questions":[],"blockedBy":[],"builds":[],"buildCount":0,"priority":4,"subtasks":[]}"##
@@ -166,10 +302,10 @@ final class OverviewFilterStatesMacTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
     }
 
-    private func waitUntil(_ what: String, _ condition: () -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
+    private func waitUntil(_ what: String, _ condition: () async -> Bool, file: StaticString = #filePath, line: UInt = #line) async throws {
         for _ in 0..<100 {
             windows.last?.contentView?.layoutSubtreeIfNeeded()
-            if condition() { try await Task.sleep(for: .milliseconds(500)); return }
+            if await condition() { try await Task.sleep(for: .milliseconds(500)); return }
             try await Task.sleep(for: .milliseconds(100))
         }
         XCTFail("waited for \(what); texts: \(windows.last?.contentView.map(texts) ?? [])", file: file, line: line)
@@ -205,6 +341,53 @@ final class OverviewFilterStatesMacTests: XCTestCase {
                 && (value($0, "accessibilityLabel") as? String == label || value($0, "accessibilityTitle") as? String == label)
         }, "button \(label) not found; texts: \(texts(view))")
         _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+    }
+
+    // MARK: Menus
+
+    private struct NoMenu: Error { let chip: String }
+
+    /// The real menu of a filter chip, as AppKit would show it (it never reaches the screen).
+    private func menu(_ view: NSView, _ chip: String) async throws -> NSMenu {
+        let id = ["Gespeichert": "ofilter.saved", "Zuständig": "ofilter.who"][chip]
+        // No XCTUnwrap here: the waiting loops ask before the chip exists, and that is no failure.
+        guard let button = nodes(view).first(where: {
+            value($0, "accessibilityRole") as? String == "AXMenuButton" && value($0, "accessibilityIdentifier") as? String == id
+        }) else { throw NoMenu(chip: chip) }
+        Self.poppedUp = nil
+        _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+        // SwiftUI shows the menu a moment later; never leave before that, or it would reach the screen.
+        for _ in 0..<100 where Self.poppedUp == nil { try await Task.sleep(for: .milliseconds(20)) }
+        guard let menu = Self.poppedUp else { throw NoMenu(chip: chip) }
+        return menu
+    }
+
+    private func titles(_ view: NSView, _ chip: String) async throws -> [String] { try await menu(view, chip).items.map(\.title) }
+
+    private func choose(_ view: NSView, _ chip: String, _ title: String) async throws {
+        let menu = try await menu(view, chip)
+        let index = menu.indexOfItem(withTitle: title)
+        XCTAssertGreaterThanOrEqual(index, 0, "\(title) not in \(menu.items.map(\.title))")
+        if index >= 0 { menu.performActionForItem(at: index) }
+    }
+
+    /// AppKit draws menus only on screen, so the picture lists the entries read from the real menu.
+    private func menuShot(_ view: NSView, _ chip: String, _ name: String, _ dark: Bool, _ check: String) async throws {
+        let items = try await menu(view, chip).items
+        let list = NSHostingView(rootView: VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: "Menü „\(chip)“: Einträge aus dem echten NSMenu, nachgezeichnet (nichts am Bildschirm geöffnet)").font(.caption).foregroundStyle(.secondary)
+            ForEach(Array(items.enumerated()), id: \.offset) { _, item in
+                if item.isSeparatorItem { Divider() }
+                else {
+                    Text(verbatim: (item.state == .on ? "✓ " : "    ") + item.title)
+                        .foregroundStyle(item.isEnabled ? .primary : .secondary)
+                }
+            }
+        }.padding(14).frame(width: 440, alignment: .leading).background(Color.canvasRaised)
+            .environment(\.colorScheme, dark ? .dark : .light))
+        list.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        list.frame = NSRect(origin: .zero, size: list.fittingSize)
+        try shot(list, name, dark, check)
     }
 
     /// The view as drawn, below a line that says what to check on it.

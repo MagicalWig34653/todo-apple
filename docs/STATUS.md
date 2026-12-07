@@ -1,5 +1,13 @@
 # Apple – Status
 
+## 07.12.2026 Überblick-Filter, Abnahme f-e3c02b20 Runde 2: Menüs sagen Laden und Fehler (Build 48)
+- Menü „Gespeichert“ zeigte beim Laden und nach einem Ladefehler „Noch keine gespeicherten Filter“. Jetzt „werden geladen“ bzw. „konnten nicht geladen werden“ mit „Erneut versuchen“; „keine“ nur nach erfolgreichem, leerem Laden. Im Menü „Zuständig“ fehlte beim Laden/Fehler der Personen jede Anzeige: gleiche Zeilen dort; ohne Recht zum Zuweisen keine.
+- Tests: Mac 7 neue in `OverviewFilterStatesMacTests` (erst rot), lesen das echte NSMenu, ohne es anzuzeigen (der AppKit-Anzeigeaufruf wird im Test abgefangen); iOS 2 neue in `OverviewFilterUITests` mit Proxy-Regeln `filters`/`assignees`, iPhone und iPad, hell und dunkel.
+- Mac-Bilder der Menüs sind aus den echten Menüeinträgen nachgezeichnet, keine Bildschirmfotos (AppKit zeichnet Menüs nur sichtbar).
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-48/`; Build 48 **nicht hochgeladen** (Upload-Tor). Build 46 ist damit überholt.
+- Ganze iOS-UI-Suite auf Build 48: 228 Tests, 151 bestanden, 75 übersprungen, 2 rot (dieselben `IncomingCallUITests.testAnsweredCall…`, eigene Karte nötig); Übersicht `tests/ui-suite.md`. Mac 99 grün, TodoCore 760 (50 übersprungen) grün. Der Primer-Test (`PushAccountUITests.test1PrimerCard…`) war unter sehr hoher Last mehrfach rot, auch mit dem Code von Build 46, bei normaler Last grün.
+- Nicht geändert: Nits der Abnahme (Chip „Meilenstein“, abgeschnittene Chipleiste am iPhone, kleiner 200er-Hinweis, Mac-„nachher“ des Hinweises über den Server). Neu gesehen, aber älter: iOS zeigt im Menü „Zuständig“ die Überschrift „Personen“ nicht; am Mac enthält das Menü danach zwei Trennlinien am Ende.
+
 ## Nachtrag 07.12.2026 Überblick-Filter: Nachforderung der Abnahme f-e3c02b20 (nur Tests, Testskript, Doku)
 - Mac: `OverviewFilterStatesMacTests` (6) prüft Meilenstein lädt, Fehler mit „Erneut versuchen“, Hinweis über 200 Karten und Leerzustand je vorher/während/nachher, hell/dunkel; Todo-macOS 92 grün. Bilder und Inventar im Nachweisordner `todolino-apple-46/`.
 - Ganze iOS-UI-Suite auf dem App-Stand von Build 46: 225 Tests, 148 bestanden, 75 übersprungen, 2 rot (`IncomingCallUITests.testAnsweredCall…`: Test erwartet den alten Leertext; iOS zeigt seit 48BD0E19 `brain.emptyHintCall`, daneben sagt die Anrufkarte noch „Telefonieren geht noch nicht“). Eigene Karte nötig. Übersicht `tests/ui-suite.md`.

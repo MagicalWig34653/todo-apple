@@ -113,6 +113,10 @@ struct OverviewFilterBar: View {
 
     // MARK: Menus
 
+    private func retry(_ load: @escaping @MainActor () async -> Void) -> some View {
+        Button { Task { await load() } } label: { Label("forMe.retry", systemImage: "arrow.clockwise") }
+    }
+
     private func chip(_ id: String, _ title: LocalizedStringKey, value: Text?, @ViewBuilder content: () -> some View) -> some View {
         Menu(content: content) {
             HStack(spacing: Space.xs) {
@@ -159,6 +163,13 @@ struct OverviewFilterBar: View {
                 }
             }
             .pickerStyle(.inline).labelsHidden()
+            switch app.directory.peopleState(projectID) {
+            case .loading: Text("ofilter.who.people.loading")
+            case .failed:
+                Text("ofilter.who.people.failed")
+                retry { await app.directory.load(projectID, app, force: true) }
+            case .ready: EmptyView()
+            }
         }
     }
 
@@ -214,12 +225,17 @@ struct OverviewFilterBar: View {
 
     /// Saved filters of the account (server, shared with the PWA): the ones of this project and those without a project.
     private func saved(_ current: OverviewFilter) -> some View {
-        let mine = cc.savedFilters.filter { $0.criteria.projectID == nil || $0.criteria.projectID == projectID }
+        let mine = (cc.savedFilters ?? []).filter { $0.criteria.projectID == nil || $0.criteria.projectID == projectID }
         return chip("saved", "ofilter.saved", value: nil) {
             ForEach(mine) { saved in
                 Button { app.overviewFilters[projectID] = OverviewFilter(saved.criteria) } label: { Text(verbatim: saved.name) }
             }
-            if mine.isEmpty { Text("ofilter.saved.none") }
+            if cc.savedFilters == nil {
+                if cc.savedFiltersFailed {
+                    Text("ofilter.saved.failed")
+                    retry { await cc.retrySavedFilters(app) }
+                } else { Text("ofilter.saved.loading") }
+            } else if mine.isEmpty { Text("ofilter.saved.none") }
             Divider()
             Button { name = ""; naming = true } label: { Label("ofilter.save", systemImage: "plus") }
                 .disabled(current.savableCriteria(projectID: projectID) == nil)

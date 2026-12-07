@@ -87,3 +87,6 @@
 - 07.12.2026 Überblick-Filter, wenig Platz (Tastatur offen): Leer-/Fehlerzustand ohne Symbol und ohne zweiten Zurücksetzen-Knopf
   (der in der Leiste bleibt sichtbar). Grund: der volle Zustand lag halb unter der Tastatur. Fehlt der gewählte Meilenstein, steht
   ein eigener Fehlerzustand statt „Keine Karte passt“, ohne Trefferzahl. Grund: „0 Treffer“ wäre eine falsche Aussage.
+- 07.12.2026 Überblick-Filter, Menüs „Gespeichert“ und „Zuständig“: Laden und Fehler stehen als Zeile im Menü, mit „Erneut versuchen“;
+  „Noch keine …“ erst nach erfolgreichem, leerem Laden; scheitert ein erneutes Laden, bleibt die zuletzt geladene Liste stehen.
+  Grund: eine leere Liste wäre eine falsche Aussage, eine eigene Fläche für ein Menü-Zubehör zu viel.
