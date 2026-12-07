@@ -6,6 +6,7 @@ struct ProjectView: View {
     @Environment(AppModel.self) private var model
     @Environment(TaskMeta.self) private var meta
     @Environment(\.projectActions) private var actions
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let projectID: UUID
     @State private var board: BoardModel
     @State private var showOptions = false
@@ -73,6 +74,10 @@ struct ProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbarContent }
+        #if os(iOS)
+        // iPhone, open conversation: "‹ Chat" is the one way back, so the bar with its second back button and "Meine Projekte /" steps aside.
+        .toolbar(tab == .chat && chatFull && sizeClass != .regular ? .hidden : .automatic, for: .navigationBar)
+        #endif
         .task(id: refreshKey) { await board.load(model) }
         .onAppear { title = project?.name ?? ""; descriptionText = project?.description ?? "" }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }

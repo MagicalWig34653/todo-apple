@@ -61,9 +61,23 @@ final class LiveChatTests: XCTestCase {
         let v2 = try await alice.chatThreads(projectID: project.id).unreadTotal
         XCTAssertEqual(v2, 0)
 
+        // Role request (PWA PR #117): a reader asks, the server reports the open request in the list; asking again replaces it; a granted role is a 409.
+        XCTAssertNil(seen.roleRequest)
+        let first = try await bob.requestChatRole(projectID: project.id, role: .edit)
+        XCTAssertEqual(first.role, .edit)
+        seen = try await bob.chatThreads(projectID: project.id)
+        XCTAssertEqual(seen.roleRequest, .edit)
+        let replaced = try await bob.requestChatRole(projectID: project.id, role: .comment)
+        XCTAssertEqual(replaced.role, .comment)
+        let afterReplace = try await bob.chatThreads(projectID: project.id).roleRequest
+        XCTAssertEqual(afterReplace, .comment)
+        do { _ = try await bob.requestChatRole(projectID: project.id, role: .read); XCTFail("read cannot be asked for") } catch {}
+
         // Role "comment": card conversations yes, project chat only reading (ADR 0050).
         _ = try await alice.setGrant(projectID: project.id, principalType: .person, principalID: f.bobUser.id, role: .comment)
         seen = try await bob.chatThreads(projectID: project.id)
+        XCTAssertNil(seen.roleRequest, "granted: the request is answered")
+        do { _ = try await bob.requestChatRole(projectID: project.id, role: .comment); XCTFail("role already granted") } catch APIError.conflict {} catch {}
         XCTAssertFalse(seen.canWriteProjectChat)
         XCTAssertTrue(seen.canWriteCards)
         XCTAssertEqual(seen.threads.first { $0.kind == .project }?.canWrite, false)

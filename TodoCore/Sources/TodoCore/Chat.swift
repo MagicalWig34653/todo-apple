@@ -53,12 +53,21 @@ public struct ChatThreads: Codable, Sendable, Equatable {
     public let canWriteCards: Bool
     public let unreadTotal: Int
     public let notifyProjectChat: Bool?
+    /// The role the account has asked for and not yet received (`comment` or `edit`); nil without an open request.
+    public let roleRequest: ShareRole?
     public let threads: [ChatThread]
 
-    public init(projectID: UUID, role: ShareRole, canWriteProjectChat: Bool, canWriteCards: Bool, unreadTotal: Int, notifyProjectChat: Bool?, threads: [ChatThread]) {
+    public init(projectID: UUID, role: ShareRole, canWriteProjectChat: Bool, canWriteCards: Bool, unreadTotal: Int, notifyProjectChat: Bool?,
+                roleRequest: ShareRole? = nil, threads: [ChatThread]) {
         self.projectID = projectID; self.role = role; self.canWriteProjectChat = canWriteProjectChat; self.canWriteCards = canWriteCards
-        self.unreadTotal = unreadTotal; self.notifyProjectChat = notifyProjectChat; self.threads = threads
+        self.unreadTotal = unreadTotal; self.notifyProjectChat = notifyProjectChat; self.roleRequest = roleRequest; self.threads = threads
     }
+}
+
+/// Answer of `chat/role-request`: the role asked for, missing without an open request.
+public struct ChatRoleRequest: Codable, Sendable, Equatable {
+    public let role: ShareRole?
+    public init(role: ShareRole?) { self.role = role }
 }
 
 public struct ChatPrefs: Codable, Sendable, Equatable {
@@ -180,6 +189,23 @@ public enum ChatWording {
     public static let questionNeedsRole = "Beantworten kann, wer die Rolle ‚Kommentieren‘ hat."
     public static let waiting = "Wartet auf Verbindung · wird von selbst gesendet"
     public static let offline = "Keine Verbindung. Du kannst weiterschreiben. Nachrichten werden gesendet, sobald du wieder online bist."
+
+    /// Asking for a role (wording of the web app, `chat.roleRequest.*`).
+    public static func roleAskLabel(_ role: ShareRole) -> String { "Rolle ‚\(roleName(role))‘ anfragen" }
+    public static func roleAsked(_ role: ShareRole) -> String { "Angefragt: Rolle ‚\(roleName(role))‘. Die Verwaltung des Projekts sieht deine Anfrage." }
+    public static let roleAskFailed = "Die Anfrage konnte nicht gesendet werden."
+    /// 409 `role_already_granted`: nothing failed, the person has the role; the list is reloaded.
+    public static let roleAlreadyGranted = "Diese Rolle hast du schon. Die Ansicht wird aktualisiert."
+    private static func roleName(_ role: ShareRole) -> String { role == .edit ? "Bearbeiten" : "Kommentieren" }
+
+    /// The role a blocked conversation asks for: "Kommentieren" at cards, "Bearbeiten" in the project chat; nil where writing is allowed.
+    public static func roleAsk(_ thread: ChatThread) -> ShareRole? {
+        if thread.canWrite { return nil }
+        return thread.kind == .card ? .comment : .edit
+    }
+
+    /// "wartet auf deine Entscheidung" only for someone who may answer (role Kommentieren and up).
+    public static func questionIsForMe(addressedToMe: Bool, canAnswer: Bool) -> Bool { addressedToMe && canAnswer }
 
     /// Why the field is not offered; nil = the person may write here.
     public static func readOnlyHint(role: ShareRole, thread: ChatThread) -> String? {
@@ -303,6 +329,13 @@ extension APIClient {
 
     public func setChatPrefs(projectID: UUID, _ prefs: ChatPrefs) async throws -> ChatPrefs {
         try await send("PUT", chatPath(projectID, "prefs"), body: prefs)
+    }
+
+    /// Asks for the role "Kommentieren" or "Bearbeiten"; the answer names the open request (409 `role_already_granted` when the role is there).
+    @discardableResult
+    public func requestChatRole(projectID: UUID, role: ShareRole) async throws -> ChatRoleRequest {
+        struct Body: Encodable { let role: String }
+        return try await send("POST", chatPath(projectID, "role-request"), body: Body(role: role.rawValue))
     }
 
     /// "n neu" over all readable projects.
