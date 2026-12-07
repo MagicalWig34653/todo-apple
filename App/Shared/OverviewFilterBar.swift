@@ -47,6 +47,7 @@ struct OverviewFilterBar: View {
     let count: Int?
     @State private var naming = false
     @State private var name = ""
+    @FocusState private var typing: Bool
 
     private var filter: Binding<OverviewFilter> {
         Binding(get: { app.overviewFilters[projectID] ?? OverviewFilter() }, set: { app.overviewFilters[projectID] = $0 })
@@ -61,6 +62,7 @@ struct OverviewFilterBar: View {
                     .textFieldStyle(.plain)
                     .autocorrectionDisabled()
                     .submitLabel(.done)
+                    .focused($typing)
                     .accessibilityIdentifier("ofilter.search")
             }
             .padding(.horizontal, Space.m).padding(.vertical, Space.s)
@@ -85,7 +87,7 @@ struct OverviewFilterBar: View {
                         Text("ofilter.count \(count)").font(.footnote).foregroundStyle(Color.textSecondary)
                             .accessibilityIdentifier("ofilter.count")
                     }
-                    Button("ofilter.reset") { app.overviewFilters[projectID] = nil }
+                    Button("ofilter.reset") { app.overviewFilters[projectID] = nil; typing = false }
                         .font(.footnote.weight(.semibold)).buttonStyle(.borderless).tapTarget()
                         .accessibilityIdentifier("ofilter.reset")
                 }

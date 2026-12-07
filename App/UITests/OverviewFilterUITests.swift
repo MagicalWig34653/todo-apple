@@ -81,7 +81,8 @@ final class OverviewFilterUITests: XCTestCase {
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dark" ? "dark" : "light",
                                 "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
-        let row = app.buttons.matching(NSPredicate(format: "label == %@", project)).firstMatch
+        let named = NSPredicate(format: "label == %@", project)
+        let row = isPad ? app.staticTexts.matching(named).firstMatch : app.buttons.matching(named).firstMatch
         // The first launch after an install can answer 401 to its first requests; one fresh start absorbs it.
         if !row.waitForExistence(timeout: 30) { app.terminate(); app.launch() }
         XCTAssertTrue(row.waitForExistence(timeout: 30), "the new project is listed")
@@ -131,7 +132,7 @@ final class OverviewFilterUITests: XCTestCase {
 
         let search = element("ofilter.search")
         search.tap()
-        search.typeText("login")
+        search.typeText("login\n")
         count("1 Treffer", "text")
         XCTAssertTrue(card(s.login).exists)
         XCTAssertFalse(card(s.export).exists)
@@ -157,7 +158,7 @@ final class OverviewFilterUITests: XCTestCase {
         // Saved filters live on the server (shared with the PWA).
         element("ofilter.reset").tap()
         search.tap()
-        search.typeText("Export")
+        search.typeText("Export\n")
         count("1 Treffer", "text again")
         let name = "Nur Export \(stamp)"
         choose("saved", "Aktuellen Filter speichern …")

@@ -140,6 +140,7 @@ struct CommandCenterView: View {
                     CommandListSection(cc: cc, items: hits?.items ?? cc.items, filtered: hits != nil, showProject: true)
                 }
             }
+            .scrollDismissesKeyboard(.immediately)
         } else if cc.mode == .kanban {
             KanbanLanes(cc: cc, lanes: cc.lanes, showProject: true)
         } else {
