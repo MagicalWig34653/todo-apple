@@ -110,7 +110,9 @@ final class PhoneCallUITests: XCTestCase {
             call(app)
             XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 40), "\(scene): title")
             XCTAssertEqual(app.buttons["phone.retry"].exists, retry, scene)
-            XCTAssertTrue(app.buttons["phone.write"].exists, "\(scene): write")
+            // Signed out nothing can be written, so that sheet only closes.
+            XCTAssertEqual(app.buttons["phone.write"].exists, scene != "signedout", "\(scene): write")
+            XCTAssertEqual(app.buttons["phone.done"].exists, scene == "signedout", "\(scene): done")
             shot(app, name)
             app.terminate()
         }

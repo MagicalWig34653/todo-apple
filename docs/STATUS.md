@@ -1,5 +1,10 @@
 # Apple – Status
 
+## 07.12.2026: Telefon, abgemeldet nur „Fertig“ (Karte `EC801178`, Branch `k8/telefon-0612-abgemeldet`)
+
+- „Nicht mehr angemeldet“ bot „Nachricht schreiben“ an, obwohl abgemeldet nichts geht; jetzt „Fertig“ wie in der PWA. UI-Test `testNewStartFailureSheets` rot (2 Fehler „signedout“), dann PhoneCallUITests 6/6 hell und dunkel; PhoneE2ETests 2/2 gegen Server-Image sha-d7acf88.
+- Offen: TestFlight Build 47 (aus diesem Stand neu archivieren).
+
 ## 07.12.2026 ITMS-90626 auf main (Karte C54E83FB, Auftrag f-6b47d1db)
 - Der Hotfix `dbc0220` lag nur auf `t3/telefon-siri-itms-90626`; Builds 41–47 haben ihn nicht. Jetzt auf aktuelles main gemergt (PR).
 - Geprüft: `SiriVocabularyTests` rot ohne die Plists, grün mit; TodoCore 760 (50 übersprungen, 0 Fehler); Release-Build `Todo-iOS` (unsigniert) enthält beide `AppIntentVocabulary.plist` im Bundle. Keine CI für App/TodoCore (`runner.yml` nur `TodoRunner/**`).

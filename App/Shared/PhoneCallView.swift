@@ -161,8 +161,9 @@ struct PhoneFailureSheet: View {
                 Button(action: retry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.retry")
             }
-            Button(action: close) { Text("phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered).tint(.brand).accessibilityIdentifier("phone.write")
+            // Signed out nothing can be written, so this sheet only closes.
+            Button(action: close) { Text(failure == .signedOut ? "phone.done" : "phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
+                .buttonStyle(.bordered).tint(.brand).accessibilityIdentifier(failure == .signedOut ? "phone.done" : "phone.write")
         }
         .controlSize(.large)
         .padding(Space.l)
@@ -210,7 +211,7 @@ struct PhoneCallView: View {
                         .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.retry")
                     Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
                         .buttonStyle(.bordered).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
-                } else if call.failure != nil, call.failure != .actionFailed {
+                } else if call.failure != nil, call.failure != .actionFailed, call.failure != .signedOut {
                     // Same way out as on the start sheet and in the PWA; „Fertig“ stays for a call that ended normally.
                     Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
