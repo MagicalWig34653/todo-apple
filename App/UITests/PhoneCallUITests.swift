@@ -90,18 +90,14 @@ final class PhoneCallUITests: XCTestCase {
     }
 
     /// Free question (card 691C652C): hint that one may ask, and the answer as text above the open entry.
+    /// Light and dark come from the simulator (`simctl ui … appearance`).
     func testFreeAnswerIsShown() {
-        defer { XCUIDevice.shared.appearance = .light }
-        for (appearance, name) in [(XCUIDevice.Appearance.light, "21-antwort-hell"), (.dark, "22-antwort-dunkel")] {
-            XCUIDevice.shared.appearance = appearance
-            let app = launch("answer")
-            call(app)
-            XCTAssertTrue(app.staticTexts["phone.answer.text"].waitForExistence(timeout: 10))
-            XCTAssertTrue(app.staticTexts["phone.hint.ask"].exists)
-            XCTAssertTrue(app.buttons["phone.option.A"].exists, "the open entry stays")
-            shot(app, name)
-            app.terminate()
-        }
+        let app = launch("answer")
+        call(app)
+        XCTAssertTrue(app.staticTexts["phone.answer.text"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["phone.hint.ask"].exists)
+        XCTAssertTrue(app.buttons["phone.option.A"].exists, "the open entry stays")
+        shot(app, "21-antwort")
     }
 
     func testStartFailures() {
