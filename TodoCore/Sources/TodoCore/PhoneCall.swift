@@ -84,6 +84,8 @@ public enum PhoneServerEvent: Equatable, Sendable {
     case later(id: UUID)
     case usage(PhoneUsage)
     case summary(String)
+    /// Text of the answer to a free question (concept Z5).
+    case answer(String)
     case ended(String?)
     case error(String)
 
@@ -106,6 +108,7 @@ public enum PhoneServerEvent: Equatable, Sendable {
         case "later": return body.id.map { .later(id: $0) }
         case "usage": return (try? decoder.decode(PhoneUsage.self, from: data)).map(PhoneServerEvent.usage)
         case "summary": return body.text.map(PhoneServerEvent.summary)
+        case "answer": return body.text.map(PhoneServerEvent.answer)
         case "ended": return .ended(body.reason)
         case "error": return .error(body.code ?? "")
         default: return nil
@@ -145,6 +148,8 @@ public struct PhoneCallState: Equatable, Sendable {
     public var muted = false
     public var usage: PhoneUsage?
     public var summary: String?
+    /// Last answer to a free question, until the next entry.
+    public var answer: String?
     public var endReason: String?
     private var saved: Set<UUID> = []
     private var postponed: Set<UUID> = []
@@ -172,7 +177,7 @@ public struct PhoneCallState: Equatable, Sendable {
             }
         case let .item(new):
             if new.id != item?.id { proposal = nil }
-            item = new
+            item = new; answer = nil
         case let .proposed(sentence): proposal = sentence
         case let .saved(id, _):
             saved.insert(id); postponed.remove(id)
@@ -182,6 +187,7 @@ public struct PhoneCallState: Equatable, Sendable {
             if id == item?.id { proposal = nil }
         case let .usage(value): usage = value
         case let .summary(text): summary = text
+        case let .answer(text): answer = text
         case let .ended(reason): phase = .ended; endReason = reason
         case .audio, .stop, .error: break
         }
