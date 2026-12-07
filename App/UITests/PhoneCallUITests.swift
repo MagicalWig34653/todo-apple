@@ -100,16 +100,17 @@ final class PhoneCallUITests: XCTestCase {
         }
     }
 
-    /// Karte AB95EE20: each reason for a failed start has its own title and text; sign-in lost has no retry.
+    /// Karte AB95EE20: each reason has its own title; every failure screen offers the same two ways (retry where it can help, write).
     func testNewStartFailureSheets() {
-        for (scene, name, retry) in [("refused", "20-start-abgelehnt", true), ("streamblocked", "21-stimme-kommt-nicht-durch", true),
-                                     ("signedout", "22-nicht-angemeldet", false), ("provider", "23-sprachdienst", true)] {
+        for (scene, name, title, retry) in [("refused", "20-start-abgelehnt", "Gespräch nicht gestartet", true),
+                                            ("streamblocked", "21-stimme-kommt-nicht-durch", "Stimme kommt nicht durch", true),
+                                            ("signedout", "22-nicht-angemeldet", "Nicht mehr angemeldet", false),
+                                            ("provider", "23-sprachdienst", "Sprachdienst nicht erreichbar", true)] {
             let app = launch(scene)
             call(app)
-            // „Provider“ ends the running call (summary screen with Fertig); the others stop the start (sheet with Schreiben).
-            let screen = scene == "provider" ? "phone.done" : "phone.write"
-            XCTAssertTrue(app.buttons[screen].waitForExistence(timeout: 10), scene)
+            XCTAssertTrue(app.staticTexts[title].waitForExistence(timeout: 40), "\(scene): title")
             XCTAssertEqual(app.buttons["phone.retry"].exists, retry, scene)
+            XCTAssertTrue(app.buttons["phone.write"].exists, "\(scene): write")
             shot(app, name)
             app.terminate()
         }

@@ -208,8 +208,12 @@ struct PhoneCallView: View {
                 if let failure = call.failure, failure.canRetry {
                     Button(action: onRetry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.retry")
-                    Button { dismiss() } label: { Text("phone.done").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
-                        .buttonStyle(.bordered).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.done")
+                    Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
+                        .buttonStyle(.bordered).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
+                } else if call.failure != nil, call.failure != .actionFailed {
+                    // Same way out as on the start sheet and in the PWA; „Fertig“ stays for a call that ended normally.
+                    Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
                 } else {
                     Button { dismiss() } label: { Text("phone.done").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                         .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand)

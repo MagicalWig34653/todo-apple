@@ -9,7 +9,10 @@ private actor PreviewStream: PhoneStream {
     private var waiter: CheckedContinuation<PhoneServerEvent, any Error>?
     private var closed = false
 
-    init(_ queue: [PhoneServerEvent]) { self.queue = queue }
+    /// A channel that never comes up fails like the real one: the open succeeds, the first receive throws.
+    private let refusal: PhoneStreamError?
+
+    init(_ queue: [PhoneServerEvent], refusal: PhoneStreamError? = nil) { self.queue = queue; self.refusal = refusal }
 
     private func push(_ event: PhoneServerEvent) {
         if let waiter { self.waiter = nil; waiter.resume(returning: event) } else { queue.append(event) }
@@ -21,6 +24,7 @@ private actor PreviewStream: PhoneStream {
         }
     }
     func receive() async throws -> PhoneServerEvent {
+        if let refusal { throw refusal }
         if !queue.isEmpty { return queue.removeFirst() }
         if closed { throw CancellationError() }
         return try await withCheckedThrowingContinuation { waiter = $0 }
@@ -46,7 +50,7 @@ private struct PreviewBackend: PhoneBackend {
     }
     func openPhoneStream(_ path: String) async throws -> any PhoneStream {
         if scene == "provider" { return PreviewStream([.state("Z11"), .ended("fehler")]) }
-        if scene == "streamblocked" { throw PhoneStreamError.handshake(status: 521) }
+        if scene == "streamblocked" { return PreviewStream([], refusal: .handshake(status: 521)) }
         let item = """
         {"type":"item","kind":"question","id":"\(UUID().uuidString)","project":"Todolino","task":"Server entschlacken",
          "text":"Sollen wir die alten Sync-Pfade jetzt entfernen?",
