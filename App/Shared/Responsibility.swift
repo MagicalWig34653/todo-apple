@@ -9,12 +9,19 @@ import TodoCore
 final class AssigneeDirectory {
     private var lists: [UUID: [Assignee]] = [:]
     private var roles: [UUID: ShareRole] = [:]
+    private var answered: Set<UUID> = []
+    private var failed: Set<UUID> = []
     /// False once the server proved to know nothing about responsibility: then there is nothing to show or choose.
     private(set) var supported = true
     @ObservationIgnored private var asked: [UUID: Date] = [:]
     /// Rights and members change rarely.
     private static let maxAge: TimeInterval = 60
 
+    enum PeopleState { case loading, failed, ready }
+    /// Whether `people` is the server's answer yet. Without the right to assign it is `ready` and simply empty.
+    func peopleState(_ projectID: UUID) -> PeopleState {
+        !supported || answered.contains(projectID) ? .ready : failed.contains(projectID) ? .failed : .loading
+    }
     func people(_ projectID: UUID?) -> [Assignee] { projectID.flatMap { lists[$0] } ?? [] }
     func role(_ projectID: UUID?) -> ShareRole? { projectID.flatMap { roles[$0] } }
     func mayAssign(_ projectID: UUID?) -> Bool { supported && (role(projectID).map { $0 >= .edit } ?? false) }
@@ -24,20 +31,23 @@ final class AssigneeDirectory {
         guard let projectID, let client = app.client else { return }
         if !force, let at = asked[projectID], Date().timeIntervalSince(at) < Self.maxAge { return }
         asked[projectID] = Date()
+        failed.remove(projectID)
         do {
             let role = try await client.visibility(projectID: projectID).role
             if roles[projectID] != role { roles[projectID] = role }
-            guard let role, role >= .edit else { lists[projectID] = nil; return }
+            guard let role, role >= .edit else { lists[projectID] = nil; answered.insert(projectID); return }
             do {
                 let list = try await client.assignees(projectID: projectID)
                 if lists[projectID] != list { lists[projectID] = list }
+                answered.insert(projectID)
             } catch APIError.notFound {
                 // Also "project invisible": only a missing `/for-me` as well proves an older server.
-                do { _ = try await client.forMe() } catch APIError.notFound { supported = false }
+                do { _ = try await client.forMe(); failed.insert(projectID) } catch APIError.notFound { supported = false }
             }
         } catch {
             // Offline or cancelled: the next appearance asks again.
             asked[projectID] = nil
+            if !(error is CancellationError) { failed.insert(projectID) }
         }
     }
 

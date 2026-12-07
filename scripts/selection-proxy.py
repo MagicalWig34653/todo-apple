@@ -10,7 +10,7 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, calls-list, calls-get, calls-outcome, milestones, assistant-status, assistant-send)
+                  up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send)
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
                 A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
@@ -30,7 +30,7 @@ RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/sett
          ("POST", "/v1/push/devices"): "push-register", ("GET", "/v1/me/push-prefs"): "push-prefs-get",
          ("POST", "/v1/me/push-prefs"): "push-prefs-set", ("POST", "/v1/auth/logout"): "logout", ("GET", "/v1/sync/wait"): "live", ("GET", "/v1/sync/head"): "live-head",
          ("GET", "/v1/feed"): "feed", ("GET", "/v1/command-center"): "command-center",
-         ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/planning/milestones"): "milestones", ("GET", "/v1/planning/up-next"): "up-next", ("GET", "/v1/admin/settings"): "admin-settings",
+         ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/planning/milestones"): "milestones", ("GET", "/v1/filters"): "filters", ("GET", "/v1/planning/up-next"): "up-next", ("GET", "/v1/admin/settings"): "admin-settings",
          ("GET", "/v1/assistant/status"): "assistant-status", ("POST", "/v1/assistant/messages"): "assistant-send"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []
@@ -45,6 +45,8 @@ def rule_name(method, path):
         return "deploy-targets"
     if path.startswith("/v1/deploy-targets/") and (method, path.rsplit("/", 1)[1]) in (("GET", "github"), ("POST", "compare")):
         return "deploy-github" if method == "GET" else "deploy-compare"
+    if method == "GET" and path.startswith("/v1/projects/") and path.endswith("/assignees"):
+        return "assignees"
     if method == "PUT" and path.endswith("/assignee"):
         return "assign"
     if method == "PUT" and path.startswith("/v1/me/favorites/"):
