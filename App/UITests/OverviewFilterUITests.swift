@@ -42,11 +42,11 @@ final class OverviewFilterUITests: XCTestCase {
         return try XCTUnwrap(answer?["id"] as? String, "id of \(path)")
     }
 
-    private struct Seeded { let project: String, label: String, milestone: String, login: String, export: String }
+    private struct Seeded { let project: String, label: String, milestone: String, login: String, export: String; var filler = "" }
 
     /// A project with `cards` cards: one that every filter dimension finds, one that none of them finds, and the others.
     private func seed(cards: Int = 160) async throws -> Seeded {
-        let s = Seeded(project: "Filterprojekt \(stamp)", label: "dringend-\(stamp)", milestone: "Beta \(stamp)",
+        var s = Seeded(project: "Filterprojekt \(stamp)", label: "dringend-\(stamp)", milestone: "Beta \(stamp)",
                        login: "Login-Formular bauen", export: "Export prüfen")
         let me = try await call("GET", server + "/v1/me") as? [String: Any]
         let userID = try XCTUnwrap(me?["id"] as? String)
@@ -54,7 +54,7 @@ final class OverviewFilterUITests: XCTestCase {
         try await call("PATCH", server + "/v1/me/project-prefs/\(project)", body: ["revision": 0, "mode": "management"])
         let login = try await id("POST", "/v1/tasks", ["projectID": project, "title": s.login])
         _ = try await id("POST", "/v1/tasks", ["projectID": project, "title": s.export])
-        for i in 1...max(1, cards - 2) { _ = try await id("POST", "/v1/tasks", ["projectID": project, "title": "Füllkarte \(i)"]) }
+        for i in 1...max(1, cards - 2) { s.filler = try await id("POST", "/v1/tasks", ["projectID": project, "title": "Füllkarte \(i)"]) }
         try await call("PUT", server + "/v1/tasks/\(login)/assignee", body: ["assigneeID": userID])
         let label = try await id("POST", "/v1/labels", ["name": s.label])
         try await call("PUT", server + "/v1/tasks/\(login)/labels/\(label)")
@@ -232,6 +232,8 @@ final class OverviewFilterUITests: XCTestCase {
         try await rules([:])
         openOverview(s.project)
         XCTAssertTrue(card(s.export).waitForExistence(timeout: 20), "cards of the project")
+        shot("ms-0-ohne-filter")
+        milestoneMenu(nil, shot: "ms-menu-0-ohne-filter")
         choose("milestone", s.milestone)
         count("1 Treffer", "milestone")
         milestoneMenu(nil, shot: "ms-menu-1-vorher")
@@ -279,7 +281,13 @@ final class OverviewFilterUITests: XCTestCase {
         element("ofilter.reset").tap()
         XCTAssertTrue(element("ofilter.failed").waitForNonExistence(timeout: 5), "gone without a filter")
         XCTAssertTrue(card(s.export).waitForExistence(timeout: 5))
+        XCTAssertFalse(text(Self.failedText).exists)
+        shot("ms-6-zurueckgesetzt")
+        milestoneMenu(Self.failedText, shot: "ms-menu-6-zurueckgesetzt")   // still not loaded: the menu keeps saying so
         try await rules([:])
+        reopenOverview()
+        XCTAssertTrue(card(s.export).waitForExistence(timeout: 10))
+        milestoneMenu(nil, shot: "ms-menu-7-wieder-da")
     }
 
     func testEmptyStateStaysAboveTheKeyboardWhileTyping() async throws {
@@ -316,5 +324,14 @@ final class OverviewFilterUITests: XCTestCase {
         element("ofilter.reset").tap()
         XCTAssertTrue(element("ofilter.incomplete").waitForNonExistence(timeout: 5), "hint goes away with the filter")
         shot("200-3-zurueckgesetzt")
+
+        // The project shrinks to what the server hands out: the filter stays, the hint goes.
+        choose("status", "Offen")
+        XCTAssertTrue(element("ofilter.incomplete").waitForExistence(timeout: 5))
+        try await call("DELETE", server + "/v1/tasks/\(s.filler)")
+        reopenOverview()
+        count("200 Treffer", "all cards are searched now")
+        XCTAssertTrue(element("ofilter.incomplete").waitForNonExistence(timeout: 10), "hint goes away when everything is loaded")
+        shot("200-4-alles-geladen")
     }
 }
