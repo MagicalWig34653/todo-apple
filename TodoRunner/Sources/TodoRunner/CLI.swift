@@ -139,6 +139,7 @@ public struct RunnerCLI: Sendable {
       voice-setup --http-tts <URL> [--voice V] [--model M]   Externe Sprachausgabe auf Loopback (/v1/audio/speech, WAV); API-Key aus TODO_RUNNER_VOICE_KEY; `--http-tts off` schaltet sie ab
       voice-status                       Sprach-Fähigkeit prüfen (Modell, deutsche Stimme)
       voice-once [--timeout Sekunden]    Genau einen Sprachauftrag annehmen und bearbeiten
+      assistant-once [--timeout Sekunden] Genau einen Assistent-Auftrag (Chat) annehmen und mit `claude -p` ohne Werkzeuge beantworten
     Umgebung: TODO_RUNNER_HOME (Zustand), TODO_RUNNER_CLAUDE (Pfad zur claude-CLI),
               TODO_RUNNER_INTERVAL (Sekunden), TODO_RUNNER_SECRETS=file (statt Schlüsselbund, nur Tests/Headless)
     """
@@ -219,7 +220,9 @@ public struct RunnerCLI: Sendable {
             let config = try loadConfig()
             let runner = try makeRunner(config: config)
             logFile(token: config.token).append("Runner gestartet (Gerät \(config.deviceID.uuidString.lowercased())).")
-            let voice = try? makeVoiceWorker(config: config)
+            let assistant = makeAssistantWorker(config: config)
+            let voice = try? makeVoiceWorker(config: config, extraCapabilities: { assistant.capabilities() })
+            if !assistant.capabilities().isEmpty { logFile(token: config.token).append("Assistent-Worker aktiv (Fähigkeit assistent).") }
             if let voice {
                 await voice.refreshReadiness()
                 logFile(token: config.token).append("Sprach-Worker aktiv (Fähigkeit sprache: \(voice.capabilities().isEmpty ? "nein" : "ja")).")
@@ -227,6 +230,8 @@ public struct RunnerCLI: Sendable {
             await withTaskGroup(of: Void.self) { group in
                 group.addTask { await runner.runLoop(interval: context.interval) }
                 if let voice { group.addTask { await voice.runLoop() } }
+                // Without a voice worker the assistant reports the capabilities itself.
+                group.addTask { await assistant.runLoop(reportsCapabilities: voice == nil) }
                 await group.waitForAll()
             }
         case "run-once":
@@ -248,6 +253,7 @@ public struct RunnerCLI: Sendable {
         case "voice-setup": return try await voiceSetup(Array(args.dropFirst()))
         case "voice-status": return await voiceStatus()
         case "voice-once": return try await voiceOnce(Array(args.dropFirst()))
+        case "assistant-once": return try await assistantOnce(Array(args.dropFirst()))
         case "doctor": return await doctor()
         case "launchd-plist":
             var label = "de.todo.runner"
@@ -390,6 +396,7 @@ public struct RunnerCLI: Sendable {
         } else {
             context.out("Nicht gekoppelt (oder Token fehlt). `todo-runner pair <Server-URL> <Code>` ausführen.")
         }
+        context.out("Fähigkeit assistent: \(assistantCapabilities().isEmpty ? "wird NICHT gemeldet (claude-CLI fehlt)" : "wird gemeldet")")
         guard FileManager.default.fileExists(atPath: context.directory.path) else { return }
         let runs = try LocalStateStore.readRuns(in: context.directory).sorted { $0.runID.uuidString < $1.runID.uuidString }
         let open = runs.filter { $0.phase != .closed }
@@ -470,6 +477,10 @@ public struct RunnerCLI: Sendable {
             if engines.stt.isReady && engines.tts.isReady { add(.ok, "Sprache", "Modell und deutsche Stimme bereit; Fähigkeit sprache wird gemeldet.") }
             else { add(.warning, "Sprache", "Modell oder deutsche Stimme fehlt; Fähigkeit sprache wird nicht gemeldet (`todo-runner voice-status`).") }
         }
+
+        // Assistant (needs only the claude CLI)
+        if assistantCapabilities().isEmpty { add(.warning, "Assistent", "claude-CLI fehlt; Fähigkeit assistent wird nicht gemeldet.") }
+        else { add(.ok, "Assistent", "Fähigkeit assistent wird gemeldet (Aufträge laufen mit `claude -p` ohne Werkzeuge und ohne Projektordner).") }
 
         // Local runs needing attention
         if let runs = try? LocalStateStore.readRuns(in: context.directory) {

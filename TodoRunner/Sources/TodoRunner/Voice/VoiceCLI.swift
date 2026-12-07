@@ -41,13 +41,14 @@ public struct VoiceEngines: Sendable {
 
 extension RunnerCLI {
     /// nil when no voice configuration exists or the build has no engines.
-    func makeVoiceWorker(config: RunnerConfig) throws -> VoiceWorker? {
+    func makeVoiceWorker(config: RunnerConfig, extraCapabilities: @escaping @Sendable () -> [String] = { [] }) throws -> VoiceWorker? {
         guard VoiceConfig.exists(in: context.directory), let factory = context.makeVoiceEngines else { return nil }
         let voiceConfig = try VoiceConfig.load(from: context.directory)
         let engines = try factory(voiceConfig, context.directory, context.secrets)
         let log = RunnerLogFile(directory: context.directory, redactor: Redactor(secrets: [config.token]))
         var settings = VoiceWorkerSettings(workDirectory: context.directory.appendingPathComponent("voice-work", isDirectory: true))
         settings.log = { log.append($0) }
+        settings.extraCapabilities = extraCapabilities
         if let seconds = context.environment["TODO_RUNNER_VOICE_POLL"].flatMap(Double.init) { settings.pollInterval = .seconds(seconds) }
         settings.speechStatusFile = context.directory.appendingPathComponent(VoiceWorkerSettings.speechStatusName)
         let server = URLSessionVoiceServer(baseURL: config.baseURL, token: config.token)
