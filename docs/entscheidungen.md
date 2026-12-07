@@ -79,3 +79,7 @@
 | 07.12.2026 | Nachprüfung 1, Nit 3 (iPad mit Tastatur, knappe Lesefläche) bewusst nicht weiter verändert: Projektkopf und Reiter sind schon weg; die Leiste „Meine Projekte /“ gehört zur Navigationsleiste des Systems und ist auf dem iPad Teil der Ortsangabe. Sie auszublenden würde den Weg zurück verstecken. Die Lesefläche reicht für die Nachrichten und das Feld (Bild `chat-ipad-*-3-verweis`). |
 | 07.12.2026 | Nachprüfung 1, Nit 7: Bildunterschrift Zustand 8 nennt jetzt den Satz aus dem Bild, „Du kannst hier mitlesen …“. |
 | 07.12.2026 | Nachprüfung 1, Befund 1/2 (Lieferstand): Der Stand liegt per PR auf `main`; Tests, Bilder und Archiv gehören zu genau einem Commit, der im Kopf jedes Logs und in `nachweis.json` steht. Der Build mit den Änderungen ist Build 44 (Archiv nur gebaut, kein Upload). Build 43 enthielt die Nachforderung nicht und wird im Nachweis nicht mehr genannt. |
+- 07.12.2026 Überblick-Filter (Karte 5483B935): gefiltert wird auf dem Gerät über die geladenen Karten (Projekt-Überblick lädt bis
+  200 je Spalte/Liste). Grund: Filterwechsel ohne Nachladen; der Server kann weder Zuständigkeit noch Meilenstein noch Frist filtern.
+- 07.12.2026 Gespeicherte Filter sind die vorhandenen Server-Filter (`/v1/filters`), keine lokale zweite Ablage; was der Server nicht
+  halten kann (Zuständigkeit, Meilenstein, Frist), wird nicht gespeichert und im Dialog genannt. Grund: eine Lösung für App und PWA.
