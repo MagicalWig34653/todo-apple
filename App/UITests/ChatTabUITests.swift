@@ -96,6 +96,50 @@ final class ChatTabUITests: XCTestCase {
         shot("5-karte-offen", "Nach dem Tipp auf den Chip „Akzentfarbe je Nutzer“: die Karte ist geöffnet.")
     }
 
+    /// Abnahme f-f5d4c9d7, Nachforderung 2: with the role "Lesen" there is no field, but a way to ask for the role (as in the web app):
+    /// "Kommentieren" at the card, "Bearbeiten" in the project chat. Seed `CHAT`: Bob's project "Vereinsfest", Alice reads.
+    func testRoleRequestLight() throws { try roleRequest("hell") }
+    func testRoleRequestDark() throws { try roleRequest("dunkel") }
+
+    private func roleRequest(_ look: String) throws {
+        self.look = look
+        launch()
+        openProject("Vereinsfest")
+        let tab = app.buttons["project.tab.chat"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.tap()
+
+        // Card conversation first: no field, "Rolle ‚Kommentieren‘ anfragen".
+        let card = app.buttons.matching(NSPredicate(format: "identifier == 'chat.row.card' AND label BEGINSWITH 'Plakat drucken'")).firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        card.tap()
+        XCTAssertTrue(app.staticTexts["Der Entwurf liegt im Ordner."].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["chat.readOnlyHint"].waitForExistence(timeout: 10), "role Lesen: only reading")
+        XCTAssertFalse(app.textFields["chat.field"].exists, "no field without the role")
+        let askComment = app.buttons["chat.roleRequest"]
+        XCTAssertTrue(askComment.waitForExistence(timeout: 10))
+        XCTAssertEqual(askComment.label, "Rolle ‚Kommentieren‘ anfragen")
+        shot("6-lesen-anfragen", "Rolle „Lesen“ am Kartengespräch: kein Feld, sondern der Hinweis und der Knopf „Rolle ‚Kommentieren‘ anfragen“.")
+        askComment.tap()
+        let asked = app.staticTexts["chat.roleAsked"]
+        XCTAssertTrue(asked.waitForExistence(timeout: 15), "the request went to the server")
+        XCTAssertEqual(asked.label, "Angefragt: Rolle ‚Kommentieren‘. Die Verwaltung des Projekts sieht deine Anfrage.")
+        XCTAssertFalse(app.buttons["chat.roleRequest"].exists)
+        shot("7-angefragt", "Nach dem Tipp: „Angefragt: Rolle ‚Kommentieren‘. Die Verwaltung des Projekts sieht deine Anfrage.“ statt des Knopfes.")
+
+        // The project chat asks for "Bearbeiten" (a higher role than the one already asked for).
+        if !pad { app.buttons["chat.back"].tap() }
+        app.buttons["chat.row.project"].tap()
+        XCTAssertTrue(app.staticTexts["Wer druckt die Plakate bis Freitag?"].waitForExistence(timeout: 15))
+        let askEdit = app.buttons["chat.roleRequest"]
+        XCTAssertTrue(askEdit.waitForExistence(timeout: 10))
+        XCTAssertEqual(askEdit.label, "Rolle ‚Bearbeiten‘ anfragen")
+        askEdit.tap()
+        XCTAssertTrue(app.staticTexts["chat.roleAsked"].waitForExistence(timeout: 15))
+        XCTAssertEqual(app.staticTexts["chat.roleAsked"].label, "Angefragt: Rolle ‚Bearbeiten‘. Die Verwaltung des Projekts sieht deine Anfrage.")
+        shot("8-angefragt-projekt", "Projekt-Chat mit Rolle „Lesen“: „Angefragt: Rolle ‚Bearbeiten‘. Die Verwaltung des Projekts sieht deine Anfrage.“")
+    }
+
     // MARK: Helpers
 
     private func launch() {

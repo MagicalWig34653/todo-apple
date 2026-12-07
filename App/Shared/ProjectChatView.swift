@@ -9,9 +9,11 @@ struct ProjectChatView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.horizontalSizeClass) private var sizeClass
     let projectID: UUID
-    /// True while a conversation fills the whole compact screen.
+    /// True while the project head and the tabs step aside: a conversation fills the whole compact screen, or the keyboard is up on the iPad.
     @Binding var fullScreen: Bool
     @State private var model: ProjectChatModel
+    /// iPad: the soft keyboard is up. The project head and the tabs step aside then, so the history keeps room (Abnahme f-f5d4c9d7, Befund 8).
+    @State private var keyboardUp = false
 
     init(projectID: UUID, fullScreen: Binding<Bool> = .constant(false)) {
         self.projectID = projectID
@@ -36,8 +38,12 @@ struct ProjectChatView: View {
             }
         }
         .background(Color.canvas)
-        .onChange(of: !split && model.selected != nil, initial: true) { _, full in fullScreen = full }
+        .onChange(of: model.selected != nil && (!split || keyboardUp), initial: true) { _, full in fullScreen = full }
         .onDisappear { fullScreen = false }
+        #if os(iOS)
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
+        #endif
         .task { await model.load(app) }
         // Regular width starts with the project chat, as in the mock-up.
         .onChange(of: model.loaded) { _, loaded in
@@ -225,6 +231,24 @@ struct ChatConversationView: View {
 
     private var title: String { thread.kind == .project ? String(localized: "chat.projectChat") : thread.title }
     private var hint: String? { ChatWording.readOnlyHint(role: chat.role, thread: thread) }
+    /// Blocked by the role, the way forward is asking for it (as in the web app).
+    @ViewBuilder private var roleAsk: some View {
+        if let ask = ChatWording.roleAsk(thread) {
+            if let asked = chat.openRoleRequest, asked >= ask {
+                Text(verbatim: ChatWording.roleAsked(asked)).font(.footnote).foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("chat.roleAsked")
+            } else {
+                Button { Task { await chat.requestRole(ask, app) } } label: { Text(verbatim: ChatWording.roleAskLabel(ask)) }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).tapTarget().disabled(chat.roleAsking)
+                    .accessibilityIdentifier("chat.roleRequest")
+            }
+            if chat.roleAskFailed {
+                Text(verbatim: ChatWording.roleAskFailed).font(.footnote).foregroundStyle(Color.dueOverdue).accessibilityAddTraits(.isStaticText)
+                    .accessibilityIdentifier("chat.roleAskFailed")
+            }
+        }
+    }
+
     private var lastID: String { "end-\(model.messages.count)-\(model.outbox.count)" }
 
     var body: some View {
@@ -234,9 +258,11 @@ struct ChatConversationView: View {
             messagesView
             Divider()
             if let hint {
-                Text(verbatim: hint).font(.footnote).foregroundStyle(Color.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(Space.l).background(.bar)
-                    .accessibilityIdentifier("chat.readOnlyHint")
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text(verbatim: hint).font(.footnote).foregroundStyle(Color.textSecondary).accessibilityIdentifier("chat.readOnlyHint")
+                    roleAsk
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).padding(Space.l).background(.bar)
             } else {
                 ChatMessageComposer(projectID: chat.projectID, thread: thread, draft: $draft, regular: sizeClass == .regular, threads: chat.threads?.threads ?? []) { text in
                     Task { await model.send(text, app) }
@@ -279,7 +305,7 @@ struct ChatConversationView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: Space.m) {
-                    if model.outbox.contains(where: { $0.state == .failed }) {
+                    if model.offline {
                         Label { Text(verbatim: ChatWording.offline) } icon: { Image(systemName: "wifi.slash") }
                             .font(.footnote).foregroundStyle(Color.textSecondary).padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
                             .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.l)).accessibilityIdentifier("chat.offline")
@@ -496,7 +522,7 @@ struct ChatQuestionRow: View {
     var body: some View {
         let name = ChatWording.askerName(type: question.askedByType, label: question.askedByLabel, name: question.askedByName)
         VStack(alignment: .leading, spacing: Space.xs) {
-            Text(verbatim: thread.openQuestionForMe ? String(localized: "chat.question.me \(name)") : String(localized: "chat.question.other \(name)"))
+            Text(verbatim: ChatWording.questionIsForMe(addressedToMe: thread.openQuestionForMe, canAnswer: canAnswer) ? String(localized: "chat.question.me \(name)") : String(localized: "chat.question.other \(name)"))
                 .font(.caption.weight(.semibold)).foregroundStyle(Color.questionText)
             Text(verbatim: question.prompt).font(.subheadline)
             if !canAnswer {

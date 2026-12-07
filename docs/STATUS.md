@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 07.12.2026 Abnahme-Nachforderung Chat 10a (Auftrag f-f5d4c9d7, Karte 9D7426AB), Branch `k5/chat-10a-build43`
+- Erledigt: (1) ohne Netz geschriebene Nachrichten gehen von selbst raus (Wiederholung 5/10/20/60 s, gleicher Idempotenz-Schlüssel), Zustand „kein Netz“ mit Hinweis; abgelehnte Nachrichten werden nicht von selbst wiederholt. (2) „Rolle ‚Bearbeiten‘/‚Kommentieren‘ anfragen“ wie PWA (`chat/role-request`, PR #117), danach „Angefragt: …“. (3) Rückfrage-Kopf bei Rolle Lesen ohne „deine Entscheidung“. (4) Mac-Bilder beschriftet, `cd-*` aus dem Nachweis entfernt (cacheDisplay-Vergleichsbild mit weißer Seitenleiste im Dunkel, siehe `docs/entscheidungen.md`). (5) Mac-Lauf auf dem neuen Stand: 84 Tests grün. (6) iPhone: nur noch ein Zurück-Knopf im Vollbild-Gespräch; iPad: Projektkopf bei offener Tastatur weg. „💬 1“ ohne Wort (Befund 7) bewusst unverändert, Grund in `docs/entscheidungen.md`.
+- Tests: TodoCore 741 grün; Todo-macOS 84 grün; ChatTabUITests 4 Tests je iPhone und iPad, einzeln gelaufen (ein Lauf mit mehreren Tests teilt den Seed und verbraucht „2 neu“ und die Rollen-Anfrage). Rote Läufe vorher in `runtime/nachweise/todolino-apple-43/tests/`.
+- Offen: Build 43 enthält diese Änderungen nicht; ein Upload bräuchte eine neue Buildnummer (nicht ausgeführt, bleibt bei Lino). Der Apple-Repo hat keine CI für App/TodoCore (`runner.yml` prüft nur `TodoRunner/**`).
+- Bekannt: Eine App-Beendigung ohne Netz verliert die Ausgangsnachrichten (nur im Speicher).
+
 ## Nachtrag 07.12.2026 Nachweis Build 43 (Auftrag f-f5d4c9d7, Karte 9D7426AB)
 - Archiv `/private/tmp/claude-501/tf-out43/Todo-iOS.xcarchive` (main `c1e427e`). Nachweis mit 42 Bildern (iPhone/iPad/Mac hell+dunkel, Zustandsbilder), Logs und Inventar in `~/Development/orchestrator/runtime/nachweise/todolino-apple-43/`.
 - Tests: UI iPhone und iPad hell/dunkel 4/4 grün, TodoCore 736 (0 Fehler), Mac 81 mit 1 vorbestehend rotem `SidebarSelectionMacTests.testArrowKeyMovesSelection`.

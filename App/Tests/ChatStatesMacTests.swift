@@ -40,9 +40,9 @@ final class ChatStatesMacTests: XCTestCase {
         return try JSONDecoder().decode(Question.self, from: Data(json.utf8))
     }
 
-    private func convo(_ t: ChatThread, loaded: Bool = true, failed: Bool = false, messages: [ChatMessage] = [], outbox: [ChatOutgoing] = [], questions: [Question] = [], sent: Date? = nil) -> ChatConversationModel {
+    private func convo(_ t: ChatThread, loaded: Bool = true, failed: Bool = false, messages: [ChatMessage] = [], outbox: [ChatOutgoing] = [], questions: [Question] = [], sent: Date? = nil, offline: Bool = false) -> ChatConversationModel {
         let m = ChatConversationModel(projectID: project, key: t.key)
-        m.loaded = loaded; m.loadFailed = failed; m.messages = messages; m.outbox = outbox; m.questions = questions; m.lastSent = sent
+        m.loaded = loaded; m.loadFailed = failed; m.messages = messages; m.outbox = outbox; m.questions = questions; m.lastSent = sent; m.offline = offline
         return m
     }
 
@@ -61,12 +61,17 @@ final class ChatStatesMacTests: XCTestCase {
         try await shot(app, dark, "2-laden", "Nachrichten werden geladen: Ladeanzeige statt leerer Fläche.", chat(role: .edit, proj), proj, convo(proj, loaded: false))
         try await shot(app, dark, "3-ladefehler", "Laden fehlgeschlagen: Meldung und „Erneut versuchen“.", chat(role: .edit, proj), proj, convo(proj, loaded: false, failed: true))
         try await shot(app, dark, "4-keine-verbindung", "Keine Verbindung: Hinweis oben, die Nachricht steht mit „Wartet auf Verbindung · wird von selbst gesendet“ da.", chat(role: .edit, proj), proj,
-                       convo(proj, messages: talk, outbox: [ChatOutgoing(id: UUID(), text: "Ich schaue morgen drauf.", state: .failed)]))
+                       convo(proj, messages: talk, outbox: [ChatOutgoing(id: UUID(), text: "Ich schaue morgen drauf.", state: .failed)], offline: true))
+        try await shot(app, dark, "10-kein-netz-lesen", "Kein Netz beim Lesen: Hinweis „Keine Verbindung …“ oben, die Nachrichten bleiben stehen, das Feld bleibt zum Weiterschreiben da.", chat(role: .edit, proj), proj,
+                       convo(proj, messages: talk, offline: true))
         try await shot(app, dark, "5-nicht-gesendet", "Nicht gesendet: der Grund steht da, dazu „Erneut senden“ und „Verwerfen“.", chat(role: .edit, proj), proj,
                        convo(proj, messages: talk, outbox: [ChatOutgoing(id: UUID(), text: "Ich schaue morgen drauf.", state: .rejected(String(localized: "chat.rejected.forbidden")))]))
-        try await shot(app, dark, "6-lesen-projekt", "Rolle Lesen im Projekt-Chat: nur mitlesen, kein Feld, der Satz sagt, was für das Schreiben fehlt.", chat(role: .read, projRead), projRead, convo(projRead, messages: talk))
-        try await shot(app, dark, "7-kommentieren-projekt", "Rolle Kommentieren im Projekt-Chat: mitlesen; der Satz verweist auf die Gespräche an Karten.", chat(role: .comment, projComment), projComment, convo(projComment, messages: talk))
-        try await shot(app, dark, "8-lesen-karte", "Rolle Lesen am Kartengespräch: die Rückfrage hat keinen Knopf, sondern den Satz, wer antworten kann; darunter „nur mitlesen“.", chat(role: .read, cardR), cardR,
+        try await shot(app, dark, "6-lesen-projekt", "Rolle Lesen im Projekt-Chat: nur mitlesen, kein Feld; der Satz sagt, was fehlt, der Knopf „Rolle ‚Bearbeiten‘ anfragen“ ist der Weg dahin.", chat(role: .read, projRead), projRead, convo(projRead, messages: talk))
+        try await shot(app, dark, "7-kommentieren-projekt", "Rolle Kommentieren im Projekt-Chat: mitlesen; der Satz verweist auf die Gespräche an Karten, dazu „Rolle ‚Bearbeiten‘ anfragen“.", chat(role: .comment, projComment), projComment, convo(projComment, messages: talk))
+        try await shot(app, dark, "8-lesen-karte", "Rolle Lesen am Kartengespräch: die Rückfrage „wartet auf eine Entscheidung“ (nicht auf deine) und nennt, wer antworten kann; darunter „nur mitlesen“ und „Rolle ‚Kommentieren‘ anfragen“.", chat(role: .read, cardR), cardR,
+                       convo(cardR, messages: talk, questions: [try question()]))
+        let asked = chat(role: .read, cardR); asked.roleAsked = .comment
+        try await shot(app, dark, "11-angefragt", "Nach „Rolle ‚Kommentieren‘ anfragen“: „Angefragt: Rolle ‚Kommentieren‘. Die Verwaltung des Projekts sieht deine Anfrage.“ statt des Knopfes.", asked, cardR,
                        convo(cardR, messages: talk, questions: [try question()]))
         try await shot(app, dark, "9-mac-kartengespraech", "Mac, Kartengespräch: Rückfrage von „Claude (Agent)“ mit „An der Karte beantworten“, Verweise als Chips, nach dem Senden „Gesendet HH:MM · Der Agent liest das …“.", chat(role: .edit, cardW), cardW,
                        convo(cardW, messages: talk, questions: [try question()], sent: Date().addingTimeInterval(-30)))
