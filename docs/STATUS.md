@@ -1,5 +1,9 @@
 # Apple – Status
 
+## 07.12.2026 Bildbögen Build 48 neu (Auftrag f-a5f7a1c2, kein App-Code)
+- Vier Bögen `bogen-{iphone,ipad}-{hell,dunkel}-v2.png` mit großem Menü-Ausschnitt, Markierung und „Hier prüfen“; Bericht `orchestrator/runtime/nachweise/todolino-apple-48/boegen-bericht.md`.
+- Offen beim Brain: an Karte 5483B935 anhängen und die alten Bögen als überholt kennzeichnen.
+
 ## 07.12.2026 Überblick-Filter, Abnahme f-e3c02b20 Runde 2: Menüs sagen Laden und Fehler (Build 48)
 - Menü „Gespeichert“ zeigte beim Laden und nach einem Ladefehler „Noch keine gespeicherten Filter“. Jetzt „werden geladen“ bzw. „konnten nicht geladen werden“ mit „Erneut versuchen“; „keine“ nur nach erfolgreichem, leerem Laden. Im Menü „Zuständig“ fehlte beim Laden/Fehler der Personen jede Anzeige: gleiche Zeilen dort; ohne Recht zum Zuweisen keine.
 - Tests: Mac 7 neue in `OverviewFilterStatesMacTests` (erst rot), lesen das echte NSMenu, ohne es anzuzeigen (der AppKit-Anzeigeaufruf wird im Test abgefangen); iOS 2 neue in `OverviewFilterUITests` mit Proxy-Regeln `filters`/`assignees`, iPhone und iPad, hell und dunkel.

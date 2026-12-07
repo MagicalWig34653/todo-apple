@@ -90,3 +90,6 @@
 - 07.12.2026 Überblick-Filter, Menüs „Gespeichert“ und „Zuständig“: Laden und Fehler stehen als Zeile im Menü, mit „Erneut versuchen“;
   „Noch keine …“ erst nach erfolgreichem, leerem Laden; scheitert ein erneutes Laden, bleibt die zuletzt geladene Liste stehen.
   Grund: eine leere Liste wäre eine falsche Aussage, eine eigene Fläche für ein Menü-Zubehör zu viel.
+- 07.12.2026 Bildbögen iPhone/iPad zu Build 48: Menü ausgeschnitten, geprüfte Zeile umrandet, „Hier prüfen“ je Bogen, gebaut aus den
+  unveränderten Testbildern mit `scripts/beleg-boegen-48.swift` (Ausschnitte passen nur zu diesen Bildern). Grund: ganze
+  iPad-Bildschirme waren ohne Zoomen nicht lesbar (Abnahme f-e3c02b20, Befunde 1 und 2).
