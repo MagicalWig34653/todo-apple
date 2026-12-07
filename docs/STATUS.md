@@ -1,5 +1,11 @@
 # Apple – Status
 
+## Nachtrag 07.12.2026 Überblick-Filter: Nachweise vor Build-Upload (Auftrag f-e3c02b20), Branch `k7/ueberblick-filter-nachweis`
+- Tastatur-Befund: die hellen Bilder zu Build 45 stammten von vor dem Fix 871e36e (damals tippte der Test ohne Return). Echt war außerdem: beim Tippen ohne Treffer verdeckte die Tastatur den Leerzustandstext; behoben (kompakter Zustand bei wenig Platz).
+- Neu: Fehlerzustand mit „Erneut versuchen“, wenn der gewählte Meilenstein nicht lädt; keine Trefferzahl, solange seine Daten fehlen; Hinweistext bei großen Projekten ohne „je Spalte“.
+- Tests: `OverviewFilterUITests` (4) iPhone und iPad hell/dunkel grün; TodoCore 752 (50 übersprungen) und Todo-macOS 86 grün; Mac-Fensterbilder Überblick/leer hell/dunkel angesehen. Ganze iOS-UI-Suite nicht gelaufen.
+- Build 45 ist damit überholt und soll nicht hochgeladen werden. Nächste Schritte: neues Archiv (`TODO_ARCHIVE_ONLY=1 TODO_OUT_DIR=/private/tmp/claude-501/tf-k7-<build> scripts/testflight-archive.sh`, Team-ID nötig), Nachweis `orchestrator/runtime/nachweise/todolino-apple-<build>.json`, `upload-tor.py pruefen`, PR. Upload erst nach Sichtung durch das Brain.
+
 ## Nachtrag 07.12.2026 Überblick-Filter (Auftrag f-ba021d11, Karte 5483B935), Branch `k7/ueberblick-filter`
 - Projekt-Überblick filtert (iPhone/iPad/Mac) nach Zuständigkeit, Status, Label, Meilenstein, Frist und Text; gespeicherte Server-Filter wählen/speichern/löschen. Verhalten: `docs/UEBERBLICK-FILTER.md`.
 - Tests: TodoCore 752 (50 übersprungen) grün; Todo-macOS 86 grün; UI `OverviewFilterUITests` iPhone und iPad hell/dunkel grün, 9 berührte UI-Tests grün (nicht die ganze UI-Suite); Mac-Fensterlauf hell/dunkel OK. Bilder `docs/screenshots/ueberblick-filter/`.

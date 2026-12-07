@@ -93,6 +93,7 @@ struct OverviewFilterBar: View {
                 }
                 if cc.incomplete {
                     Text("ofilter.incomplete").font(.caption).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("ofilter.incomplete")
                 }
             }
         }
@@ -252,23 +253,42 @@ struct OverviewFilterBar: View {
     }
 }
 
-/// Nothing matches (or the milestone is still loading): say why and offer the way back.
+/// Nothing to show: nothing matches, or the filter's milestone is still loading or could not be loaded. Says why and offers the way on.
 struct OverviewFilterEmpty: View {
     @Environment(AppModel.self) private var app
     let cc: CommandCenterModel
     let projectID: UUID
+    /// Little room (keyboard open, small screen): no symbol, and no second reset button, the bar's one is right above.
+    let compact: Bool
 
     var body: some View {
-        if app.overviewFilters[projectID]?.milestoneID != nil, cc.milestones == nil, !cc.milestonesFailed {
-            ProgressView("ofilter.milestone.loading")
-        } else {
-            VStack(spacing: Space.s) {
-                EmptyState(symbol: "line.3.horizontal.decrease.circle", title: "ofilter.empty.title", message: "ofilter.empty.message")
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("ofilter.reset") { app.overviewFilters[projectID] = nil }.buttonStyle(.borderedProminent)
+        if app.overviewFilters[projectID]?.milestoneID != nil, cc.milestones == nil {
+            if cc.milestonesFailed {
+                state("ofilter.failed", symbol: "wifi.exclamationmark", title: "ofilter.milestone.failed", message: "ofilter.milestone.failed.message") {
+                    Button("forMe.retry") { Task { await cc.retryMilestones(app) } }.buttonStyle(.borderedProminent)
+                }
+            } else {
+                ProgressView("ofilter.milestone.loading")
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("ofilter.empty")
+        } else {
+            state("ofilter.empty", symbol: "line.3.horizontal.decrease.circle", title: "ofilter.empty.title", message: "ofilter.empty.message") {
+                if !compact { Button("ofilter.reset") { app.overviewFilters[projectID] = nil }.buttonStyle(.borderedProminent) }
+            }
         }
+    }
+
+    private func state(_ id: String, symbol: String, title: LocalizedStringKey, message: LocalizedStringKey, @ViewBuilder action: () -> some View) -> some View {
+        VStack(spacing: Space.s) {
+            if compact {
+                Text(title).font(.headline)
+                Text(message).font(.subheadline).foregroundStyle(Color.textSecondary)
+            } else {
+                EmptyState(symbol: symbol, title: title, message: message).fixedSize(horizontal: false, vertical: true)
+            }
+            action()
+        }
+        .multilineTextAlignment(.center)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(id)
     }
 }

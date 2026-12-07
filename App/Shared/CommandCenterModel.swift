@@ -117,6 +117,12 @@ final class CommandCenterModel {
         await people
     }
 
+    /// "Erneut versuchen" after the milestones could not be loaded: shows the loading state again.
+    func retryMilestones(_ app: AppModel) async {
+        milestonesFailed = false
+        await refresh(app)
+    }
+
     // MARK: Saved filters
 
     func saveFilter(name: String, criteria: SavedFilterCriteria, _ app: AppModel) async {
