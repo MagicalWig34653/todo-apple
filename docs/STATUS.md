@@ -5,6 +5,11 @@
 - 7B4DCABF: Mitteilungen des Assistenten (`kind: assistant`, `TODO_ASSISTANT`) öffnen genau das Gespräch, eine Anfrage „Für dich“; Schalter „Assistent“ in den Mitteilungs-Einstellungen. Nicht enthalten: Aktionskarten (10c).
 - Nachweise: UI-Tests `AssistantUITests` gegen echtes Backend und echten `todo-runner` (Modell ersetzt durch `scripts/assistant-fake-claude.py`; `testRealAnswer` mit echter CLI), `AssistantChatTests`, `AssistantColumnTests`. Braucht `TODO_UITEST_RUNNER_BIN`, `TODO_UITEST_SEEDS=CHAT`, je Methode ein frisches Backend.
 - Mac-Bildlauf: `E2E_ASSISTANT_RUNNER=<todo-runner> TODO_DEBUG_WINDOW_ONLY=assistant VERIFY_SCREENS=assistant scripts/mac-window-e2e.sh <App>`.
+- Tests (07.12.): TodoCore 771 (50 übersprungen, 0 Fehler), Mac 95/0, `AssistantUITests` grün (iPhone hell+dunkel, iPad), Mac-Fensterlauf mit echtem Runner, `TodoUITests` 27 (19 grün, 8 iPad-Tests übersprungen und auf dem iPad nachgeholt), `GeruestUITests` 5 grün/3 übersprungen, `ChatTabUITests`+Tabwechsel grün (zwei davon nur einzeln, gemeinsamer Seed). Rot-Beleg `testStatesLight` vor der UI. `TodoRunner` (unverändert): zwei Zeit-Tests unter Last rot (`cancelledJobStopsTheProcessAndPublishesNothing`, `lostLeaseStopsPublishingAndCleansUp`).
+
+## 07.12.2026 Bildbögen Build 48 neu (Auftrag f-a5f7a1c2, kein App-Code)
+- Vier Bögen `bogen-{iphone,ipad}-{hell,dunkel}-v2.png` mit großem Menü-Ausschnitt, Markierung und „Hier prüfen“; Bericht `orchestrator/runtime/nachweise/todolino-apple-48/boegen-bericht.md`.
+- Offen beim Brain: an Karte 5483B935 anhängen und die alten Bögen als überholt kennzeichnen.
 
 ## 07.12.2026 Überblick-Filter, Abnahme f-e3c02b20 Runde 2: Menüs sagen Laden und Fehler (Build 48)
 - Menü „Gespeichert“ zeigte beim Laden und nach einem Ladefehler „Noch keine gespeicherten Filter“. Jetzt „werden geladen“ bzw. „konnten nicht geladen werden“ mit „Erneut versuchen“; „keine“ nur nach erfolgreichem, leerem Laden. Im Menü „Zuständig“ fehlte beim Laden/Fehler der Personen jede Anzeige: gleiche Zeilen dort; ohne Recht zum Zuweisen keine.
