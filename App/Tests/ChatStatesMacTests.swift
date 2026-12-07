@@ -68,10 +68,13 @@ final class ChatStatesMacTests: XCTestCase {
                        convo(proj, messages: talk, outbox: [ChatOutgoing(id: UUID(), text: "Ich schaue morgen drauf.", state: .rejected(String(localized: "chat.rejected.forbidden")))]))
         try await shot(app, dark, "6-lesen-projekt", "Rolle Lesen im Projekt-Chat: nur mitlesen, kein Feld; der Satz sagt, was fehlt, der Knopf „Rolle ‚Bearbeiten‘ anfragen“ ist der Weg dahin.", chat(role: .read, projRead), projRead, convo(projRead, messages: talk))
         try await shot(app, dark, "7-kommentieren-projekt", "Rolle Kommentieren im Projekt-Chat: mitlesen; der Satz verweist auf die Gespräche an Karten, dazu „Rolle ‚Bearbeiten‘ anfragen“.", chat(role: .comment, projComment), projComment, convo(projComment, messages: talk))
-        try await shot(app, dark, "8-lesen-karte", "Rolle Lesen am Kartengespräch: die Rückfrage „wartet auf eine Entscheidung“ (nicht auf deine) und nennt, wer antworten kann; darunter „nur mitlesen“ und „Rolle ‚Kommentieren‘ anfragen“.", chat(role: .read, cardR), cardR,
+        try await shot(app, dark, "8-lesen-karte", "Rolle Lesen am Kartengespräch: die Rückfrage „wartet auf eine Entscheidung“ (nicht auf deine) und nennt, wer antworten kann; darunter „Du kannst hier mitlesen …“ und „Rolle ‚Kommentieren‘ anfragen“.", chat(role: .read, cardR), cardR,
                        convo(cardR, messages: talk, questions: [try question()]))
         let asked = chat(role: .read, cardR); asked.roleAsked = .comment
         try await shot(app, dark, "11-angefragt", "Nach „Rolle ‚Kommentieren‘ anfragen“: „Angefragt: Rolle ‚Kommentieren‘. Die Verwaltung des Projekts sieht deine Anfrage.“ statt des Knopfes.", asked, cardR,
+                       convo(cardR, messages: talk, questions: [try question()]))
+        let already = chat(role: .read, cardR); already.roleAlreadyThere = true
+        try await shot(app, dark, "12-rolle-schon-da", "Antwort 409 „Rolle schon da“: kein roter „konnte nicht gesendet werden“, sondern „Diese Rolle hast du schon. Die Ansicht wird aktualisiert.“ (danach lädt die Liste neu und das Feld erscheint).", already, cardR,
                        convo(cardR, messages: talk, questions: [try question()]))
         try await shot(app, dark, "9-mac-kartengespraech", "Mac, Kartengespräch: Rückfrage von „Claude (Agent)“ mit „An der Karte beantworten“, Verweise als Chips, nach dem Senden „Gesendet HH:MM · Der Agent liest das …“.", chat(role: .edit, cardW), cardW,
                        convo(cardW, messages: talk, questions: [try question()], sent: Date().addingTimeInterval(-30)))

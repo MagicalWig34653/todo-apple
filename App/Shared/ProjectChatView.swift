@@ -242,6 +242,10 @@ struct ChatConversationView: View {
                     .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.small).tapTarget().disabled(chat.roleAsking)
                     .accessibilityIdentifier("chat.roleRequest")
             }
+            if chat.roleAlreadyThere {
+                Text(verbatim: ChatWording.roleAlreadyGranted).font(.footnote).foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("chat.roleAlreadyThere")
+            }
             if chat.roleAskFailed {
                 Text(verbatim: ChatWording.roleAskFailed).font(.footnote).foregroundStyle(Color.dueOverdue).accessibilityAddTraits(.isStaticText)
                     .accessibilityIdentifier("chat.roleAskFailed")

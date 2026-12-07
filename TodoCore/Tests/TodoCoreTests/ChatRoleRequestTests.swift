@@ -42,6 +42,12 @@ final class ChatRoleRequestTests: XCTestCase {
         XCTAssertEqual(ChatWording.roleAskFailed, "Die Anfrage konnte nicht gesendet werden.")
     }
 
+    /// 409 `role_already_granted` (Vertrag `chat/role-request`) is no failure: the person has the role, the view reloads.
+    func testRoleAlreadyGrantedIsNoFailureWording() {
+        XCTAssertEqual(ChatWording.roleAlreadyGranted, "Diese Rolle hast du schon. Die Ansicht wird aktualisiert.")
+        XCTAssertNotEqual(ChatWording.roleAlreadyGranted, ChatWording.roleAskFailed)
+    }
+
     /// "wartet auf deine Entscheidung" only for someone who can decide.
     func testQuestionHeadWaitsForTheReaderOnlyWhenTheReaderMayAnswer() {
         XCTAssertTrue(ChatWording.questionIsForMe(addressedToMe: true, canAnswer: true))

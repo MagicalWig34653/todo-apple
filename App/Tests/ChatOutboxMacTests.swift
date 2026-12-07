@@ -8,10 +8,12 @@ final class OutboxAppProtocol: URLProtocol, @unchecked Sendable {
     /// Status of the POST while online (201 = stored).
     nonisolated(unsafe) static var postStatus = 201
     nonisolated(unsafe) static var postAttempts = 0
+    /// `reason` of the error body while the POST is turned down.
+    nonisolated(unsafe) static var postReason = "forbidden"
     /// Idempotency keys of the stored messages.
     nonisolated(unsafe) static var stored: [String] = []
 
-    static func reset() { online = false; postStatus = 201; postAttempts = 0; stored = [] }
+    static func reset() { online = false; postStatus = 201; postReason = "forbidden"; postAttempts = 0; stored = [] }
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -26,7 +28,7 @@ final class OutboxAppProtocol: URLProtocol, @unchecked Sendable {
             if status == 201 {
                 Self.stored.append(request.value(forHTTPHeaderField: "Idempotency-Key") ?? "")
                 body = #"{"id":"\#(UUID())","projectID":"\#(UUID())","authorID":"\#(UUID())","body":"Hallo","version":1}"#
-            } else { body = #"{"error":true,"reason":"forbidden"}"# }
+            } else { body = #"{"error":true,"reason":"\#(Self.postReason)"}"# }
         }
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: ["Content-Type": "application/json"])!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -95,5 +97,27 @@ final class ChatOutboxMacTests: XCTestCase {
         OutboxAppProtocol.online = true
         await model.load(app)
         XCTAssertFalse(model.offline)
+    }
+
+    /// Abnahme Nachprüfung 1, Nit 4: 409 `role_already_granted` says "Die Anfrage konnte nicht gesendet werden" although nothing failed.
+    func testRoleAlreadyGrantedIsNoFailure() async throws {
+        OutboxAppProtocol.online = true
+        OutboxAppProtocol.postStatus = 409
+        OutboxAppProtocol.postReason = "role_already_granted"
+        let chat = ProjectChatModel(projectID: UUID())
+        await chat.requestRole(.comment, app)
+        XCTAssertFalse(chat.roleAskFailed, "nothing failed: the person has the role")
+        XCTAssertTrue(chat.roleAlreadyThere)
+        XCTAssertNil(chat.roleAsked, "no request is open")
+    }
+
+    /// Any other error stays a failure.
+    func testOtherRoleRequestErrorsStayFailures() async throws {
+        OutboxAppProtocol.online = true
+        OutboxAppProtocol.postStatus = 403
+        let chat = ProjectChatModel(projectID: UUID())
+        await chat.requestRole(.comment, app)
+        XCTAssertTrue(chat.roleAskFailed)
+        XCTAssertFalse(chat.roleAlreadyThere)
     }
 }

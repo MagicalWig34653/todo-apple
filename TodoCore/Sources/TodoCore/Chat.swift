@@ -194,6 +194,8 @@ public enum ChatWording {
     public static func roleAskLabel(_ role: ShareRole) -> String { "Rolle ‚\(roleName(role))‘ anfragen" }
     public static func roleAsked(_ role: ShareRole) -> String { "Angefragt: Rolle ‚\(roleName(role))‘. Die Verwaltung des Projekts sieht deine Anfrage." }
     public static let roleAskFailed = "Die Anfrage konnte nicht gesendet werden."
+    /// 409 `role_already_granted`: nothing failed, the person has the role; the list is reloaded.
+    public static let roleAlreadyGranted = "Diese Rolle hast du schon. Die Ansicht wird aktualisiert."
     private static func roleName(_ role: ShareRole) -> String { role == .edit ? "Bearbeiten" : "Kommentieren" }
 
     /// The role a blocked conversation asks for: "Kommentieren" at cards, "Bearbeiten" in the project chat; nil where writing is allowed.

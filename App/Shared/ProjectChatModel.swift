@@ -17,6 +17,8 @@ final class ProjectChatModel {
     /// Role asked for in this session (the server also reports an open request in `threads.roleRequest`).
     var roleAsked: ShareRole?
     var roleAskFailed = false
+    /// 409 `role_already_granted`: not a failure; shown until the reloaded list makes the thread writable.
+    var roleAlreadyThere = false
     var roleAsking = false
 
     init(projectID: UUID) { self.projectID = projectID }
@@ -55,14 +57,16 @@ final class ProjectChatModel {
     /// "Rolle ‚Bearbeiten‘ anfragen" (as in the web app): one open request per person; asking again replaces it.
     func requestRole(_ role: ShareRole, _ app: AppModel) async {
         guard let client = app.client, !roleAsking else { return }
-        roleAsking = true; roleAskFailed = false
+        roleAsking = true; roleAskFailed = false; roleAlreadyThere = false
         defer { roleAsking = false }
         do {
             roleAsked = try await client.requestChatRole(projectID: projectID, role: role).role ?? role
         } catch is CancellationError { return
+        } catch APIError.conflict(let reason) where reason == "role_already_granted" {
+            roleAlreadyThere = true
+            await load(app)   // the list now shows the thread writable
         } catch {
             roleAskFailed = true
-            // 409: the role is there already; the next list shows the thread writable.
             await load(app)
         }
     }
