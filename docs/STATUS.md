@@ -4,7 +4,7 @@
 - Tastatur-Befund: die hellen Bilder zu Build 45 stammten von vor dem Fix 871e36e (damals tippte der Test ohne Return). Echt war außerdem: beim Tippen ohne Treffer verdeckte die Tastatur den Leerzustandstext; behoben (kompakter Zustand bei wenig Platz).
 - Neu: Fehlerzustand mit „Erneut versuchen“, wenn der gewählte Meilenstein nicht lädt; keine Trefferzahl, solange seine Daten fehlen; Hinweistext bei großen Projekten ohne „je Spalte“.
 - Tests: `OverviewFilterUITests` (4) iPhone und iPad hell/dunkel grün; TodoCore 752 (50 übersprungen) und Todo-macOS 86 grün; Mac-Fensterbilder Überblick/leer hell/dunkel angesehen. Ganze iOS-UI-Suite nicht gelaufen.
-- Build 45 ist damit überholt und soll nicht hochgeladen werden. Nächste Schritte: neues Archiv (`TODO_ARCHIVE_ONLY=1 TODO_OUT_DIR=/private/tmp/claude-501/tf-k7-<build> scripts/testflight-archive.sh`, Team-ID nötig), Nachweis `orchestrator/runtime/nachweise/todolino-apple-<build>.json`, `upload-tor.py pruefen`, PR. Upload erst nach Sichtung durch das Brain.
+- Build 45 ist überholt und soll nicht hochgeladen werden. **Build 46** ist archiviert (Stand 016c1a0, `/private/tmp/claude-501/tf-k7-46/Todo-iOS.xcarchive`), **nicht hochgeladen**; Nachweis `orchestrator/runtime/nachweise/todolino-apple-46.json`, `upload-tor.py pruefen` meldet nur „brain_gesehen ist nicht true“. Nächster Schritt: Brain sichtet die Bilder, dann Upload.
 
 ## Nachtrag 07.12.2026 Überblick-Filter (Auftrag f-ba021d11, Karte 5483B935), Branch `k7/ueberblick-filter`
 - Projekt-Überblick filtert (iPhone/iPad/Mac) nach Zuständigkeit, Status, Label, Meilenstein, Frist und Text; gespeicherte Server-Filter wählen/speichern/löschen. Verhalten: `docs/UEBERBLICK-FILTER.md`.
