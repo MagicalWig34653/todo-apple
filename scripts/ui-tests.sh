@@ -64,7 +64,8 @@ echo "ui-tests: backend up on $base ($bin)"
 
 # Seed: virtual-passkey registration of "Alice" + demo data; the session token lands in seed.json.
 seeds=(); for s in ${TODO_UITEST_SEEDS:-FEED STATE BOARD W3}; do seeds+=("TODO_LIVE_SEED_$s=1"); done
-seed_filter='LiveEtappe2Tests/testSeedDemoData'
+# Tests with their own account (e.g. testSeedZeitanzeige, testSeedVariantReviews): TODO_UITEST_SEED_FILTER replaces the demo seed.
+seed_filter="${TODO_UITEST_SEED_FILTER:-LiveEtappe2Tests/testSeedDemoData}"
 [[ "${TODO_UITEST_CONFIRMATIONS:-0}" == "1" ]] && seed_filter="$seed_filter|testSeedConfirmationRequests"
 env TODO_LIVE_BASE_URL="$base" TODO_LIVE_RP_ORIGIN="$RP_ORIGIN" TODO_LIVE_SEED_OUT="$scratch/seed.json" "${seeds[@]}" \
   swift test --package-path TodoCore --filter "$seed_filter" >"$scratch/seed.log" 2>&1 \

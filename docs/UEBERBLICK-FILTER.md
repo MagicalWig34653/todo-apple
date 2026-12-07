@@ -21,10 +21,12 @@
 - Gefiltert wird nur Geladenes: ein Filterwechsel lädt nichts. Der Überblick eines Projekts fragt dafür `laneLimit=200`
   bzw. `limit=200` an (Servermaximum); ist mehr da, steht ein Hinweis unter der Leiste.
 - Kanban mit Filter zeigt nur Spalten mit Treffern; die Zähler zählen Treffer.
-- Leer: "Keine Karte passt" mit Erklärung und **Alle zurücksetzen**. Laden: vorhandenes Gerüst; Meilenstein-Menü sagt
-  "wird geladen" bzw. "konnten nicht geladen werden". Ein Fehler beim Filterzubehör blendet nie Karten aus.
-- Ist ein Meilenstein gewählt, dessen Daten noch fehlen: statt "Keine Karte passt" steht "Meilensteine werden geladen" bzw.
-  "Meilensteine konnten nicht geladen werden" mit **Erneut versuchen**; so lange gibt es keine Trefferzahl.
+- Leer: "Keine Karte passt" mit Erklärung und **Alle zurücksetzen**. Laden der Karten: vorhandenes Gerüst.
+- Filterzubehör (Meilensteine, gespeicherte Filter, Personen) lädt oder scheitert: Es gilt eine Regel. Solange der Filter
+  die fehlenden Daten nicht braucht, bleiben alle Karten stehen; nur das Meilenstein-Menü sagt "wird geladen" bzw.
+  "konnten nicht geladen werden". Braucht er sie, also ist ein Meilenstein gewählt, dessen Daten fehlen, lässt sich keine
+  Karte zuordnen: statt Karten oder "Keine Karte passt" steht "Meilensteine werden geladen" bzw. "Meilensteine konnten
+  nicht geladen werden" mit **Erneut versuchen**; so lange gibt es keine Trefferzahl.
 - Wenig Platz (Tastatur offen, kleiner Bildschirm): der Zustand steht ohne Symbol und ohne zweiten Zurücksetzen-Knopf, damit
   nichts verdeckt ist. **Alle zurücksetzen** in der Leiste schließt die Tastatur.
 - Der Filter gilt je Projekt, solange die App läuft (PWA: je Browsersitzung); Abmelden verwirft ihn.
