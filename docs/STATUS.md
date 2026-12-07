@@ -5,6 +5,8 @@
 - Tests: Mac 7 neue in `OverviewFilterStatesMacTests` (erst rot), lesen das echte NSMenu, ohne es anzuzeigen (der AppKit-Anzeigeaufruf wird im Test abgefangen); iOS 2 neue in `OverviewFilterUITests` mit Proxy-Regeln `filters`/`assignees`, iPhone und iPad, hell und dunkel.
 - Mac-Bilder der Menüs sind aus den echten Menüeinträgen nachgezeichnet, keine Bildschirmfotos (AppKit zeichnet Menüs nur sichtbar).
 - Nachweise `orchestrator/runtime/nachweise/todolino-apple-48/`; Build 48 **nicht hochgeladen** (Upload-Tor). Build 46 ist damit überholt.
+- Ganze iOS-UI-Suite auf Build 48: 228 Tests, 151 bestanden, 75 übersprungen, 2 rot (dieselben `IncomingCallUITests.testAnsweredCall…`, eigene Karte nötig); Übersicht `tests/ui-suite.md`. Mac 99 grün, TodoCore 760 (50 übersprungen) grün. Der Primer-Test (`PushAccountUITests.test1PrimerCard…`) war unter sehr hoher Last mehrfach rot, auch mit dem Code von Build 46, bei normaler Last grün.
+- Nicht geändert: Nits der Abnahme (Chip „Meilenstein“, abgeschnittene Chipleiste am iPhone, kleiner 200er-Hinweis, Mac-„nachher“ des Hinweises über den Server). Neu gesehen, aber älter: iOS zeigt im Menü „Zuständig“ die Überschrift „Personen“ nicht; am Mac enthält das Menü danach zwei Trennlinien am Ende.
 
 ## Nachtrag 07.12.2026 Überblick-Filter: Nachforderung der Abnahme f-e3c02b20 (nur Tests, Testskript, Doku)
 - Mac: `OverviewFilterStatesMacTests` (6) prüft Meilenstein lädt, Fehler mit „Erneut versuchen“, Hinweis über 200 Karten und Leerzustand je vorher/während/nachher, hell/dunkel; Todo-macOS 92 grün. Bilder und Inventar im Nachweisordner `todolino-apple-46/`.
