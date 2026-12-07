@@ -1149,3 +1149,5 @@ Branch glowup def0e78 hochgeladen: iOS 2611121259 (UUID cbe671cf-646f-4e25-baa7-
 - Einwilligung als eigenes Blatt, „Gespräch“-Knopf mit Text in Primärfarbe, Gesprächstasten 45 pt, kein „Erneut versuchen“ bei altem Server, Texte nachgezogen.
 - Grün: 691 Core-Tests (44 übersprungen), UI-Tests `PhoneCallUITests` hell und dunkel (4/4), iOS- und macOS-Build.
 - Offen: Mac-Oberfläche (Entscheidung Brain); `CallConversationStarting` (T3) ist noch nicht an `PhoneCall` angeschlossen; neben „Gespräch“ steht seit T3 ein zweites Telefonsymbol („Anrufe“); „Weiter“/„Später“ ohne Erklärung; Plakette nicht antippbar.
+
+- 07.12.2026: Build 44 (Chat 10a, Stand 0dada2a) in TestFlight hochgeladen, Verarbeitung VALID (Build-ID 0895ce96-e791-45fc-9135-62b930b0eaee), interne Gruppe „intern“ (alle Builds), usesNonExemptEncryption=false, Was testen de-DE gesetzt. Nicht geprüft: Gerätetest.
