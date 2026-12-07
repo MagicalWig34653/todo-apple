@@ -53,6 +53,7 @@ struct AssistantPanel: View {
                     Divider()
                     content
                 }
+                .background(Color.canvas)
             }
         }
         .tint(.brand)
@@ -225,6 +226,8 @@ private struct AssistantBlocked: View {
 /// Earlier conversations: first question, date, context, number of messages; each opens, "Löschen" removes one (§10.4).
 private struct AssistantHistory: View {
     @Environment(AppModel.self) private var app
+    /// Conversation whose deletion waits for the confirmation.
+    @State private var confirming: UUID?
 
     private var assistant: AssistantModel { app.assistant }
 
@@ -262,9 +265,17 @@ private struct AssistantHistory: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("assistant.conversation.row")
-            Button("assistant.history.delete", role: .destructive) { Task { await assistant.delete(conversation.id, app) } }
+            // Own red instead of the destructive role: the system red is too faint on this fill (below 4.5:1).
+            Button { confirming = conversation.id } label: { Text("assistant.history.delete").foregroundStyle(Color.dueOverdue) }
                 .buttonStyle(.borderless).font(.subheadline).tapTarget()
                 .accessibilityLabel(Text("assistant.history.deleteLabel \(ChatRefs.plainText(conversation.title))"))
+                // Gone for good on the server, so ask first.
+                .confirmationDialog("assistant.history.confirmTitle", isPresented: Binding(get: { confirming == conversation.id }, set: { if !$0 { confirming = nil } }), titleVisibility: .visible) {
+                    Button("assistant.history.confirm", role: .destructive) { Task { await assistant.delete(conversation.id, app) } }
+                    Button("cancel", role: .cancel) {}
+                } message: {
+                    Text("assistant.history.confirmMessage \(ChatRefs.plainText(conversation.title))")
+                }
         }
         .padding(Space.m)
         .background(conversation.id == assistant.conversationID ? Color.brand.opacity(0.12) : Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.l))
@@ -427,7 +438,7 @@ private struct AssistantConversationView: View {
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(byRunner ? "assistant.failed.runner" : "assistant.failed.connection").font(.subheadline)
                 Button("assistant.retry") { Task { await assistant.retry(message, app) } }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget()
+                    .buttonStyle(AssistantNoticeButtonStyle()).tapTarget()
                     .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.retry")
             }
             .modifier(AssistantBox(id: "assistant.failed", fill: Color.questionFill))
@@ -439,12 +450,12 @@ private struct AssistantConversationView: View {
     @ViewBuilder private func awayButtons(_ message: AssistantMessage) -> some View {
         withdrawButton("assistant.withdraw", message, id: "assistant.withdraw")
         Button("assistant.toProjectChat") { leave { app.openProjectChat(context.projectID) } }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget().accessibilityIdentifier("assistant.toChat")
+            .buttonStyle(AssistantNoticeButtonStyle()).tapTarget().accessibilityIdentifier("assistant.toChat")
     }
 
     private func withdrawButton(_ title: LocalizedStringKey, _ message: AssistantMessage, id: String) -> some View {
         Button(title) { Task { await assistant.withdraw(message, app) } }
-            .buttonStyle(.bordered).buttonBorderShape(.capsule).tapTarget()
+            .buttonStyle(AssistantNoticeButtonStyle()).tapTarget()
             .disabled(assistant.busyID != nil).accessibilityIdentifier(id)
     }
 
@@ -529,6 +540,21 @@ private struct AssistantConversationView: View {
         if text == assistant.draft { assistant.draft = "" }
         focused = false
         assistant.send(text, context: context, app)
+    }
+}
+
+/// Buttons inside the notice boxes: accent on the plain canvas. The system's tinted `.bordered` style on the yellow box
+/// reaches only 2.6:1 in dark mode.
+private struct AssistantNoticeButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+            .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+            .background(Color.canvas, in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.brand.opacity(0.5)))
+            .opacity(configuration.isPressed || !isEnabled ? 0.6 : 1)
     }
 }
 

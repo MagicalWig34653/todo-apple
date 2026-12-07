@@ -50,7 +50,8 @@ struct FeedView: View {
                 if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
                 if !Self.debugPostsOnly { ForMeSection(model: forMe) { await reload() } }
                 if showsAgentOverview { AgentOverviewCard() }
-                if !app.assistant.requests.isEmpty, !Self.debugPostsOnly { AssistantRequestsSection() }
+                // Part of "Für mich"; on its own only where that section is not shown.
+                if !app.assistant.requests.isEmpty, forMe.phase == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
                 if model.unsupported {
                     EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)
                 } else if !model.state.loaded {

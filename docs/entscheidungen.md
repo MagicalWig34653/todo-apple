@@ -96,3 +96,7 @@
 - 07.12.2026 Bildbögen iPhone/iPad zu Build 48: Menü ausgeschnitten, geprüfte Zeile umrandet, „Hier prüfen“ je Bogen, gebaut aus den
   unveränderten Testbildern mit `scripts/beleg-boegen-48.swift` (Ausschnitte passen nur zu diesen Bildern). Grund: ganze
   iPad-Bildschirme waren ohne Zoomen nicht lesbar (Abnahme f-e3c02b20, Befunde 1 und 2).
+- 07.12.2026 Assistent, „Löschen“ in „Frühere Gespräche“: erst eine Rückfrage mit dem Titel des Gesprächs, dann wird gelöscht. Grund:
+  endgültig, ein Tipp daneben reicht sonst. Die PWA löscht noch ohne Rückfrage (Hinweis ans Brain).
+- 07.12.2026 Assistent, Runner aus: „Du bekommst dann eine Mitteilung.“ steht nur, wenn der Server `notify` meldet (APNs, angemeldetes
+  Gerät, Schalter an). Grund: sonst wäre es ein falsches Versprechen.

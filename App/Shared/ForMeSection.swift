@@ -16,7 +16,8 @@ struct ForMeSection: View {
                     Text("forMe.title").font(Font.sectionTitle).foregroundStyle(Color.textSecondary)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("forMe.title")
-                    if let count = model.data?.count, count > 0 { CountBadge(count: count) }
+                    let count = (model.data?.count ?? 0) + app.assistant.requests.count
+                    if count > 0 { CountBadge(count: count) }
                 }
                 switch model.phase {
                 case .loading:
@@ -26,14 +27,18 @@ struct ForMeSection: View {
                         .accessibilityIdentifier("forMe.loading")
                 case .failed: failure
                 case .empty:
-                    Label("forMe.empty", systemImage: "checkmark.circle")
-                        .font(.subheadline).foregroundStyle(Color.textSecondary)
-                        .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
-                        .cardSurface()
-                        .accessibilityIdentifier("forMe.empty")
+                    // A waiting request for the assistant is something that waits.
+                    if app.assistant.requests.isEmpty {
+                        Label("forMe.empty", systemImage: "checkmark.circle")
+                            .font(.subheadline).foregroundStyle(Color.textSecondary)
+                            .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
+                            .cardSurface()
+                            .accessibilityIdentifier("forMe.empty")
+                    }
                 case .content: if let data = model.data { entries(data) }
                 case .hidden: EmptyView()
                 }
+                if !app.assistant.requests.isEmpty { AssistantRequestsSection() }
             }
         }
     }
