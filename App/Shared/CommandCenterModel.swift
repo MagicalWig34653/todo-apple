@@ -12,6 +12,10 @@ final class CommandCenterModel {
     let projectID: UUID?
     private(set) var data: CommandCenter?
     private(set) var questions: [Question] = []
+    /// What the overview filter needs besides the cards (project scope only): nil until the milestones arrived.
+    private(set) var milestones: [MilestoneWithTasks]?
+    private(set) var milestonesFailed = false
+    private(set) var savedFilters: [SavedFilter] = []
     private(set) var loading = false
     /// True when the server has no command-center endpoint (404): old backend.
     private(set) var unsupported = false
@@ -45,6 +49,7 @@ final class CommandCenterModel {
     var summary: CommandSummary { data?.summary ?? CommandSummary() }
     var lanes: [CommandLaneColumn] { data?.lanes ?? [] }
     var items: [CommandCard] { data?.items ?? [] }
+    var allCards: [CommandCard] { mode == .kanban ? lanes.flatMap(\.cards) : items }
     var updates: [CommandUpdate] { data?.updates ?? [] }
     var builds: [BuildGroup] { data?.builds ?? [] }
     var hasContent: Bool {
@@ -56,6 +61,8 @@ final class CommandCenterModel {
         var o = CommandCenterOptions(projectID: projectID, view: mode == .kanban ? .kanban : .list)
         o.sort = sort
         if mode == .list { o.includeSubtasks = true; o.limit = 100 }
+        // A project overview can be filtered on the device, so it asks for as many cards as the server hands out.
+        if projectID != nil { o.laneLimit = 200; if mode == .list { o.limit = 200 } }
         o.updatesLimit = 30
         return o
     }
@@ -70,6 +77,7 @@ final class CommandCenterModel {
         }
         loading = true
         defer { loading = false }
+        async let filterData: Void = refreshFilterData(app)
         do {
             async let center = client.commandCenter(options)
             async let open = client.questions(projectID: projectID, state: .open, limit: 200)
@@ -89,6 +97,49 @@ final class CommandCenterModel {
         } catch {
             loadFailed = true
             if data == nil { errorKey = AppModel.key(for: error) }
+        }
+        await filterData
+    }
+
+    /// Milestones, saved filters and assignable people. A failure never hides the cards; the menus say what is missing.
+    private func refreshFilterData(_ app: AppModel) async {
+        guard let client = app.client, let projectID else { return }
+        async let people: Void = app.directory.load(projectID, app)
+        async let stored = try? client.savedFilters()
+        do {
+            let list = try await client.milestones(projectID: projectID)
+            milestones = list; milestonesFailed = false
+        } catch is CancellationError {
+        } catch {
+            if milestones == nil { milestonesFailed = true }
+        }
+        if let list = await stored { savedFilters = list }
+        await people
+    }
+
+    // MARK: Saved filters
+
+    func saveFilter(name: String, criteria: SavedFilterCriteria, _ app: AppModel) async {
+        guard let client = app.client else { return }
+        do {
+            savedFilters.append(try await client.createFilter(name: name, criteria: criteria))
+            Haptics.success()
+        } catch is CancellationError {
+        } catch {
+            errorKey = AppModel.key(for: error)
+        }
+    }
+
+    func deleteFilter(_ filter: SavedFilter, _ app: AppModel) async {
+        guard let client = app.client else { return }
+        do {
+            try await client.deleteFilter(filter.id)
+            savedFilters.removeAll { $0.id == filter.id }
+        } catch APIError.notFound {
+            savedFilters.removeAll { $0.id == filter.id }
+        } catch is CancellationError {
+        } catch {
+            errorKey = AppModel.key(for: error)
         }
     }
 

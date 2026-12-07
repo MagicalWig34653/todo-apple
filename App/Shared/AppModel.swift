@@ -112,6 +112,8 @@ final class AppModel {
     var cardFocus: CardFocusRequest?
     /// Roles and assignable people per project; a new one per session.
     var directory = AssigneeDirectory()
+    /// Filter of each project overview; kept while the app runs, dropped with the session.
+    var overviewFilters: [UUID: OverviewFilter] = [:]
     /// True once this session has loaded its lists (sync or REST, even if that failed offline); a pending push link whose
     /// project is not known yet waits for it.
     @ObservationIgnored var initialDataLoaded = false
@@ -448,7 +450,7 @@ final class AppModel {
         cachedUser = nil
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
-        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); noticeKey = nil; agendaLoaded = false
+        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut
