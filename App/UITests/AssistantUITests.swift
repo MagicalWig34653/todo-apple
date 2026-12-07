@@ -178,7 +178,6 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(element("assistant.working").waitForExistence(timeout: 20))
         shot("echt-2-arbeitet", "Echter Ablauf, Schritt 2: der Runner hat die Frage abgeholt.")
         XCTAssertTrue(element("assistant.answer").waitForExistence(timeout: 180), "claude answers through the runner")
-        dismissKeyboard()
         shot("echt-3-antwort", "Echter Ablauf, Schritt 3: die Antwort von Claude über den Runner, mit Quellen.")
     }
 
@@ -225,12 +224,6 @@ final class AssistantUITests: XCTestCase {
         field.tap()
         field.typeText(text)
         app.buttons["assistant.send"].tap()
-        dismissKeyboard()
-    }
-
-    private func dismissKeyboard() {
-        let done = app.buttons["assistant.keyboardDone"]
-        if done.exists { done.tap() }
     }
 
     private func waitForCount(_ query: XCUIElementQuery, atLeast count: Int) -> Bool {

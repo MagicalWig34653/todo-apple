@@ -61,7 +61,7 @@ public struct AssistantConversation: Decodable, Sendable, Equatable, Identifiabl
     public let context: Context?
 }
 
-public struct AssistantSource: Decodable, Sendable, Equatable {
+public struct AssistantSource: Decodable, Sendable, Hashable {
     public let kind: String
     public let id: UUID
     public let title: String

@@ -50,12 +50,13 @@ struct FeedView: View {
                 if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
                 if !Self.debugPostsOnly { ForMeSection(model: forMe) { await reload() } }
                 if showsAgentOverview { AgentOverviewCard() }
+                if !app.assistant.requests.isEmpty, !Self.debugPostsOnly { AssistantRequestsSection() }
                 if model.unsupported {
                     EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)
                 } else if !model.state.loaded {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
                     else { SkeletonRows(count: 5) }
-                } else if model.state.isEmpty && today.isEmpty && model.confirmationCards.isEmpty {
+                } else if model.state.isEmpty && today.isEmpty && model.confirmationCards.isEmpty && app.assistant.requests.isEmpty {
                     EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
                 } else {
                     if !model.confirmationCards.isEmpty, !Self.debugPostsOnly { confirmations }
@@ -123,11 +124,12 @@ struct FeedView: View {
 
     private func reload() async {
         async let mine: Void = forMe.load(app)
-        guard showsAgentOverview else { await model.load(app); await mine; return }
+        async let assistant: Void = app.assistant.loadRequests(app)
+        guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant); return }
         async let feed: Void = model.load(app)
         async let summary: Void = app.refreshCommandSummary()
         async let agenda: Void = app.reloadAgenda()
-        _ = await (mine, feed, summary, agenda)
+        _ = await (mine, assistant, feed, summary, agenda)
     }
 
     private func todaySection(_ tasks: [TodoTask]) -> some View {

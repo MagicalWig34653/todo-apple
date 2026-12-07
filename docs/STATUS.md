@@ -1,5 +1,11 @@
 # Apple – Status
 
+## 07.12.2026 Chat 10b App: Assistent auf iPhone, iPad, Mac (Auftrag f-74d1d877, Karte F23E453D, Branch `k4/chat-10b-app`)
+- Knopf „Assistent“ in der Leiste: iPhone als Blatt, iPad/Mac als rechte Spalte (`AssistantView`, `AssistantModel`, Regeln in `TodoCore/AssistantChat`). Fragen, Antwort mit Quellen, Abbrechen, Zurückziehen, Noch einmal senden, frühere Gespräche, Zugang anfragen und freigeben („Für dich“).
+- 7B4DCABF: Mitteilungen des Assistenten (`kind: assistant`, `TODO_ASSISTANT`) öffnen genau das Gespräch, eine Anfrage „Für dich“; Schalter „Assistent“ in den Mitteilungs-Einstellungen. Nicht enthalten: Aktionskarten (10c).
+- Nachweise: UI-Tests `AssistantUITests` gegen echtes Backend und echten `todo-runner` (Modell ersetzt durch `scripts/assistant-fake-claude.py`; `testRealAnswer` mit echter CLI), `AssistantChatTests`, `AssistantColumnTests`. Braucht `TODO_UITEST_RUNNER_BIN`, `TODO_UITEST_SEEDS=CHAT`, je Methode ein frisches Backend.
+- Mac-Bildlauf: `E2E_ASSISTANT_RUNNER=<todo-runner> TODO_DEBUG_WINDOW_ONLY=assistant VERIFY_SCREENS=assistant scripts/mac-window-e2e.sh <App>`.
+
 ## Nachtrag 07.12.2026 Überblick-Filter: Nachforderung der Abnahme f-e3c02b20 (nur Tests, Testskript, Doku)
 - Mac: `OverviewFilterStatesMacTests` (6) prüft Meilenstein lädt, Fehler mit „Erneut versuchen“, Hinweis über 200 Karten und Leerzustand je vorher/während/nachher, hell/dunkel; Todo-macOS 92 grün. Bilder und Inventar im Nachweisordner `todolino-apple-46/`.
 - Ganze iOS-UI-Suite auf dem App-Stand von Build 46: 225 Tests, 148 bestanden, 75 übersprungen, 2 rot (`IncomingCallUITests.testAnsweredCall…`: Test erwartet den alten Leertext; iOS zeigt seit 48BD0E19 `brain.emptyHintCall`, daneben sagt die Anrufkarte noch „Telefonieren geht noch nicht“). Eigene Karte nötig. Übersicht `tests/ui-suite.md`.

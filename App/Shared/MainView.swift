@@ -76,8 +76,11 @@ struct MainView: View {
         // Compact width: task detail as a sheet. Regular width (iPad, Mac): inspector column in `SplitLayout`.
         // Only a dismissal of the presentation in use closes the task: a text size change swaps sheet and inspector, and
         // the one that goes away must not take the open task with it.
-        .sheet(item: Binding(get: { detailAsSheet ? model.path.last : nil }, set: { if $0 == nil, model.detailAsSheet { model.path = [] } })) { task in
+        // Regular width with the assistant in the right column: a card opened from there comes as a sheet, the column stays.
+        .sheet(item: Binding(get: { detailAsSheet ? model.path.last : model.cardOverAssistant }, set: { if $0 == nil { model.closeDetailSheet(compact: detailAsSheet) } })) { task in
             NavigationStack { TaskDetailView(task: task) }
+                // iPhone: the assistant for this card lies over its sheet.
+                .modifier(AssistantSheet(shown: detailAsSheet))
                 .environment(model).environment(meta)
                 // Sheets do not inherit the root tint; without this, bordered buttons in the detail turned system blue.
                 .tint(.brand)
@@ -86,6 +89,7 @@ struct MainView: View {
                 #endif
                 .presentationDragIndicator(.visible)
         }
+        .modifier(AssistantSheet(shown: detailAsSheet && model.path.last == nil))
         .sheet(item: $shareProject) { ShareView(project: $0) }
         // Card 80738AEA: a sheet instead of an alert, so the new project can join groups right away.
         .sheet(isPresented: newProjectPresented) { NewProjectSheet(parentID: newProjectParent ?? nil).environment(model).tint(.brand) }
@@ -170,6 +174,7 @@ struct SplitLayout: View {
         } detail: {
             NavigationStack {
                 SidebarScreen(item: model.selection)
+                    .toolbar { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
             }
             .safeAreaInset(edge: .bottom) { SyncStatusBar() }
             .modifier(DetailInspector(placed: !isPad, shows: showsInspector))
@@ -208,7 +213,10 @@ private struct PadDetailColumn: ViewModifier {
         if placed {
             HStack(spacing: 0) {
                 content
-                if shows, let task = model.path.last {
+                if shows, model.assistant.isOpen {
+                    Divider().ignoresSafeArea()
+                    AssistantPanel(style: .column).frame(width: width)
+                } else if shows, let task = model.path.last {
                     Divider().ignoresSafeArea()
                     NavigationStack { TaskDetailView(task: task) }
                         .id(task.id)
@@ -230,9 +238,15 @@ private struct DetailInspector: ViewModifier {
 
     func body(content: Content) -> some View {
         if placed {
-            content.inspector(isPresented: Binding(get: { shows && model.path.last != nil }, set: { if !$0, !model.detailAsSheet { model.path = [] } })) {
+            content.inspector(isPresented: Binding(get: { shows && (model.assistant.isOpen || model.path.last != nil) }, set: {
+                guard !$0, !model.detailAsSheet else { return }
+                if model.assistant.isOpen { model.assistant.close() } else { model.path = [] }
+            })) {
                 // Empty while hidden: leftover content would keep its bar buttons behind the sheet (and load the task twice).
-                if shows, let task = model.path.last {
+                if shows, model.assistant.isOpen {
+                    AssistantPanel(style: .column)
+                        .inspectorColumnWidth(min: InspectorMetrics.min, ideal: InspectorMetrics.ideal, max: InspectorMetrics.max)
+                } else if shows, let task = model.path.last {
                     NavigationStack { TaskDetailView(task: task) }
                         .id(task.id)
                         .inspectorColumnWidth(min: InspectorMetrics.min, ideal: InspectorMetrics.ideal, max: InspectorMetrics.max)

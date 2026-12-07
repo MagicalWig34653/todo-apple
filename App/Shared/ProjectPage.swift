@@ -80,6 +80,9 @@ struct ProjectView: View {
         #endif
         .task(id: refreshKey) { await board.load(model) }
         .onAppear { title = project?.name ?? ""; descriptionText = project?.description ?? "" }
+        .onChange(of: model.projectChatRequest, initial: true) {
+            if model.projectChatRequest == projectID { tab = .chat; model.projectChatRequest = nil }
+        }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }
         .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brand) } }
         .sheet(isPresented: $showDeploy) { if let project { DeployTargetsSheet(project: project).environment(model).tint(.brand) } }
@@ -157,6 +160,10 @@ struct ProjectView: View {
         ToolbarItem(placement: .navigation) { breadcrumb }
         #endif
         // While a task is open in the iPad inspector its own bar is shown; the project actions would pile up next to it.
+        #if os(iOS)
+        // Regular width has the button on the detail column (`SplitLayout`).
+        if sizeClass != .regular { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
+        #endif
         if let project, model.path.isEmpty {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { showOptions = true } label: { Label("project.display", systemImage: "line.3.horizontal.decrease.circle") }
