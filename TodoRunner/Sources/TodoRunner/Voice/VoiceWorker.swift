@@ -14,6 +14,8 @@ public struct VoiceWorkerSettings: Sendable {
     public var pollInterval: Duration = .seconds(5)
     /// Scratch directory for incoming and generated audio. Emptied at start; per-job folders are removed after every job.
     public var workDirectory: URL
+    /// Capabilities of other workers sharing the heartbeat (the server keeps only the last report).
+    public var extraCapabilities: @Sendable () -> [String] = { [] }
     public var now: @Sendable () -> Date = { Date() }
     /// Log lines contain job ids and codes only, never audio, transcripts or reply texts.
     public var log: @Sendable (String) -> Void = { _ in }
@@ -56,7 +58,7 @@ public actor VoiceWorker {
     @discardableResult
     public func reportCapabilities() async -> [String]? {
         await refreshReadiness()
-        do { return try await server.heartbeat(capabilities: capabilities()) }
+        do { return try await server.heartbeat(capabilities: capabilities() + settings.extraCapabilities()) }
         catch { settings.log("Sprach-Heartbeat fehlgeschlagen: \(Self.describe(error))"); return nil }
     }
 

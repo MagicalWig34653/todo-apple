@@ -65,7 +65,7 @@ public struct URLSessionVoiceServer: VoiceServer {
         self.baseURL = baseURL; self.token = token; self.session = session
     }
 
-    private func request(_ method: String, _ path: String, query: [String: String] = [:], timeout: TimeInterval = 30) -> URLRequest {
+    func request(_ method: String, _ path: String, query: [String: String] = [:], timeout: TimeInterval = 30) -> URLRequest {
         var components = URLComponents(url: baseURL.appending(path: path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { components.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) } }
         var request = URLRequest(url: components.url!, timeoutInterval: timeout)
@@ -74,7 +74,7 @@ public struct URLSessionVoiceServer: VoiceServer {
         return request
     }
 
-    private func json(_ method: String, _ path: String, _ body: some Encodable) throws -> URLRequest {
+    func json(_ method: String, _ path: String, _ body: some Encodable) throws -> URLRequest {
         var request = request(method, path)
         request.httpBody = try JSONEncoder().encode(body)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -82,9 +82,9 @@ public struct URLSessionVoiceServer: VoiceServer {
         return request
     }
 
-    private struct Failure: Decodable { var reason: String? }
+    struct Failure: Decodable { var reason: String? }
 
-    private func perform(_ request: URLRequest, upload: Data? = nil) async throws -> (Data, Int) {
+    func perform(_ request: URLRequest, upload: Data? = nil) async throws -> (Data, Int) {
         let data: Data, response: URLResponse
         do {
             if let upload { (data, response) = try await session.upload(for: request, from: upload) }
@@ -105,7 +105,7 @@ public struct URLSessionVoiceServer: VoiceServer {
         return (data, http.statusCode)
     }
 
-    private func decode<R: Decodable>(_ data: Data) throws -> R {
+    func decode<R: Decodable>(_ data: Data) throws -> R {
         do { return try URLSessionRunnerServer.makeDecoder().decode(R.self, from: data) } catch { throw RunnerServerError.invalidResponse }
     }
 
