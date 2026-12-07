@@ -84,6 +84,18 @@ final class PhoneProtocolTests: XCTestCase {
     }
 }
 
+// MARK: Free conversation
+
+final class PhoneAnswerTests: XCTestCase {
+    func testAnswerTextOfAFreeQuestionStaysUntilTheNextEntry() {
+        var state = PhoneCallState()
+        state.apply(event(#"{"type":"answer","text":"Zwei Karten laufen."}"#))
+        XCTAssertEqual(state.answer, "Zwei Karten laufen.")
+        state.apply(event(itemJSON))
+        XCTAssertNil(state.answer)
+    }
+}
+
 // MARK: Test doubles
 
 private actor FakeStream: PhoneStream {

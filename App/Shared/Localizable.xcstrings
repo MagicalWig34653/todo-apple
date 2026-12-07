@@ -2,6 +2,26 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "phone.hint.ask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst auch fragen, z. B. „Wie steht es?“"
+          }
+        }
+      }
+    },
+    "phone.answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort"
+          }
+        }
+      }
+    },
     "phone.start.serverTooOld.title": {
       "localizations": {
         "de": {
@@ -257,7 +277,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Gespräch hörst du deine offenen Fragen und antwortest per Stimme. Dein Server schickt den Ton und die Fragetexte an OpenAI, das kostet Geld bis zu deiner Monatsgrenze. Fragen aus Kubus-Projekten werden nicht vorgelesen. Nenne keine Passwörter und keine Patientendaten."
+            "value": "Im Gespräch hörst du deine offenen Fragen und kannst nach dem Stand deiner Karten fragen. Dein Server schickt dafür den Ton, die Fragetexte und die erfragten Kartenstände an OpenAI, das kostet Geld bis zu deiner Monatsgrenze. Inhalte aus Kubus-Projekten werden nicht vorgelesen. Nenne keine Passwörter und keine Patientendaten."
           }
         }
       }

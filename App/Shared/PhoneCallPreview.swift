@@ -2,7 +2,7 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused|signedout|streamblocked`
+// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|answer|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused|signedout|streamblocked`
 
 private actor PreviewStream: PhoneStream {
     private var queue: [PhoneServerEvent]
@@ -60,6 +60,9 @@ private struct PreviewBackend: PhoneBackend {
         var events: [PhoneServerEvent] = [.state(scene == "speaking" ? "Z3" : scene == "waiting" ? "Z4" : "Z2")]
         events.append(.usage(PhoneUsage(usedCents: used.0, limitCents: 500, warning: used.1, label: used.2)))
         if let decoded = PhoneServerEvent.decode(Data(item.utf8)) { events.append(decoded) }
+        if scene == "answer" {
+            events.append(.answer("Zwei Karten laufen gerade: „Fußzeile prüfen“ und „Server entschlacken“. Auf dich wartet eine Frage."))
+        }
         if scene == "limit" {
             events += [.usage(PhoneUsage(usedCents: 500, limitCents: 500, warning: true, reached: true, label: "5 € von 5 €")), .state("Z8"), .ended("grenze")]
         }

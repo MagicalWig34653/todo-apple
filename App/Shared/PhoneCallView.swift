@@ -20,7 +20,7 @@ struct PhoneCallButton: ViewModifier {
     private let consent = UserDefaultsVoiceConsentStore()
 
     /// Own consent: unlike voice messages (processed on the Mac), a call goes to OpenAI.
-    private var consentServer: String { "\(app.client?.baseURL.absoluteString ?? "")|gespraech" }
+    private var consentServer: String { "\(app.client?.baseURL.absoluteString ?? "")|gespraech2" }
 
     func body(content: Content) -> some View {
         content
@@ -199,7 +199,13 @@ struct PhoneCallView: View {
             if !ended { hints }
             ScrollView {
                 VStack(spacing: Space.l) {
-                    if ended { endSummary } else { statusLine; if let item = state.item { card(item) } }
+                    if ended { endSummary } else {
+                        statusLine
+                        Text("phone.hint.ask").font(.footnote).foregroundStyle(Color.textSecondary)
+                            .multilineTextAlignment(.center).accessibilityIdentifier("phone.hint.ask")
+                        if let answer = state.answer { answerCard(answer) }
+                        if let item = state.item { card(item) }
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, Space.s)
@@ -334,6 +340,16 @@ struct PhoneCallView: View {
             Text(status.key).font(.headline).multilineTextAlignment(.center)
                 .accessibilityIdentifier("phone.status")
         }
+    }
+
+    private func answerCard(_ text: String) -> some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            Text("phone.answer").font(.footnote.weight(.semibold)).foregroundStyle(Color.textSecondary)
+            Text(text).accessibilityIdentifier("phone.answer.text")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Space.m)
+        .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: 16))
     }
 
     private func card(_ item: PhoneItem) -> some View {
