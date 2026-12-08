@@ -100,3 +100,5 @@
   endgültig, ein Tipp daneben reicht sonst. Die PWA löscht noch ohne Rückfrage (Hinweis ans Brain).
 - 07.12.2026 Assistent, Runner aus: „Du bekommst dann eine Mitteilung.“ steht nur, wenn der Server `notify` meldet (APNs, angemeldetes
   Gerät, Schalter an). Grund: sonst wäre es ein falsches Versprechen.
+- 08.12.2026 Assistent, Rückfrage beim Löschen: in der Gesprächszeile mit „Abbrechen“ und „Gespräch löschen“, kein Systemdialog. Grund:
+  dessen Rot auf der Glasblase erreicht nur 2,9:1 (Abnahme f-74d1d877 Runde 2), und iPhone/iPad zeigen darin kein „Abbrechen“.

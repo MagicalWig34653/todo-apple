@@ -13,6 +13,7 @@
 - Gemergt: PR #59 (`d7f19f5`) und PR #61 (`6936ac3`). Build 51 (0.1.1, iOS und macOS) aus `2dfea06` archiviert, **noch nicht hochgeladen**: es fehlt die Bildprüfung des Brains (`orchestrator/runtime/nachweise/todolino-apple-51.json`, `todolino-apple-mac-51.json`, Feld `upload_befehl`). 49 und 50 stecken in 51.
 - Abnahme f-74d1d877 (Block) behoben: „Löschen“ fragt nach; Knöpfe in den Hinweiskästen und „Löschen“ kontrastreicher; „Für dich“ zählt die Assistent-Anfrage mit (kein „Nichts wartet“ darüber); iPad-Spaltenkopf nicht mehr schwarz; Bilder für „Abo ausgelastet“, alle Mac-Zustände und die Mitteilung als Folge. `ChatTabUITests` brauchen je Darstellung einen frischen Seed (so grün 4/4); zwei lastabhängige Runner-Tests robust gemacht (TodoRunner 174/0).
 - Endstand (08.12.): TodoCore 772/0 (50 übersprungen), TodoRunner 174/0, Mac 102/0, `AssignmentUITests` 12/12, `TodoUITests` grün (ein Konto-Menü-Test erst beim zweiten Versuch), CI grün.
+- Abnahme Runde 2 (08.12.): Rückfrage beim Löschen steht in der Zeile statt im Systemdialog (Kontrast 5,7:1 und mehr, sichtbares „Abbrechen“); die übrigen unausgefüllten Assistent-Knöpfe im selben lesbaren Stil. `AssistantUITests` grün (iPhone und iPad, hell und dunkel), Mac 102/0.
 - Offen (Nit): „‹ Zurück“ statt „‹ Zurück zum Gespräch“, Lücken bei mehreren Quellen-Chips.
 
 ## 07.12.2026 Bildbögen Build 48 neu (Auftrag f-a5f7a1c2, kein App-Code)
