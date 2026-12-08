@@ -1,9 +1,9 @@
 # Apple – Status
 
-## 08.12.2026 Wächter/Runner: Konzept Fassung 3 (Karte CE056BDA, f-7f989c91, Branch `k4/waechter-app-konzept-v3`, kein App-Code)
-- `design/waechter/`: `konzept.md`, `Todolino-Waechter-Konzept-v3.pdf` (10 Seiten, „Menüleiste“ und „Fenster“, hell und dunkel; v2 ist überholt und entfernt, Git `3214f29`), `mockups.mjs`, `pruefen.sh`.
+## 08.12.2026 Wächter/Runner: Konzept Fassung 3.1 (Karte CE056BDA, f-7f989c91, Branch `k4/waechter-app-konzept-v3`, kein App-Code)
+- `design/waechter/`: `konzept.md`, `Todolino-Waechter-Konzept-v3.1.pdf` (10 Seiten, „Menüleiste“ und „Dieser Mac“, hell und dunkel), `…-v3.1-Anhang.pdf` (4 Seiten, seltene Fälle und Rückfragen), `mockups.mjs`, `pruefen.sh`. Behebt die Befunde der Abnahme zu Fassung 3.
 - Neu erzeugen: `sparsam node design/waechter/mockups.mjs <Ordner mit @playwright/test>` (bricht ab, wenn etwas abgeschnitten ist), dann `design/waechter/pruefen.sh`.
-- Offen: Linos Ja zu Fassung 3. Danach Paket 0 (PR 1 in `todolino-waechter`) und Paket 1 (Erprobung der Verbindung Todolino-App ↔ Menüleiste). Globale Doku im Hauptrepo erst nach dem Ja.
+- Offen: Linos Ja zu Fassung 3.1. Danach Paket 0 (PR 1 in `todolino-waechter`) und Paket 1 (Erprobung der Verbindung Todolino-App ↔ Menüleiste). Globale Doku im Hauptrepo erst nach dem Ja.
 
 ## 07.12.2026 Telefon: freies Gespräch in der App (Karte 691C652C, f-728de967, Branch `k7/telefon-freies-gespraech`)
 - Gesprächsansicht: Hinweis „Du kannst auch fragen“, Antwort-Karte; neue Einwilligung (Schlüssel `|gespraech2`). Server: `voice.yaml` 1.7.0, braucht Deploy.
