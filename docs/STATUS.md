@@ -5,6 +5,8 @@
 - PR #24 auf den aktuellen main gebracht (Zweig k4/loeschbuendel-app); `server_error` je Antrag (Server todo 3b21a61c) lässt den Antrag offen und sagt, was gelöscht ist.
 - Grün: TodoCore 796 (51 übersprungen), Mac-Tests, `DeletionBundleUITests` iPhone und iPad, hell und dunkel, gegen echtes Backend (todo 136bb0a9, SQLite) mit `TODO_UITEST_BUNDLES=1`; die Datenbank verweigert dabei per Trigger einen Antrag.
 - Bilder Mac: `DeletionBundleStatesMacTests` (`TEST_RUNNER_TODO_TOUR_OUT`).
+- UI-Suite für „Für dich“ und Push grün (`ConfirmationOrder`, `Geruest`, `Push*`, `TodoUITests`, `SidebarAttention` je mit eigenem Seed). `testConfirmationsRejectAndConfirmByName` scrollt jetzt, weil die zweite Karte unter der Anruf-Leiste begann.
+- Vorbestehend rot, auch auf unverändertem main: `NowBlockUITests/testTwoScreenshotsOfOneBuildBothShow` („Jetzt screen appears“).
 
 ## 08.12.2026 Chat 10c App: Nachforderungen der Abnahme (`6e726c3`)
 
