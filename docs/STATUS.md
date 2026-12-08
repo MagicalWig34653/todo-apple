@@ -6,6 +6,7 @@
 - Runner neu gebaut, signiert, installiert; der Dienst wartet auf die einmalige Schlüsselbund-Freigabe am Mac. Bis dahin laufen auch Sprachaufträge nicht; die Antwort des Assistenten ist Ende zu Ende noch nicht belegt.
 - App sagt jetzt, welches gekoppelte Gerät den Assistenten nicht kann (`RunnerGap`), Bilder in `docs/screenshots/assistent-runner-ecba4f15/`.
 - Grün: TodoCore 797 (51 übersprungen), `AssistantUITests` Zustände iPhone hell und dunkel, Mac-Tests 104. Mac-Tests nur ad-hoc ohne Sandbox: mit Sandbox hängt der Testwirt vor `main` in `_libsecinit_appsandbox`.
+- Build 57 (0.1.1, `f7df9c1`) iOS und macOS archiviert, **nicht hochgeladen**: Upload-Tor wartet auf die Bildsichtung des Brain (Nachweise `runtime/nachweise/todolino-apple{,-mac}-57.json`, dort `upload_befehl`; „Was testen“ in `todolino-apple-ecba4f15/was-testen-de.txt`). Danach Gruppe „ich“, „Was testen“ setzen und per `asc` prüfen. Mac-Tests inzwischen 108 (neu: `AssistantRunnerGapMacTests`).
 
 ## 08.12.2026 – E0BAE513 Nachlieferung Upload-Tor Build 56 (f-fc17d9ff, Branch `k4/upload56-nachweis`)
 
