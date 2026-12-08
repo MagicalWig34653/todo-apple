@@ -1,9 +1,9 @@
 # Apple – Status
 
 ## 08.12.2026 Wächter/Runner-Mac-App: Konzept (Karte CE056BDA, f-2719de6b, Branch `k4/waechter-app-konzept`, kein App-Code)
-- `design/waechter/`: `konzept.md` (Bestand und Lücken, Pakete 0 bis 4, Frage an Lino), `Todolino-Waechter-Konzept-v1.pdf` (39 Seiten, hell und dunkel), `mockups.mjs`.
+- `design/waechter/`: `konzept.md` (Bestand und Lücken, Pakete 0 bis 4, Frage an Lino), `Todolino-Waechter-Konzept-v2.pdf` (64 Seiten, hell und dunkel; v1 ist überholt und entfernt), `mockups.mjs`.
 - Neu erzeugen: `sparsam node design/waechter/mockups.mjs <PWA>/web` (bricht ab, wenn etwas abgeschnitten ist).
-- Offen: Linos Antwort „Runner in die Wächter-App?“ (Vorschlag in `docs/entscheidungen.md`). Danach Paket 0 (PR 1 in `todolino-waechter`) und Paket 1. Globale Doku im Hauptrepo erst nach der Entscheidung.
+- Offen: Linos Antwort „Welchen der drei Entwürfe bauen?“ (Empfehlung 1) (Vorschlag in `docs/entscheidungen.md`). Danach Paket 0 (PR 1 in `todolino-waechter`) und Paket 1. Globale Doku im Hauptrepo erst nach der Entscheidung.
 
 ## 07.12.2026 Telefon: freies Gespräch in der App (Karte 691C652C, f-728de967, Branch `k7/telefon-freies-gespraech`)
 - Gesprächsansicht: Hinweis „Du kannst auch fragen“, Antwort-Karte; neue Einwilligung (Schlüssel `|gespraech2`). Server: `voice.yaml` 1.7.0, braucht Deploy.
