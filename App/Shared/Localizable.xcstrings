@@ -32,6 +32,26 @@
         }
       }
     },
+    "phone.entry.noRoute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server fehlt der Zugang zu OpenAI. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.entry.noRoute.by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server fehlt der Zugang zu OpenAI. %@ kann das einrichten. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
     "phone.entry.notAllowed.by %@": {
       "localizations": {
         "de": {
