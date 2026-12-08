@@ -153,6 +153,7 @@ public enum ConfirmationRules {
         case "version_conflict": "confirm.fail.conflict"
         case "connection_revoked": "confirm.fail.revoked"
         case "request_expired": "confirm.done.expired"
+        case "server_error": "confirm.fail.server"
         default: "confirm.fail.other"
         }
     }
@@ -303,8 +304,7 @@ public enum BundleRules {
     }
 
     /// What a decided card says about the entries the person left open; nil when all were decided.
-    public static func leftOpen(total: Int, decided: Int) -> BundleText? {
-        let open = total - decided
+    public static func leftOpen(_ open: Int) -> BundleText? {
         return open <= 0 ? nil : BundleText("bundle.left.\(plural(open))", [.number(open)])
     }
 
@@ -333,6 +333,12 @@ public enum BundleRules {
     /// An outcome is shown as a failure only when something other than "already decided" went wrong.
     public static func failed(_ o: BundleOutcome) -> Bool { o.codes.contains { $0 != "already_decided" } }
 
+    /// The server failed for the whole call: part of it may have run, so "did not get through" would be wrong.
+    public static func serverFailure(_ error: any Error) -> BundleText? {
+        guard case .server(let status, _) = error as? APIError, status >= 500 else { return nil }
+        return BundleText("bundle.error.server", [.number(status)])
+    }
+
     public static func sendError(_ reason: String) -> BundleText { BundleText("bundle.error.send", [.text(reason)]) }
 }
 
@@ -344,8 +350,13 @@ extension APIClient {
         var results: [BundleDecideResult] = []
         for start in stride(from: 0, to: ids.count, by: 500) {
             let chunk = Array(ids[start..<min(start + 500, ids.count)])
-            let response: Response = try await send("POST", "v1/action-requests/decide", body: Body(decision: decision, ids: chunk))
-            results += response.results
+            do {
+                let response: Response = try await send("POST", "v1/action-requests/decide", body: Body(decision: decision, ids: chunk))
+                results += response.results
+            } catch where !results.isEmpty {
+                // An earlier call of this tap went through: report what it did, the rest stays open.
+                return results + ids[start...].map { BundleDecideResult(id: $0, state: nil, code: "server_error") }
+            }
         }
         return results
     }

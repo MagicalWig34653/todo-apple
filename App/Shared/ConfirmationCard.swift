@@ -133,9 +133,10 @@ struct BundleCard: View {
     let bundle: ConfirmationBundle
     /// Set once decided; the card then shows only the outcome.
     let outcome: BundleOutcome?
+    var stillOpen = 0
     let busy: Bool
-    /// The reason a decision could not be sent.
-    var error: String?
+    /// Why a decision could not be sent.
+    var error: BundleText?
     var highlighted = false
     @Binding var expanded: Bool
     @Binding var deselected: Set<UUID>
@@ -154,7 +155,7 @@ struct BundleCard: View {
                     .foregroundStyle(BundleRules.failed(outcome) ? Color.dueOverdue : Color.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("bundle.outcome")
-                if let left = BundleRules.leftOpen(total: bundle.count, decided: outcome.done + outcome.failed) {
+                if let left = BundleRules.leftOpen(stillOpen) {
                     Text(verbatim: left.localized)
                         .font(.subheadline).foregroundStyle(Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -266,7 +267,7 @@ struct BundleCard: View {
             Text("bundle.final \(bundle.expiresAt.formatted(date: .abbreviated, time: .shortened))")
                 .font(.caption).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
             if let error {
-                Text(verbatim: BundleRules.sendError(error).localized)
+                Text(verbatim: error.localized)
                     .font(.subheadline).foregroundStyle(Color.dueOverdue)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("bundle.error")
@@ -389,8 +390,8 @@ private struct BundlePreview: View {
         ScrollView {
             VStack(spacing: Space.m) {
                 BundleCard(bundle: bundle, outcome: nil, busy: false, expanded: $expanded, deselected: $deselected) { _ in }
-                BundleCard(bundle: bundle, outcome: BundleOutcome(decision: .confirm, done: 2, failed: 1, codes: ["forbidden"]),
-                           busy: false, expanded: .constant(false), deselected: .constant([])) { _ in }
+                BundleCard(bundle: bundle, outcome: BundleOutcome(decision: .confirm, done: 2, failed: 1, codes: ["server_error"]),
+                           stillOpen: 1, busy: false, expanded: .constant(false), deselected: .constant([])) { _ in }
             }
             .padding(Space.page)
             .readableWidth()

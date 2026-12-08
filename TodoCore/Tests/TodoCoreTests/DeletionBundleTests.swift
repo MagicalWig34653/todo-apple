@@ -196,14 +196,66 @@ final class DeletionBundleTests: XCTestCase {
     }
 
     func testADecidedCardSaysWhatIsStillOpenAndItemsCarryTheAttachment() throws {
-        XCTAssertNil(BundleRules.leftOpen(total: 3, decided: 3))
-        XCTAssertEqual(BundleRules.leftOpen(total: 42, decided: 40), BundleText("bundle.left.other", [.number(2)]))
-        XCTAssertEqual(BundleRules.leftOpen(total: 2, decided: 1), BundleText("bundle.left.one", [.number(1)]))
+        XCTAssertNil(BundleRules.leftOpen(0))
+        XCTAssertEqual(BundleRules.leftOpen(2), BundleText("bundle.left.other", [.number(2)]))
+        XCTAssertEqual(BundleRules.leftOpen(1), BundleText("bundle.left.one", [.number(1)]))
         let json = #"{"id":"6F1B7D0E-0000-4000-8000-000000000001","name":"a.png","attachmentID":"6F1B7D0E-0000-4000-8000-000000000002","mediaType":"image/png"}"#
         let item = try JSONDecoder().decode(ConfirmationBundle.Item.self, from: Data(json.utf8))
         XCTAssertEqual(item.attachmentID?.uuidString, "6F1B7D0E-0000-4000-8000-000000000002")
         XCTAssertTrue(item.isImage)
         let plain = try JSONDecoder().decode(ConfirmationBundle.Item.self, from: Data(#"{"id":"6F1B7D0E-0000-4000-8000-000000000001","name":"x"}"#.utf8))
         XCTAssertNil(plain.attachmentID)
+    }
+
+    // MARK: server_error (server card DCF70AB8): the database failed for exactly this entry, it stays open
+
+    private func serverError(_ index: Int) -> BundleDecideResult { BundleDecideResult(id: ids[index], state: nil, code: "server_error") }
+
+    func testAnEntryWithServerErrorStaysOpenAndIsNamed() throws {
+        var state = FeedState()
+        let b = bundle(Array(ids.prefix(3)))
+        state.replace(with: page([], [b]))
+        state.decide(b, .confirm, results: [done(0), done(1), serverError(2)])
+
+        let outcome = try XCTUnwrap(state.decisionCards.first?.bundle?.outcome)
+        XCTAssertEqual(text(BundleRules.outcome(outcome)), "2 gelöscht, 1 nicht ausgeführt: Der Server hatte dabei einen Fehler.")
+        XCTAssertEqual(state.decisionCards.first?.bundle?.stillOpen, 1, "the failed entry is not decided")
+        XCTAssertEqual(state.decisionCards.last?.bundle?.bundle.items.map(\.id), [ids[2]], "it stays open below")
+
+        // The server lists the one left as a single request; deciding it ends the hint on the outcome above.
+        let left = single(ids[2], created: 900)
+        state.replace(with: page([left], []))
+        XCTAssertEqual(state.decisionCards.map(\.single?.item.id), [nil, ids[2]])
+        state.decide(left, result: ActionRequest(id: ids[2], tool: "delete_attachment", state: .executed, summary: "", impact: left.impact, agentLabel: nil, result: nil, createdAt: nil, decidedAt: nil, executedAt: nil, expiresAt: left.expiresAt))
+        XCTAssertEqual(state.decisionCards.compactMap(\.bundle).first?.stillOpen, 0)
+    }
+
+    func testRetryingAfterOnlyServerErrorsKeepsOneOutcomeCard() {
+        var state = FeedState()
+        let b = bundle(Array(ids.prefix(2)))
+        state.replace(with: page([], [b]))
+        state.decide(b, .reject, results: [serverError(0), serverError(1)])
+        state.decide(b, .reject, results: [serverError(0), serverError(1)])
+        let cardIDs = state.decisionCards.map(\.id)
+        XCTAssertEqual(cardIDs.count, Set(cardIDs).count, "no card twice")
+        XCTAssertEqual(cardIDs.count, 2, "one outcome and the open bundle")
+    }
+
+    func testAFailedLaterCallStillReportsWhatTheEarlierOnesDid() async throws {
+        let many = (0..<501).map { _ in UUID() }
+        let first = many[0]
+        MockURLProtocol.handler = { _ in
+            MockURLProtocol.seen.count == 1 ? (200, Data(#"{"results":[{"id":"\#(first)","state":"executed","code":"deleted"}]}"#.utf8)) : (500, Data())
+        }
+        let results = try await client.decideActionRequests(many, .confirm)
+        XCTAssertEqual(results.map(\.code), ["deleted", "server_error"])
+        XCTAssertEqual(results.last?.id, many[500])
+    }
+
+    func testAServerFailureOfTheWholeCallSaysThatPartMayHaveRun() throws {
+        let t = try XCTUnwrap(BundleRules.serverFailure(APIError.server(status: 500, reason: nil)))
+        XCTAssertEqual(text(t), "Der Server hatte einen Fehler (Code 500). Ein Teil kann schon entschieden sein: Offen ist, was jetzt noch in der Liste steht. Tippe dafür noch einmal auf deine Wahl.")
+        XCTAssertNil(BundleRules.serverFailure(APIError.transport("offline")))
+        XCTAssertNil(BundleRules.serverFailure(APIError.server(status: 429, reason: nil)))
     }
 }

@@ -23,7 +23,7 @@ final class FeedModel {
     var deselected: [String: Set<UUID>] = [:]
     var expandedBundles: Set<String> = []
     private(set) var decidingBundles: Set<String> = []
-    private(set) var bundleErrors: [String: String] = [:]
+    private(set) var bundleErrors: [String: BundleText] = [:]
 
     /// Pending requests and bundles from the server plus the ones decided in this view (outcome line), in feed order.
     var decisionCards: [FeedDecisionCard] { state.decisionCards }
@@ -56,7 +56,8 @@ final class FeedModel {
             await app.handle(APIError.unauthorized(reason: nil))
         } catch is CancellationError {
         } catch {
-            bundleErrors[key] = String(localized: String.LocalizationValue(AppModel.key(for: error)))
+            bundleErrors[key] = BundleRules.serverFailure(error)
+                ?? BundleRules.sendError(String(localized: String.LocalizationValue(AppModel.key(for: error))))
         }
         decidingBundles.remove(key)
         if decision == .confirm { await app.reload() }

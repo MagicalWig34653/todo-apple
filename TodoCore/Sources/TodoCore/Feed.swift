@@ -135,6 +135,8 @@ public struct FeedBundleCard: Sendable, Equatable {
     public let id: String
     public let bundle: ConfirmationBundle
     public let outcome: BundleOutcome?
+    /// Decided cards: how many entries of the bundle are still undecided.
+    public var stillOpen = 0
 }
 
 /// One entry of the "Bestätigung nötig" section: a single request or a bundle.
@@ -218,6 +220,7 @@ public struct FeedState: Sendable, Equatable {
     public mutating func decide(_ item: FeedConfirmation, result: ActionRequest, below above: [String]? = nil) {
         let above = above ?? cardsAbove(confirmationID: item.id)
         decided.removeAll { $0.card.id == item.id.uuidString }
+        answered.insert(item.id)
         decided.append(DecidedCard(card: .single(FeedConfirmationCard(item: item, result: result)), above: above))
         remove(confirmationID: item.id)
     }
@@ -226,12 +229,13 @@ public struct FeedState: Sendable, Equatable {
     /// `bundle` is the card as it was when the person decided.
     public mutating func decide(_ bundle: ConfirmationBundle, _ decision: BundleDecision, results: [BundleDecideResult], below above: [String]? = nil) {
         let above = above ?? cardsAbove(cardID: bundle.key)
-        let ids = Set(results.map(\.id))
         guard let first = results.first else { return }
-        answered.formUnion(ids)
+        // `server_error` entries are still open on the server (card DCF70AB8).
+        answered.formUnion(results.filter { $0.code != "server_error" }.map(\.id))
         dropDecidedBundleItems()
         let card = FeedBundleCard(id: "\(bundle.key)#\(first.id.uuidString)", bundle: bundle,
                                   outcome: BundleOutcome(decision: decision, results: results))
+        decided.removeAll { $0.card.id == card.id }
         decided.append(DecidedCard(card: .bundle(card), above: above))
     }
 
@@ -254,7 +258,12 @@ public struct FeedState: Sendable, Equatable {
         }
         for d in decided {
             let index = cards.lastIndex { d.above.contains($0.id) }.map { $0 + 1 } ?? 0
-            cards.insert(d.card, at: index)
+            var card = d.card
+            if case .bundle(var b) = card {
+                b.stillOpen = b.bundle.items.filter { !answered.contains($0.id) }.count
+                card = .bundle(b)
+            }
+            cards.insert(card, at: index)
         }
         return cards
     }

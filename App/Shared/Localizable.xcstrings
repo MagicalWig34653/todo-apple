@@ -17162,6 +17162,28 @@
           }
         }
       }
+    },
+    "confirm.fail.server": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hatte dabei einen Fehler."
+          }
+        }
+      }
+    },
+    "bundle.error.server": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server hatte einen Fehler (Code %lld). Ein Teil kann schon entschieden sein: Offen ist, was jetzt noch in der Liste steht. Tippe dafür noch einmal auf deine Wahl."
+          }
+        }
+      }
     }
   }
 }

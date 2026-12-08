@@ -184,7 +184,7 @@ struct FeedView: View {
         case .bundle(let card):
             let key = card.bundle.key
             let pending = card.outcome == nil
-            BundleCard(bundle: card.bundle, outcome: card.outcome,
+            BundleCard(bundle: card.bundle, outcome: card.outcome, stillOpen: card.stillOpen,
                        busy: pending && model.decidingBundles.contains(key),
                        error: pending ? model.bundleErrors[key] : nil,
                        highlighted: pending && card.bundle.items.contains { $0.id == model.highlightedConfirmation },
