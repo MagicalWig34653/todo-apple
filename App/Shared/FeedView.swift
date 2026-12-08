@@ -477,6 +477,10 @@ private struct NeedsYouCard: View {
                     }
                 }
             }
+            #if os(iOS)
+            // Card 18ADA170: every open question in "Braucht dich" offers a conversation about exactly this question.
+            if item.kind == "question", let id = item.questionID { PhoneEntryButton(look: .card, focus: .question(id)) }
+            #endif
         }
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
