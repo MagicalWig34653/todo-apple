@@ -27,6 +27,44 @@ public struct PhoneAccount: Decodable, Equatable, Sendable {
     public let usage: PhoneUsage?
     /// `nil`: the person manages the limit themselves.
     public let limitManagedBy: String?
+    /// The server has the OpenAI key. `nil`: an older server that does not say (card 18ADA170).
+    public let routeConfigured: Bool?
+    /// A Mac runner with the capability `sprache` beat within 90 s. `nil`: an older server that does not say.
+    public let brainReachable: Bool?
+
+    public init(allowed: Bool, usage: PhoneUsage? = nil, limitManagedBy: String? = nil, routeConfigured: Bool? = nil, brainReachable: Bool? = nil) {
+        self.allowed = allowed; self.usage = usage; self.limitManagedBy = limitManagedBy
+        self.routeConfigured = routeConfigured; self.brainReachable = brainReachable
+    }
+
+    /// Order as the server checks a start: right, key, limit. What an older server does not say counts as fine.
+    public var entryState: PhoneEntryState {
+        if !allowed { return .notAllowed }
+        if routeConfigured == false { return .noRoute }
+        if usage?.reached == true { return .limitReached }
+        return .ready
+    }
+
+    /// Only when the server says so: "Mac offline" must never be guessed.
+    public var macOffline: Bool { brainReachable == false }
+}
+
+/// What the entry "Mit dem Brain sprechen" can do right now (card 18ADA170). The entry stays visible in every case.
+public enum PhoneEntryState: Equatable, Sendable { case ready, notAllowed, noRoute, limitReached }
+
+/// A conversation about exactly one question or review (button on a card); without it the whole agenda.
+public struct PhoneFocus: Codable, Equatable, Sendable {
+    public let kind: String
+    public let id: UUID
+    public init(kind: String, id: UUID) { self.kind = kind; self.id = id }
+    public static func question(_ id: UUID) -> PhoneFocus { PhoneFocus(kind: "question", id: id) }
+
+    private enum CodingKeys: String, CodingKey { case kind, id }
+    public func encode(to encoder: any Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(kind, forKey: .kind)
+        try c.encode(id.uuidString.lowercased(), forKey: .id)
+    }
 }
 
 public struct PhoneStart: Decodable, Equatable, Sendable {
@@ -245,7 +283,7 @@ public protocol PhoneStream: Sendable {
 }
 
 public protocol PhoneBackend: Sendable {
-    func startPhoneCall() async throws -> PhoneStart
+    func startPhoneCall(focus: PhoneFocus?) async throws -> PhoneStart
     func openPhoneStream(_ path: String) async throws -> any PhoneStream
     func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws
@@ -274,8 +312,10 @@ public protocol PhoneBackend: Sendable {
     private var sender: Task<Void, Never>?
     private var ending = false
 
-    public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2)) {
-        self.backend = backend; self.audio = audio; self.retryDelay = retryDelay
+    private let focus: PhoneFocus?
+
+    public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2), focus: PhoneFocus? = nil) {
+        self.backend = backend; self.audio = audio; self.retryDelay = retryDelay; self.focus = focus
     }
 
     public func start() async {
@@ -284,7 +324,7 @@ public protocol PhoneBackend: Sendable {
         do { try await audio.start { feed.yield($0) } }
         catch { return fail(.microphone) }
         do {
-            let info = try await backend.startPhoneCall()
+            let info = try await backend.startPhoneCall(focus: focus)
             self.info = info
             state.usage = info.usage
             guard !ending else { try? await backend.endPhoneCall(info.id); return }
@@ -444,14 +484,14 @@ extension APIClient: PhoneBackend {
         try await send("GET", "v1/me/voice-conversation")
     }
 
-    public func startPhoneCall() async throws -> PhoneStart {
-        struct Body: Encodable { let client: String }
+    public func startPhoneCall(focus: PhoneFocus? = nil) async throws -> PhoneStart {
+        struct Body: Encodable { let client: String; let focus: PhoneFocus? }
         #if os(macOS)
         let client = "mac_app"
         #else
         let client = "iphone"
         #endif
-        return try await send("POST", "v1/voice/conversations", body: Body(client: client))
+        return try await send("POST", "v1/voice/conversations", body: Body(client: client, focus: focus))
     }
 
     private func phonePath(_ call: UUID, _ kind: String, _ item: UUID, _ action: String) -> String {

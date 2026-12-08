@@ -37,8 +37,10 @@ private actor PreviewStream: PhoneStream {
 
 private struct PreviewBackend: PhoneBackend {
     let scene: String
+    /// A conversation about one question only (card 18ADA170): the agenda has exactly one entry.
+    var focused = false
 
-    func startPhoneCall() async throws -> PhoneStart {
+    func startPhoneCall(focus: PhoneFocus?) async throws -> PhoneStart {
         if scene == "connecting" { try await Task.sleep(for: .seconds(600)) }
         if scene == "failure" { throw APIError.notFound }
         if scene == "notallowed" { throw APIError.forbidden(reason: nil) }
@@ -54,7 +56,7 @@ private struct PreviewBackend: PhoneBackend {
         let item = """
         {"type":"item","kind":"question","id":"\(UUID().uuidString)","project":"Todolino","task":"Server entschlacken",
          "text":"Sollen wir die alten Sync-Pfade jetzt entfernen?",
-         "options":[{"key":"A","label":"Jetzt entfernen (Empfehlung)"},{"key":"B","label":"Erst nach dem nächsten TestFlight"},{"key":"C","label":"So lassen"}],"recommended":"A","blocking":true,"position":1,"total":3}
+         "options":[{"key":"A","label":"Jetzt entfernen (Empfehlung)"},{"key":"B","label":"Erst nach dem nächsten TestFlight"},{"key":"C","label":"So lassen"}],"recommended":"A","blocking":true,"position":1,"total":\(focused ? 1 : 3)}
         """
         let used = scene == "warning" ? (410, true, "4,10 € von 5 €") : (120, false, "1,20 € von 5 €")
         var events: [PhoneServerEvent] = [.state(scene == "speaking" ? "Z3" : scene == "waiting" ? "Z4" : "Z2")]
@@ -82,7 +84,8 @@ private struct PreviewBackend: PhoneBackend {
     func stop() {}
 }
 
-/// The #brain screen with the real button, consent and call flow on top of the test double.
+/// The real entry on the test double: `scene` is a call scene (see above) or `entry`, `entry-online`, `entry-notallowed`,
+/// `entry-noroute`, `entry-limitreached`, `entry-question` (card 18ADA170); the last shows an open question with its button.
 struct PhoneCallPreviewHost: View {
     let scene: String
     @State private var app = AppModel()
@@ -92,20 +95,53 @@ struct PhoneCallPreviewHost: View {
     private static func status(_ scene: String) -> PhoneAccount? {
         // This scene reaches the limit during the call; a fixed "not reached" would overwrite that.
         if scene == "limit" { return nil }
-        let json = scene == "limit-before"
-            ? #"{"allowed":true,"usage":{"usedCents":500,"limitCents":500,"warning":true,"reached":true,"label":"5 € von 5 €"},"limitManagedBy":"Kim"}"#
-            : #"{"allowed":true,"usage":{"usedCents":120,"limitCents":500,"warning":false,"reached":false,"label":"1,20 € von 5 €"}}"#
+        let usage = #""usage":{"usedCents":120,"limitCents":500,"warning":false,"reached":false,"label":"1,20 € von 5 €"}"#
+        let reached = #""usage":{"usedCents":500,"limitCents":500,"warning":true,"reached":true,"label":"5 € von 5 €"}"#
+        let json = switch scene {
+        case "limit-before": #"{"allowed":true,\#(reached),"limitManagedBy":"Kim"}"#
+        case "entry-limitreached": #"{"allowed":true,"routeConfigured":true,"brainReachable":true,\#(reached),"limitManagedBy":"Kim"}"#
+        case "entry-limitzero": #"{"allowed":true,"routeConfigured":true,"brainReachable":true,"usage":{"usedCents":0,"limitCents":0,"warning":false,"reached":true,"label":"0 € von 0 €"},"limitManagedBy":"Kim"}"#
+        case "entry-notallowed": #"{"allowed":false,"routeConfigured":true,"brainReachable":true,"limitManagedBy":"Lino"}"#
+        case "entry-noroute": #"{"allowed":true,"routeConfigured":false,"brainReachable":true,\#(usage),"limitManagedBy":"Lino"}"#
+        case "entry-online": #"{"allowed":true,"routeConfigured":true,"brainReachable":true,\#(usage)}"#
+        case "entry", "entry-question": #"{"allowed":true,"routeConfigured":true,"brainReachable":false,\#(usage)}"#
+        default: #"{"allowed":true,\#(usage)}"#
+        }
         return try? JSONDecoder().decode(PhoneAccount.self, from: Data(json.utf8))
     }
 
     var body: some View {
-        NavigationStack {
-            BrainContent(model: model)
-                .navigationTitle("view.brain")
-                .modifier(PhoneCallButton(model: model, testCall: { PhoneCall(backend: PreviewBackend(scene: scene), audio: SilentAudio()) }, testAccount: account, testStatus: Self.status(scene)))
+        content
+            .modifier(PhoneEntryHost())
+            .environment(app).environment(TaskMeta())
+            .onAppear {
+                app.phone.testAccount = account
+                app.phone.testStatus = Self.status(scene)
+                app.phone.testCall = { focus in
+                    PhoneCall(backend: PreviewBackend(scene: scene.hasPrefix("entry") ? "run" : scene, focused: focus != nil), audio: SilentAudio(), focus: focus)
+                }
+                model.seedPreview([], outgoing: [])
+            }
+    }
+
+    @ViewBuilder private var content: some View {
+        if scene == "entry-question" {
+            ScrollView {
+                QuestionAnswerView(prompt: "Sollen wir die alten Sync-Pfade jetzt entfernen?", options: ["Jetzt entfernen", "Erst nach dem nächsten TestFlight"],
+                                   asker: "Claude", blocking: true, askedAt: nil, taskTitle: "Server entschlacken", busy: false,
+                                   talkFocus: .question(UUID())) { _ in }
+                    .padding(Space.page)
+            }
+            .background(Color.canvas)
+        } else if scene.hasPrefix("entry") {
+            PhoneTabs()
+        } else {
+            NavigationStack {
+                BrainContent(model: model)
+                    .navigationTitle("view.brain")
+                    .toolbar { ToolbarItem(placement: .topBarTrailing) { PhoneEntryButton(look: .toolbar) } }
+            }
         }
-        .environment(app).environment(TaskMeta())
-        .onAppear { model.seedPreview([], outgoing: []) }
     }
 }
 #endif

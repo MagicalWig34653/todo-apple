@@ -18,7 +18,7 @@ struct BrainView: View {
         BrainContent(model: model)
             .navigationTitle("view.brain")
             #if os(iOS)
-            .modifier(PhoneCallButton(model: model))
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { PhoneEntryButton(look: .toolbar) } }
             #endif
             .task {
                 await model.load(app)
@@ -91,7 +91,9 @@ struct BrainContent: View {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if let usage = model.phoneLimit { PhoneLimitNotice(usage: usage, account: model.phoneAccount) }
+                #if os(iOS)
+                if let usage = app.phone.limit { PhoneLimitNotice(usage: usage, account: app.phone.account) }
+                #endif
                 BrainComposer(model: model)
             }
         }

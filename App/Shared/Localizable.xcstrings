@@ -2,6 +2,86 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "phone.button.question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Brain sprechen"
+          }
+        }
+      }
+    },
+    "phone.button.question.a11y": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit dem Brain über diese Frage sprechen"
+          }
+        }
+      }
+    },
+    "phone.entry.close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schließen"
+          }
+        }
+      }
+    },
+    "phone.entry.notAllowed.by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ kann Gespräche für dich freischalten. Schreiben kannst du dem Brain jederzeit."
+          }
+        }
+      }
+    },
+    "phone.entry.note.limitReached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatsgrenze erreicht. Weiter mit Text."
+          }
+        }
+      }
+    },
+    "phone.entry.note.macOffline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac offline: Das Brain liest deine Antworten, sobald der Mac wieder online ist."
+          }
+        }
+      }
+    },
+    "phone.entry.note.noRoute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht eingerichtet. Tippen für Details."
+          }
+        }
+      }
+    },
+    "phone.entry.note.notAllowed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht freigeschaltet. Tippen für Details."
+          }
+        }
+      }
+    },
     "phone.hint.ask": {
       "localizations": {
         "de": {
@@ -772,6 +852,61 @@
         }
       }
     },
+    "phone.limit.text.zero": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Monatsgrenze für OpenAI steht auf 0 €, es ist nichts frei. Bis du die Grenze anhebst, kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.limit.text.zero.by %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Monatsgrenze für OpenAI steht auf 0 €, es ist nichts frei. %@ kann die Grenze anheben. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.mac.note": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Am Mac noch nicht möglich. Sprechen auf dem iPhone oder im Web, schreiben auch hier."
+          }
+        }
+      }
+    },
+    "phone.mac.text": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Gespräch mit dem Brain läuft auf dem iPhone und im Web. Schreiben kannst du dem Brain am Mac jederzeit."
+          }
+        }
+      }
+    },
+    "phone.mac.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräche gibt es am Mac noch nicht"
+          }
+        }
+      }
+    },
     "phone.start.serverTooOld.title": {
       "localizations": {
         "de": {
@@ -1187,6 +1322,16 @@
         "de": {
           "stringUnit": {
             "state": "translated",
+            "value": "Mit dem Brain sprechen"
+          }
+        }
+      }
+    },
+    "phone.button.short": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
             "value": "Gespräch"
           }
         }
@@ -1367,7 +1512,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gespräch beginnen"
+            "value": "Mit dem Brain sprechen"
           }
         }
       }

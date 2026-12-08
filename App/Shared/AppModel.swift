@@ -35,6 +35,10 @@ final class AppModel {
     enum Phase { case launching, signedOut, signedIn }
 
     var phase: Phase = .launching
+#if os(iOS)
+    /// The entry "Mit dem Brain sprechen" (card 18ADA170): state, consent and call for every place that offers it.
+    let phone = PhoneEntry()
+#endif
     var user: User?
     var capabilities: Capabilities?
     var errorKey: String? { didSet { errorDetail = nil } }
