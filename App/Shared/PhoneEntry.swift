@@ -144,7 +144,7 @@ struct PhoneEntryButton: View {
                 .accessibilityIdentifier(look == .card ? "phone.entry.question" : "phone.entry")
                 if look == .card ? blocked : entry.note != nil, let note = entry.note {
                     HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
-                        if blocked { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.dueToday).accessibilityHidden(true) }
+                        if blocked { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.orange).accessibilityHidden(true) }
                         Text(note)
                     }
                     .font(.caption).foregroundStyle(blocked ? Color.primary : Color.textSecondary)
