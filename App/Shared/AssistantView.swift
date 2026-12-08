@@ -349,7 +349,11 @@ private struct AssistantConversationView: View {
                         emptyState
                     }
                     ForEach(messages) { message in
-                        bubble(message)
+                        if message.hasBubble { bubble(message) }
+                        if let action = message.action {
+                            AssistantActionCard(message: message, action: action) { leave { app.open(.task(taskID: action.taskID, projectID: action.projectID)) } }
+                                .id("action-\(message.id)")
+                        }
                         if message.id == open?.id { notice(message) }
                     }
                     if let outgoing = assistant.outgoing { outgoingRow(outgoing) }
@@ -361,8 +365,13 @@ private struct AssistantConversationView: View {
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: messages, initial: true) { proxy.scrollTo("end", anchor: .bottom) }
             .onChange(of: assistant.outgoing) { proxy.scrollTo("end", anchor: .bottom) }
+            .task(id: assistant.editingAction) {
+                guard let id = assistant.editingAction else { return }
+                try? await Task.sleep(for: .milliseconds(400))   // after the keyboard is up
+                withAnimation { proxy.scrollTo("action-\(id)", anchor: .bottom) }
+            }
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { composer }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if assistant.editingAction == nil { composer } }
     }
 
     private var emptyState: some View {
@@ -572,6 +581,198 @@ private struct AssistantConversationView: View {
         if text == assistant.draft { assistant.draft = "" }
         focused = false
         assistant.send(text, context: context, app)
+    }
+}
+
+/// "Kommentar · noch nicht gesendet" / "Auftrag ans Brain · noch nicht gesendet" (§10.5, mock-ups assistent r3): the exact
+/// wording with its card; nothing goes out without the tap. Same words as the PWA (`assistantChat.action.*`).
+private struct AssistantActionCard: View {
+    @Environment(AppModel.self) private var app
+    let message: AssistantMessage
+    let action: AssistantAction
+    let openCard: () -> Void
+    @FocusState private var editing: Bool
+    @FocusState private var searching: Bool
+    @State private var query = ""
+    @State private var cards: [TodoTask]?
+    @State private var cardsFailed = false
+
+    private var picking: Bool { action.state == .proposed && assistant.pickingAction == message.id }
+    private var roleAsked: ShareRole? { action.projectID.flatMap { assistant.actionRoles[$0] } }
+    private var buttons: [AssistantAction.Button] { action.buttons(editing: draft != nil, roleAsked: roleAsked != nil) }
+    private var assistant: AssistantModel { app.assistant }
+    private var draft: String? { action.state == .proposed ? assistant.actionDrafts[message.id] : nil }
+    private var busy: Bool { assistant.busyID == message.id }
+    private var comment: Bool { action.kind == .comment }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(title).font(.subheadline.weight(.bold)).foregroundStyle(titleColor)
+                .accessibilityAddTraits(.isHeader).accessibilityIdentifier("assistant.action.title")
+            if action.state == .proposed { target }
+            if picking { picker }
+            if draft != nil {
+                TextField(accessible: "assistant.action.field", text: Binding(get: { assistant.actionDrafts[message.id] ?? "" },
+                                                                             set: { assistant.actionDrafts[message.id] = $0 }), axis: .vertical)
+                    .lineLimit(2...8).textFieldStyle(.roundedBorder).focused($editing)
+                    .accessibilityLabel(Text("assistant.action.field"))
+                    .accessibilityIdentifier("assistant.action.field")
+            } else {
+                Text(verbatim: action.shownText).font(.body.weight(.semibold))
+                    .strikethrough(action.state == .discarded || action.state == .withdrawn)
+                    .foregroundStyle(action.state == .discarded || action.state == .withdrawn ? Color.textSecondary : Color.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("assistant.action.text")
+            }
+            if let whereLine {
+                Text(verbatim: whereLine).font(.caption).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("assistant.action.where")
+            }
+            if action.state == .proposed, !action.canSend, let roleAsked {
+                Text(verbatim: ChatWording.roleAsked(roleAsked)).font(.caption).foregroundStyle(Color.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("assistant.action.roleAsked")
+            }
+            if let error = assistant.actionErrors[message.id] {
+                Text(verbatim: error).font(.caption).foregroundStyle(Color.dueOverdue).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("assistant.action.failed")
+            }
+            if !buttons.isEmpty && !picking {
+                ChatFlowLayout(spacing: Space.s, lineSpacing: Space.xs) {
+                    ForEach(buttons, id: \.self) { button($0) }
+                }
+            }
+        }
+        .padding(Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(fill, in: RoundedRectangle(cornerRadius: Radius.l))
+        .overlay { if action.state == .proposed { RoundedRectangle(cornerRadius: Radius.l).strokeBorder(Color.brand) } }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("assistant.action")
+        // While a field of the proposal has the keyboard, the composer makes room.
+        .onChange(of: editing || searching) { assistant.editingAction = editing || searching ? message.id : nil }
+        .task(id: action.canSend ? nil : action.projectID) {
+            if action.state == .proposed, !action.canSend, let projectID = action.projectID { await assistant.loadRole(projectID, app) }
+        }
+        .task(id: picking) { if picking { await loadCards() } }
+        .onDisappear { if assistant.editingAction == message.id { assistant.editingAction = nil } }
+    }
+
+    @ViewBuilder private func button(_ kind: AssistantAction.Button) -> some View {
+        switch kind {
+        case .send:
+            Button { editing = false; Task { await assistant.perform(.send, on: message, app) } } label: {
+                Text(busy ? "assistant.action.sending" : comment ? "assistant.action.comment.send" : "assistant.action.order.send")
+                    .font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
+            .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.send")
+        case .edit:
+            if draft == nil {
+                plain("assistant.action.edit", id: "edit") { assistant.actionDrafts[message.id] = action.text; editing = true }
+            } else {
+                plain("assistant.action.cancelEdit", id: "cancel") { editing = false; assistant.actionDrafts[message.id] = nil; assistant.actionErrors[message.id] = nil }
+            }
+        case .askRole:
+            Button { if let projectID = action.projectID { Task { await assistant.askRole(message, projectID: projectID, app) } } } label: {
+                Text(verbatim: ChatWording.roleAskLabel(.comment)).font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
+            .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.role")
+        case .discard: plain("assistant.action.discard", id: "discard") { Task { await assistant.perform(.discard, on: message, app) } }
+        case .open: plain("assistant.action.openCard", id: "open", action: openCard)
+        case .withdraw: plain("assistant.action.withdraw", id: "withdraw") { Task { await assistant.perform(.withdraw, on: message, app) } }
+        }
+    }
+
+    /// The card stands on its own, big enough to notice a wrong one before sending.
+    private var target: some View {
+        HStack(alignment: .top, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("assistant.action.card").font(.caption).foregroundStyle(Color.textSecondary)
+                Text(verbatim: action.taskTitle).font(.body.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+                if let project = action.projectName {
+                    Text(verbatim: String(localized: "assistant.action.project \(project)")).font(.caption).foregroundStyle(Color.textSecondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("assistant.action.target")
+            if !picking {
+                plain("assistant.action.otherCard", id: "otherCard") { editing = false; query = ""; assistant.pickingAction = message.id }
+            }
+        }
+    }
+
+    /// The cards of the project of the proposal, filtered like the `#` list of the chat.
+    private var picker: some View {
+        let matches = ChatRefs.filterCards((cards ?? []).filter { $0.id != action.taskID }, query: query, title: \.title)
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            TextField(accessible: "assistant.action.search", text: $query)
+                .textFieldStyle(.roundedBorder).focused($searching)
+                .accessibilityLabel(Text("assistant.action.search")).accessibilityIdentifier("assistant.action.search")
+            ForEach(matches) { card in
+                Button { searching = false; Task { await assistant.retarget(message, to: card.id, app) } } label: {
+                    Text(verbatim: card.title).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).padding(.horizontal, Space.s).frame(minHeight: 44)
+                .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.card")
+            }
+            if cardsFailed {
+                Text("assistant.action.searchFailed").font(.caption).foregroundStyle(Color.dueOverdue)
+            } else if cards != nil, matches.isEmpty {
+                Text("assistant.action.noMatch").font(.caption).foregroundStyle(Color.textSecondary)
+            }
+            plain("assistant.action.cancelEdit", id: "pickerClose") { searching = false; assistant.pickingAction = nil }
+        }
+        .padding(Space.s)
+        .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.l))
+    }
+
+    private func loadCards() async {
+        guard let client = app.client, let projectID = action.projectID else { return }
+        cardsFailed = false
+        do { cards = try await client.tasks(projectID: projectID) }
+        catch is CancellationError {} catch { cardsFailed = true }
+    }
+
+    private func plain(_ title: LocalizedStringKey, id: String, action: @escaping () -> Void) -> some View {
+        Button(title, action: action)
+            .buttonStyle(AssistantButtonStyle()).tapTarget()
+            .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.\(id)")
+    }
+
+    private var title: LocalizedStringKey {
+        switch action.state {
+        case .proposed:
+            action.canSend ? (comment ? "assistant.action.comment.proposed" : "assistant.action.order.proposed")
+                : (comment ? "assistant.action.comment.noRight" : "assistant.action.order.noRight")
+        case .sent: comment ? "assistant.action.comment.sent" : "assistant.action.order.sent"
+        case .discarded: "assistant.action.discarded"
+        case .withdrawn: "assistant.action.withdrawn"
+        }
+    }
+
+    private var whereLine: String? {
+        let card = action.taskTitle
+        switch action.state {
+        case .proposed:
+            if !action.canSend { return nil }
+            return String(localized: comment ? "assistant.action.comment.where" : "assistant.action.order.where")
+        case .sent:
+            return comment ? String(localized: "assistant.action.comment.sentWhere \(card)") : String(localized: "assistant.action.order.sentWhere \(card)")
+        case .discarded: return String(localized: "assistant.action.discardedWhere")
+        case .withdrawn:
+            return comment ? String(localized: "assistant.action.comment.withdrawnWhere \(card)") : String(localized: "assistant.action.order.withdrawnWhere \(card)")
+        }
+    }
+
+    private var titleColor: Color { action.state == .proposed ? .brand : .primary }
+    private var fill: Color {
+        switch action.state {
+        case .proposed: .canvas
+        case .sent: Color.dueToday.opacity(0.14)
+        case .discarded, .withdrawn: .canvasRaised
+        }
     }
 }
 

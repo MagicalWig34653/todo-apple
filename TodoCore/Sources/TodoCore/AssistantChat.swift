@@ -70,6 +70,56 @@ public struct AssistantSource: Decodable, Sendable, Hashable {
     public var isTask: Bool { kind == "task" }
 }
 
+/// A comment or an order to the brain that the assistant proposes; only the person's tap sends it (ADR 0052, §10.5).
+public struct AssistantAction: Decodable, Sendable, Equatable {
+    public enum Kind: String, Decodable, Sendable { case comment, brainOrder = "brain_order" }
+    public enum State: String, Decodable, Sendable { case proposed, sent, discarded, withdrawn }
+    public enum Button: Sendable, Equatable { case send, edit, askRole, discard, open, withdraw }
+
+    public let kind: Kind
+    public let state: State
+    public let text: String
+    public let taskID: UUID
+    public let taskTitle: String
+    public let projectID: UUID?
+    public let projectName: String?
+    /// The person may write on the card right now (checked by the server, again on sending).
+    public let canSend: Bool
+
+    /// While editing there is only "Abbrechen" (under `.edit`); without the right the role request is the way forward.
+    public func buttons(editing: Bool = false, roleAsked: Bool = false) -> [Button] {
+        switch state {
+        case .proposed:
+            if canSend { editing ? [.send, .edit] : [.send, .edit, .discard] }
+            else { roleAsked || projectID == nil ? [.open, .discard] : [.askRole, .open, .discard] }
+        case .sent: [.open, .withdraw]
+        case .discarded: []
+        case .withdrawn: [.open]
+        }
+    }
+
+    /// A comment is quoted in its exact words, an order stands as it is.
+    public var shownText: String { kind == .comment ? "„\(text)“" : text }
+}
+
+public enum AssistantActionVerb: String, Sendable {
+    case send, discard, withdraw
+    public func path(_ messageID: UUID) -> String { "v1/assistant/messages/\(messageID.uuidString)/action/\(rawValue)" }
+}
+
+/// `text` only when the person changed the wording.
+public struct AssistantActionBody: Encodable, Sendable {
+    public let text: String?
+    public init(text: String?) { self.text = text }
+}
+
+/// "Andere Karte": the person corrects the card the assistant chose.
+public struct AssistantActionTargetBody: Encodable, Sendable {
+    public let taskID: UUID
+    public init(taskID: UUID) { self.taskID = taskID }
+    public static func path(_ messageID: UUID) -> String { "v1/assistant/messages/\(messageID.uuidString)/action/target" }
+}
+
 public struct AssistantMessage: Decodable, Sendable, Equatable, Identifiable {
     public enum Role: String, Decodable, Sendable { case user, assistant }
     public enum State: String, Decodable, Sendable { case sent, waiting, answering, answered, failed, cancelled }
@@ -85,12 +135,16 @@ public struct AssistantMessage: Decodable, Sendable, Equatable, Identifiable {
     public let progress: String?
     public let error: String?
     public let sources: [AssistantSource]?
+    public let action: AssistantAction?
+
+    /// An answer that is only a proposal has no bubble of its own.
+    public var hasBubble: Bool { !text.isEmpty || sources?.isEmpty == false }
 
     public init(id: UUID, conversationID: UUID, role: Role, text: String, createdAt: Date, state: State, waitReason: String?,
-                retryAt: Date?, progress: String?, error: String?, sources: [AssistantSource]?) {
+                retryAt: Date?, progress: String?, error: String?, sources: [AssistantSource]?, action: AssistantAction? = nil) {
         self.id = id; self.conversationID = conversationID; self.role = role; self.text = text; self.createdAt = createdAt
         self.state = state; self.waitReason = waitReason; self.retryAt = retryAt; self.progress = progress; self.error = error
-        self.sources = sources
+        self.sources = sources; self.action = action
     }
 
     /// The box under a question without an answer; nil for answers and answered questions.
@@ -244,6 +298,15 @@ extension APIClient {
 
     public func retryAssistantQuestion(_ id: UUID) async throws -> AssistantMessage {
         try await send("POST", "v1/assistant/messages/\(id.uuidString)/retry")
+    }
+
+    /// "Kommentar senden" / "An das Brain senden", "Verwerfen", "Zurückziehen".
+    public func assistantAction(_ messageID: UUID, _ verb: AssistantActionVerb, text: String? = nil) async throws -> AssistantMessage {
+        try await send("POST", verb.path(messageID), body: AssistantActionBody(text: text))
+    }
+
+    public func assistantActionTarget(_ messageID: UUID, taskID: UUID) async throws -> AssistantMessage {
+        try await send("POST", AssistantActionTargetBody.path(messageID), body: AssistantActionTargetBody(taskID: taskID))
     }
 
     /// Administrators only: open "Bei Lino anfragen" requests.

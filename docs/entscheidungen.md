@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 08.12.2026 | Chat 10c App: Kommentar und Auftrag ans Brain als Vorschlagskarte im Assistenten, dieselben Wörter und Zustände wie die PWA; gesendet wird nur per Tipp (ADR 0052 im Hauptrepo). Ersetzt die Zeile vom 07.12. „10c nicht in der App“. Während man den Wortlaut ändert, weicht das Fragefeld, damit die Knöpfe über der Tastatur erreichbar bleiben | Konzept §10.5; Befund im Simulator: Fragefeld und Tastatur verdeckten „Kommentar senden“ |
 | 07.12.2026 | Chat 10b App: Der Assistent öffnet sich wie in den Bildern r3 über den Knopf „Assistent“ in der Leiste: iPhone als Blatt, iPad und Mac als rechte Spalte an der Stelle der Aufgabe (§10.4, eine Spalte). Kein zweiter Eintrag in der Seitenleiste | r3 und §10.11; ein Weg je Gerät |
 | 07.12.2026 | Chat 10b App: Öffnet man bei offenem Assistenten in iPad/Mac eine Karte (Liste, Quelle), kommt sie als Blatt über die Ansicht; die Spalte bleibt, nach dem Schließen ist alles wie vorher | die eine rechte Spalte ist belegt, das Gespräch soll nicht verschwinden |
 | 07.12.2026 | Chat 10b App umfasst Fragen und Antworten. Karten mit Aktionen (Kommentar, Auftrag ans Brain, 10c) und der Kasten „offene Fragen“ der PWA sind nicht in der App | nicht in §10.12 für 10b und nicht in r3 |

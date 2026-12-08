@@ -16414,6 +16414,306 @@
         }
       }
     },
+    "assistant.action.comment.proposed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentar · noch nicht gesendet"
+          }
+        }
+      }
+    },
+    "assistant.action.comment.sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ Kommentar gesendet"
+          }
+        }
+      }
+    },
+    "assistant.action.comment.send": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentar senden"
+          }
+        }
+      }
+    },
+    "assistant.action.comment.sentWhere %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte „%@“ · sichtbar für alle Beteiligten."
+          }
+        }
+      }
+    },
+    "assistant.action.comment.withdrawnWhere %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kommentar steht nicht mehr an der Karte „%@“."
+          }
+        }
+      }
+    },
+    "assistant.action.order.proposed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag ans Brain · noch nicht gesendet"
+          }
+        }
+      }
+    },
+    "assistant.action.order.sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "✓ Auftrag ans Brain gesendet"
+          }
+        }
+      }
+    },
+    "assistant.action.order.send": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An das Brain senden"
+          }
+        }
+      }
+    },
+    "assistant.action.order.sentWhere %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte „%@“ · Das Brain meldet sich im Gespräch an der Karte."
+          }
+        }
+      }
+    },
+    "assistant.action.order.withdrawnWhere %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An der Karte „%@“ steht jetzt, dass du den Auftrag zurückziehst."
+          }
+        }
+      }
+    },
+    "assistant.action.discarded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verworfen"
+          }
+        }
+      }
+    },
+    "assistant.action.discardedWhere": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts wurde gesendet."
+          }
+        }
+      }
+    },
+    "assistant.action.withdrawn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückgezogen"
+          }
+        }
+      }
+    },
+    "assistant.action.edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern"
+          }
+        }
+      }
+    },
+    "assistant.action.cancelEdit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        }
+      }
+    },
+    "assistant.action.discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
+          }
+        }
+      }
+    },
+    "assistant.action.openCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte öffnen"
+          }
+        }
+      }
+    },
+    "assistant.action.withdraw": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurückziehen"
+          }
+        }
+      }
+    },
+    "assistant.action.sending": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesendet …"
+          }
+        }
+      }
+    },
+    "assistant.action.field": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wortlaut ändern"
+          }
+        }
+      }
+    },
+    "assistant.action.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Text ist leer."
+          }
+        }
+      }
+    },
+    "assistant.action.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendet: Der Server hat nicht geantwortet. Der Text bleibt hier stehen."
+          }
+        }
+      }
+    },
+    "assistant.action.failedOther": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat nicht geklappt: Der Server hat nicht geantwortet."
+          }
+        }
+      }
+    },
+    "assistant.action.rejected %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendet: %@"
+          }
+        }
+      }
+    },
+    "assistant.action.reason.handled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das wurde schon an anderer Stelle erledigt."
+          }
+        }
+      }
+    },
+    "assistant.action.reason.forbidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dafür fehlt dir die Berechtigung."
+          }
+        }
+      }
+    },
+    "assistant.action.reason.gone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gefunden. Möglicherweise wurde es bereits gelöscht."
+          }
+        }
+      }
+    },
+    "assistant.action.reason.generic": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "assistant.action.announce.sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesendet."
+          }
+        }
+      }
+    },
+    "assistant.action.announce.done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigt."
+          }
+        }
+      }
+    },
     "phone.answer.back": {
       "localizations": {
         "de": {
@@ -16440,6 +16740,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offene Fragen durchgehen"
+          }
+        }
+      }
+    },
+    "assistant.action.comment.where": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtbar für alle Beteiligten · in deinem Namen"
+          }
+        }
+      }
+    },
+    "assistant.action.order.where": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deinem Namen"
+          }
+        }
+      }
+    },
+    "assistant.action.comment.noRight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentar · du darfst dort nicht schreiben"
+          }
+        }
+      }
+    },
+    "assistant.action.order.noRight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag ans Brain · du darfst dort nicht schreiben"
+          }
+        }
+      }
+    },
+    "assistant.action.card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An die Karte"
+          }
+        }
+      }
+    },
+    "assistant.action.project %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt %@"
+          }
+        }
+      }
+    },
+    "assistant.action.otherCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Karte"
+          }
+        }
+      }
+    },
+    "assistant.action.search": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte suchen"
+          }
+        }
+      }
+    },
+    "assistant.action.noMatch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine passende Karte."
+          }
+        }
+      }
+    },
+    "assistant.action.searchFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karten konnten nicht geladen werden."
           }
         }
       }

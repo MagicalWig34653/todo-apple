@@ -33,6 +33,18 @@ final class AssistantModel {
     var outgoing: Outgoing?
     var busyID: UUID?
     var actionFailed = false
+    /// Changed wording of a proposal (no entry = not editing) and what went wrong with it, by message.
+    var actionDrafts: [UUID: String] = [:]
+    var actionErrors: [UUID: String] = [:]
+    /// The proposal whose wording has the keyboard: the question field gives way so its buttons stay reachable.
+    var editingAction: UUID?
+    /// The proposal whose "Andere Karte" list is open, and the role asked for per project.
+    var pickingAction: UUID?
+    #if DEBUG
+    /// Mac pictures only (`DebugWindowShots`): a staged state must survive the polling.
+    var debugFrozen = false
+    #endif
+    var actionRoles: [UUID: ShareRole] = [:]
 
     /// A context the person detached with × stays detached until the view changes.
     var detached: AssistantViewContext?
@@ -76,6 +88,7 @@ final class AssistantModel {
         loadFailed = false
         outgoing = nil
         actionFailed = false
+        actionDrafts = [:]; actionErrors = [:]; editingAction = nil; pickingAction = nil; actionRoles = [:]
         showsHistory = false
     }
 
@@ -126,6 +139,9 @@ final class AssistantModel {
     }
 
     private func adopt(_ new: [AssistantMessage]) {
+        #if DEBUG
+        if debugFrozen { return }
+        #endif
         guard new != messages else { return }
         let seen = Set((messages ?? []).map(\.id))
         if messages != nil, new.contains(where: { $0.role == .assistant && !seen.contains($0.id) }) {
@@ -217,6 +233,76 @@ final class AssistantModel {
         }
         await loadMessages(app)
         await loadConversations(app)
+    }
+
+    // MARK: Comment and order to the brain (§10.5)
+
+    /// The only way a proposal leaves the app: a tap. The wording that is shown is the wording that goes out.
+    func retarget(_ message: AssistantMessage, to taskID: UUID, _ app: AppModel) async {
+        guard let client = app.client, busyID == nil else { return }
+        busyID = message.id; actionErrors[message.id] = nil
+        defer { busyID = nil }
+        do {
+            let new = try await client.assistantActionTarget(message.id, taskID: taskID)
+            messages = (messages ?? []).map { $0.id == new.id ? new : $0 }
+            pickingAction = nil
+        } catch is CancellationError {
+        } catch {
+            actionErrors[message.id] = Self.actionError(error, .discard)
+        }
+    }
+
+    /// Without the right: the same role request as in the project chat (concept 10.3).
+    func loadRole(_ projectID: UUID, _ app: AppModel) async {
+        guard let client = app.client, let role = try? await client.chatRoleRequest(projectID: projectID).role else { return }
+        actionRoles[projectID] = role
+    }
+
+    func askRole(_ message: AssistantMessage, projectID: UUID, _ app: AppModel) async {
+        guard let client = app.client, busyID == nil else { return }
+        busyID = message.id; actionErrors[message.id] = nil
+        defer { busyID = nil }
+        do {
+            actionRoles[projectID] = try await client.requestChatRole(projectID: projectID, role: .comment).role ?? .comment
+        } catch is CancellationError {
+        } catch APIError.conflict(let reason) where reason == "role_already_granted" {
+            await loadMessages(app)   // the proposal can be sent now
+        } catch {
+            actionErrors[message.id] = ChatWording.roleAskFailed
+        }
+    }
+
+    func perform(_ verb: AssistantActionVerb, on message: AssistantMessage, _ app: AppModel) async {
+        guard let client = app.client, busyID == nil else { return }
+        let text = verb == .send ? actionDrafts[message.id]?.trimmingCharacters(in: .whitespacesAndNewlines) : nil
+        if let text, text.isEmpty || text.count > AssistantRules.maxText {
+            actionErrors[message.id] = String(localized: text.isEmpty ? "assistant.action.empty" : "assistant.tooLong")
+            return
+        }
+        busyID = message.id; actionErrors[message.id] = nil
+        defer { busyID = nil }
+        do {
+            let new = try await client.assistantAction(message.id, verb, text: text)
+            messages = (messages ?? []).map { $0.id == new.id ? new : $0 }
+            actionDrafts[message.id] = nil
+            AccessibilityNotification.Announcement(String(localized: verb == .send ? "assistant.action.announce.sent" : "assistant.action.announce.done")).post()
+        } catch is CancellationError {
+        } catch {
+            actionErrors[message.id] = Self.actionError(error, verb)
+            await loadMessages(app)
+        }
+    }
+
+    private static func actionError(_ error: any Error, _ verb: AssistantActionVerb) -> String {
+        let reason: String.LocalizationValue? = switch error {
+        case APIError.conflict(let r) where r == "action_not_open": "assistant.action.reason.handled"
+        case APIError.forbidden: "assistant.action.reason.forbidden"
+        case APIError.notFound: "assistant.action.reason.gone"
+        case APIError.invalidInput, APIError.conflict, APIError.versionConflict: "assistant.action.reason.generic"
+        default: nil
+        }
+        if let reason { return String(localized: "assistant.action.rejected \(String(localized: reason))") }
+        return String(localized: verb == .send ? "assistant.action.failed" : "assistant.action.failedOther")
     }
 
     func delete(_ id: UUID, _ app: AppModel) async {
