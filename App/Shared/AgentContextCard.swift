@@ -73,7 +73,7 @@ struct AgentContextCard: View {
                                        responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID,
                                                                           assigneeID: q.assigneeID, assigneeName: q.assigneeName,
                                                                           runner: q.agentQuestionID != nil, onChanged: onHandOver),
-                                       busy: busy) { onAnswer(q, $0) }
+                                       busy: busy, talkFocus: .question(q.id)) { onAnswer(q, $0) }
                 }
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }

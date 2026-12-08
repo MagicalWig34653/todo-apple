@@ -346,6 +346,8 @@ struct QuestionAnswerView: View {
     /// "Für <Name> · Weitergeben", between the question and its answer controls like the PWA.
     var responsibility: ResponsibilityLine?
     let busy: Bool
+    /// Card 18ADA170: set when the question can be talked through with the Brain (button "Mit dem Brain sprechen").
+    var talkFocus: PhoneFocus?
     let onAnswer: (String) -> Void
     @State private var text = ""
 
@@ -366,6 +368,9 @@ struct QuestionAnswerView: View {
                 }
             }
             responsibility?.modifier(BetweenTextAndControls())
+            #if os(iOS)
+            if let talkFocus { PhoneEntryButton(look: .card, focus: talkFocus) }
+            #endif
             if options.isEmpty {
                 HStack(alignment: .bottom, spacing: Space.s) {
                     TextField(accessible: "cc.question.placeholder", text: $text, axis: .vertical)
@@ -574,7 +579,7 @@ struct CommandCardView: View {
             if let update = card.latestUpdate { latest(update) }
             ForEach(card.questions) { q in
                 QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askedByLabel, blocking: q.blocking, askedAt: q.createdAt,
-                    busy: cc.busy.contains(q.id)) { answer in
+                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
                     Task { await cc.answer(questionID: q.id, with: answer, app) }
                 }
             }

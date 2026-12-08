@@ -32,7 +32,7 @@ final class PhoneCallUITests: XCTestCase {
         let talk = app.buttons["brain.call"], list = app.buttons["calls.open"]
         XCTAssertTrue(talk.waitForExistence(timeout: 30))
         XCTAssertTrue(list.exists)
-        XCTAssertTrue(talk.staticTexts["Gespräch"].exists, "talk button shows its word")
+        XCTAssertTrue(talk.staticTexts["Mit dem Brain sprechen"].exists, "talk button shows its words")
         XCTAssertTrue(list.staticTexts["Anrufe"].exists, "list button shows its word, not a bare handset")
         XCTAssertFalse(list.images["phone"].exists, "the list must not use the same handset as the talk button")
         XCTAssertFalse(list.images["phone.fill"].exists)
