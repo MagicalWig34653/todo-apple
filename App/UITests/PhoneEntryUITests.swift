@@ -58,12 +58,15 @@ final class PhoneEntryUITests: XCTestCase {
         let talk = app.buttons["phone.entry.question"]
         XCTAssertTrue(talk.waitForExistence(timeout: 30))
         XCTAssertEqual(talk.label, "Mit dem Brain über diese Frage sprechen")
+        let question = "Sollen wir die alten Sync-Pfade jetzt entfernen?"
+        XCTAssertTrue(app.staticTexts[question].exists, "the card shows the question")
         shot(app, "05-frage-mit-knopf")
         talk.tap()
         XCTAssertTrue(app.buttons["phone.consent.accept"].waitForExistence(timeout: 5))
         app.buttons["phone.consent.accept"].tap()
         XCTAssertTrue(app.buttons["phone.option.A"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS '1 von 1'")).count > 0, "an agenda of this one question")
+        XCTAssertTrue(app.staticTexts[question].exists, "the conversation is about the tapped question")
         shot(app, "06-gespraech-zur-frage")
     }
 
@@ -100,6 +103,8 @@ final class PhoneEntryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["phone.entry"].waitForExistence(timeout: 30))
         app.buttons["phone.entry"].tap()
         XCTAssertTrue(any(app, "phone.entry.explain").waitForExistence(timeout: 5))
+        XCTAssertEqual(any(app, "phone.entry.explain").label, "Auf dem Server fehlt der Zugang zu OpenAI. Lino kann das einrichten. Bis dahin kannst du schreiben.",
+                       "one cause, not a second guess about the monthly limit")
         shot(app, "10-nicht-eingerichtet")
     }
 

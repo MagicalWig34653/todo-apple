@@ -202,7 +202,10 @@ struct PhoneEntryExplanation: View {
         case .notAllowed, .ready:
             if let who = account?.limitManagedBy { return ("lock", "phone.start.notAllowed.title", "phone.entry.notAllowed.by \(who)") }
             return ("lock", "phone.start.notAllowed.title", "phone.failure.notAllowed")
-        case .noRoute: return ("phone.down.circle", "phone.start.noRoute.title", "phone.failure.noRoute")
+        case .noRoute:
+            // Here the cause is known (no OpenAI access on the server); `phone.failure.noRoute` after a failed start has to name both.
+            if let who = account?.limitManagedBy { return ("phone.down.circle", "phone.start.noRoute.title", "phone.entry.noRoute.by \(who)") }
+            return ("phone.down.circle", "phone.start.noRoute.title", "phone.entry.noRoute")
         case .limitReached:
             if account?.usage?.limitCents == 0 {
                 if let who = account?.limitManagedBy { return ("exclamationmark.octagon", "phone.limit.title", "phone.limit.text.zero.by \(who)") }
