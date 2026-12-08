@@ -1,5 +1,9 @@
 # Apple – Status
 
+## 08.12.2026 Telefon: erst zuhören, Antwort mit Frage (Abnahme f-728de967, Karte 691C652C, Branch `k7/telefon-abnahme`)
+- Nach dem Verbinden wartet das Gespräch; Knopf „Offene Fragen durchgehen“. Antwort-Karte zeigt „Du: „…““, die Fragekarte macht Platz („Zurück zur Frage“). `voice.yaml` 1.8.0, Server auf main (todo PR #140), Deploy offen.
+- Nachweise: TodoCore 773 (50 übersprungen, 0 Fehler), `PhoneCallUITests` hell/dunkel (ein Test einmal wacklig, einzeln grün), `scripts/smoke-telefon.sh` gegen den neuen Server grün.
+
 ## 08.12.2026: Telefon-Einstieg auf main (Karte `18ADA170`, f-f987e4b3; kein TestFlight)
 
 - Der Einstieg „Mit dem Brain sprechen“ lag nur auf `k2/telefon-0612-einstieg-app` und fehlte auf main. Jetzt gemergt (`d63ace8`), Einwilligung `gespraech2` und „Noch einmal“ aus main übernommen.

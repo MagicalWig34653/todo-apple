@@ -71,6 +71,8 @@ public struct PhoneStart: Decodable, Equatable, Sendable {
     public struct Agenda: Decodable, Equatable, Sendable {
         /// Entries of local-only (Kubus) projects; the OpenAI route does not read them out.
         public let localOnlySkipped: Int?
+        /// Entries waiting at the start; the button to walk through them only shows when there are some.
+        public var open: Int?
     }
     public let id: UUID
     public let streamPath: String
@@ -123,7 +125,7 @@ public enum PhoneServerEvent: Equatable, Sendable {
     case usage(PhoneUsage)
     case summary(String)
     /// Text of the answer to a free question (concept Z5).
-    case answer(String)
+    case answer(String, question: String? = nil)
     case ended(String?)
     case error(String)
 
@@ -131,7 +133,7 @@ public enum PhoneServerEvent: Equatable, Sendable {
     public static func decode(_ data: Data) -> PhoneServerEvent? {
         struct Body: Decodable {
             let type: String
-            let state, audio, confirm, answer, text, reason, code: String?
+            let state, audio, confirm, answer, text, question, reason, code: String?
             let id: UUID?
         }
         let decoder = JSONDecoder()
@@ -146,7 +148,7 @@ public enum PhoneServerEvent: Equatable, Sendable {
         case "later": return body.id.map { .later(id: $0) }
         case "usage": return (try? decoder.decode(PhoneUsage.self, from: data)).map(PhoneServerEvent.usage)
         case "summary": return body.text.map(PhoneServerEvent.summary)
-        case "answer": return body.text.map(PhoneServerEvent.answer)
+        case "answer": return body.text.map { .answer($0, question: body.question) }
         case "ended": return .ended(body.reason)
         case "error": return .error(body.code ?? "")
         default: return nil
@@ -188,6 +190,8 @@ public struct PhoneCallState: Equatable, Sendable {
     public var summary: String?
     /// Last answer to a free question, until the next entry.
     public var answer: String?
+    /// What was asked for that answer, as the server heard it.
+    public var question: String?
     public var endReason: String?
     private var saved: Set<UUID> = []
     private var postponed: Set<UUID> = []
@@ -216,7 +220,7 @@ public struct PhoneCallState: Equatable, Sendable {
         case let .item(new):
             if new.id != item?.id { proposal = nil }
             item = new; answer = nil
-        case let .proposed(sentence): proposal = sentence
+        case let .proposed(sentence): proposal = sentence; answer = nil
         case let .saved(id, _):
             saved.insert(id); postponed.remove(id)
             if id == item?.id { proposal = nil }
@@ -225,7 +229,7 @@ public struct PhoneCallState: Equatable, Sendable {
             if id == item?.id { proposal = nil }
         case let .usage(value): usage = value
         case let .summary(text): summary = text
-        case let .answer(text): answer = text
+        case let .answer(text, asked): answer = text; question = asked
         case let .ended(reason): phase = .ended; endReason = reason
         case .audio, .stop, .error: break
         }
@@ -409,6 +413,9 @@ public protocol PhoneBackend: Sendable {
         // The server or the network ended the call: release microphone and call.
         if !ending { await finish() }
     }
+
+    /// Back from a free answer to the entry underneath.
+    public func closeAnswer() { state.answer = nil }
 
     public func control(_ action: PhoneControl) async {
         do { try await stream?.send(.control(action)) } catch { failure = .actionFailed }

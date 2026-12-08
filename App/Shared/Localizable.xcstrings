@@ -32,6 +32,26 @@
         }
       }
     },
+    "phone.entry.noRoute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server fehlt der Zugang zu OpenAI. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
+    "phone.entry.noRoute.by %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Server fehlt der Zugang zu OpenAI. %@ kann das einrichten. Bis dahin kannst du schreiben."
+          }
+        }
+      }
+    },
     "phone.entry.notAllowed.by %@": {
       "localizations": {
         "de": {
@@ -87,7 +107,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst auch fragen, z. B. „Wie steht es?“"
+            "value": "Frag mich etwas, z. B. „Wie steht es?“"
           }
         }
       }
@@ -16720,6 +16740,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erledigt."
+          }
+        }
+      }
+    },
+    "phone.answer.back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zur Frage"
+          }
+        }
+      }
+    },
+    "phone.asked %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du: „%@“"
+          }
+        }
+      }
+    },
+    "phone.agenda.start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offene Fragen durchgehen"
           }
         }
       }
