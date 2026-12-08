@@ -102,9 +102,14 @@ final class DeletionBundleUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 weiterer ist noch offen und steht darunter."].exists)
         let stillOpen = app.buttons.matching(identifier: "confirm.confirm").firstMatch
         XCTAssertTrue(stillOpen.waitForExistence(timeout: 10), "the failed request stays open as its own card")
-        // Outcome, hint and the open card together, in the middle of the screen.
-        for _ in 0..<6 where !stillOpen.isHittable { app.swipeUp(velocity: .slow) }
-        for _ in 0..<6 where !outcome.isHittable { app.swipeDown(velocity: .slow) }
+        // The whole decided card below the navigation bar, the open card under it.
+        let title = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "3 Kommentare an „Preisseite“")).firstMatch
+        for _ in 0..<3 where abs(title.frame.minY - 190) > 30 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: max(-300, min(300, 190 - title.frame.minY)))),
+                       withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
+        XCTAssertTrue(title.isHittable && outcome.isHittable && stillOpen.isHittable, "outcome and open card on one screen")
         XCTAssertGreaterThan(stillOpen.frame.minY, outcome.frame.maxY, "open card below the outcome")
         Thread.sleep(forTimeInterval: 2)
         shot("5-teilerfolg")
