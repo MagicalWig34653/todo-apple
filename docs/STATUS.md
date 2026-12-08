@@ -1,5 +1,10 @@
 # Apple – Status
 
+## 08.12.2026 Runner nutzt das MCP-Token je Lauf (Karte 696AF5E2, f-87078cc0, Branch `k4/runner-mcp-token`)
+- Claim mit `mcpToken`: Claude startet mit Todolino-MCP; ohne Token (alter Server) wie bisher. Details: `docs/RUNNER.md`.
+- Nachweise: `swift test` TodoRunner 180/0; `agentWritesToItsCardThroughTheRunsMcpToken` (echter Server aus todo main, echtes Claude, Kommentar auf der Karte); `scripts/pipeline-runner-e2e.sh` grün.
+- Wirkt erst nach dem Server-Deploy (Lino) und mit neu gebautem `todo-runner` auf dem Mac.
+
 ## 07.12.2026 Telefon: freies Gespräch in der App (Karte 691C652C, f-728de967, Branch `k7/telefon-freies-gespraech`)
 - Gesprächsansicht: Hinweis „Du kannst auch fragen“, Antwort-Karte; neue Einwilligung (Schlüssel `|gespraech2`). Server: `voice.yaml` 1.7.0, braucht Deploy.
 - Nachweise: TodoCore 772 (50 übersprungen, 0 Fehler), `PhoneCallUITests` 7/7 hell und dunkel, `scripts/smoke-telefon.sh` (echter lokaler Server, OpenAI-Stand-in) mit freier Frage grün.

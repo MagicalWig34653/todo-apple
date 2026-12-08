@@ -96,6 +96,8 @@ public actor Runner {
     }
 
     public func snapshot() -> [LocalRun] { runs.values.sorted { $0.runID.uuidString < $1.runID.uuidString } }
+    /// MCP tokens by run, memory only: after a runner restart a resumed agent simply has no MCP.
+    private var mcpTokens: [UUID: String] = [:]
     private func persist() throws { try store.save(Array(runs.values)) }
     private var now: Date { settings.now() }
 
@@ -469,6 +471,7 @@ public actor Runner {
                                  phase: .claimed, process: nil, contextRevision: claimed.job.taskRevision,
                                  note: "Claimed; nothing launched yet.")
             runs[claimed.id] = local
+            mcpTokens[claimed.id] = claimed.mcpToken
             try persist()
             await beginLaunch(claimed.id)
             return
@@ -610,10 +613,15 @@ public actor Runner {
             }
             return value
         }
-        let request = AgentRequest(sessionID: run.sessionID, folder: folder, prompt: Self.prompt(for: detail, answers: answers),
+        let mcp = server.mcpURL.flatMap { url in mcpTokens[id].map { MCPAccess(url: url, token: $0) } }
+        var prompt = Self.prompt(for: detail, answers: answers)
+        if mcp != nil {
+            prompt += "\nTodolino card of this job: task id \(run.job.taskID.uuidString.lowercased()), project id \(run.job.projectID.uuidString.lowercased())."
+        }
+        let request = AgentRequest(sessionID: run.sessionID, folder: folder, prompt: prompt,
                                    resume: resume, allowedTools: readOnly ? settings.clarifyTools : settings.implementTools,
                                    maxTurns: settings.maxTurns, timeout: settings.timeout, step: step,
-                                   model: checked(detail.pipeline?.model), effort: checked(detail.pipeline?.effort))
+                                   model: checked(detail.pipeline?.model), effort: checked(detail.pipeline?.effort), mcp: mcp)
         let process: ProcessReference
         do { process = try await provider.start(request) }
         catch {

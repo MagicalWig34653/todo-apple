@@ -1,5 +1,13 @@
 import Foundation
 
+/// Todolino MCP access of one run. The token lives in memory only: never in `LocalRun`, logs or argv.
+public struct MCPAccess: Sendable, Equatable, CustomStringConvertible {
+    public var url: URL
+    public var token: String
+    public init(url: URL, token: String) { self.url = url; self.token = token }
+    public var description: String { "MCPAccess(\(url), token: ***)" }
+}
+
 public struct AgentRequest: Sendable {
     public var sessionID: UUID
     public var folder: URL
@@ -12,12 +20,13 @@ public struct AgentRequest: Sendable {
     public var step: PipelineStep?
     public var model: String?
     public var effort: String?
+    public var mcp: MCPAccess?
     public init(sessionID: UUID, folder: URL, prompt: String, resume: Bool = false,
                 allowedTools: [String] = ["Read"], maxTurns: Int = 5, timeout: TimeInterval = 600,
-                step: PipelineStep? = nil, model: String? = nil, effort: String? = nil) {
+                step: PipelineStep? = nil, model: String? = nil, effort: String? = nil, mcp: MCPAccess? = nil) {
         self.sessionID = sessionID; self.folder = folder; self.prompt = prompt; self.resume = resume
         self.allowedTools = allowedTools; self.maxTurns = maxTurns; self.timeout = timeout
-        self.step = step; self.model = model; self.effort = effort
+        self.step = step; self.model = model; self.effort = effort; self.mcp = mcp
     }
 }
 
