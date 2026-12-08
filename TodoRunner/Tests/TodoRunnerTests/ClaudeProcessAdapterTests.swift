@@ -1,6 +1,7 @@
 import Foundation
 import Darwin
 import Testing
+import CryptoKit
 @testable import TodoRunner
 
 @Suite(.serialized) struct ClaudeProcessAdapterTests {
@@ -100,5 +101,44 @@ import Testing
         #expect(await provider.reconcile(ref) == .running)
         let result = try await provider.wait(for: ref)
         #expect(result.text == "late" && !result.isError)
+    }
+
+    @Test func withoutMcpTokenClaudeKeepsTheEmptyConfiguration() {
+        let args = ClaudeProcessAdapter.arguments(for: AgentRequest(sessionID: UUID(), folder: URL(fileURLWithPath: "/"), prompt: "P"))
+        #expect(args.suffix(3) == ["--strict-mcp-config", "--mcp-config", #"{"mcpServers":{}}"#])
+        #expect(!args.contains("--disallowedTools") && !args.joined().contains("mcp__"))
+    }
+
+    @Test func mcpTokenReachesClaudeOnlyThroughItsEnvironment() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let session = UUID(), token = "run-token-\(UUID().uuidString)"
+        // The fake agent proves what it received without writing the token anywhere.
+        let exe = try script(f, """
+        printf '%s\\n' "$@" > argv
+        printf '%s' "$TODOLINO_RUN_MCP_TOKEN" | /usr/bin/shasum -a 256 > env-hash
+        printf '%s' '{"session_id":"\(session.uuidString.lowercased())","is_error":false,"structured_output":{"text":"Done"}}'
+        """)
+        let provider = ClaudeProcessAdapter(executable: exe, scratch: f.directory.appendingPathComponent("out"), environment: [:])
+        let access = MCPAccess(url: URL(string: "https://todo.example/mcp")!, token: token)
+        let request = AgentRequest(sessionID: session, folder: f.repo, prompt: "x", allowedTools: ["Read"], mcp: access)
+        _ = try await provider.wait(for: try await provider.start(request))
+
+        let argv = try String(contentsOf: f.repo.appendingPathComponent("argv"), encoding: .utf8).split(separator: "\n").map(String.init)
+        func value(_ flag: String) -> String? { argv.firstIndex(of: flag).map { argv[$0 + 1] } }
+        let json = try #require(value("--mcp-config"))
+        let config = try #require(try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: [String: [String: Any]]])
+        let server = try #require(config["mcpServers"]?["todolino"])
+        #expect(server["type"] as? String == "http" && server["url"] as? String == "https://todo.example/mcp")
+        #expect(server["headers"] as? [String: String] == ["Authorization": "Bearer ${TODOLINO_RUN_MCP_TOKEN}"])
+        #expect(argv.contains("--strict-mcp-config"))
+        #expect(value("--allowedTools") == "Read,mcp__todolino" && value("--tools") == "Read")
+        let blocked = Set((value("--disallowedTools") ?? "").split(separator: ",").map(String.init))
+        #expect(blocked == Set(["decide_review", "answer_question", "decide_plan", "decide_deletion_requests", "start_agent_job",
+                                "start_pipeline_execution", "update_pipeline_settings"].map { "mcp__todolino__" + $0 }))
+
+        let hash = try String(contentsOf: f.repo.appendingPathComponent("env-hash"), encoding: .utf8)
+        #expect(hash.hasPrefix(SHA256.hash(data: Data(token.utf8)).map { String(format: "%02x", $0) }.joined()))
+        #expect(files(under: f.directory, containing: token).isEmpty)
+        #expect(!"\(access) \(request)".contains(token))
     }
 }
