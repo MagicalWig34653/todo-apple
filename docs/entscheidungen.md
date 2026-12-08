@@ -102,3 +102,9 @@
   Gerät, Schalter an). Grund: sonst wäre es ein falsches Versprechen.
 - 08.12.2026 Assistent, Rückfrage beim Löschen: in der Gesprächszeile mit „Abbrechen“ und „Gespräch löschen“, kein Systemdialog. Grund:
   dessen Rot auf der Glasblase erreicht nur 2,9:1 (Abnahme f-74d1d877 Runde 2), und iPhone/iPad zeigen darin kein „Abbrechen“.
+- 08.12.2026 Runner und MCP-Token je Lauf (Karte 696AF5E2): Token nur im Speicher; an Claude als Umgebungsvariable, die
+  `--mcp-config` per `${TODOLINO_RUN_MCP_TOKEN}` nennt. Grund: argv ist in der Prozessliste sichtbar, eine Konfigurationsdatei läge
+  auf der Platte; der Agent hat kein `Bash` und kann die Variable nicht lesen. Wer `Bash` erlaubt, muss das neu bewerten.
+- 08.12.2026 Runner-Agent bekommt alle Todolino-Werkzeuge außer Personen-Entscheidungen (`decide_*`, `answer_question`) und dem
+  Anstoßen weiterer Agentenarbeit (`start_agent_job`, `start_pipeline_execution`, `update_pipeline_settings`). Grund: ein Lauf soll
+  weder sich selbst abnehmen noch neue Kosten auslösen; die Projektgrenze setzt der Server.

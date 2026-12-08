@@ -30,6 +30,42 @@ import Testing
         #expect(await runner.snapshot().first?.phase == .closed)
     }
 
+    @Test func claimWithMcpTokenPassesItToTheAgentAndKeepsItOutOfLogsAndState() async throws {
+        let (f, server, provider, _, _) = try await setup(); defer { f.cleanup() }
+        let token = "run-token-\(UUID().uuidString)"
+        await server.set(mcpToken: token)
+        let logged = LogLines()
+        var settings = RunnerSettings(); settings.log = { logged.append($0) }
+        let runner = try makeRunner(f, server: server, provider: provider, settings: settings)
+        try await runner.tick()
+        let access = MCPAccess(url: URL(string: "https://todo.example/mcp")!, token: token)
+        #expect(await provider.requests.first?.mcp == access)
+        // Without the card's id the agent could not post to it.
+        let prompt = try #require(await provider.requests.first?.prompt)
+        let job = try #require(await server.allJobs.first)
+        #expect(prompt.contains("task id \(job.taskID.uuidString.lowercased())"))
+        #expect(files(under: f.directory, containing: token).isEmpty)
+        // Question and answer: the resumed session of the same run keeps its access.
+        await provider.finish(await provider.lastPID(), AgentResult(text: "?", question: "Which?"))
+        #expect(await eventually(runner) { await server.count("question") == 1 })
+        await server.answerAll("A")
+        #expect(await eventually(runner) { await provider.requests.count == 2 })
+        #expect(await provider.requests.last?.mcp == access)
+        await provider.finish(await provider.lastPID(), AgentResult(text: "Done."))
+        #expect(await eventually(runner) { await server.count("submit") == 1 })
+        #expect(files(under: f.directory, containing: token).isEmpty)
+        #expect(!logged.all.joined().contains(token))
+        #expect(await !(server.progressTexts + server.checkpoints.map { "\($0)" }).joined().contains(token))
+    }
+
+    @Test func claimWithoutMcpTokenStartsTheAgentAsBefore() async throws {
+        let (f, server, provider, _, _) = try await setup(); defer { f.cleanup() }
+        let runner = try makeRunner(f, server: server, provider: provider)
+        try await runner.tick()
+        let request = try #require(await provider.requests.first)
+        #expect(request.mcp == nil && !request.prompt.contains("task id"))
+    }
+
     @Test func clarifyModeUsesReadOnlyTools() async throws {
         let f = try Fixture(); defer { f.cleanup() }
         let key = try f.allowlist.approve(folder: f.repo)
@@ -328,4 +364,11 @@ final class Clock: @unchecked Sendable {
     private let lock = NSLock(); private var offset: TimeInterval = 0
     var now: Date { lock.withLock { Date().addingTimeInterval(offset) } }
     func advance(_ s: TimeInterval) { lock.withLock { offset += s } }
+}
+
+final class LogLines: @unchecked Sendable {
+    private let lock = NSLock()
+    private var lines: [String] = []
+    func append(_ line: String) { lock.withLock { lines.append(line) } }
+    var all: [String] { lock.withLock { lines } }
 }

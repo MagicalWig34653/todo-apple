@@ -61,6 +61,16 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(try JSONSerialization.jsonObject(with: body!) as? [String: Int] == ["generation": 2])
     }
 
+    @Test func claimCarriesTheOneTimeMcpTokenAndOlderServersNone() async throws {
+        let id = UUID()
+        let json = runJSON.replacingOccurrences(of: #""generation":2,"#, with: #""generation":2,"mcpToken":"mcp-1","#)
+        let current = server { _, _ in (200, Data(json.utf8)) }
+        #expect(try await current.claim(jobID: id).mcpToken == "mcp-1")
+        #expect(current.mcpURL?.absoluteString == "https://todo.example/mcp")
+        let older = server { _, _ in (200, Data(runJSON.utf8)) }
+        #expect(try await older.claim(jobID: id).mcpToken == nil)
+    }
+
     @Test func datesWithoutFractionalSecondsDecode() async throws {
         let s = server { _, _ in (200, Data(runJSON.replacingOccurrences(of: ".123Z", with: "Z").utf8)) }
         let runs = try await {

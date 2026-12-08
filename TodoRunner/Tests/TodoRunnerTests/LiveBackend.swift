@@ -34,7 +34,8 @@ struct LiveBackend: Sendable {
         let status = (response as! HTTPURLResponse).statusCode
         guard (200..<300).contains(status) else { throw HTTPFailure(status: status, body: String(decoding: data, as: UTF8.self)) }
         if data.isEmpty { return [:] }
-        return (try JSONSerialization.jsonObject(with: data) as? [String: Any]) ?? [:]
+        let object = try JSONSerialization.jsonObject(with: data)
+        return object as? [String: Any] ?? ["items": object]    // list endpoints answer with an array
     }
 
     /// Registers a user with the bootstrap or an invitation token and a virtual ES256 passkey; returns a client with a session.

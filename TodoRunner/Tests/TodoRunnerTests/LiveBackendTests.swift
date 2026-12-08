@@ -69,6 +69,20 @@ struct LiveBackendTests {
         #expect(events(try await w.jobDetail(second)).contains("request_changes"))
     }
 
+    /// Needs a backend that issues a run token with the claim (todo PR #86).
+    @Test func agentWritesToItsCardThroughTheRunsMcpToken() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let w = try await LiveWorld.make(fixture: f, admin: try await LiveAdmin.shared.get())
+        let sentence = "MCP proof 4711"
+        let (taskID, jobID) = try await w.release(
+            title: "Leave a note on this card", mode: .clarify,
+            scope: "Use the Todolino MCP tool add_comment once to comment on this job's card with exactly: \(sentence). Do not ask questions.")
+        let r = try runner(w)
+        #expect(await eventually(r, timeout: 240) { (try? await w.jobState(jobID)) == "awaiting_review" })
+        let comments = try await w.human.call("GET", "/v1/tasks/\(taskID)/comments")
+        #expect("\(comments)".contains(sentence), "comments: \(comments)")
+    }
+
     @Test func questionIsPostedAnsweredByHumanAndResumedWithSameSession() async throws {
         let f = try Fixture(); defer { f.cleanup() }
         let w = try await LiveWorld.make(fixture: f, admin: try await LiveAdmin.shared.get())

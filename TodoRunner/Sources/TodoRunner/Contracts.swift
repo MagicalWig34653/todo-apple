@@ -87,6 +87,8 @@ public struct Run: Codable, Sendable, Equatable {
     public var leaseUntil: Date
     public var endedAt: Date?
     public var checkpoint: Checkpoint?
+    /// Only in the answer to the claim (older servers never send it). Secret: never persist or log.
+    public var mcpToken: String?
     public init(id: UUID = UUID(), job: Job, generation: Int = 1, leaseUntil: Date,
                 endedAt: Date? = nil, checkpoint: Checkpoint? = nil) {
         self.id = id; self.job = job; self.generation = generation; self.leaseUntil = leaseUntil

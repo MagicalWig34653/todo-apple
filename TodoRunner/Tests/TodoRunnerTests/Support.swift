@@ -17,6 +17,12 @@ final class Fixture: @unchecked Sendable {
     func cleanup() { try? FileManager.default.removeItem(at: directory) }
 }
 
+/// Regular files below `directory` whose content contains `needle`.
+func files(under directory: URL, containing needle: String) -> [String] {
+    let all = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
+    return all.filter { (try? Data(contentsOf: $0))?.range(of: Data(needle.utf8)) != nil }.map(\.lastPathComponent)
+}
+
 /// Polls `condition` (ticking the runner in between) until it holds or the timeout hits.
 func eventually(_ runner: Runner? = nil, timeout: TimeInterval = 5, _ condition: () async -> Bool) async -> Bool {
     let end = Date().addingTimeInterval(timeout)
@@ -37,6 +43,8 @@ actor FakeServer: RunnerServer {
     var heartbeatError: RunnerServerError?
     var writeErrors: [String: RunnerServerError] = [:]
     var claimConflict = false
+    var mcpToken: String?
+    nonisolated let mcpURL: URL? = URL(string: "https://todo.example/mcp")
     var lease: TimeInterval = 90
     var submitted: [RunResult] = []
     var asked: [(String, [String])] = []
@@ -66,6 +74,7 @@ actor FakeServer: RunnerServer {
     func set(writeError e: RunnerServerError?, for name: String) { writeErrors[name] = e }
     func set(lease l: TimeInterval) { lease = l }
     func setClaimConflict() { claimConflict = true }
+    func set(mcpToken t: String?) { mcpToken = t }
     func setQuestions(_ q: [Question]) { questions = q }
     func answerAll(_ text: String) { questions = questions.map { var q = $0; q.answer = text; return q } }
     func insert(run: Run) { runsByID[run.id] = run }
@@ -79,6 +88,7 @@ actor FakeServer: RunnerServer {
     func firstRunID() -> UUID? { runsByID.keys.first }
 
     private func record(_ s: String) { calls.append(s) }
+    var allJobs: [Job] { jobs }
 
     func bindings() async throws -> [Binding] { record("bindings"); return bindings }
     func jobs() async throws -> [Job] { record("jobs"); return jobs.filter { $0.state == .queued } }
@@ -96,7 +106,9 @@ actor FakeServer: RunnerServer {
         jobs[i].state = .claimed
         let run = Run(job: jobs[i], generation: 1, leaseUntil: Date().addingTimeInterval(lease))
         runsByID[run.id] = run
-        return run
+        var claimed = run
+        claimed.mcpToken = mcpToken     // only the claim answer carries it
+        return claimed
     }
     func runs() async throws -> [Run] { record("runs"); return Array(runsByID.values.filter { $0.endedAt == nil }) }
 

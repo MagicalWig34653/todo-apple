@@ -36,21 +36,44 @@ public actor ClaudeProcessAdapter: AgentProvider {
 
     static let systemPrompt = "Answer with a concise summary in the structured text field. If you need a human decision, put exactly one question in the question field (optionally with answer options in options) and stop working. Never commit, push or deploy. If Todo MCP tools are available in this session, call get_manual once at the start and follow it; if they are not available, continue without it. Never put secrets, tokens or passwords into answers, questions or files."
 
+    /// The run's MCP token reaches claude only in this variable; the config on the command line just names it
+    /// (claude expands it), so it is neither visible in the process list nor written to disk.
+    static let mcpTokenVariable = "TODOLINO_RUN_MCP_TOKEN"
+    /// Decisions of a person and starting further agent work stay out of reach of a runner agent.
+    static let blockedMCPTools = ["decide_review", "answer_question", "decide_plan", "decide_deletion_requests",
+                                  "start_agent_job", "start_pipeline_execution", "update_pipeline_settings"]
+
+    static func mcpConfig(_ access: MCPAccess?) -> String {
+        let servers: [String: Any] = access.map {
+            ["todolino": ["type": "http", "url": $0.url.absoluteString,
+                          "headers": ["Authorization": "Bearer ${\(mcpTokenVariable)}"]]]
+        } ?? [:]
+        let data = (try? JSONSerialization.data(withJSONObject: ["mcpServers": servers], options: [.sortedKeys, .withoutEscapingSlashes]))
+        return data.map { String(decoding: $0, as: UTF8.self) } ?? #"{"mcpServers":{}}"#
+    }
+
     /// Exposed for tests: the exact CLI arguments.
     public static func arguments(for request: AgentRequest) -> [String] {
-        ["-p", request.prompt,
-         request.resume ? "--resume" : "--session-id", request.sessionID.uuidString.lowercased(),
-         "--output-format", "stream-json", "--verbose",
-         "--allowedTools", request.allowedTools.joined(separator: ","),
-         "--permission-mode", "dontAsk",
-         "--max-turns", String(request.maxTurns),
-         "--tools", request.allowedTools.map { String($0.prefix(while: { $0 != "(" })) }.joined(separator: ","),
-         "--json-schema", outputSchema(for: request.step),
-         "--append-system-prompt", systemPrompt,
-         "--strict-mcp-config", "--mcp-config", #"{"mcpServers":{}}"#]
-            + [("--model", request.model), ("--effort", request.effort)].flatMap { flag, value in
-                value.flatMap { isAgentValue($0) ? [flag, $0] : nil } ?? []
-            }
+        // Built in steps: one long concatenation is too much for the type checker of CI's compiler.
+        let allowed: [String] = request.allowedTools + (request.mcp == nil ? [] : ["mcp__todolino"])
+        let builtIn: [String] = request.allowedTools.map { String($0.prefix(while: { $0 != "(" })) }
+        var arguments: [String] = ["-p", request.prompt]
+        arguments += [request.resume ? "--resume" : "--session-id", request.sessionID.uuidString.lowercased()]
+        arguments += ["--output-format", "stream-json", "--verbose"]
+        arguments += ["--allowedTools", allowed.joined(separator: ",")]
+        arguments += ["--permission-mode", "dontAsk"]
+        arguments += ["--max-turns", String(request.maxTurns)]
+        arguments += ["--tools", builtIn.joined(separator: ",")]
+        arguments += ["--json-schema", outputSchema(for: request.step)]
+        arguments += ["--append-system-prompt", systemPrompt]
+        arguments += ["--strict-mcp-config", "--mcp-config", mcpConfig(request.mcp)]
+        if request.mcp != nil {
+            let blocked: [String] = blockedMCPTools.map { "mcp__todolino__" + $0 }
+            arguments += ["--disallowedTools", blocked.joined(separator: ",")]
+        }
+        if let model = request.model, isAgentValue(model) { arguments += ["--model", model] }
+        if let effort = request.effort, isAgentValue(effort) { arguments += ["--effort", effort] }
+        return arguments
     }
 
     public func start(_ request: AgentRequest) async throws -> ProcessReference {
@@ -63,6 +86,8 @@ public actor ClaudeProcessAdapter: AgentProvider {
         let token = UUID().uuidString
         let output = scratch.appendingPathComponent(token + ".stdout")
         let error = scratch.appendingPathComponent(token + ".stderr")
+        var environment = environment
+        environment[Self.mcpTokenVariable] = request.mcp?.token
         let pid = try await supervisor.spawn(executable: executable, arguments: [executable.path] + Self.arguments(for: request),
                                              environment: environment, folder: request.folder, output: output, errorOutput: error)
         return ProcessReference(pid: pid, startTime: Self.startTime(of: pid) ?? 0, outputPath: output.path,

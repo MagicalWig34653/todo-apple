@@ -28,6 +28,8 @@ public protocol RunnerServer: Sendable {
     func jobs() async throws -> [Job]
     func detail(jobID: UUID) async throws -> JobDetail
     func claim(jobID: UUID) async throws -> Run
+    /// Where the claim's `mcpToken` is valid; nil: no MCP for the agent.
+    var mcpURL: URL? { get }
     func runs() async throws -> [Run]
     func heartbeat(runID: UUID, generation: Int) async throws -> Run
     func progress(runID: UUID, generation: Int, text: String) async throws -> Run
@@ -47,6 +49,7 @@ public protocol RunnerServer: Sendable {
 
 public struct URLSessionRunnerServer: RunnerServer {
     public let baseURL: URL
+    public var mcpURL: URL? { baseURL.appending(path: "mcp") }
     private let token: String
     private let session: URLSession
 
