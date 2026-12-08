@@ -129,6 +129,153 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(empty.waitForNonExistence(timeout: 10))
     }
 
+    // MARK: Comment and order to the brain (card 94781A2B, concept §10.5)
+
+    func testActionsLight() async throws { try await actions("hell") }
+    func testActionsDark() async throws { try await actions("dunkel") }
+
+    /// Nothing leaves the app without the tap: comment (change, lost send, sent), discard, order, withdraw; then an account
+    /// that may only read (no send button) and, with the right to comment, whose order goes out with one tap.
+    private func actions(_ look: String) async throws {
+        self.look = look
+        try await grantAccess()
+        try await startRunner()
+        launch()
+        openProject("Todolino")
+        openAssistant()
+
+        ask("Schreib an die Karte, dass ich die Farben am Montag prüfe.")
+        let card = actionCard(1)
+        XCTAssertTrue(card.waitForExistence(timeout: 60), "the proposal")
+        assertTitle(card, "Kommentar · noch nicht gesendet")
+        XCTAssertFalse(element("assistant.answer").exists, "a proposal alone has no empty bubble above it")
+        let conversation = try await newestConversation(token)
+        let taskID = (conversation.action["taskID"] as? String) ?? ""
+        let taskTitle = (conversation.action["taskTitle"] as? String) ?? ""
+        let before = try await comments(taskID)
+        XCTAssertTrue(card.staticTexts["„Ich prüfe die neuen Farben am Montag.“"].exists)
+        XCTAssertTrue(card.staticTexts["An Karte „\(taskTitle)“ · sichtbar für alle Beteiligten · in deinem Namen"].exists)
+        shot("a1-kommentar-vorschlag", "Der Kommentar steht im Wortlaut mit Karte da; noch ist nichts gesendet.")
+
+        card.buttons["assistant.action.edit"].tap()
+        let input = card.textFields["assistant.action.field"].exists ? card.textFields["assistant.action.field"] : card.textViews["assistant.action.field"]
+        XCTAssertTrue(input.waitForExistence(timeout: 10), "the wording can be changed")
+        input.tap()
+        input.typeText(" Ab 14 Uhr.")
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertTrue(card.buttons["assistant.action.send"].isHittable, "the keyboard and the question field leave the send button free")
+        shot("a2a-kommentar-aendern", "Wortlaut ändern: Feld, „Kommentar senden“ und „Abbrechen“ bleiben über der Tastatur erreichbar.")
+        try await call(proxy, "POST", "/__control", body: ["assistant-action": ["drop": true]])
+        card.buttons["assistant.action.send"].tap()
+        let failed = card.staticTexts["assistant.action.failed"]
+        XCTAssertTrue(failed.waitForExistence(timeout: 30), "a lost send says so")
+        XCTAssertTrue((input.value as? String)?.contains("Ab 14 Uhr.") == true, "the text stays")
+        let untouched = try await comments(taskID)
+        XCTAssertEqual(untouched.count, before.count)
+        shot("a2-kommentar-fehler", "Senden hat nicht geklappt: Meldung in Rot, dein geänderter Text bleibt im Feld.")
+
+        try await call(proxy, "POST", "/__control", body: [:])
+        card.buttons["assistant.action.send"].tap()
+        assertTitle(card, "✓ Kommentar gesendet")
+        XCTAssertFalse(failed.exists)
+        let sent = try await comments(taskID)
+        XCTAssertEqual(sent.count, before.count + 1)
+        XCTAssertTrue(sent.last?.contains("Ab 14 Uhr.") == true, "the shown wording went out: \(sent.last ?? "")")
+        shot("a3-kommentar-gesendet", "Nach dem Tipp: „✓ Kommentar gesendet“, mit „Karte öffnen“ und „Zurückziehen“.")
+
+        ask("Gib dem Brain den Auftrag, die Mockups fürs Handy zu ergänzen.")
+        let order = actionCard(2)
+        XCTAssertTrue(order.waitForExistence(timeout: 60))
+        assertTitle(order, "Auftrag ans Brain · noch nicht gesendet")
+        shot("a4-auftrag-vorschlag", "Der Auftrag ans Brain wartet auf „An das Brain senden“.")
+        order.buttons["An das Brain senden"].tap()
+        assertTitle(order, "✓ Auftrag ans Brain gesendet")
+        let ordered = try await comments(taskID)
+        XCTAssertEqual(ordered.last, "Auftrag ans Brain: Mockups fürs Handy ergänzen")
+        shot("a5-auftrag-gesendet", "Gesendet: Das Brain meldet sich im Gespräch an der Karte.")
+        order.buttons["assistant.action.withdraw"].tap()
+        assertTitle(order, "Zurückgezogen")
+        let withdrawn = try await comments(taskID)
+        XCTAssertEqual(withdrawn.last, "Auftrag ans Brain zurückgezogen: Mockups fürs Handy ergänzen")
+        shot("a6-auftrag-zurueckgezogen", "„Zurückziehen“ schreibt an die Karte, dass der Auftrag nicht mehr gilt.")
+
+        ask("Schreib noch einmal an die Karte.")
+        let third = actionCard(3)
+        XCTAssertTrue(third.waitForExistence(timeout: 60))
+        third.buttons["assistant.action.discard"].tap()
+        assertTitle(third, "Verworfen")
+        XCTAssertFalse(third.buttons["assistant.action.send"].exists)
+        let kept = try await comments(taskID)
+        XCTAssertEqual(kept.count, withdrawn.count, "nothing was sent")
+        shot("a7-verworfen", "„Verwerfen“: nichts wurde gesendet.")
+
+        card.buttons["assistant.action.open"].tap()
+        XCTAssertTrue(element("task.title").waitForExistence(timeout: 20), "the card opens")
+        XCTAssertEqual(element("task.title").value as? String, taskTitle, "the card of the comment")
+
+        // A second account (like Vaty): reading is not enough, commenting is, and the order needs no approval.
+        app.terminate()
+        let second = try await call(control, "GET", "/account?name=Vaty")["token"] as? String ?? ""
+        let me = try await call(server, "GET", "/v1/me", token: second)
+        let secondID = me["id"] as? String ?? (me["user"] as? [String: Any])?["id"] as? String ?? ""
+        try await call(server, "PUT", "/v1/admin/assistant-access/accounts/\(secondID)", token: token)
+        let overview = try await call(server, "GET", "/v1/admin/assistant-access", token: token)
+        let runnerID = ((overview["runners"] as? [[String: Any]])?.first?["deviceID"] as? String) ?? ""
+        try await call(server, "PUT", "/v1/admin/assistant-access/runners/\(runnerID)", token: token)
+        let projectID = (conversation.action["projectID"] as? String) ?? ""
+        func grant(_ role: String) async throws {
+            try await call(server, "PUT", "/v1/projects/\(projectID)/grants", body: ["principalType": "person", "principalID": secondID, "role": role], token: token)
+        }
+        try await grant("read")
+        launch(token: second)
+        openProject("Todolino")
+        openAssistant()
+        ask("Gib dem Brain den Auftrag, die Mockups fürs Handy zu ergänzen.")
+        let denied = actionCard(1)
+        XCTAssertTrue(denied.waitForExistence(timeout: 60))
+        XCTAssertTrue(denied.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Du darfst dort nicht schreiben.")).firstMatch.exists)
+        XCTAssertFalse(denied.buttons["assistant.action.send"].exists)
+        shot("a8-ohne-recht", "Nur Leserecht: kein Sendeknopf, dafür „Karte öffnen“ und „Verwerfen“.")
+
+        app.terminate()
+        try await grant("comment")
+        launch(token: second)
+        openProject("Todolino")
+        openAssistant()
+        let allowed = actionCard(1)
+        XCTAssertTrue(allowed.buttons["assistant.action.send"].waitForExistence(timeout: 30), "with the right to comment")
+        allowed.buttons["assistant.action.send"].tap()
+        assertTitle(allowed, "✓ Auftrag ans Brain gesendet")
+    }
+
+    /// The n-th proposal of the conversation (from 1).
+    private func actionCard(_ n: Int) -> XCUIElement {
+        app.otherElements.matching(identifier: "assistant.action").element(boundBy: n - 1)
+    }
+
+    private func assertTitle(_ card: XCUIElement, _ title: String) {
+        XCTAssertTrue(card.staticTexts[title].waitForExistence(timeout: 20), "title „\(title)“")
+    }
+
+    private func newestConversation(_ token: String) async throws -> (id: String, action: [String: Any]) {
+        let list = try await array("/v1/assistant/conversations", token: token)
+        let id = list.first?["id"] as? String ?? ""
+        let detail = try await call(server, "GET", "/v1/assistant/conversations/\(id)", token: token)
+        let action = (detail["messages"] as? [[String: Any]])?.last?["action"] as? [String: Any] ?? [:]
+        return (id, action)
+    }
+
+    private func comments(_ taskID: String) async throws -> [String] {
+        try await array("/v1/tasks/\(taskID)/comments", token: token).compactMap { $0["body"] as? String }
+    }
+
+    private func array(_ path: String, token: String) async throws -> [[String: Any]] {
+        var request = URLRequest(url: URL(string: server + path)!)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        let (data, _) = try await URLSession.shared.data(for: request)
+        return try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
+    }
+
     func testDeleteAsksFirstLight() async throws { try await deleting("hell") }
     func testDeleteAsksFirstDark() async throws { try await deleting("dunkel") }
 

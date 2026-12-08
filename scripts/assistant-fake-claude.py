@@ -4,6 +4,8 @@
   "langsam"  answers after 20 s (the working state can be seen and cancelled)
   "kaputt"   fails the first time and answers on the second ("Noch einmal senden")
   "abo voll" answers with the subscription limit message of the CLI
+  "dem brain" proposes an order to the brain on the first card of the context (chat 10c, ADR 0052)
+  "schreib"  proposes a comment on that card
   otherwise  answers at once and names the first card of the context, so the source chip appears."""
 import json, os, re, sys, time
 
@@ -27,7 +29,11 @@ if "langsam" in question:
     time.sleep(20)
 
 card = re.search(r"^- #([0-9a-f]{8}) \| (.*?) \|", prompt, re.M)
-if card:
+if card and "dem brain" in question:
+    answer = f'<aktion art="auftrag" karte="#{card.group(1)}">Mockups fürs Handy ergänzen</aktion>'
+elif card and "schreib" in question:
+    answer = f'<aktion art="kommentar" karte="#{card.group(1)}">Ich prüfe die neuen Farben am Montag.</aktion>'
+elif card:
     answer = f"Zwei Punkte sind offen:\n• Die Mockups fürs Handy fehlen.\n• „{card.group(2)}“ wartet auf dich (#{card.group(1)})."
 else:
     answer = "Heute braucht dich nichts Dringendes."
