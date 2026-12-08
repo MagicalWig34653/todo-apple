@@ -54,20 +54,26 @@ public actor ClaudeProcessAdapter: AgentProvider {
 
     /// Exposed for tests: the exact CLI arguments.
     public static func arguments(for request: AgentRequest) -> [String] {
-        ["-p", request.prompt,
-         request.resume ? "--resume" : "--session-id", request.sessionID.uuidString.lowercased(),
-         "--output-format", "stream-json", "--verbose",
-         "--allowedTools", (request.allowedTools + (request.mcp == nil ? [] : ["mcp__todolino"])).joined(separator: ","),
-         "--permission-mode", "dontAsk",
-         "--max-turns", String(request.maxTurns),
-         "--tools", request.allowedTools.map { String($0.prefix(while: { $0 != "(" })) }.joined(separator: ","),
-         "--json-schema", outputSchema(for: request.step),
-         "--append-system-prompt", systemPrompt,
-         "--strict-mcp-config", "--mcp-config", mcpConfig(request.mcp)]
-            + (request.mcp == nil ? [] : ["--disallowedTools", blockedMCPTools.map { "mcp__todolino__" + $0 }.joined(separator: ",")])
-            + [("--model", request.model), ("--effort", request.effort)].flatMap { flag, value in
-                value.flatMap { isAgentValue($0) ? [flag, $0] : nil } ?? []
-            }
+        // Built in steps: one long concatenation is too much for the type checker of CI's compiler.
+        let allowed: [String] = request.allowedTools + (request.mcp == nil ? [] : ["mcp__todolino"])
+        let builtIn: [String] = request.allowedTools.map { String($0.prefix(while: { $0 != "(" })) }
+        var arguments: [String] = ["-p", request.prompt]
+        arguments += [request.resume ? "--resume" : "--session-id", request.sessionID.uuidString.lowercased()]
+        arguments += ["--output-format", "stream-json", "--verbose"]
+        arguments += ["--allowedTools", allowed.joined(separator: ",")]
+        arguments += ["--permission-mode", "dontAsk"]
+        arguments += ["--max-turns", String(request.maxTurns)]
+        arguments += ["--tools", builtIn.joined(separator: ",")]
+        arguments += ["--json-schema", outputSchema(for: request.step)]
+        arguments += ["--append-system-prompt", systemPrompt]
+        arguments += ["--strict-mcp-config", "--mcp-config", mcpConfig(request.mcp)]
+        if request.mcp != nil {
+            let blocked: [String] = blockedMCPTools.map { "mcp__todolino__" + $0 }
+            arguments += ["--disallowedTools", blocked.joined(separator: ",")]
+        }
+        if let model = request.model, isAgentValue(model) { arguments += ["--model", model] }
+        if let effort = request.effort, isAgentValue(effort) { arguments += ["--effort", effort] }
+        return arguments
     }
 
     public func start(_ request: AgentRequest) async throws -> ProcessReference {
