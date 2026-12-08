@@ -6,7 +6,7 @@ Der Runner (`todo-runner`, Swift Package `TodoRunner/`) nimmt Aufträge der Steu
 
 Voraussetzungen: macOS 14 oder neuer, Claude Code installiert und angemeldet (`claude` in einem Terminal starten), Konto mit einem Projekt in der Steuerzentrale.
 
-1. Bauen: `cd TodoRunner && swift build -c release --scratch-path /private/tmp/todo-runner-build` (Binary: `/private/tmp/todo-runner-build/release/todo-runner`, an einen festen Ort kopieren, z. B. `~/.local/bin/todo-runner`).
+1. Bauen und installieren: `scripts/install-runner.sh` (baut, signiert mit dem Entwicklerzertifikat, ersetzt `~/.local/bin/todo-runner` und startet den Autostart-Dienst neu). Nach dem ersten Wechsel von einem unsignierten Binary fragt macOS einmal, ob `todo-runner` den Schlüsselbund verwenden darf: Mac-Passwort eingeben, „Immer erlauben“. Ohne Zertifikat von Hand: `cd TodoRunner && swift build -c release --scratch-path /private/tmp/todo-runner-build` (Binary: `/private/tmp/todo-runner-build/release/todo-runner`, an einen festen Ort kopieren, z. B. `~/.local/bin/todo-runner`).
 2. Koppeln: In der App (Agenten und Runner) bzw. Weboberfläche einen Kopplungscode erzeugen, dann
    `todo-runner pair https://<server> <Code>`
    Das Geräte-Token landet im macOS-Schlüsselbund (Dienst `de.todo.runner`), in `config.json` stehen nur Server-URL und Geräte-ID.
@@ -64,6 +64,8 @@ Zuerst `todo-runner doctor`, dann `todo-runner status` und `todo-runner logs -n 
 
 | Symptom | Ursache und Abhilfe |
 | --- | --- |
+| Dienst läuft, schreibt nichts ins Protokoll, Aufträge bleiben liegen | Er wartet auf die Schlüsselbund-Abfrage am Bildschirm: „Immer erlauben“. Danach `scripts/install-runner.sh` für Updates benutzen. |
+| Assistent: „Runner kann den Assistenten noch nicht“ | Runner ist älter als der Assistent: `scripts/install-runner.sh`. |
 | `claude-CLI nicht gefunden` | Pfad mit `TODO_RUNNER_CLAUDE` setzen; im Terminal `claude` starten und anmelden. |
 | `Kein Token im Schlüsselbund` | Neu koppeln: `todo-runner pair`. Bei Autostart prüfen, ob der Agent in der Benutzersitzung läuft. |
 | `Server nicht erreichbar` | URL, Netz, VPN prüfen. Der Runner wiederholt; nach Ablauf der Lease wird der Lauf als verloren markiert. |

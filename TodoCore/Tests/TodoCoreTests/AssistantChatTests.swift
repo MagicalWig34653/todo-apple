@@ -89,6 +89,27 @@ final class AssistantChatTests: XCTestCase {
         XCTAssertEqual(AssistantStatus(available: false).requestStep, .unavailable)
     }
 
+    func testPairedButUnfitRunnerIsNamed() {
+        func device(_ label: String, paired: Bool = true, revoked: Date? = nil, off: [String] = [], seen: Date? = nil) -> RunnerDevice {
+            RunnerDevice(id: UUID(), label: label, paired: paired, revokedAt: revoked, activeRunCount: 0, bindings: [],
+                         disabledCapabilities: off, lastSeenAt: seen)
+        }
+        let seen = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(RunnerGap(devices: [device("Wächter"), device("Linos MacBook Pro", seen: seen)]),
+                       RunnerGap(name: "Linos MacBook Pro", disabled: false))
+        XCTAssertEqual(RunnerGap(devices: [device("Neu", seen: seen), device("Mini", off: ["assistent"])]),
+                       RunnerGap(name: "Mini", disabled: true))
+        XCTAssertNil(RunnerGap(devices: [device("offen", paired: false), device("weg", revoked: seen)]))
+
+        var status = AssistantStatus(available: true)
+        status.gap = RunnerGap(name: "Mac", disabled: false)
+        XCTAssertEqual(status.composerLine(waiting: false), .unfit)
+        status.gap = RunnerGap(name: "Mac", disabled: true)
+        XCTAssertEqual(status.composerLine(waiting: true), .disabled)
+        status.paired = true
+        XCTAssertEqual(status.composerLine(waiting: false), .offline, "a runner that answers wins over the gap")
+    }
+
     func testSourceAndHistoryWording() {
         XCTAssertEqual(AssistantWording.shortDate("2026-12-02T09:00:00Z"), "2.12.")
         XCTAssertNil(AssistantWording.shortDate(nil))

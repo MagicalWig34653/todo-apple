@@ -3,6 +3,22 @@ import Foundation
 // MARK: Assistant (Chat 10b, concept §10.4–10.12; contract `assistant-chat.yaml` of the main repository)
 // The server decides access and writes the prompt; these are the shapes and the pure rules of `web/src/lib/sideAssistant.ts`.
 
+/// Why none of the own paired devices answers (card ECBA4F15), from the device list. Only meaningful while the server says
+/// `paired: false`. A switched-off device wins, otherwise the one seen last (a watcher device never beats).
+public struct RunnerGap: Sendable, Equatable {
+    public let name: String
+    public let disabled: Bool
+
+    public init(name: String, disabled: Bool) { self.name = name; self.disabled = disabled }
+
+    public init?(devices: [RunnerDevice]) {
+        let own = devices.filter { $0.paired && $0.revokedAt == nil }
+        let off = own.first { $0.disabledCapabilities?.contains("assistent") == true }
+        guard let pick = off ?? own.max(by: { ($0.lastSeenAt ?? .distantPast) < ($1.lastSeenAt ?? .distantPast) }) else { return nil }
+        self.init(name: pick.label, disabled: off != nil)
+    }
+}
+
 public struct AssistantStatus: Decodable, Sendable, Equatable {
     public var available: Bool
     public var runner: String
@@ -13,6 +29,8 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
     public var paired: Bool
     /// A notification about the answer can reach this account.
     public var notify: Bool
+    /// Client side only: an own device is paired but cannot answer.
+    public var gap: RunnerGap?
 
     public init(available: Bool, runner: String = "offline", requested: Bool = false, canAskLino: Bool = false, declined: Bool = false,
                 paired: Bool = false, notify: Bool = false) {
@@ -32,10 +50,12 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
     }
 
     /// The line under the field; `waiting` = the open question already waits for the runner.
-    public enum ComposerLine: Sendable, Equatable { case online, offline, unpaired }
+    public enum ComposerLine: Sendable, Equatable { case online, offline, unpaired, unfit, disabled }
     public func composerLine(waiting: Bool) -> ComposerLine {
         guard waiting || runner == "offline" else { return .online }
-        return paired ? .offline : .unpaired
+        guard !paired else { return .offline }
+        guard let gap else { return .unpaired }
+        return gap.disabled ? .disabled : .unfit
     }
 
     /// "Der Assistent ist vorerst nur für Lino und Vaty da": what stands under it.

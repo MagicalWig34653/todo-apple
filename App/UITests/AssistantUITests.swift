@@ -72,6 +72,16 @@ final class AssistantUITests: XCTestCase {
         XCTAssertFalse(empty.exists)
         shot("4-ohne-runner", "Noch kein Runner gekoppelt: die Frage ist gespeichert und wartet.")
 
+        // Lino's state on 8.12. (card ECBA4F15): a Mac is paired but reports only "sprache".
+        let unfit = try await pairVoiceOnlyDevice("Linos MacBook Pro")
+        closeAssistant()
+        openAssistant()
+        XCTAssertTrue(app.staticTexts["Dein Runner kann den Assistenten noch nicht."].waitForExistence(timeout: 30), "paired but unfit")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "„Linos MacBook Pro“ ist gekoppelt, meldet den Assistenten aber nicht.")).firstMatch.exists)
+        XCTAssertFalse(app.staticTexts["Noch kein Runner für dein Konto."].exists)
+        shot("4b-runner-ungeeignet", "Mac ist gekoppelt, kann den Assistenten aber nicht: der Kasten nennt das Gerät und was zu tun ist.")
+        try await call(server, "DELETE", "/v1/agents/devices/\(unfit)", body: [:], token: token)
+
         try await startRunner()
         let answer = element("assistant.answer")
         XCTAssertTrue(answer.waitForExistence(timeout: 60), "the runner answers the stored question")
@@ -502,6 +512,14 @@ final class AssistantUITests: XCTestCase {
         let me = try await call(server, "GET", "/v1/me", token: token)
         let id = me["id"] as? String ?? (me["user"] as? [String: Any])?["id"] as? String ?? ""
         try await call(server, "PUT", "/v1/admin/assistant-access/accounts/\(id)", token: token)
+    }
+
+    /// A paired device that beats like an old runner: voice only. Returns its id.
+    private func pairVoiceOnlyDevice(_ label: String) async throws -> String {
+        let pairing = try await call(server, "POST", "/v1/agents/devices", body: ["label": label], token: token)
+        let paired = try await call(server, "POST", "/v1/runner/pair", body: ["code": pairing["code"] as? String ?? ""])
+        try await call(server, "POST", "/v1/runner/voice/heartbeat", body: ["capabilities": ["sprache"]], token: paired["token"] as? String ?? "")
+        return paired["deviceID"] as? String ?? ""
     }
 
     private func startRunner() async throws {

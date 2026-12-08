@@ -1,5 +1,12 @@
 # Apple – Status
 
+## 08.12.2026 – ECBA4F15 Assistent antwortet trotz Runner nicht
+
+- Ursache: `~/.local/bin/todo-runner` stammte vom 05.12. und kannte den Assistenten (PR #49) nicht; das Gerät meldete nur `sprache`.
+- Runner neu gebaut, signiert, installiert; der Dienst wartet auf die einmalige Schlüsselbund-Freigabe am Mac. Bis dahin laufen auch Sprachaufträge nicht; die Antwort des Assistenten ist Ende zu Ende noch nicht belegt.
+- App sagt jetzt, welches gekoppelte Gerät den Assistenten nicht kann (`RunnerGap`), Bilder in `docs/screenshots/assistent-runner-ecba4f15/`.
+- Grün: TodoCore 797 (51 übersprungen), `AssistantUITests` Zustände iPhone hell und dunkel, Mac-Tests 104. Mac-Tests nur ad-hoc ohne Sandbox: mit Sandbox hängt der Testwirt vor `main` in `_libsecinit_appsandbox`.
+
 ## 08.12.2026 – E0BAE513 Nachlieferung Upload-Tor Build 56 (f-fc17d9ff, Branch `k4/upload56-nachweis`)
 
 - Nur Tests, kein App-Code: die Archive Build 56 (`99f7dcf`) gelten weiter.

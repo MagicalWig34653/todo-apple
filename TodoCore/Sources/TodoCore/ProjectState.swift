@@ -174,6 +174,9 @@ public struct RunnerDevice: Codable, Sendable, Equatable, Identifiable {
     public let revokedAt: Date?
     public let activeRunCount: Int
     public let bindings: [RunnerBinding]
+    /// Switched off for this device; wins over what the runner reports.
+    public var disabledCapabilities: [String]? = nil
+    public var lastSeenAt: Date? = nil
 }
 
 public struct AgentJobResult: Codable, Sendable, Equatable {

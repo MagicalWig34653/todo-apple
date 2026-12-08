@@ -552,6 +552,76 @@
         }
       }
     },
+    "assistant.hint.unfit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Runner kann den Assistenten noch nicht · Fragen warten"
+          }
+        }
+      }
+    },
+    "assistant.hint.disabled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistent für deinen Runner abgeschaltet · Fragen warten"
+          }
+        }
+      }
+    },
+    "assistant.saved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Frage ist gespeichert."
+          }
+        }
+      }
+    },
+    "assistant.unfit.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Runner kann den Assistenten noch nicht."
+          }
+        }
+      }
+    },
+    "assistant.unfit.body %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist gekoppelt, meldet den Assistenten aber nicht. Aktualisiere den Runner auf diesem Mac und starte ihn neu; „todo-runner doctor“ im Terminal sagt, was fehlt."
+          }
+        }
+      }
+    },
+    "assistant.disabled.title %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Assistent ist für „%@“ abgeschaltet."
+          }
+        }
+      }
+    },
+    "assistant.disabled.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Koppel den Runner unter Einstellungen › Agenten & Runner neu, dann ist er wieder an."
+          }
+        }
+      }
+    },
     "assistant.unpaired.body": {
       "localizations": {
         "de": {
