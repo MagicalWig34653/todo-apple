@@ -92,7 +92,7 @@ final class PhoneEntry {
 enum PhoneEntryLook { case bar, row, card, toolbar }
 
 /// "Mit dem Brain sprechen" in four looks: `bar` (iPhone, fixed above the tabs), `row` (iPad sidebar), `card` (on an open
-/// question, about exactly that one), `toolbar` (head of #brain).
+/// question, about exactly that one), `toolbar` (head of #brain, short title).
 struct PhoneEntryButton: View {
     @Environment(AppModel.self) private var app
     let look: PhoneEntryLook
@@ -116,7 +116,8 @@ struct PhoneEntryButton: View {
                 HStack(spacing: Space.xs) {
                     Image(systemName: "phone.fill").foregroundStyle(Color.brand)
                     // Brand red text on the glass capsule is 3.7:1 in dark mode.
-                    Text(title).foregroundStyle(Color.primary)
+                    // Short here: the long title pushed "Brain" and the call list out of the title bar.
+                    Text("phone.button.short").foregroundStyle(Color.primary)
                 }
             }
             .tint(.brand)
