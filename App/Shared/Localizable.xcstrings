@@ -2,12 +2,42 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "phone.answer.back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zur Frage"
+          }
+        }
+      }
+    },
+    "phone.asked %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du: „%@“"
+          }
+        }
+      }
+    },
     "phone.hint.ask": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst auch fragen, z. B. „Wie steht es?“"
+            "value": "Frag mich etwas, z. B. „Wie steht es?“"
+          }
+        }
+      }
+    },
+    "phone.agenda.start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offene Fragen durchgehen"
           }
         }
       }

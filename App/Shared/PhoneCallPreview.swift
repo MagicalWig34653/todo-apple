@@ -2,7 +2,7 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|answer|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused|signedout|streamblocked`
+// MARK: Test double for screenshots and UI tests: `TODO_DEBUG_PHONE_PREVIEW=run|listening|answer|answerback|order|blocked|notfound|connecting|speaking|waiting|warning|limit|kubus|failure|notallowed|unreachable|refused|signedout|streamblocked`
 
 private actor PreviewStream: PhoneStream {
     private var queue: [PhoneServerEvent]
@@ -45,8 +45,9 @@ private struct PreviewBackend: PhoneBackend {
         if scene == "unreachable" { throw APIError.transport("offline") }
         if scene == "refused" { throw APIError.server(status: 502, reason: nil) }
         if scene == "signedout" { throw APIError.unauthorized(reason: nil) }
-        let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(#"{"localOnlySkipped":2}"#.utf8))
-        return PhoneStart(id: UUID(), streamPath: "/preview", agenda: scene == "kubus" ? agenda : nil)
+        let json = scene == "kubus" ? #"{"localOnlySkipped":2,"open":3}"# : #"{"open":3}"#
+        let agenda = try JSONDecoder().decode(PhoneStart.Agenda.self, from: Data(json.utf8))
+        return PhoneStart(id: UUID(), streamPath: "/preview", agenda: agenda)
     }
     func openPhoneStream(_ path: String) async throws -> any PhoneStream {
         if scene == "provider" { return PreviewStream([.state("Z11"), .ended("fehler")]) }
@@ -59,9 +60,23 @@ private struct PreviewBackend: PhoneBackend {
         let used = scene == "warning" ? (410, true, "4,10 € von 5 €") : (120, false, "1,20 € von 5 €")
         var events: [PhoneServerEvent] = [.state(scene == "speaking" ? "Z3" : scene == "waiting" ? "Z4" : "Z2")]
         events.append(.usage(PhoneUsage(usedCents: used.0, limitCents: 500, warning: used.1, label: used.2)))
-        if let decoded = PhoneServerEvent.decode(Data(item.utf8)) { events.append(decoded) }
+        // After connecting the call only listens; these scenes show it before any entry was asked for.
+        let listening = ["listening", "answer", "order", "blocked", "notfound"].contains(scene)
+        if !listening, let decoded = PhoneServerEvent.decode(Data(item.utf8)) { events.append(decoded) }
         if scene == "answer" {
-            events.append(.answer("Zwei Karten laufen gerade: „Fußzeile prüfen“ und „Server entschlacken“. Auf dich wartet eine Frage."))
+            events.append(.answer("Zwei Karten laufen gerade: „Fußzeile prüfen“ und „Server entschlacken“. Auf dich wartet eine Frage.", question: "Wie steht es?"))
+        }
+        if scene == "answerback" {
+            events.append(.answer("Die Karte „Server entschlacken“ läuft. Dort wartet die Frage zu den alten Sync-Pfaden auf dich.", question: "Wie steht es um „Server entschlacken“?"))
+        }
+        if scene == "order" {
+            events.append(.answer("Verstanden, ich gebe das ans Brain.", question: "Leg eine Karte an: Fußzeile prüfen."))
+        }
+        if scene == "blocked" {
+            events.append(.answer("Das mache ich nicht per Sprache. Du findest es in der Karte.", question: "Deploye den Server."))
+        }
+        if scene == "notfound" {
+            events.append(.answer("Eine Karte „Gartenhaus“ finde ich nicht. Soll ich das ans Brain geben?", question: "Wie steht es um das Gartenhaus?"))
         }
         if scene == "limit" {
             events += [.usage(PhoneUsage(usedCents: 500, limitCents: 500, warning: true, reached: true, label: "5 € von 5 €")), .state("Z8"), .ended("grenze")]

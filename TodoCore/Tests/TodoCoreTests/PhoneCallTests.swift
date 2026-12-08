@@ -94,6 +94,15 @@ final class PhoneAnswerTests: XCTestCase {
         state.apply(event(itemJSON))
         XCTAssertNil(state.answer)
     }
+
+    func testTheAnswerCarriesTheHeardSentenceAndGivesWayToAProposal() {
+        var state = PhoneCallState()
+        state.apply(event(itemJSON))
+        state.apply(event(#"{"type":"answer","text":"Zwei Karten laufen.","question":"Wie steht es?"}"#))
+        XCTAssertEqual(state.question, "Wie steht es?")
+        state.apply(event(#"{"type":"proposed","confirm":"A, richtig?"}"#))
+        XCTAssertNil(state.answer)
+    }
 }
 
 // MARK: Test doubles
