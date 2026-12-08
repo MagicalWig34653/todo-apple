@@ -107,7 +107,9 @@ final class AssistantModel {
     func loadStatus(_ app: AppModel) async {
         guard let client = app.client else { return }
         do {
-            let new = try await client.assistantStatus()
+            var new = try await client.assistantStatus()
+            // No runner answers: say whether one is paired but unfit. Without the list the plain text stays.
+            if new.available && !new.paired { new.gap = RunnerGap(devices: (try? await client.agentDevices()) ?? []) }
             if new != status { status = new }
             statusFailed = false
         } catch is CancellationError {

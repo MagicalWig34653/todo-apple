@@ -460,7 +460,7 @@ private struct AssistantConversationView: View {
             .modifier(AssistantBox(id: "assistant.working", fill: Color.canvasRaised))
         case .runnerOffline:
             VStack(alignment: .leading, spacing: Space.s) {
-                Text(status.paired ? "assistant.runnerOffline.title" : "assistant.unpaired.title").font(.subheadline.weight(.bold))
+                Text(verbatim: awayTitle).font(.subheadline.weight(.bold))
                 Text(verbatim: awayBody).font(.subheadline)
                 Text("assistant.runnerOffline.note").font(.caption).foregroundStyle(Color.textSecondary)
                 ViewThatFits(in: .horizontal) {
@@ -500,10 +500,21 @@ private struct AssistantConversationView: View {
             .disabled(assistant.busyID != nil).accessibilityIdentifier(id)
     }
 
+    /// An own device is paired but cannot answer (only while no runner answers).
+    private var gap: RunnerGap? { status.paired ? nil : status.gap }
+
+    private var awayTitle: String {
+        guard let gap else { return status.paired ? String(localized: "assistant.runnerOffline.title") : String(localized: "assistant.unpaired.title") }
+        return gap.disabled ? String(localized: "assistant.disabled.title \(gap.name)") : String(localized: "assistant.unfit.title")
+    }
+
     /// A notification is only named when it can arrive.
     private var awayBody: String {
-        let body = status.paired ? String(localized: "assistant.runnerOffline.body")
-            : app.user?.isAdmin == true ? String(localized: "assistant.unpaired.bodyAdmin") : String(localized: "assistant.unpaired.body")
+        let body = if let gap {
+            "\(String(localized: "assistant.saved")) \(gap.disabled ? String(localized: "assistant.disabled.body") : String(localized: "assistant.unfit.body \(gap.name)"))"
+        } else if status.paired { String(localized: "assistant.runnerOffline.body") }
+        else if app.user?.isAdmin == true { String(localized: "assistant.unpaired.bodyAdmin") }
+        else { String(localized: "assistant.unpaired.body") }
         return status.notify ? "\(body) \(String(localized: "assistant.notifyThen"))" : body
     }
 
@@ -573,6 +584,8 @@ private struct AssistantConversationView: View {
         case .online: "assistant.hint.online"
         case .offline: "assistant.hint.offline"
         case .unpaired: "assistant.hint.unpaired"
+        case .unfit: "assistant.hint.unfit"
+        case .disabled: "assistant.hint.disabled"
         }
     }
 
