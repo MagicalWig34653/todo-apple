@@ -110,3 +110,4 @@
 - 08.12.2026 Runner-Agent bekommt alle Todolino-Werkzeuge außer Personen-Entscheidungen (`decide_*`, `answer_question`) und dem
   Anstoßen weiterer Agentenarbeit (`start_agent_job`, `start_pipeline_execution`, `update_pipeline_settings`). Grund: ein Lauf soll
   weder sich selbst abnehmen noch neue Kosten auslösen; die Projektgrenze setzt der Server.
+| 08.12.2026 | Nachlieferung Upload-Tor Build 56 (E0BAE513): Laufende Zustände zeigt ein Bild über den Loopback-Proxy der UI-Tests (Regel `decide`, `hold`), kein Debug-Schalter in der App. Reine Test-Commits nach `99f7dcf` brauchen kein neues Archiv. | Vorhandener Weg für Zwischenzustände; der App-Code bleibt gleich. |

@@ -115,6 +115,56 @@ final class DeletionBundleUITests: XCTestCase {
         shot("5-teilerfolg")
     }
 
+    /// The delay proxy holds the decision, so "Wird ausgeführt …" can be seen; then the whole call fails with 500. The indicator
+    /// goes away, the card says why and nothing was deleted (the proxy never asked the backend), so the other tests are unaffected.
+    func testRunningIndicatorShowsAndEndsWhenTheWholeCallFails() throws {
+        let env = ProcessInfo.processInfo.environment
+        let proxy = try XCTUnwrap(env["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
+        try control(proxy, ["decide": ["hold": true]])
+        defer { try? control(proxy, [:]) }
+        server = proxy
+        let app = launch()
+        let delete = app.buttons.matching(identifier: "bundle.delete").firstMatch
+        XCTAssertTrue(delete.waitForExistence(timeout: 60), "bundle card")
+        let label = delete.label
+        for _ in 0..<10 where !delete.isHittable { app.swipeUp() }
+        Thread.sleep(forTimeInterval: 2)
+        shot("6-vor-dem-tipp")
+        delete.tap()
+
+        let running = app.buttons["Wird ausgeführt …"]
+        XCTAssertTrue(running.waitForExistence(timeout: 10), "running indicator")
+        XCTAssertFalse(running.isEnabled, "no second tap while the server works")
+        Thread.sleep(forTimeInterval: 1)
+        shot("7-laeuft")
+
+        try control(proxy, ["decide": ["status": 500]])
+        let error = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Der Server hatte einen Fehler (Code 500)")).firstMatch
+        XCTAssertTrue(error.waitForExistence(timeout: 30), "the card says what happened")
+        XCTAssertTrue(running.waitForNonExistence(timeout: 10), "the indicator ends")
+        XCTAssertEqual(delete.label, label)
+        XCTAssertTrue(delete.isEnabled, "the decision can be tapped again")
+        // The error pushes the buttons under the call bar: bring both into the picture.
+        for _ in 0..<3 where delete.frame.maxY > app.frame.height - 230 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -150)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        }
+        XCTAssertTrue(delete.isHittable && error.isHittable, "error and buttons on one screen")
+        Thread.sleep(forTimeInterval: 2)
+        shot("8-fehler")
+    }
+
+    private func control(_ proxy: String, _ rules: [String: Any]) throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: "\(proxy)/__control")))
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        let done = expectation(description: "proxy rules set")
+        URLSession.shared.dataTask(with: request) { _, response, _ in
+            if (response as? HTTPURLResponse)?.statusCode == 200 { done.fulfill() }
+        }.resume()
+        wait(for: [done], timeout: 10)
+    }
+
     /// WCAG contrast between the most frequent colour of the picture (the fill) and the label colour furthest from it.
     private func contrast(_ image: UIImage) throws -> Double {
         let source = try XCTUnwrap(image.cgImage)
