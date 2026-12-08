@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 08.12.2026 | Nachlieferung Upload-Tor Build 56 (E0BAE513): Laufende Zustände zeigt ein Bild über den Loopback-Proxy der UI-Tests (Regel `decide`, `hold`), kein Debug-Schalter in der App. Reine Test-Commits nach `99f7dcf` brauchen kein neues Archiv. | Vorhandener Weg für Zwischenzustände; der App-Code bleibt gleich. |
 | 08.12.2026 | Löschbündel (E0BAE513), `server_error` beim Sammel-Entscheiden: Der Antrag bleibt offen und steht unter der Ergebnis-Karte; Wortlaut wie die PWA (todo 3b21a61c). Scheitert der ganze Aufruf mit 5xx, sagt die Karte, dass ein Teil schon entschieden sein kann. Der Hinweis „… noch offen“ zählt, was jetzt noch unentschieden ist, und verschwindet, wenn es entschieden ist. | Der Server meldet Fehler je Antrag; „nicht durchgegangen“ wäre nach einem Teillauf falsch. Eine Zählweise statt eines zweiten Zählers. |
 | 08.12.2026 | Chat 10c App: Kommentar und Auftrag ans Brain als Vorschlagskarte im Assistenten, dieselben Wörter und Zustände wie die PWA; gesendet wird nur per Tipp (ADR 0052 im Hauptrepo). Ersetzt die Zeile vom 07.12. „10c nicht in der App“. Während man den Wortlaut ändert, weicht das Fragefeld, damit die Knöpfe über der Tastatur erreichbar bleiben | Konzept §10.5; Befund im Simulator: Fragefeld und Tastatur verdeckten „Kommentar senden“ |
 | 07.12.2026 | Chat 10b App: Der Assistent öffnet sich wie in den Bildern r3 über den Knopf „Assistent“ in der Leiste: iPhone als Blatt, iPad und Mac als rechte Spalte an der Stelle der Aufgabe (§10.4, eine Spalte). Kein zweiter Eintrag in der Seitenleiste | r3 und §10.11; ein Weg je Gerät |
@@ -110,4 +111,3 @@
 - 08.12.2026 Runner-Agent bekommt alle Todolino-Werkzeuge außer Personen-Entscheidungen (`decide_*`, `answer_question`) und dem
   Anstoßen weiterer Agentenarbeit (`start_agent_job`, `start_pipeline_execution`, `update_pipeline_settings`). Grund: ein Lauf soll
   weder sich selbst abnehmen noch neue Kosten auslösen; die Projektgrenze setzt der Server.
-| 08.12.2026 | Nachlieferung Upload-Tor Build 56 (E0BAE513): Laufende Zustände zeigt ein Bild über den Loopback-Proxy der UI-Tests (Regel `decide`, `hold`), kein Debug-Schalter in der App. Reine Test-Commits nach `99f7dcf` brauchen kein neues Archiv. | Vorhandener Weg für Zwischenzustände; der App-Code bleibt gleich. |
