@@ -1,5 +1,13 @@
 # Apple – Status
 
+## 08.12.2026: Telefon-Einstieg auf main (Karte `18ADA170`, f-f987e4b3; kein TestFlight)
+
+- Der Einstieg „Mit dem Brain sprechen“ lag nur auf `k2/telefon-0612-einstieg-app` und fehlte auf main. Jetzt gemergt (`d63ace8`), Einwilligung `gespraech2` und „Noch einmal“ aus main übernommen.
+- Nachgebessert: Warndreieck orange statt grün; im Brain-Kopf wieder kurz „Gespräch“ (der lange Titel verdrängte „Brain“ und die Anrufliste, 8 rote `IncomingCallUITests`).
+- Prüfungen: TodoCore 777 (50 übersprungen, 0 Fehler); `PhoneCall`/`PhoneEntry` UI 14/14; `PhoneEntry*` hell und dunkel 8/8; Mac-Build und Fensterlauf OK. Rot vorher: Einstiegstests auf `376171e`.
+- Schon auf `376171e` rot (nicht von hier): `ChatTabUITests` (4), `PushGroupingUITests.testEveryCategoryHasASummaryLine`, `IncomingCallUITests.testAnsweredCall…` (2).
+- UI-Suite nur in Teilen gelaufen (Zeit, Simulator-Sperre): nicht gelaufen u. a. `SelectionPendingTests`, `OverviewFilterUITests`, Teile von `Review*`/`Recurrence`/`ScreenshotTour`.
+
 ## 07.12.2026 Telefon: freies Gespräch in der App (Karte 691C652C, f-728de967, Branch `k7/telefon-freies-gespraech`)
 - Gesprächsansicht: Hinweis „Du kannst auch fragen“, Antwort-Karte; neue Einwilligung (Schlüssel `|gespraech2`). Server: `voice.yaml` 1.7.0, braucht Deploy.
 - Nachweise: TodoCore 772 (50 übersprungen, 0 Fehler), `PhoneCallUITests` 7/7 hell und dunkel, `scripts/smoke-telefon.sh` (echter lokaler Server, OpenAI-Stand-in) mit freier Frage grün.
