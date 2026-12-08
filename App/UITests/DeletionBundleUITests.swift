@@ -86,9 +86,10 @@ final class DeletionBundleUITests: XCTestCase {
         shot("4-nachher")
     }
 
+    /// Runs after the test above (name order): its leftover single card would break that test's wording check.
     /// The database refuses one of the three comment requests (`scripts/ui-tests.sh`): the card says what was deleted and
     /// what was not, and the failed one stays open below.
-    func testOneEntryWithServerErrorSaysWhatRanAndWhatStaysOpen() throws {
+    func testServerErrorOnOneEntrySaysWhatRanAndWhatStaysOpen() throws {
         let app = launch()
         XCTAssertTrue(app.buttons.matching(identifier: "bundle.delete").firstMatch.waitForExistence(timeout: 60), "bundle card")
         let delete = app.buttons["3 löschen"]
