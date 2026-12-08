@@ -37,7 +37,7 @@ final class FeedTests: XCTestCase {
         reply(#"{"generatedAt":"2026-10-30T10:00:00Z","mode":"all","projectID":null,"needsYou":\#(needsJSON),"needsYouTotal":14,"posts":[\#(post(p1))],"nextCursor":"abc_def"}"#)
         let page = try await client.feed(cursor: "x_y", limit: 20, projectID: pid, mode: .classic)
         XCTAssertEqual(last.url?.path, "/v1/feed")
-        XCTAssertEqual(query(last), ["cursor": "x_y", "limit": "20", "projectID": pid.uuidString.lowercased(), "mode": "classic"])
+        XCTAssertEqual(query(last), ["cursor": "x_y", "limit": "20", "projectID": pid.uuidString.lowercased(), "mode": "classic", "bundled": "true"])
         XCTAssertEqual(last.value(forHTTPHeaderField: "Authorization"), "Bearer tok")
         XCTAssertEqual(page.needsYou.count, 2)
         XCTAssertEqual(page.needsYouTotal, 14)
@@ -55,7 +55,7 @@ final class FeedTests: XCTestCase {
         let page = try await client.feed()
         XCTAssertNil(page.posts[0].postKind)
         XCTAssertEqual(page.posts[0].kind, "future")
-        XCTAssertTrue(MockURLProtocol.seen.last!.url!.query == nil)
+        XCTAssertEqual(MockURLProtocol.seen.last!.url!.query, "bundled=true")
     }
 
     func testActionsAreSentAsDescribed() async throws {

@@ -725,7 +725,15 @@ final class TodoUITests: XCTestCase {
         let task = cards.containing(NSPredicate(format: "label CONTAINS 'Yoga'")).firstMatch
         XCTAssertTrue(project.exists && task.exists, app.debugDescription)
 
-        task.buttons["confirm.reject"].tap()
+        // The second card can start below the fixed call bar; XCUITest would tap the bar instead of the button.
+        let reject = task.buttons["confirm.reject"]
+        let bar = app.buttons["phone.entry"]
+        if bar.exists, reject.frame.maxY > bar.frame.minY {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: bar.frame.minY - reject.frame.maxY - 30)),
+                       withVelocity: .slow, thenHoldForDuration: 0.2)
+        }
+        reject.tap()
         XCTAssertTrue(task.descendants(matching: .any)["confirm.outcome"].waitForExistence(timeout: 10), "rejected outcome")
         XCTAssertTrue(element(containing: "Abgelehnt").exists)
 

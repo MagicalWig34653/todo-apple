@@ -95,16 +95,18 @@ public struct FeedPage: Codable, Sendable, Equatable {
     public let needsYouTotal: Int
     /// Pending confirmation requests of agents (ADR 0026); empty on older servers.
     public let confirmations: [FeedConfirmation]
+    /// Card E0BAE513: deletion requests bundled per card; empty on older servers.
+    public let confirmationBundles: [ConfirmationBundle]
     public let posts: [FeedPost]
     public let nextCursor: String?
 
     public init(generatedAt: Date, mode: String, projectID: UUID?, needsYou: [FeedNeedsYou], needsYouTotal: Int,
-                confirmations: [FeedConfirmation] = [], posts: [FeedPost], nextCursor: String?) {
+                confirmations: [FeedConfirmation] = [], confirmationBundles: [ConfirmationBundle] = [], posts: [FeedPost], nextCursor: String?) {
         self.generatedAt = generatedAt; self.mode = mode; self.projectID = projectID; self.needsYou = needsYou
-        self.needsYouTotal = needsYouTotal; self.confirmations = confirmations; self.posts = posts; self.nextCursor = nextCursor
+        self.needsYouTotal = needsYouTotal; self.confirmations = confirmations; self.confirmationBundles = confirmationBundles; self.posts = posts; self.nextCursor = nextCursor
     }
 
-    private enum CodingKeys: String, CodingKey { case generatedAt, mode, projectID, needsYou, needsYouTotal, confirmations, posts, nextCursor }
+    private enum CodingKeys: String, CodingKey { case generatedAt, mode, projectID, needsYou, needsYouTotal, confirmations, confirmationBundles, posts, nextCursor }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedAt = try c.decode(Date.self, forKey: .generatedAt)
@@ -113,6 +115,7 @@ public struct FeedPage: Codable, Sendable, Equatable {
         needsYou = try c.decode([FeedNeedsYou].self, forKey: .needsYou)
         needsYouTotal = try c.decode(Int.self, forKey: .needsYouTotal)
         confirmations = try c.decodeIfPresent([FeedConfirmation].self, forKey: .confirmations) ?? []
+        confirmationBundles = try c.decodeIfPresent([ConfirmationBundle].self, forKey: .confirmationBundles) ?? []
         posts = try c.decode([FeedPost].self, forKey: .posts)
         nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
     }
@@ -126,11 +129,35 @@ public struct FeedConfirmationCard: Sendable, Equatable {
     public let result: ActionRequest?
 }
 
-struct DecidedConfirmation: Sendable, Equatable {
-    let item: FeedConfirmation
-    let result: ActionRequest
-    /// The cards shown above it when it was decided; it is shown below them again (card B6D004D4).
-    let above: [UUID]
+/// A bundle card of "Für dich": pending (`outcome == nil`) or decided here.
+public struct FeedBundleCard: Sendable, Equatable {
+    /// The bundle key while pending; unique per decision afterwards (the open rest keeps the key).
+    public let id: String
+    public let bundle: ConfirmationBundle
+    public let outcome: BundleOutcome?
+    /// Decided cards: how many entries of the bundle are still undecided.
+    public var stillOpen = 0
+}
+
+/// One entry of the "Bestätigung nötig" section: a single request or a bundle.
+public enum FeedDecisionCard: Sendable, Equatable, Identifiable {
+    case single(FeedConfirmationCard)
+    case bundle(FeedBundleCard)
+
+    public var id: String {
+        switch self {
+        case .single(let card): card.item.id.uuidString
+        case .bundle(let card): card.id
+        }
+    }
+    public var single: FeedConfirmationCard? { if case .single(let card) = self { card } else { nil } }
+    public var bundle: FeedBundleCard? { if case .bundle(let card) = self { card } else { nil } }
+}
+
+struct DecidedCard: Sendable, Equatable {
+    let card: FeedDecisionCard
+    /// The ids of the cards shown above it when it was decided; it is shown below them again (card B6D004D4).
+    let above: [String]
 }
 
 /// The paged feed state: page 1 replaces everything, later pages append (deduplicated by post id).
@@ -138,6 +165,7 @@ public struct FeedState: Sendable, Equatable {
     public private(set) var needsYou: [FeedNeedsYou] = []
     public private(set) var needsYouTotal = 0
     public private(set) var confirmations: [FeedConfirmation] = []
+    public private(set) var confirmationBundles: [ConfirmationBundle] = []
     public private(set) var posts: [FeedPost] = []
     public private(set) var nextCursor: String?
     public private(set) var loaded = false
@@ -146,6 +174,8 @@ public struct FeedState: Sendable, Equatable {
 
     public mutating func replace(with page: FeedPage) {
         needsYou = page.needsYou; needsYouTotal = page.needsYouTotal; confirmations = page.confirmations; posts = page.posts; nextCursor = page.nextCursor; loaded = true
+        confirmationBundles = page.confirmationBundles
+        dropDecidedBundleItems()
     }
 
     public mutating func append(_ page: FeedPage) {
@@ -165,35 +195,83 @@ public struct FeedState: Sendable, Equatable {
         confirmations.removeAll { $0.id == id }
     }
 
-    /// Confirmations decided here, kept with their outcome line (survive refetches of page 1).
-    private var decided: [DecidedConfirmation] = []
+    /// Requests and bundles decided here, kept with their outcome line (survive refetches of page 1).
+    private var decided: [DecidedCard] = []
+    /// Ids a bundled decision answered; a refetch that started earlier must not bring them back.
+    private var answered: Set<UUID> = []
 
-    /// Records the outcome of a confirmation decided here; it leaves the pending list and shows its result instead.
-    /// The cards shown above this one; capture it before the request, a refetch may drop the card before the answer is there.
-    public func cardsAbove(confirmationID id: UUID) -> [UUID] {
-        Array(confirmationCards.map(\.item.id).prefix { $0 != id })
+    private mutating func dropDecidedBundleItems() {
+        confirmationBundles = confirmationBundles.compactMap { bundle in
+            let open = bundle.items.filter { !answered.contains($0.id) }
+            if open.count == bundle.items.count { return bundle }
+            return open.isEmpty ? nil : bundle.keeping(open)
+        }
     }
 
+    /// The cards shown above this one; capture it before the request, a refetch may drop the card before the answer is there.
+    public func cardsAbove(cardID id: String) -> [String] {
+        Array(decisionCards.map(\.id).prefix { $0 != id })
+    }
+
+    public func cardsAbove(confirmationID id: UUID) -> [String] { cardsAbove(cardID: id.uuidString) }
+
+    /// Records the outcome of a confirmation decided here; it leaves the pending list and shows its result instead.
     /// The card keeps its place, so its outcome stays where the person looked.
-    public mutating func decide(_ item: FeedConfirmation, result: ActionRequest, below above: [UUID]? = nil) {
+    public mutating func decide(_ item: FeedConfirmation, result: ActionRequest, below above: [String]? = nil) {
         let above = above ?? cardsAbove(confirmationID: item.id)
-        decided.removeAll { $0.item.id == item.id }
-        decided.append(DecidedConfirmation(item: item, result: result, above: above))
+        decided.removeAll { $0.card.id == item.id.uuidString }
+        answered.insert(item.id)
+        decided.append(DecidedCard(card: .single(FeedConfirmationCard(item: item, result: result)), above: above))
         remove(confirmationID: item.id)
     }
 
-    /// Pending confirmations plus the ones decided here (outcome line), each of those below the cards that were above it.
-    public var confirmationCards: [FeedConfirmationCard] {
-        let done = Set(decided.map(\.item.id))
-        var cards = confirmations.filter { !done.contains($0.id) }.map { FeedConfirmationCard(item: $0, result: nil) }
+    /// Records a bundled decision: the card shows the outcome, the unticked items stay open as a bundle below it.
+    /// `bundle` is the card as it was when the person decided.
+    public mutating func decide(_ bundle: ConfirmationBundle, _ decision: BundleDecision, results: [BundleDecideResult], below above: [String]? = nil) {
+        let above = above ?? cardsAbove(cardID: bundle.key)
+        guard let first = results.first else { return }
+        // `server_error` entries are still open on the server (card DCF70AB8).
+        answered.formUnion(results.filter { $0.code != "server_error" }.map(\.id))
+        dropDecidedBundleItems()
+        let card = FeedBundleCard(id: "\(bundle.key)#\(first.id.uuidString)", bundle: bundle,
+                                  outcome: BundleOutcome(decision: decision, results: results))
+        decided.removeAll { $0.card.id == card.id }
+        decided.append(DecidedCard(card: .bundle(card), above: above))
+    }
+
+    /// Pending single requests and bundles, newest first (each list keeps the server's order), plus the ones decided here,
+    /// each of those below the cards that were above it.
+    public var decisionCards: [FeedDecisionCard] {
+        let done = Set(decided.map(\.card.id))
+        var singles = confirmations.filter { !done.contains($0.id.uuidString) }[...]
+        var bundles = confirmationBundles[...]
+        var cards: [FeedDecisionCard] = []
+        while !singles.isEmpty || !bundles.isEmpty {
+            let single = singles.first, bundle = bundles.first
+            if let bundle, single == nil || (bundle.createdAt ?? .distantPast) > (single?.createdAt ?? .distantPast) {
+                cards.append(.bundle(FeedBundleCard(id: bundle.key, bundle: bundle, outcome: nil)))
+                bundles.removeFirst()
+            } else if let single {
+                cards.append(.single(FeedConfirmationCard(item: single, result: nil)))
+                singles.removeFirst()
+            }
+        }
         for d in decided {
-            let index = cards.lastIndex { d.above.contains($0.item.id) }.map { $0 + 1 } ?? 0
-            cards.insert(FeedConfirmationCard(item: d.item, result: d.result), at: index)
+            let index = cards.lastIndex { d.above.contains($0.id) }.map { $0 + 1 } ?? 0
+            var card = d.card
+            if case .bundle(var b) = card {
+                b.stillOpen = b.bundle.items.filter { !answered.contains($0.id) }.count
+                card = .bundle(b)
+            }
+            cards.insert(card, at: index)
         }
         return cards
     }
 
-    public var isEmpty: Bool { loaded && needsYou.isEmpty && confirmations.isEmpty && posts.isEmpty }
+    /// The single confirmation cards of `decisionCards`.
+    public var confirmationCards: [FeedConfirmationCard] { decisionCards.compactMap(\.single) }
+
+    public var isEmpty: Bool { loaded && needsYou.isEmpty && decisionCards.isEmpty && posts.isEmpty }
 }
 
 extension APIClient {
@@ -204,6 +282,8 @@ extension APIClient {
         if let limit { query.append(.init(name: "limit", value: String(limit))) }
         if let projectID { query.append(.init(name: "projectID", value: projectID.uuidString.lowercased())) }
         if let mode { query.append(.init(name: "mode", value: mode.rawValue)) }
+        // Card E0BAE513: deletion requests come bundled per card; older servers ignore the parameter.
+        query.append(.init(name: "bundled", value: "true"))
         return try await send("GET", "v1/feed", query: query)
     }
 

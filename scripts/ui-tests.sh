@@ -10,6 +10,10 @@
 #   TODO_UITEST_PORT   default 28080 (the app's default server); a taken port is refused, never killed
 #   TODO_UITEST_SEEDS  space-separated TODO_LIVE_SEED_* switches, default "FEED STATE BOARD W3" (all set to 1)
 #   TODO_UITEST_RUNTIME simulator runtime id, default com.apple.CoreSimulator.SimRuntime.iOS-27-0
+#   TODO_UITEST_BUNDLES=1  seed bundled deletion requests instead of the demo data (DeletionBundleUITests) and make the database
+#                      refuse one comment request; TODO_TOUR_LOOK=dunkel
+#                      and TODO_TOUR_OUT=<dir> are passed to the test for its pictures
+#   TODO_UITEST_TYPE   simulator device type of the throw-away simulator, default "iPhone 18 Pro"
 #   TODO_UITEST_DEVICE  existing simulator UDID to use instead of a throw-away one (it is left alone afterwards)
 #   TODO_UITEST_ALL=1  also run the two local helpers AuditTimesServerE2E and ReviewVariantsServerE2E; they need their own seed
 #                      (LiveReviewVariantsTests.testSeedVariantReviews) and are skipped by default
@@ -71,14 +75,21 @@ seeds=(); for s in ${TODO_UITEST_SEEDS:-FEED STATE BOARD W3}; do seeds+=("TODO_L
 # Tests with their own account (e.g. testSeedZeitanzeige, testSeedVariantReviews): TODO_UITEST_SEED_FILTER replaces the demo seed.
 seed_filter="${TODO_UITEST_SEED_FILTER:-LiveEtappe2Tests/testSeedDemoData}"
 [[ "${TODO_UITEST_CONFIRMATIONS:-0}" == "1" ]] && seed_filter="$seed_filter|testSeedConfirmationRequests"
+if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then
+  seed_filter='LiveBundleSeed/testSeedDeletionBundles'; seeds=("TODO_LIVE_SEED_BUNDLES=$scratch/token")
+  export TEST_RUNNER_TODO_UITEST_DECIDE=1 TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}" TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}"
+fi
 env TODO_LIVE_BASE_URL="$base" TODO_LIVE_RP_ORIGIN="$RP_ORIGIN" TODO_LIVE_SEED_OUT="$scratch/seed.json" "${seeds[@]}" \
   swift test --package-path TodoCore --filter "$seed_filter" >"$scratch/seed.log" 2>&1 \
   || { tail -30 "$scratch/seed.log" >&2; die "seeding failed"; }
-token="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$scratch/seed.json")"
+if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then token="$(cat "$scratch/token")"
+  # The database refuses to update one comment request: bulk deciding reports it as server_error (server card DCF70AB8).
+  sqlite3 "$DB_NAME" "CREATE TRIGGER broken BEFORE UPDATE ON action_requests WHEN OLD.rowid = (SELECT MIN(rowid) FROM action_requests WHERE tool = 'delete_comment') BEGIN SELECT RAISE(ABORT, 'broken row'); END"
+else token="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$scratch/seed.json")"; fi
 
 sim="${TODO_UITEST_DEVICE:-}"
 if [[ -z "$sim" ]]; then
-  sim="$(xcrun simctl create "todo-uitest-$$" "iPhone 18 Pro" "$runtime")"; sim_created="$sim"
+  sim="$(xcrun simctl create "todo-uitest-$$" "${TODO_UITEST_TYPE:-iPhone 18 Pro}" "$runtime")"; sim_created="$sim"
 fi
 
 helper_port="${TODO_UITEST_HELPER_PORT:-28090}"
@@ -107,7 +118,7 @@ set +e
 TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TEST_RUNNER_TODO_UITEST_HELPER="http://127.0.0.1:$helper_port" \
   TEST_RUNNER_TODO_UITEST_DELAY_PROXY="http://127.0.0.1:$proxy_port" \
   TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
-  xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" \
+  xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never \
   -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e

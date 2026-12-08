@@ -1,5 +1,13 @@
 # Apple – Status
 
+## 08.12.2026 – E0BAE513 Löschanträge gebündelt: auf main gebracht, Teilfehler
+
+- PR #24 auf den aktuellen main gebracht (Zweig k4/loeschbuendel-app); `server_error` je Antrag (Server todo 3b21a61c) lässt den Antrag offen und sagt, was gelöscht ist.
+- Grün: TodoCore 796 (51 übersprungen), Mac-Tests, `DeletionBundleUITests` iPhone und iPad, hell und dunkel, gegen echtes Backend (todo 136bb0a9, SQLite) mit `TODO_UITEST_BUNDLES=1`; die Datenbank verweigert dabei per Trigger einen Antrag.
+- Bilder Mac: `DeletionBundleStatesMacTests` (`TEST_RUNNER_TODO_TOUR_OUT`).
+- UI-Suite für „Für dich“ und Push grün (`ConfirmationOrder`, `Geruest`, `Push*`, `TodoUITests`, `SidebarAttention` je mit eigenem Seed). `testConfirmationsRejectAndConfirmByName` scrollt jetzt, weil die zweite Karte unter der Anruf-Leiste begann.
+- Vorbestehend rot, auch auf unverändertem main: `NowBlockUITests/testTwoScreenshotsOfOneBuildBothShow` („Jetzt screen appears“).
+
 ## 08.12.2026 Chat 10c App: Nachforderungen der Abnahme (`6e726c3`)
 
 - Zielkarte groß im Vorschlag mit „Andere Karte“; ohne Schreibrecht „Rolle ‚Kommentieren‘ anfragen“; beim Ändern nur „Abbrechen“.
@@ -1248,3 +1256,10 @@ Branch glowup def0e78 hochgeladen: iOS 2611121259 (UUID cbe671cf-646f-4e25-baa7-
 - Einwilligung als eigenes Blatt, „Gespräch“-Knopf mit Text in Primärfarbe, Gesprächstasten 45 pt, kein „Erneut versuchen“ bei altem Server, Texte nachgezogen.
 - Grün: 691 Core-Tests (44 übersprungen), UI-Tests `PhoneCallUITests` hell und dunkel (4/4), iOS- und macOS-Build.
 - Offen: Mac-Oberfläche (Entscheidung Brain); `CallConversationStarting` (T3) ist noch nicht an `PhoneCall` angeschlossen; neben „Gespräch“ steht seit T3 ein zweites Telefonsymbol („Anrufe“); „Weiter“/„Später“ ohne Erklärung; Plakette nicht antippbar.
+
+## E0BAE513 Löschanträge gebündelt (05.12.2026)
+- Zweig k1/loeschantraege-buendeln: Bündelkarte in „Für dich“, Vorschau je Anhang, sichtbare Anleitung, Resthinweis nach Teilentscheidung.
+- Belegt: TodoCore 641 Tests (44 übersprungen) grün; DeletionBundleUITests iPhone hell und dunkel grün, Bilder docs/screenshots/loeschbuendel/. Braucht den Backend-Zweig (PR #44).
+- Nachforderung R2 (05.12.): Kontrast „löschen“ dunkel behoben (2,77:1 gemessen im roten UI-Test, jetzt ≥ 4,5:1), „Angefragt von …“ statt abbrechendem Satz, lange Liste scrollt in der Karte, kein „Nichts wartet auf dich“ über offenen Bestätigungen. DeletionBundleUITests iPhone und iPad, hell und dunkel grün (`TODO_UITEST_BUNDLES=1 scripts/ui-tests.sh`).
+- Nachtrag: iPad-UI-Test hell und dunkel grün, Mac-Build grün, Mac-Bild hell und dunkel; Löschknopf im inaktiven Mac-Fenster wieder lesbar. CI prüft nur TodoRunner.
+- Offen: TestFlight.
