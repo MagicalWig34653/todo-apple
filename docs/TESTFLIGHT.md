@@ -274,3 +274,9 @@ Deploy wie PhpStorm: Sync-Ansicht je Ziel, Holen als Pull Request, Prod über SF
 
 ## Build 49 (07.12.2026, Chat 10b App)
 iOS und macOS 0.1.1 (49) aus `20fe3ec` mit `TODO_ARCHIVE_ONLY=1` archiviert (beide ARCHIVE SUCCEEDED), Archive unter `~/Development/orchestrator/runtime/nachweise/todolino-apple-chat10b/out{,-mac}/`. Upload offen: Freigabe durch das Brain, danach `upload_befehl` aus den Nachweisen `todolino-apple-49.json` und `todolino-apple-mac-49.json`. Build 48 nie hochgeladen, Inhalt in 49.
+
+## Build 54 (08.12.2026, Chat 10c, Karte 94781A2B)
+iOS und macOS 0.1.1 (54) aus `f4d74fc` (Branch `k8/chat-10c`, PR #67, enthält main bis `74cb811`). Freigabe Brain (Upload-Tor) 08.12. 05:45, Upload nur über `tools/testflight-upload.sh`.
+- iOS Build-ID `53bb442d-67ac-437b-a788-57ed358427b2`, macOS Build-ID `bc2e9154-0d3a-43f8-aef7-9bc9eea7d696`, beide `VALID`.
+- Beide: Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) per `test-notes view` gleich der Datei. Nachweise: `~/Development/orchestrator/runtime/nachweise/todolino-apple{,-mac}-54.json`.
+- Die Vorschlagskarten erscheinen erst nach dem Server-Deploy (todo PR #142). Build 53 wurde reserviert, aber (Stand 05:50) nicht hochgeladen.

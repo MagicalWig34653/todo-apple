@@ -4,6 +4,7 @@
 
 - Antwort mit Vorschlag (`assistant-chat` 1.1.0, ADR 0052 im Hauptrepo): Karte mit Wortlaut, „Kommentar senden“ bzw. „An das Brain senden“, Ändern, Verwerfen; danach „Karte öffnen“ und „Zurückziehen“. Ohne Schreibrecht kein Sendeknopf. Beim Ändern ist die Eingabezeile unten ausgeblendet, damit die Knöpfe über der Tastatur bleiben.
 - Nachweise: TodoCore 781 (50 übersprungen, 0 Fehler; neue Tests vorher rot), Mac 102/0, `AssistantUITests` `testActionsLight`/`testActionsDark`/`testStatesLight` gegen echtes Backend und echten `todo-runner` (Modell: `scripts/assistant-fake-claude.py`).
+- TestFlight: Build 54 (0.1.1) iOS und macOS am 08.12. hochgeladen (siehe `docs/TESTFLIGHT.md`).
 - Wirkt erst nach dem Server-Deploy (Lino, todo PR #142). Nicht geprüft: Gerätetest, iPad-Bildlauf für die Vorschlagskarten.
 
 ## 08.12.2026 Telefon: erst zuhören, Antwort mit Frage (Abnahme f-728de967, Karte 691C652C, Branch `k7/telefon-abnahme`)
