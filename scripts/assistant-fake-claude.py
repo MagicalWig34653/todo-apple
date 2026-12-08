@@ -4,8 +4,8 @@
   "langsam"  answers after 20 s (the working state can be seen and cancelled)
   "kaputt"   fails the first time and answers on the second ("Noch einmal senden")
   "abo voll" answers with the subscription limit message of the CLI
-  "dem brain" proposes an order to the brain on the first card of the context (chat 10c, ADR 0052)
-  "schreib"  proposes a comment on that card
+  "dem brain" proposes an order to the brain (chat 10c, ADR 0052)
+  "schreib"  proposes a comment on the colour card
   otherwise  answers at once and names the first card of the context, so the source chip appears."""
 import json, os, re, sys, time
 
@@ -28,13 +28,22 @@ if "abo voll" in question:
 if "langsam" in question:
     time.sleep(20)
 
-card = re.search(r"^- #([0-9a-f]{8}) \| (.*?) \|", prompt, re.M)
+cards = re.findall(r"^- #([0-9a-f]{8}) \| (.*?) \|", prompt, re.M)
+card = cards[0] if cards else None
+
+
+def named(word):
+    return next((c for c in cards if word in c[1].lower()), card)
+
+
 if card and "dem brain" in question:
-    answer = f'<aktion art="auftrag" karte="#{card.group(1)}">Mockups fürs Handy ergänzen</aktion>'
+    # A question that names no card gets the colour card: the model's wrong guess, which the person corrects.
+    text = "Farben fürs Handy prüfen" if "farben" in question.rsplit("dem brain", 1)[-1] else "Mockups für den Chat am Handy ergänzen"
+    answer = f'<aktion art="auftrag" karte="#{named("akzentfarbe")[0]}">{text}</aktion>'
 elif card and "schreib" in question:
-    answer = f'<aktion art="kommentar" karte="#{card.group(1)}">Ich prüfe die neuen Farben am Montag.</aktion>'
+    answer = f'<aktion art="kommentar" karte="#{named("akzentfarbe")[0]}">Ich prüfe die Farben am Montag.</aktion>'
 elif card:
-    answer = f"Zwei Punkte sind offen:\n• Die Mockups fürs Handy fehlen.\n• „{card.group(2)}“ wartet auf dich (#{card.group(1)})."
+    answer = f"Zwei Punkte sind offen:\n• Die Mockups fürs Handy fehlen.\n• „{card[1]}“ wartet auf dich (#{card[0]})."
 else:
     answer = "Heute braucht dich nichts Dringendes."
 print(json.dumps({"result": answer, "is_error": False}))

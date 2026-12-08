@@ -68,13 +68,49 @@ enum DebugWindowShots {
         Step(key: "assistant-fehler", item: nil, offset: nil) { m in
             await openAssistant(m, ask: "Das geht nie", until: { if case .failed = $0.notice { true } else { false } })
         },
-        // Chat 10c: the proposed order to the brain, then the same card after the one tap.
-        Step(key: "assistant-auftrag", item: nil, offset: nil) { m in
-            await openAssistant(m, ask: "Gib dem Brain den Auftrag, die Mockups fürs Handy zu ergänzen.", until: { $0.action?.state == .proposed })
+        // Chat 10c: comment (proposed, changed, lost send, discarded), order (wrong card, corrected, sent, withdrawn), no right.
+        Step(key: "assistant-kommentar", item: nil, offset: nil) { m in await openAssistant(m, ask: commentQuestion, until: { $0.action?.state == .proposed }) },
+        Step(key: "assistant-aendern", item: nil, offset: nil) { m in
+            await onProposal(m) { m.assistant.actionDrafts[$0.id] = "Ich prüfe die Farben am Montag ab 14 Uhr." }
         },
-        Step(key: "assistant-auftrag-gesendet", item: nil, offset: nil) { m in
-            if let proposal = m.assistant.messages?.last(where: { $0.action?.state == .proposed }) { await m.assistant.perform(.send, on: proposal, m) }
+        // The picture of the lost send: the message the model sets on a transport error (the real way is covered by the iOS UI test).
+        Step(key: "assistant-sendefehler", item: nil, offset: nil) { m in
+            await onProposal(m) { m.assistant.actionErrors[$0.id] = String(localized: "assistant.action.failed") }
+        },
+        Step(key: "assistant-verworfen", item: nil, offset: nil) { m in
+            await onProposal(m) { m.assistant.actionDrafts[$0.id] = nil; m.assistant.actionErrors[$0.id] = nil; await m.assistant.perform(.discard, on: $0, m) }
+        },
+        Step(key: "assistant-andere-karte", item: nil, offset: nil) { m in
+            await openAssistant(m, ask: orderQuestion, until: { $0.action?.state == .proposed })
+            await onProposal(m) { m.assistant.pickingAction = $0.id }
+        },
+        Step(key: "assistant-auftrag", item: nil, offset: nil) { m in
+            await onProposal(m) { proposal in
+                guard let projectID = proposal.action?.projectID,
+                      let card = try? await m.client?.tasks(projectID: projectID).first(where: { $0.title == "Chat sichtbar machen" }) else { return }
+                await m.assistant.retarget(proposal, to: card.id, m)
+            }
+        },
+        Step(key: "assistant-auftrag-gesendet", item: nil, offset: nil) { m in await onProposal(m) { await m.assistant.perform(.send, on: $0, m) } },
+        Step(key: "assistant-zurueckgezogen", item: nil, offset: nil) { m in
+            if let sent = m.assistant.messages?.last(where: { $0.action?.state == .sent }) { await m.assistant.perform(.withdraw, on: sent, m) }
             try? await Task.sleep(for: .seconds(1))
+        },
+        // The picture of an account that may only read: the same proposal with `canSend` false (server and iOS UI test cover the right).
+        Step(key: "assistant-ohne-recht", item: nil, offset: nil) { m in
+            await openAssistant(m, ask: commentQuestion, until: { $0.action?.state == .proposed })
+            await onProposal(m) { proposal in
+                guard let a = proposal.action, let projectID = a.projectID,
+                      let data = try? JSONSerialization.data(withJSONObject: ["kind": a.kind.rawValue, "state": "proposed", "text": a.text,
+                          "taskID": a.taskID.uuidString, "taskTitle": a.taskTitle, "projectID": projectID.uuidString,
+                          "projectName": a.projectName ?? "", "canSend": false]),
+                      let denied = try? JSONDecoder().decode(AssistantAction.self, from: data) else { return }
+                m.assistant.debugFrozen = true
+                m.assistant.messages = m.assistant.messages?.map { x in
+                    x.id != proposal.id ? x : AssistantMessage(id: x.id, conversationID: x.conversationID, role: x.role, text: x.text, createdAt: x.createdAt,
+                        state: x.state, waitReason: x.waitReason, retryAt: x.retryAt, progress: x.progress, error: x.error, sources: x.sources, action: denied)
+                }
+            }
         },
         Step(key: "assistant-gespraeche", item: nil, offset: nil) { m in
             await openAssistant(m)
@@ -146,6 +182,15 @@ enum DebugWindowShots {
             m.assistant.send(ask, context: m.assistantViewContext, m)
             for _ in 0..<600 where m.assistant.messages?.contains(where: until) != true { try? await Task.sleep(for: .milliseconds(100)) }
         }
+        try? await Task.sleep(for: .seconds(1))
+    }
+
+    private static let commentQuestion = "Schreib an die Karte, dass ich die Farben am Montag prüfe."
+    private static let orderQuestion = "Gib dem Brain den Auftrag, die Mockups fürs Handy zu ergänzen."
+
+    /// The newest open proposal of the conversation, then a moment to draw.
+    private static func onProposal(_ m: AppModel, _ body: (AssistantMessage) async -> Void) async {
+        if let proposal = m.assistant.messages?.last(where: { $0.action?.state == .proposed }) { await body(proposal) }
         try? await Task.sleep(for: .seconds(1))
     }
 

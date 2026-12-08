@@ -74,7 +74,7 @@ public struct AssistantSource: Decodable, Sendable, Hashable {
 public struct AssistantAction: Decodable, Sendable, Equatable {
     public enum Kind: String, Decodable, Sendable { case comment, brainOrder = "brain_order" }
     public enum State: String, Decodable, Sendable { case proposed, sent, discarded, withdrawn }
-    public enum Button: Sendable, Equatable { case send, edit, discard, open, withdraw }
+    public enum Button: Sendable, Equatable { case send, edit, askRole, discard, open, withdraw }
 
     public let kind: Kind
     public let state: State
@@ -86,9 +86,12 @@ public struct AssistantAction: Decodable, Sendable, Equatable {
     /// The person may write on the card right now (checked by the server, again on sending).
     public let canSend: Bool
 
-    public var buttons: [Button] {
+    /// While editing there is only "Abbrechen" (under `.edit`); without the right the role request is the way forward.
+    public func buttons(editing: Bool = false, roleAsked: Bool = false) -> [Button] {
         switch state {
-        case .proposed: canSend ? [.send, .edit, .discard] : [.open, .discard]
+        case .proposed:
+            if canSend { editing ? [.send, .edit] : [.send, .edit, .discard] }
+            else { roleAsked || projectID == nil ? [.open, .discard] : [.askRole, .open, .discard] }
         case .sent: [.open, .withdraw]
         case .discarded: []
         case .withdrawn: [.open]
@@ -108,6 +111,13 @@ public enum AssistantActionVerb: String, Sendable {
 public struct AssistantActionBody: Encodable, Sendable {
     public let text: String?
     public init(text: String?) { self.text = text }
+}
+
+/// "Andere Karte": the person corrects the card the assistant chose.
+public struct AssistantActionTargetBody: Encodable, Sendable {
+    public let taskID: UUID
+    public init(taskID: UUID) { self.taskID = taskID }
+    public static func path(_ messageID: UUID) -> String { "v1/assistant/messages/\(messageID.uuidString)/action/target" }
 }
 
 public struct AssistantMessage: Decodable, Sendable, Equatable, Identifiable {
@@ -293,6 +303,10 @@ extension APIClient {
     /// "Kommentar senden" / "An das Brain senden", "Verwerfen", "Zurückziehen".
     public func assistantAction(_ messageID: UUID, _ verb: AssistantActionVerb, text: String? = nil) async throws -> AssistantMessage {
         try await send("POST", verb.path(messageID), body: AssistantActionBody(text: text))
+    }
+
+    public func assistantActionTarget(_ messageID: UUID, taskID: UUID) async throws -> AssistantMessage {
+        try await send("POST", AssistantActionTargetBody.path(messageID), body: AssistantActionTargetBody(taskID: taskID))
     }
 
     /// Administrators only: open "Bei Lino anfragen" requests.

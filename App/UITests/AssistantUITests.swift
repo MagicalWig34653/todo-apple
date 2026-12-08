@@ -153,8 +153,9 @@ final class AssistantUITests: XCTestCase {
         let taskID = (conversation.action["taskID"] as? String) ?? ""
         let taskTitle = (conversation.action["taskTitle"] as? String) ?? ""
         let before = try await comments(taskID)
-        XCTAssertTrue(card.staticTexts["„Ich prüfe die neuen Farben am Montag.“"].exists)
-        XCTAssertTrue(card.staticTexts["An Karte „\(taskTitle)“ · sichtbar für alle Beteiligten · in deinem Namen"].exists)
+        XCTAssertTrue(card.staticTexts["„Ich prüfe die Farben am Montag.“"].exists)
+        XCTAssertTrue(card.staticTexts["Sichtbar für alle Beteiligten · in deinem Namen"].exists)
+        XCTAssertTrue(target(card).label.contains(taskTitle), "the card stands on its own: \(target(card).label)")
         shot("a1-kommentar-vorschlag", "Der Kommentar steht im Wortlaut mit Karte da; noch ist nichts gesendet.")
 
         card.buttons["assistant.action.edit"].tap()
@@ -164,6 +165,7 @@ final class AssistantUITests: XCTestCase {
         input.typeText(" Ab 14 Uhr.")
         Thread.sleep(forTimeInterval: 1)
         XCTAssertTrue(card.buttons["assistant.action.send"].isHittable, "the keyboard and the question field leave the send button free")
+        XCTAssertFalse(card.buttons["assistant.action.discard"].exists, "while editing there is only „Abbrechen“")
         shot("a2a-kommentar-aendern", "Wortlaut ändern: Feld, „Kommentar senden“ und „Abbrechen“ bleiben über der Tastatur erreichbar.")
         try await call(proxy, "POST", "/__control", body: ["assistant-action": ["drop": true]])
         card.buttons["assistant.action.send"].tap()
@@ -187,16 +189,26 @@ final class AssistantUITests: XCTestCase {
         let order = actionCard(2)
         XCTAssertTrue(order.waitForExistence(timeout: 60))
         assertTitle(order, "Auftrag ans Brain · noch nicht gesendet")
+        // The assistant chose the colour card: the person sees it and corrects it before sending.
+        order.buttons["assistant.action.otherCard"].tap()
+        let pick = order.buttons.matching(NSPredicate(format: "identifier == 'assistant.action.card' AND label == 'Chat sichtbar machen'")).firstMatch
+        XCTAssertTrue(pick.waitForExistence(timeout: 20), "the cards of the project")
+        shot("a3a-andere-karte", "Der Assistent hat die falsche Karte gewählt: „Andere Karte“ zeigt die Karten des Projekts.")
+        pick.tap()
+        XCTAssertTrue(order.buttons["assistant.action.send"].waitForExistence(timeout: 20))
+        XCTAssertTrue(target(order).label.contains("Chat sichtbar machen"), target(order).label)
+        let orderTaskID = (try await newestConversation(token)).action["taskID"] as? String ?? ""
         shot("a4-auftrag-vorschlag", "Der Auftrag ans Brain wartet auf „An das Brain senden“.")
         order.buttons["An das Brain senden"].tap()
         assertTitle(order, "✓ Auftrag ans Brain gesendet")
-        let ordered = try await comments(taskID)
-        XCTAssertEqual(ordered.last, "Auftrag ans Brain: Mockups fürs Handy ergänzen")
+        let ordered = try await comments(orderTaskID)
+        XCTAssertEqual(ordered.last, "Auftrag ans Brain: Mockups für den Chat am Handy ergänzen")
         shot("a5-auftrag-gesendet", "Gesendet: Das Brain meldet sich im Gespräch an der Karte.")
         order.buttons["assistant.action.withdraw"].tap()
         assertTitle(order, "Zurückgezogen")
+        let ordersAfter = try await comments(orderTaskID)
+        XCTAssertEqual(ordersAfter.last, "Auftrag ans Brain zurückgezogen: Mockups für den Chat am Handy ergänzen")
         let withdrawn = try await comments(taskID)
-        XCTAssertEqual(withdrawn.last, "Auftrag ans Brain zurückgezogen: Mockups fürs Handy ergänzen")
         shot("a6-auftrag-zurueckgezogen", "„Zurückziehen“ schreibt an die Karte, dass der Auftrag nicht mehr gilt.")
 
         ask("Schreib noch einmal an die Karte.")
@@ -230,12 +242,16 @@ final class AssistantUITests: XCTestCase {
         launch(token: second)
         openProject("Todolino")
         openAssistant()
-        ask("Gib dem Brain den Auftrag, die Mockups fürs Handy zu ergänzen.")
+        ask("Gib dem Brain den Auftrag, die Farben fürs Handy zu prüfen.")
         let denied = actionCard(1)
         XCTAssertTrue(denied.waitForExistence(timeout: 60))
-        XCTAssertTrue(denied.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Du darfst dort nicht schreiben.")).firstMatch.exists)
+        assertTitle(denied, "Auftrag ans Brain · du darfst dort nicht schreiben")
         XCTAssertFalse(denied.buttons["assistant.action.send"].exists)
-        shot("a8-ohne-recht", "Nur Leserecht: kein Sendeknopf, dafür „Karte öffnen“ und „Verwerfen“.")
+        shot("a8-ohne-recht", "Nur Leserecht: kein Sendeknopf, dafür „Rolle ‚Kommentieren‘ anfragen“.")
+        denied.buttons["assistant.action.role"].tap()
+        XCTAssertTrue(denied.staticTexts["assistant.action.roleAsked"].waitForExistence(timeout: 20), "the request is confirmed")
+        XCTAssertFalse(denied.buttons["assistant.action.role"].exists)
+        shot("a9-rolle-angefragt", "Nach dem Tipp: die Anfrage ist raus, die Verwaltung des Projekts sieht sie.")
 
         app.terminate()
         try await grant("comment")
@@ -251,6 +267,10 @@ final class AssistantUITests: XCTestCase {
     /// The n-th proposal of the conversation (from 1).
     private func actionCard(_ n: Int) -> XCUIElement {
         app.otherElements.matching(identifier: "assistant.action").element(boundBy: n - 1)
+    }
+
+    private func target(_ card: XCUIElement) -> XCUIElement {
+        card.descendants(matching: .any).matching(identifier: "assistant.action.target").firstMatch
     }
 
     private func assertTitle(_ card: XCUIElement, _ title: String) {

@@ -16444,16 +16444,6 @@
         }
       }
     },
-    "assistant.action.comment.where %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An Karte „%@“ · sichtbar für alle Beteiligten · in deinem Namen"
-          }
-        }
-      }
-    },
     "assistant.action.comment.sentWhere %@": {
       "localizations": {
         "de": {
@@ -16504,16 +16494,6 @@
         }
       }
     },
-    "assistant.action.order.where %@ %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karte „%1$@“ · Projekt %2$@ · in deinem Namen"
-          }
-        }
-      }
-    },
     "assistant.action.order.sentWhere %@": {
       "localizations": {
         "de": {
@@ -16560,16 +16540,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zurückgezogen"
-          }
-        }
-      }
-    },
-    "assistant.action.noRight %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An Karte „%@“ · Du darfst dort nicht schreiben."
           }
         }
       }
@@ -16770,6 +16740,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Offene Fragen durchgehen"
+          }
+        }
+      }
+    },
+    "assistant.action.comment.where": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichtbar für alle Beteiligten · in deinem Namen"
+          }
+        }
+      }
+    },
+    "assistant.action.order.where": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deinem Namen"
+          }
+        }
+      }
+    },
+    "assistant.action.comment.noRight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kommentar · du darfst dort nicht schreiben"
+          }
+        }
+      }
+    },
+    "assistant.action.order.noRight": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag ans Brain · du darfst dort nicht schreiben"
+          }
+        }
+      }
+    },
+    "assistant.action.card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An die Karte"
+          }
+        }
+      }
+    },
+    "assistant.action.project %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt %@"
+          }
+        }
+      }
+    },
+    "assistant.action.otherCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Andere Karte"
+          }
+        }
+      }
+    },
+    "assistant.action.search": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte suchen"
+          }
+        }
+      }
+    },
+    "assistant.action.noMatch": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine passende Karte."
+          }
+        }
+      }
+    },
+    "assistant.action.searchFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Karten konnten nicht geladen werden."
           }
         }
       }

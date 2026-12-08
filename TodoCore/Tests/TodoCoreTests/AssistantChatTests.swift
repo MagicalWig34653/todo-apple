@@ -120,13 +120,15 @@ final class AssistantChatTests: XCTestCase {
     }
 
     func testButtonsFollowStateAndRight() throws {
-        XCTAssertEqual(try action("comment", "proposed").buttons, [.send, .edit, .discard])
-        XCTAssertEqual(try action("brain_order", "proposed").buttons, [.send, .edit, .discard])
-        XCTAssertEqual(try action("brain_order", "proposed", canSend: false).buttons, [.open, .discard], "no send button without the right")
-        XCTAssertEqual(try action("comment", "sent").buttons, [.open, .withdraw])
-        XCTAssertEqual(try action("comment", "discarded").buttons, [])
-        XCTAssertEqual(try action("brain_order", "withdrawn").buttons, [.open])
-        XCTAssertEqual(try action("comment", "withdrawn").buttons, [.open])
+        XCTAssertEqual(try action("comment", "proposed").buttons(), [.send, .edit, .discard])
+        XCTAssertEqual(try action("brain_order", "proposed").buttons(), [.send, .edit, .discard])
+        XCTAssertEqual(try action("brain_order", "proposed").buttons(editing: true), [.send, .edit], "while editing only one way to give up")
+        XCTAssertEqual(try action("brain_order", "proposed", canSend: false).buttons(), [.askRole, .open, .discard], "no send button, but a way forward")
+        XCTAssertEqual(try action("brain_order", "proposed", canSend: false).buttons(roleAsked: true), [.open, .discard])
+        XCTAssertEqual(try action("comment", "sent").buttons(), [.open, .withdraw])
+        XCTAssertEqual(try action("comment", "discarded").buttons(), [])
+        XCTAssertEqual(try action("brain_order", "withdrawn").buttons(), [.open])
+        XCTAssertEqual(try action("comment", "withdrawn").buttons(), [.open])
         XCTAssertEqual(try action("comment", "proposed").shownText, "„Mockups ergänzen“", "a comment is quoted in its exact words")
         XCTAssertEqual(try action("brain_order", "proposed").shownText, "Mockups ergänzen")
     }
@@ -139,6 +141,13 @@ final class AssistantChatTests: XCTestCase {
         XCTAssertEqual(try body("Neu"), ["text": "Neu"])
         XCTAssertEqual(AssistantActionVerb.withdraw.path(UUID(uuidString: "00000000-0000-0000-0000-000000000001")!),
                        "v1/assistant/messages/00000000-0000-0000-0000-000000000001/action/withdraw")
+    }
+
+    func testAnotherCardIsSentAsItsID() throws {
+        let id = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, card = UUID()
+        XCTAssertEqual(AssistantActionTargetBody.path(id), "v1/assistant/messages/00000000-0000-0000-0000-000000000001/action/target")
+        let body = try JSONSerialization.jsonObject(with: JSONEncoder().encode(AssistantActionTargetBody(taskID: card))) as? [String: String]
+        XCTAssertEqual(body, ["taskID": card.uuidString])
     }
 
     // MARK: Pushes (7B4DCABF, concept §10.10: the tap opens exactly this conversation)

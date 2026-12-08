@@ -338,6 +338,9 @@ extension APIClient {
         return try await send("POST", chatPath(projectID, "role-request"), body: Body(role: role.rawValue))
     }
 
+    /// The own open role request in this project, if any.
+    public func chatRoleRequest(projectID: UUID) async throws -> ChatRoleRequest { try await send("GET", chatPath(projectID, "role-request")) }
+
     /// "n neu" over all readable projects.
     public func chatUnread() async throws -> ChatUnread { try await send("GET", "v1/me/chat/unread") }
 }
