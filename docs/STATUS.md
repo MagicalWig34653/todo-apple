@@ -1,5 +1,12 @@
 # Apple – Status
 
+## 08.12.2026 – E0BAE513 Nachlieferung Upload-Tor Build 56 (f-fc17d9ff, Branch `k4/upload56-nachweis`)
+
+- Nur Tests, kein App-Code: die Archive Build 56 (`99f7dcf`) gelten weiter.
+- `CancelledLoadTests/testBundleDecisionCancelled` und `testBundleDecisionWholeCallFails`: „Wird ausgeführt …“ endet nach Abbruch und nach Fehler (ohne `decidingBundles.remove` beide rot, mit grün; Mac-Suite 106/0).
+- `DeletionBundleUITests/testRunningIndicatorShowsAndEndsWhenTheWholeCallFails`: Proxy-Regel `decide` hält den Aufruf, dann 500. Klasse 3/3 iPhone hell und dunkel; TodoCore 796/51 übersprungen/0.
+- Nächster Schritt: Upload-Tor beim Brain, dann Upload (siehe unten).
+
 ## 08.12.2026 – E0BAE513 Löschanträge gebündelt: auf main gebracht, Teilfehler
 
 - PR #24 auf den aktuellen main gebracht (Zweig k4/loeschbuendel-app); `server_error` je Antrag (Server todo 3b21a61c) lässt den Antrag offen und sagt, was gelöscht ist.

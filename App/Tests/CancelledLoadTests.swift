@@ -32,12 +32,13 @@ final class CancelledLoadTests: XCTestCase {
     override func tearDown() async throws { SilentAppProtocol.started = nil; SilentAppProtocol.failure = nil }
 
     /// Starts `work`, cancels its task as soon as the first request is on the way and waits for the end.
-    private func cancelWhileLoading(_ work: @escaping @MainActor () async -> Void) async {
+    private func cancelWhileLoading(_ work: @escaping @MainActor () async -> Void, during: () -> Void = {}) async {
         let arrived = expectation(description: "request on the way")
         arrived.assertForOverFulfill = false
         SilentAppProtocol.started = { arrived.fulfill() }
         let running = Task { await work() }
         await fulfillment(of: [arrived], timeout: 5)
+        during()
         running.cancel()
         await running.value
     }
@@ -49,6 +50,32 @@ final class CancelledLoadTests: XCTestCase {
         XCTAssertFalse(model.failed)
         XCTAssertFalse(model.loading, "the loading indicator ends")
         XCTAssertNil(app.noticeKey)
+    }
+
+    /// Card E0BAE513: "Wird ausgeführt …" of a bundle card is `decidingBundles`. It is on while the call runs and goes away
+    /// when the call is cancelled; the cancellation shows no error.
+    func testBundleDecisionCancelled() async {
+        let model = FeedModel(), bundle = deletionBundle()
+        await cancelWhileLoading({ await model.decide(bundle, .confirm, self.app) }) {
+            XCTAssertTrue(model.decidingBundles.contains(bundle.key), "indicator while running")
+        }
+        XCTAssertFalse(model.decidingBundles.contains(bundle.key), "the indicator ends")
+        XCTAssertNil(model.bundleErrors[bundle.key])
+    }
+
+    /// Card E0BAE513: the whole call fails. The indicator goes away and the card says why.
+    func testBundleDecisionWholeCallFails() async {
+        SilentAppProtocol.failure = URLError(.notConnectedToInternet)
+        let model = FeedModel(), bundle = deletionBundle()
+        await model.decide(bundle, .confirm, app)
+        XCTAssertFalse(model.decidingBundles.contains(bundle.key), "the indicator ends")
+        XCTAssertNotNil(model.bundleErrors[bundle.key])
+    }
+
+    private func deletionBundle() -> ConfirmationBundle {
+        ConfirmationBundle(key: "k", tool: "delete_comment", projectID: UUID(), projectName: "P", taskID: UUID(), taskTitle: "T",
+                           agentLabel: "A", reason: "R", expiresAt: .distantFuture,
+                           items: [.init(id: UUID(), name: "a", createdAt: nil), .init(id: UUID(), name: "b", createdAt: nil)])
     }
 
     func testBrain() async {
