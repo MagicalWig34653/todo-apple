@@ -3,7 +3,7 @@
 ## 08.12.2026 – ECBA4F15 Assistent antwortet trotz Runner nicht
 
 - Ursache: `~/.local/bin/todo-runner` stammte vom 05.12. und kannte den Assistenten (PR #49) nicht; das Gerät meldete nur `sprache`.
-- Runner neu gebaut, signiert, installiert; der Dienst wartet auf die einmalige Schlüsselbund-Freigabe am Mac. Bis dahin laufen auch Sprachaufträge nicht; die Antwort des Assistenten ist Ende zu Ende noch nicht belegt.
+- Runner neu gebaut, signiert, installiert; Schlüsselbund-Freigabe erteilt. Der Assistent antwortet (`runner.log` 08.12. 17:42:28Z Auftrag `cc67d628` `done`). Vereinzelt HTTP 500 vom Live-Server beim Auftrag-Holen, Ursache offen.
 - App sagt jetzt, welches gekoppelte Gerät den Assistenten nicht kann (`RunnerGap`), Bilder in `docs/screenshots/assistent-runner-ecba4f15/`.
 - Grün: TodoCore 797 (51 übersprungen), `AssistantUITests` Zustände iPhone hell und dunkel, Mac-Tests 104. Mac-Tests nur ad-hoc ohne Sandbox: mit Sandbox hängt der Testwirt vor `main` in `_libsecinit_appsandbox`.
 - Build 57 (0.1.1, `f7df9c1`) iOS (`ba22ef45`) und macOS (`20461f76`) hochgeladen (Upload-Tor nach Bildsichtung des Brain, 17:41–17:44), beide `VALID`, `usesNonExemptEncryption=false`, intern `IN_BETA_TESTING` (Gruppe „intern“, alle Builds), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe angelegt), „Was testen“ de-DE per `asc builds test-notes view` gelesen, Export-Log `aps-environment=production`. Mac-Tests inzwischen 108 (neu: `AssistantRunnerGapMacTests`).
