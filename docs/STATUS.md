@@ -1,5 +1,11 @@
 # Apple – Status
 
+## 08.12.2026 – E0BAE513 Löschanträge gebündelt: auf main gebracht, Teilfehler
+
+- PR #24 auf den aktuellen main gebracht (Zweig k4/loeschbuendel-app); `server_error` je Antrag (Server todo 3b21a61c) lässt den Antrag offen und sagt, was gelöscht ist.
+- Grün: TodoCore 796 (51 übersprungen), Mac-Tests, `DeletionBundleUITests` iPhone und iPad, hell und dunkel, gegen echtes Backend (todo 136bb0a9, SQLite) mit `TODO_UITEST_BUNDLES=1`; die Datenbank verweigert dabei per Trigger einen Antrag.
+- Bilder Mac: `DeletionBundleStatesMacTests` (`TEST_RUNNER_TODO_TOUR_OUT`).
+
 ## 08.12.2026 Chat 10c App: Nachforderungen der Abnahme (`6e726c3`)
 
 - Zielkarte groß im Vorschlag mit „Andere Karte“; ohne Schreibrecht „Rolle ‚Kommentieren‘ anfragen“; beim Ändern nur „Abbrechen“.
