@@ -18,9 +18,50 @@ final class FeedModel {
     /// Card brought up by a push notification (outline); stays until the person decides or leaves the screen. Here and not
     /// as view `@State`: only the lazy rows read it, and a value set before the first row was drawn never reached them.
     var highlightedConfirmation: UUID?
+    /// Per bundle key: unticked items, open lists, running decisions and the last send error. Here and not as view
+    /// `@State`, so a card keeps them when the lazy list drops its row.
+    var deselected: [String: Set<UUID>] = [:]
+    var expandedBundles: Set<String> = []
+    private(set) var decidingBundles: Set<String> = []
+    private(set) var bundleErrors: [String: String] = [:]
 
-    /// Pending confirmations from the server plus the ones decided in this view (outcome line), in feed order.
-    var confirmationCards: [FeedConfirmationCard] { state.confirmationCards }
+    /// Pending requests and bundles from the server plus the ones decided in this view (outcome line), in feed order.
+    var decisionCards: [FeedDecisionCard] { state.decisionCards }
+
+    /// The card that shows this request, alone or inside a pending bundle (push focus).
+    func pendingCardID(containing id: UUID) -> String? {
+        decisionCards.first { card in
+            switch card {
+            case .single(let c): c.item.id == id && c.result == nil
+            case .bundle(let c): c.outcome == nil && c.bundle.items.contains { $0.id == id }
+            }
+        }?.id
+    }
+
+    /// One tap decides everything ticked (card E0BAE513); the unticked items stay open.
+    func decide(_ bundle: ConfirmationBundle, _ decision: BundleDecision, _ app: AppModel) async {
+        let key = bundle.key
+        let selection = BundleSelection(bundle: bundle, deselected: deselected[key] ?? [])
+        guard let client = app.client, selection.canDecide, !decidingBundles.contains(key) else { return }
+        decidingBundles.insert(key)
+        bundleErrors[key] = nil
+        let above = state.cardsAbove(cardID: key)
+        do {
+            let results = try await client.decideActionRequests(selection.ids, decision)
+            state.decide(bundle, decision, results: results, below: above)
+            deselected[key] = nil
+            expandedBundles.remove(key)
+            if results.contains(where: { $0.state == .executed }) { Haptics.success() }
+        } catch APIError.unauthorized {
+            await app.handle(APIError.unauthorized(reason: nil))
+        } catch is CancellationError {
+        } catch {
+            bundleErrors[key] = String(localized: String.LocalizationValue(AppModel.key(for: error)))
+        }
+        decidingBundles.remove(key)
+        if decision == .confirm { await app.reload() }
+        await load(app)
+    }
 
     /// Confirms (executes) or rejects a request of an agent (ADR 0026).
     func decide(_ item: FeedConfirmation, confirm: Bool, _ app: AppModel) async {
