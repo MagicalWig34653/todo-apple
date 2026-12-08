@@ -7,6 +7,8 @@
 - Bilder Mac: `DeletionBundleStatesMacTests` (`TEST_RUNNER_TODO_TOUR_OUT`).
 - UI-Suite für „Für dich“ und Push grün (`ConfirmationOrder`, `Geruest`, `Push*`, `TodoUITests`, `SidebarAttention` je mit eigenem Seed). `testConfirmationsRejectAndConfirmByName` scrollt jetzt, weil die zweite Karte unter der Anruf-Leiste begann.
 - Vorbestehend rot, auch auf unverändertem main: `NowBlockUITests/testTwoScreenshotsOfOneBuildBothShow` („Jetzt screen appears“).
+- PR #24 gemergt (`5109da1`). Build 56 (0.1.1, `99f7dcf`) iOS und macOS archiviert, **noch nicht hochgeladen**: Upload-Tor wartet auf die Bildsichtung des Brain. Danach `upload_befehl` aus `~/Development/orchestrator/runtime/nachweise/todolino-apple{,-mac}-56.json`, Gruppe „intern“, „Was testen“ aus `todolino-apple-loeschbuendel/was-testen-de.txt`.
+- Nicht gelaufen: UI-Klassen ohne Bezug zu „Für dich“ (Assistent, Anruf, Kalender, Deploy u. a.). Große Schrift an der Bündelkarte nicht angesehen.
 
 ## 08.12.2026 Chat 10c App: Nachforderungen der Abnahme (`6e726c3`)
 
