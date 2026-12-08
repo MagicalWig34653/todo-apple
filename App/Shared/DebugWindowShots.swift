@@ -68,6 +68,14 @@ enum DebugWindowShots {
         Step(key: "assistant-fehler", item: nil, offset: nil) { m in
             await openAssistant(m, ask: "Das geht nie", until: { if case .failed = $0.notice { true } else { false } })
         },
+        // Chat 10c: the proposed order to the brain, then the same card after the one tap.
+        Step(key: "assistant-auftrag", item: nil, offset: nil) { m in
+            await openAssistant(m, ask: "Gib dem Brain den Auftrag, die Mockups fürs Handy zu ergänzen.", until: { $0.action?.state == .proposed })
+        },
+        Step(key: "assistant-auftrag-gesendet", item: nil, offset: nil) { m in
+            if let proposal = m.assistant.messages?.last(where: { $0.action?.state == .proposed }) { await m.assistant.perform(.send, on: proposal, m) }
+            try? await Task.sleep(for: .seconds(1))
+        },
         Step(key: "assistant-gespraeche", item: nil, offset: nil) { m in
             await openAssistant(m)
             m.assistant.showsHistory = true
