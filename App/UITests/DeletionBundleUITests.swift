@@ -2,7 +2,8 @@ import XCTest
 
 /// Card E0BAE513: bundled deletion requests in "Für dich". Real app against a real backend seeded by
 /// `LiveBundleSeed.testSeedDeletionBundles` (42 attachments on "Startseite"). Opens the list, unticks two, one tap deletes
-/// the other 40, the outcome stays on the card and the two stay open as a bundle. Consumes the requests: runs only with
+/// the other 40, the outcome stays on the card and the two stay open as a bundle. The second test decides the 3 comments while
+/// the database refuses one of them. Consumes the requests: runs only with
 /// `TODO_UITEST_DECIDE=1`. Env: `TODO_UITEST_SERVER`, `TODO_UITEST_TOKEN`; optional `TODO_TOUR_LOOK` (`dunkel` = dark) and
 /// `TODO_TOUR_OUT` (directory for the PNGs).
 final class DeletionBundleUITests: XCTestCase {
@@ -25,14 +26,18 @@ final class DeletionBundleUITests: XCTestCase {
             .write(to: URL(fileURLWithPath: "\(out)/\(device)-\(dark ? "dunkel" : "hell")-\(name).png"))
     }
 
-    func testOneTapDeletesTheTickedItemsAndKeepsTheRestOpen() throws {
+    private func launch() -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = server
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         app.launchEnvironment["TODO_DEBUG_SELECT"] = "feed"
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
         app.launch()
+        return app
+    }
 
+    func testOneTapDeletesTheTickedItemsAndKeepsTheRestOpen() throws {
+        let app = launch()
         let delete = app.buttons.matching(identifier: "bundle.delete").firstMatch
         XCTAssertTrue(delete.waitForExistence(timeout: 60), "bundle card")
         XCTAssertEqual(delete.label, "42 löschen")
@@ -79,6 +84,29 @@ final class DeletionBundleUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["2 weitere sind noch offen und stehen darunter."].exists)
         Thread.sleep(forTimeInterval: 2)
         shot("4-nachher")
+    }
+
+    /// The database refuses one of the three comment requests (`scripts/ui-tests.sh`): the card says what was deleted and
+    /// what was not, and the failed one stays open below.
+    func testOneEntryWithServerErrorSaysWhatRanAndWhatStaysOpen() throws {
+        let app = launch()
+        XCTAssertTrue(app.buttons.matching(identifier: "bundle.delete").firstMatch.waitForExistence(timeout: 60), "bundle card")
+        let delete = app.buttons["3 löschen"]
+        for _ in 0..<10 where !delete.isHittable { app.swipeUp() }
+        XCTAssertTrue(delete.isHittable, "comment bundle")
+        delete.tap()
+
+        let outcome = app.staticTexts["2 gelöscht, 1 nicht ausgeführt: Der Server hatte dabei einen Fehler."]
+        XCTAssertTrue(outcome.waitForExistence(timeout: 30), "says what ran and what did not")
+        XCTAssertTrue(app.staticTexts["1 weiterer ist noch offen und steht darunter."].exists)
+        let stillOpen = app.buttons.matching(identifier: "confirm.confirm").firstMatch
+        XCTAssertTrue(stillOpen.waitForExistence(timeout: 10), "the failed request stays open as its own card")
+        // Outcome, hint and the open card together, in the middle of the screen.
+        for _ in 0..<6 where !stillOpen.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<6 where !outcome.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertGreaterThan(stillOpen.frame.minY, outcome.frame.maxY, "open card below the outcome")
+        Thread.sleep(forTimeInterval: 2)
+        shot("5-teilerfolg")
     }
 
     /// WCAG contrast between the most frequent colour of the picture (the fill) and the label colour furthest from it.
