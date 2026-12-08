@@ -152,8 +152,9 @@ final class AssistantUITests: XCTestCase {
         let confirm = app.buttons["Gespräch löschen"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 10), "asks before it deletes")
         shot("loeschen-2-rueckfrage", "Nach „Löschen“ kommt erst die Rückfrage; gelöscht ist noch nichts.")
-        let cancel = app.buttons["Abbrechen"]
-        if cancel.exists { cancel.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap() }
+        let cancel = app.buttons["assistant.history.cancel"]
+        XCTAssertTrue(cancel.exists, "the way back is a visible button, not a tap beside a popover")
+        cancel.tap()
         XCTAssertTrue(confirm.waitForNonExistence(timeout: 10))
         XCTAssertEqual(rows.count, 2, "backing out keeps the conversation")
 
@@ -178,7 +179,7 @@ final class AssistantUITests: XCTestCase {
         // A notification in the server's payload format, shown and tapped like a push (see `PushOpenUITests`).
         let payload: [String: Any] = ["kind": "assistant", "subjectID": UUID().uuidString,
             "aps": ["category": "TODO_ASSISTANT", "thread-id": older, "alert": ["title": "Assistent", "body": "Deine Antwort ist da."]]]
-        launch(extra: ["TODO_DEBUG_LOCAL_PUSH": json(payload), "TODO_DEBUG_LOCAL_PUSH_DELAY": "25"])
+        launch(extra: ["TODO_DEBUG_LOCAL_PUSH": json(payload), "TODO_DEBUG_LOCAL_PUSH_DELAY": "60"])
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = NSPredicate(format: "label IN %@", ["Erlauben", "Allow"])
         for _ in 0..<8 {
@@ -192,7 +193,7 @@ final class AssistantUITests: XCTestCase {
         shot("push-1-vorher", "Vor der Mitteilung: der Assistent zeigt das neueste Gespräch („Die neueste Frage“).")
         XCUIDevice.shared.press(.home)
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Deine Antwort ist da.")).firstMatch
-        if !banner.waitForExistence(timeout: 30) {
+        if !banner.waitForExistence(timeout: 70) {
             // This simulator presents no banners (see `PushOpenUITests`): pull down the notification list instead.
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.001))
                 .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)))
