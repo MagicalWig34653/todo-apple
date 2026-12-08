@@ -89,15 +89,37 @@ final class PhoneCallUITests: XCTestCase {
         shot(app, "20-grenze-vorab")
     }
 
-    /// Free question (card 691C652C): hint that one may ask, and the answer as text above the open entry.
+    /// Concept Z2 (card 691C652C): after connecting the call only listens; the open questions are one tap away.
+    func testAfterConnectingTheCallListens() {
+        let app = launch("listening")
+        call(app)
+        XCTAssertTrue(app.buttons["phone.agenda.start"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["phone.option.A"].exists, "no question unasked")
+        shot(app, "24-zuhoeren")
+    }
+
+    /// Free question: the heard sentence and the answer, also for an order, a refusal and a miss.
     /// Light and dark come from the simulator (`simctl ui … appearance`).
     func testFreeAnswerIsShown() {
-        let app = launch("answer")
+        for (scene, name) in [("answer", "21-antwort"), ("order", "25-auftrag"), ("blocked", "26-abgelehnt"), ("notfound", "27-nichts-gefunden")] {
+            let app = launch(scene)
+            call(app)
+            XCTAssertTrue(app.staticTexts["phone.answer.text"].waitForExistence(timeout: 10), scene)
+            XCTAssertTrue(app.staticTexts["phone.asked"].exists, scene)
+            shot(app, name)
+            app.terminate()
+        }
+    }
+
+    func testTheAnswerTakesTheEntrysPlaceUntilTheWayBack() {
+        let app = launch("answerback")
         call(app)
-        XCTAssertTrue(app.staticTexts["phone.answer.text"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["phone.hint.ask"].exists)
-        XCTAssertTrue(app.buttons["phone.option.A"].exists, "the open entry stays")
-        shot(app, "21-antwort")
+        XCTAssertTrue(app.buttons["phone.answer.back"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["phone.option.A"].exists)
+        shot(app, "28-antwort-statt-frage")
+        app.buttons["phone.answer.back"].tap()
+        XCTAssertTrue(app.buttons["phone.option.A"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["phone.answer.text"].exists)
     }
 
     func testStartFailures() {

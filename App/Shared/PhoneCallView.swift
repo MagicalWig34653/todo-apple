@@ -117,7 +117,21 @@ struct PhoneCallView: View {
                         Text("phone.hint.ask").font(.footnote).foregroundStyle(Color.textSecondary)
                             .multilineTextAlignment(.center).accessibilityIdentifier("phone.hint.ask")
                         if let answer = state.answer { answerCard(answer) }
-                        if let item = state.item { card(item) }
+                        // One thing at a time: the answer and the open entry never stand next to each other.
+                        if let item = state.item {
+                            if state.answer == nil {
+                                card(item)
+                            } else {
+                                Button { call.closeAnswer() } label: { Text("phone.answer.back").foregroundStyle(Color.primary) }
+                                    .buttonStyle(.bordered).controlSize(.large).tint(.chipPurple).accessibilityIdentifier("phone.answer.back")
+                            }
+                        } else if (call.info?.agenda?.open ?? 0) > 0, state.phase != .connecting, state.phase != .reconnecting {
+                            Button { Task { await call.control(.next) } } label: {
+                                Label { Text("phone.agenda.start").foregroundStyle(Color.primary) }
+                                    icon: { Image(systemName: "arrowshape.turn.up.right").foregroundStyle(Color.chipPurple) }
+                            }
+                            .buttonStyle(.bordered).controlSize(.large).tint(.chipPurple).accessibilityIdentifier("phone.agenda.start")
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -257,6 +271,9 @@ struct PhoneCallView: View {
 
     private func answerCard(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
+            if let question = state.question, !question.isEmpty {
+                Text("phone.asked \(question)").font(.footnote).foregroundStyle(Color.textSecondary).accessibilityIdentifier("phone.asked")
+            }
             Text("phone.answer").font(.footnote.weight(.semibold)).foregroundStyle(Color.textSecondary)
             Text(text).accessibilityIdentifier("phone.answer.text")
         }

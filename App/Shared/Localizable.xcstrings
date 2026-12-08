@@ -87,7 +87,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst auch fragen, z. B. „Wie steht es?“"
+            "value": "Frag mich etwas, z. B. „Wie steht es?“"
           }
         }
       }
@@ -16390,6 +16390,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "„%@“ wird endgültig gelöscht."
+          }
+        }
+      }
+    },
+    "phone.answer.back": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück zur Frage"
+          }
+        }
+      }
+    },
+    "phone.asked %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du: „%@“"
+          }
+        }
+      }
+    },
+    "phone.agenda.start": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offene Fragen durchgehen"
           }
         }
       }
