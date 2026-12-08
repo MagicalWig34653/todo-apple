@@ -4,7 +4,7 @@
 
 - Zielkarte groß im Vorschlag mit „Andere Karte“; ohne Schreibrecht „Rolle ‚Kommentieren‘ anfragen“; beim Ändern nur „Abbrechen“.
 - Nachweise: TodoCore 782 (50 übersprungen, 0 Fehler), Mac 102/0, `testActionsLight/Dark` iPhone und `testActionsLight` iPad (iOS 27.0) grün, Mac-Bilder aller Zustände (Sendefehler und Ohne Recht dort gestellt). Keine App-CI (nur Runner-Workflow).
-- Offen: TestFlight-Build 54 enthält diese Korrekturen noch nicht; neuer Build nach Sichtung der Bilder. Bilder: `~/Development/orchestrator/runtime/nachweise/todolino-apple-chat10c-r2/`.
+- TestFlight: Build 55 (0.1.1, `9acd6dc`) für iOS und macOS archiviert, **noch nicht hochgeladen**. `upload-tor.py pruefen` fehlt nur `brain_gesehen`; Nachweise `~/Development/orchestrator/runtime/nachweise/todolino-apple{,-mac}-55.json` (enthalten `upload_befehl`). Danach `asc builds wait`, deutsche Test-Notiz aus `was-testen-de.txt`, Prüfung per `asc`. Bilder: `~/Development/orchestrator/runtime/nachweise/todolino-apple-chat10c-r2/`.
 
 ## 08.12.2026 Chat 10c App: Kommentar und Auftrag ans Brain aus dem Assistenten (Karte `94781A2B`, f-14e4c3aa, Branch `k8/chat-10c`)
 
