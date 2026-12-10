@@ -1,5 +1,12 @@
 # Apple – Status
 
+## 10.12.2026 – Mac-App Paket 1, Nachforderung (B5558C70)
+
+- Test `testErrorAndStaleAnnouncementsVanishAfterSuccessfulRefresh` (`WatchdogPageMacTests`): „Wächter antwortet nicht“ und „Kein aktueller Stand“ verschwinden nach gelungenem Einlesen; `WatchdogPanel` nimmt dafür einen Leser entgegen. Bildfolgen vorher/während/nachher (`seq-error-*`, `seq-stale-*`, hell und dunkel) entstehen aus den echten Panel-Zuständen.
+- „Todolino Wächter“ auf „Agenten & Runner“ nennt bei gelber oder roter Ampel den Grund aus v2. Rot und Gelb haben farbige Bänder mit Text und Symbol. Ein letzter Stand bleibt nach einem Verbindungsverlust als solcher erkennbar. Ist der kompatible Wächter geschlossen, bietet Todolino „Öffnen“ an. Ältere Fassungen bekommen einen Update-Hinweis. Das vorherige Protokoll bleibt beim Wächter für Build 58 in Betrieb.
+- Testbeginn und Installation stehen in „Was testen“ und auf der Karte. Das signierte Wächter-ZIP liegt auf dem Test-Mac unter `orchestrator/runtime/nachweise/todolino-mac-paket1/nachforderung/`. Der signierte E2E belegt die Sandbox sowie Lesen, Ursachen, erneutes Einlesen und den v1-Client. `WatchdogPageMacTests` zeichnet die echte Liste mit Geräten und Aufträgen in Hell und Dunkel.
+- Die installierte App wurde für den Test nicht ersetzt. TestFlight und der Gerätecheck sind im Upload-Nachweis und in der Abnahme dokumentiert.
+
 ## 10.12.2026 – Mac-App Paket 1 (B5558C70)
 
 - In „Agenten & Runner“ liest die Mac-App unter „Menüleiste“ die vorhandene Ampel und ihren Zeitstempel. „Status neu einlesen“ lässt Todolino Wächter die Statusdatei erneut lesen. Siehe [Verbindung zur Menüleiste](MAC-MENUELEISTE.md).

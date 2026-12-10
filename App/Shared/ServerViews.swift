@@ -133,6 +133,9 @@ final class AgentsModel {
 struct AgentsView: View {
     @Environment(AppModel.self) private var app
     @State private var model: AgentsModel
+    #if DEBUG && os(macOS)
+    @Environment(\.watchdogSnapshot) private var watchdogSnapshot
+    #endif
 
     init(model: AgentsModel? = nil) { _model = State(initialValue: model ?? AgentsModel()) }
 
@@ -140,9 +143,9 @@ struct AgentsView: View {
         List {
             #if os(macOS)
             WatchdogStatusSection()
-            if model.offline && !model.loaded {
-                Label("error.network", systemImage: "icloud.slash")
-                    .foregroundStyle(Color.textSecondary)
+            if model.offline {
+                NoticeBanner(symbol: "icloud.slash", text: model.devices.isEmpty && model.jobs.isEmpty
+                             ? "watchdog.serverOffline" : "watchdog.serverOfflineCached", tint: .dueTomorrow)
             }
             #endif
             Section {
@@ -169,7 +172,7 @@ struct AgentsView: View {
                     }
                     .padding(.vertical, Space.xxs)
                 }
-                if model.loaded && model.devices.isEmpty {
+                if showsEmptyServerLists && model.devices.isEmpty {
                     Text("runner.noDevices").font(.subheadline).foregroundStyle(Color.textSecondary)
                 }
             } header: { SectionHeaderLabel(title: "runner.devices") }
@@ -198,7 +201,7 @@ struct AgentsView: View {
                     .onTapGesture { if let t = app.tasks.first(where: { $0.id == item.job.taskID }) { app.path = [t] } }
                     .accessibilityAddTraits(.isButton)
                 }
-                if model.loaded && model.jobs.isEmpty {
+                if showsEmptyServerLists && model.jobs.isEmpty {
                     Text(model.forbidden ? "runner.jobsOwnerOnly" : "runner.noJobs").font(.subheadline).foregroundStyle(Color.textSecondary)
                 }
             } header: { SectionHeaderLabel(title: "runner.jobs") }
@@ -209,7 +212,20 @@ struct AgentsView: View {
         #endif
         .navigationTitle("view.runner")
         .refreshable { await model.load(app) }
-        .task { await model.load(app) }
+        .task {
+            #if DEBUG && os(macOS)
+            guard watchdogSnapshot == nil else { return }
+            #endif
+            await model.load(app)
+        }
+    }
+
+    private var showsEmptyServerLists: Bool {
+        #if os(macOS)
+        model.loaded && !model.offline
+        #else
+        model.loaded
+        #endif
     }
 
     static func tint(_ state: String) -> Color {
@@ -226,7 +242,7 @@ struct AgentsView: View {
 // MARK: Previews
 
 #if DEBUG
-private enum ServerPreviewData {
+enum ServerPreviewData {
     static func decode<T: Decodable>(_ json: String) -> T {
         // swiftlint:disable:next force_try
         try! JSONDecoder().decode(T.self, from: Data(json.utf8))
@@ -249,15 +265,17 @@ private enum ServerPreviewData {
     @MainActor static var agents: AgentsModel {
         let model = AgentsModel()
         let devices: [RunnerDevice] = decode("""
-        [{"id":"\(UUID())","label":"Mac mini im Buero","paired":true,"revokedAt":null,"activeRunCount":1,
+        [{"id":"\(UUID())","label":"Mac mini im Büro","paired":true,"revokedAt":null,"activeRunCount":1,
           "bindings":[{"id":"\(UUID())","projectID":"\(project)","deviceID":"\(UUID())","repositoryKey":"todo/apple","label":"Apple"}]},
          {"id":"\(UUID())","label":"MacBook","paired":false,"revokedAt":null,"activeRunCount":0,"bindings":[]}]
         """)
+        let recent = Date().addingTimeInterval(-12 * 60).timeIntervalSinceReferenceDate
+        let earlier = recent - 37 * 60
         let jobs: [AgentJobListItem] = decode("""
         [{"job":{"id":"\(UUID())","taskID":"\(UUID())","projectID":"\(project)","mode":"implement","state":"running","progress":"Baue iOS und macOS","result":null},
-          "taskTitle":"Anmeldung: Lesebreite fuer Formulare","projectName":"Todolino","createdAt":0},
+          "taskTitle":"Anmeldung: Lesebreite für Formulare","projectName":"Todolino","createdAt":\(recent)},
          {"job":{"id":"\(UUID())","taskID":"\(UUID())","projectID":"\(project)","mode":"clarify","state":"waiting_for_answer","progress":null,"result":null},
-          "taskTitle":"Rueckfrage zur Passkey-Wiederherstellung","projectName":"Todolino","createdAt":0}]
+          "taskTitle":"Rückfrage zur Passkey-Wiederherstellung","projectName":"Todolino","createdAt":\(earlier)}]
         """)
         model.devices = devices
         model.jobs = jobs

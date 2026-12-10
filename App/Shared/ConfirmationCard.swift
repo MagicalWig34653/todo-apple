@@ -296,7 +296,7 @@ struct BundleCard: View {
 
 /// Label colour on the prominent buttons (contrast on the light dark-mode tint). On the Mac an inactive window draws
 /// these buttons grey, where `onBrand` would be unreadable, so the label then follows the system text colour.
-private struct ProminentLabelColor: ViewModifier {
+struct ProminentLabelColor: ViewModifier {
     #if os(macOS)
     @Environment(\.controlActiveState) private var activeState
     func body(content: Content) -> some View {

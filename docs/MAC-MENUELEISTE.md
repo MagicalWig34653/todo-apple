@@ -1,6 +1,6 @@
 # Verbindung zur Todolino-Menüleiste
 
-Todolino für macOS zeigt auf der vorhandenen Seite **Agenten & Runner** den Abschnitt **Menüleiste**. Todolino Wächter liefert dort dieselbe Ampel wie für das Menüleistensymbol, dazu den Zeitstempel der Statusdatei. **Status neu einlesen** liest die vorhandene Datei beim Wächter erneut und wartet auf dessen Antwort. Dazu muss eine Version von Todolino Wächter mit Paket 1 laufen.
+Todolino für macOS zeigt auf der vorhandenen Seite **Agenten & Runner** den Abschnitt **Todolino Wächter**. Todolino Wächter liefert dort dieselbe Ampel wie für das Menüleistensymbol, dazu den Zeitstempel der Statusdatei. **Status neu einlesen** liest die vorhandene Datei beim Wächter erneut und wartet auf dessen Antwort. Dazu muss eine Version von Todolino Wächter aus der Nachbesserung von Paket 1 laufen.
 
 ## Lokaler Vertrag
 
@@ -8,11 +8,14 @@ Beide Targets tragen die App-Gruppen-Berechtigung `<Development Team>.todo.ipc` 
 
 | Anfrage | Wirkung |
 | --- | --- |
-| Ein Byte `s` (`0x73`) | Aktuellen Stand aus dem Menüleistenmodell lesen |
-| Ein Byte `r` (`0x72`) | Statusdatei erneut lesen, dann denselben Stand zurückgeben |
+| Ein Byte `S` (`0x53`) | Aktuellen Stand samt Grundcode lesen |
+| Ein Byte `R` (`0x52`) | Statusdatei erneut lesen, dann Stand samt Grundcode zurückgeben |
+| `s` (`0x73`) / `r` (`0x72`) | Bestehende v1-Antwort für macOS-Build 58 |
 
-Je Anfrage eine Verbindung und eine Antwort mit neun Bytes. Byte 1 kodiert die Ampel (0 unbekannt, 1 grün, 2 gelb, 3 rot). Die übrigen acht Bytes sind der Unix-Zeitstempel in Sekunden, unsigned big-endian. Null steht für einen fehlenden Zeitstempel. Alte oder unvollständige Daten liefert der Wächter als unbekannte Ampel. Die Antwort überträgt weder Kontodaten noch Ordnerpfade. Der Wächter akzeptiert nur die beiden Leseoperationen und führt dafür keine Programme aus. Für spätere Befehle mit weitergehenden Rechten ist die Absicherung des Absenders gesondert zu prüfen.
+Pro Anfrage eine Verbindung. Die ersten neun Antwortbytes bestehen aus Ampel (0 unbekannt, 1 grün, 2 gelb, 3 rot) und acht Bytes Unix-Zeitstempel in Sekunden, unsigned big-endian. Null steht für einen fehlenden Zeitstempel. Bei v2 folgt ein Grundbyte (0 keiner, 1 Speicher, 2 Claude-Kontingent, 3 Codex-Kontingent, 4 veraltet, 5 Daten fehlen, 6 Daten unvollständig oder ungültig). Die Stärke kommt aus der bestehenden Ampel. Die Antwort enthält keine Kontodaten oder Pfade. Beide Befehle lesen Daten und starten keine Programme.
+
+Die App nutzt die Kennung `de.linolaske.waechter` und die Info.plist-Angabe `WatchdogProtocolVersion`, wenn der Socket nicht antwortet. Damit kann sie zwischen einer fehlenden oder älteren Installation, einer geschlossenen App und einer laufenden App ohne Antwort unterscheiden. „Öffnen“ startet eine kompatible Installation ohne Aktivierung des Vordergrunds.
 
 ## Reproduzieren
 
-`scripts/mac-watchdog-e2e.sh <Wächter-Checkout> /private/tmp/todolino-ipc-e2e` baut und prüft beide echten Apps als signierte Debug-Bundles. Es benötigt einen Apple-Development-Signaturschlüssel des Todolino-Teams. Die Test-Bundles nutzen eigene Kennungen und eine separate App-Gruppe. Der Test startet keine Fenster, keinen Wächter-Takt und keinen Dienst an der installierten App. Mit `--images <Verzeichnis>` schreibt er zusätzlich die gerenderten Zustände des echten SwiftUI-Abschnitts. Der Test ist für macOS 27.2 belegt.
+`scripts/mac-watchdog-e2e.sh <Wächter-Checkout> /private/tmp/todolino-ipc-e2e` baut und prüft beide echten Apps als signierte Debug-Bundles. Es benötigt einen Apple-Development-Signaturschlüssel des Todolino-Teams. Die Test-Bundles nutzen eigene Kennungen und eine separate App-Gruppe. Der Test startet keine Fenster, keinen Wächter-Takt und keinen Dienst an der installierten App. Mit `--legacy-client <signierte v1-App>` prüft er zusätzlich die v1-Antwort. Die echten Ansichten zeichnet `WatchdogPageMacTests` im unsichtbaren AppKit-Testfenster. Die PNGs lassen sich mit `xcrun xcresulttool export attachments --test-id WatchdogPageMacTests --path <xcresult> --output-path <Verzeichnis>` exportieren. Der Test ist für macOS 27.2 belegt.
