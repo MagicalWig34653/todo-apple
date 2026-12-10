@@ -2,6 +2,24 @@ import SwiftUI
 import TodoCore
 
 @main
+private enum TodoAppEntry {
+    @MainActor
+    static func main() {
+        #if DEBUG && os(macOS)
+        if Bundle.main.bundleIdentifier == "de.linolaske.todo.ipctest",
+           CommandLine.arguments.dropFirst().first == "--watchdog-probe" {
+            Task { @MainActor in
+                await WatchdogAppProbe.run(Array(CommandLine.arguments.dropFirst(2)))
+            }
+            // AppKit/SwiftUI offscreen drawing must remain on the original main thread.
+            RunLoop.main.run()
+            exit(70)
+        }
+        #endif
+        TodoApp.main()
+    }
+}
+
 struct TodoApp: App {
     @State private var model = AppModel()
     #if os(iOS)

@@ -1,5 +1,12 @@
 # Apple – Status
 
+## 10.12.2026 – Mac-App Paket 1 (B5558C70)
+
+- In „Agenten & Runner“ liest die Mac-App unter „Menüleiste“ die vorhandene Ampel und ihren Zeitstempel. „Status neu einlesen“ lässt Todolino Wächter die Statusdatei erneut lesen. Siehe [Verbindung zur Menüleiste](MAC-MENUELEISTE.md).
+- Ende-zu-Ende mit beiden signierten Debug-Apps auf macOS 27.2: Rot vor der Umsetzung, danach grün einschließlich Sandbox-Gegenprobe, erneutes Einlesen, veralteter Stand, Ausfall, Neustart und UI-Zustände beim Einlesen. Nachweise unter `orchestrator/runtime/nachweise/todolino-mac-paket1/`.
+- TodoCore 797 Tests (51 übersprungen), Mac-Suite 108 Tests, WächterKern 106 Tests (1 übersprungen), jeweils 0 Fehler. Die Mac-Suite läuft ad hoc ohne Sandbox, der getrennte E2E mit aktiver Sandbox. Die vorhandenen Gerätelisten zusätzlich gegen das native lokale Todolino-Backend geprüft.
+- Konzept Fassung 3.1 von Lino am 10.12. angenommen. Paket 0 ist im Wächter-Repo auf main (`bad30e1`). Nächster Schritt nach dem Verbindungstest: Menüleisten-Gestaltung aus Paket 2.
+
 ## 08.12.2026 – ECBA4F15 Assistent antwortet trotz Runner nicht
 
 - Ursache: `~/.local/bin/todo-runner` stammte vom 05.12. und kannte den Assistenten (PR #49) nicht; das Gerät meldete nur `sprache`.
@@ -54,6 +61,10 @@
 - Claim mit `mcpToken`: Claude startet mit Todolino-MCP; ohne Token (alter Server) wie bisher. Details: `docs/RUNNER.md`.
 - Nachweise: `swift test` TodoRunner 180/0; `agentWritesToItsCardThroughTheRunsMcpToken` (echter Server aus todo main, echtes Claude, Kommentar auf der Karte); `scripts/pipeline-runner-e2e.sh` grün.
 - Wirkt erst nach dem Server-Deploy (Lino) und mit neu gebautem `todo-runner` auf dem Mac.
+## 08.12.2026 Wächter/Runner: Konzept Fassung 3.1 (Karte CE056BDA, f-7f989c91, Branch `k4/waechter-app-konzept-v3`, kein App-Code)
+- `design/waechter/`: `konzept.md`, `Todolino-Waechter-Konzept-v3.1.pdf` (10 Seiten, „Menüleiste“ und „Dieser Mac“, hell und dunkel), `…-v3.1-Anhang.pdf` (4 Seiten, seltene Fälle und Rückfragen), `mockups.mjs`, `pruefen.sh`. Behebt die Befunde der Abnahme zu Fassung 3.
+- Neu erzeugen: `sparsam node design/waechter/mockups.mjs <Ordner mit @playwright/test>` (bricht ab, wenn etwas abgeschnitten ist), dann `design/waechter/pruefen.sh`.
+- Offen: Linos Ja zu Fassung 3.1. Danach Paket 0 (PR 1 in `todolino-waechter`) und Paket 1 (Erprobung der Verbindung Todolino-App ↔ Menüleiste). Globale Doku im Hauptrepo erst nach dem Ja.
 
 ## 07.12.2026 Telefon: freies Gespräch in der App (Karte 691C652C, f-728de967, Branch `k7/telefon-freies-gespraech`)
 - Gesprächsansicht: Hinweis „Du kannst auch fragen“, Antwort-Karte; neue Einwilligung (Schlüssel `|gespraech2`). Server: `voice.yaml` 1.7.0, braucht Deploy.
