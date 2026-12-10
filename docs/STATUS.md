@@ -1,5 +1,12 @@
 # Apple – Status
 
+## 10.12.2026 – Mac-App Paket 1 (B5558C70)
+
+- In „Agenten & Runner“ liest die Mac-App unter „Menüleiste“ die vorhandene Ampel und ihren Zeitstempel. „Status neu einlesen“ lässt Todolino Wächter die Statusdatei erneut lesen. Siehe [Verbindung zur Menüleiste](MAC-MENUELEISTE.md).
+- Ende-zu-Ende mit beiden signierten Debug-Apps auf macOS 27.2: Rot vor der Umsetzung, danach grün einschließlich Sandbox-Gegenprobe, erneutes Einlesen, veralteter Stand, Ausfall, Neustart und UI-Zustände beim Einlesen. Nachweise unter `orchestrator/runtime/nachweise/todolino-mac-paket1/`.
+- TodoCore 797 Tests (51 übersprungen), Mac-Suite 108 Tests, WächterKern 106 Tests (1 übersprungen), jeweils 0 Fehler. Die Mac-Suite läuft ad hoc ohne Sandbox, der getrennte E2E mit aktiver Sandbox. Die vorhandenen Gerätelisten zusätzlich gegen das native lokale Todolino-Backend geprüft.
+- Konzept Fassung 3.1 von Lino am 10.12. angenommen. Paket 0 ist im Wächter-Repo auf main (`bad30e1`). Nächster Schritt nach dem Verbindungstest: Menüleisten-Gestaltung aus Paket 2.
+
 ## 08.12.2026 – ECBA4F15 Assistent antwortet trotz Runner nicht
 
 - Ursache: `~/.local/bin/todo-runner` stammte vom 05.12. und kannte den Assistenten (PR #49) nicht; das Gerät meldete nur `sprache`.

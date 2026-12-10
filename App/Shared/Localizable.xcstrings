@@ -17254,6 +17254,106 @@
           }
         }
       }
+    },
+    "watchdog.checkedAt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand: %@"
+          }
+        }
+      }
+    },
+    "watchdog.green": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alles läuft"
+          }
+        }
+      }
+    },
+    "watchdog.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status wird gelesen …"
+          }
+        }
+      }
+    },
+    "watchdog.openHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne Todolino Wächter und lies den Status erneut ein."
+          }
+        }
+      }
+    },
+    "watchdog.red": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht dich"
+          }
+        }
+      }
+    },
+    "watchdog.refresh": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status neu einlesen"
+          }
+        }
+      }
+    },
+    "watchdog.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleiste"
+          }
+        }
+      }
+    },
+    "watchdog.unavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleiste nicht erreichbar"
+          }
+        }
+      }
+    },
+    "watchdog.unknown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein aktueller Stand"
+          }
+        }
+      }
+    },
+    "watchdog.yellow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Achtung"
+          }
+        }
+      }
     }
   }
 }

@@ -138,6 +138,13 @@ struct AgentsView: View {
 
     var body: some View {
         List {
+            #if os(macOS)
+            WatchdogStatusSection()
+            if model.offline && !model.loaded {
+                Label("error.network", systemImage: "icloud.slash")
+                    .foregroundStyle(Color.textSecondary)
+            }
+            #endif
             Section {
                 ForEach(model.devices) { d in
                     VStack(alignment: .leading, spacing: Space.xs) {
@@ -197,7 +204,9 @@ struct AgentsView: View {
             } header: { SectionHeaderLabel(title: "runner.jobs") }
         }
         .taskListStyle()
+        #if !os(macOS)
         .overlay { if model.offline && !model.loaded { EmptyState(symbol: "icloud.slash", title: "error.network") } }
+        #endif
         .navigationTitle("view.runner")
         .refreshable { await model.load(app) }
         .task { await model.load(app) }
