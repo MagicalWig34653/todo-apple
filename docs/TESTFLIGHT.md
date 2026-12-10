@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 10.12.2026 – Menüleistenverbindung (B5558C70)
+
+- macOS 0.1.1 (58) aus `09b9a587f36a18fa48ea862752d84ecba4fe4899`, auf main über PR #74 (`2e8f6e4`). Build-ID `93103d94-30a6-490b-aa4f-10482155c080`.
+- Nach Bildsichtung des Brain über das Upload-Tor und `testflight-upload.sh` hochgeladen. Die Archivprüfung belegt arm64 und x86_64, Sandbox und App-Gruppe, App-Icon und Verschlüsselungsangabe. Der lokale Distributionsexport behält Sandbox und App-Gruppe und setzt APNs auf `production`. Nach dem Upload ergänzt Xcode in der Archiv-Info.plist den Auslieferungsvermerk.
+- App Store Connect per `asc` geprüft. Verarbeitung `VALID`, `usesNonExemptEncryption=false`, Mitglied der Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ für `de-DE` gesetzt und wortgleich zurückgelesen.
+- Nachweis `orchestrator/runtime/nachweise/todolino-apple-mac-58.json`. Für den Mac-Gerätetest braucht es Todolino Wächter ab PR #2 im Wächter-Repo.
+
 ## Version und Buildnummern (seit 26.11.2026, Karte ACCA073C)
 - Version `0.1.1` (`MARKETING_VERSION` in `App/Config/Base.xcconfig`).
 - Buildnummern laufen fortlaufend, **nie nach Datum**. `CURRENT_PROJECT_VERSION` in derselben Datei ist die zuletzt vergebene Nummer (Start 23 = Zahl der iOS-Builds unter 0.1.0, erster neuer Build 24). Ein Zaehler fuer iOS und macOS.
