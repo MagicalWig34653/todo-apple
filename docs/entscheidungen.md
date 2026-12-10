@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 10.12.2026 | Mac-App Paket 1, Nachforderung: Der Wächter liefert mit v2 einen festen Grundcode. Build 58 kann den v1-Stand weiter abfragen. Die App unterscheidet „fehlt“, „braucht ein Update“, „geschlossen“ und „antwortet nicht“ anhand der installierten App. | Erklärt den Zustand und den nächsten Schritt mit den vorhandenen Wächterdaten. Kein neuer Dienst und keine zusätzlichen Rechte. |
 | 10.12.2026 | Mac-App Paket 1 (B5558C70): Beide Apps teilen eine macOS-App-Gruppe, der Wächter bedient darin einen lokalen Unix-Socket. Die vorhandene Seite „Agenten & Runner“ zeigt den Status und kann ihn neu einlesen. | Auf macOS 27.2 Ende-zu-Ende mit signierter, abgeschotteter Todolino-App belegt. Der Wächter bleibt der einzige Ausführer und liest die bestehende Statusdatei. |
 | 08.12.2026 | Assistent ohne passenden Runner (ECBA4F15): App und PWA nennen das gekoppelte Gerät und was fehlt (Runner veraltet oder Assistent für das Gerät abgeschaltet), abgeleitet aus `GET /v1/agents/devices`; kein neuer Serververtrag, kein neuer Schalter | „Noch kein Runner für dein Konto“ war trotz Kopplung falsch; Ursache war ein Runner vom 05.12. ohne Assistenten, ein Häkchen dafür gibt es nicht |
 | 08.12.2026 | Runner wird nur über `scripts/install-runner.sh` installiert und dabei mit dem Entwicklerzertifikat und fester Kennung `de.todo.runner` signiert | Ein ad-hoc gebautes Binary ist für den Schlüsselbund jedes Mal ein neues Programm: der Dienst wartet dann unsichtbar auf eine Freigabe |

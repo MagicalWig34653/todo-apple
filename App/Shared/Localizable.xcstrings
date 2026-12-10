@@ -17255,12 +17255,82 @@
         }
       }
     },
+    "watchdog.check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt prüfen"
+          }
+        }
+      }
+    },
     "watchdog.checkedAt %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
             "value": "Stand: %@"
+          }
+        }
+      }
+    },
+    "watchdog.claudeCritical": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude hat gerade kein Kontingent frei. Warte auf neues Kontingent und lies den Status danach neu ein."
+          }
+        }
+      }
+    },
+    "watchdog.claudeLow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für Claude ist nur noch wenig Kontingent frei."
+          }
+        }
+      }
+    },
+    "watchdog.codexLow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Codex wartet gerade auf freies Kontingent."
+          }
+        }
+      }
+    },
+    "watchdog.dataHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es fehlen Daten zum Stand. Prüfe in einem Moment erneut."
+          }
+        }
+      }
+    },
+    "watchdog.diskCritical": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher fast voll. Verschiebe oder lösche große Dateien und lies den Status danach neu ein."
+          }
+        }
+      }
+    },
+    "watchdog.diskLow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher wird knapp. Schaffe Platz, bevor neue Aufträge starten."
           }
         }
       }
@@ -17275,6 +17345,46 @@
         }
       }
     },
+    "watchdog.installHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Installation steht in der Testanleitung auf der Karte „Mac-App Paket 1“."
+          }
+        }
+      }
+    },
+    "watchdog.invalidHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todolino Wächter konnte seinen Stand nicht vollständig lesen. Prüfe in einem Moment erneut."
+          }
+        }
+      }
+    },
+    "watchdog.lastAt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Prüfung: %@"
+          }
+        }
+      }
+    },
+    "watchdog.lastStatus %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzter Stand: %@"
+          }
+        }
+      }
+    },
     "watchdog.loading": {
       "localizations": {
         "de": {
@@ -17285,12 +17395,42 @@
         }
       }
     },
+    "watchdog.missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todolino Wächter fehlt"
+          }
+        }
+      }
+    },
+    "watchdog.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen"
+          }
+        }
+      }
+    },
     "watchdog.openHint": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffne Todolino Wächter und lies den Status erneut ein."
+            "value": "Öffne Todolino Wächter, um seinen Stand zu sehen."
+          }
+        }
+      }
+    },
+    "watchdog.outdated": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todolino Wächter braucht ein Update"
           }
         }
       }
@@ -17315,12 +17455,62 @@
         }
       }
     },
+    "watchdog.retryHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuche es erneut oder starte Todolino Wächter neu."
+          }
+        }
+      }
+    },
+    "watchdog.serverOffline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server ist gerade nicht erreichbar. Geräte und Aufträge können nicht geladen werden."
+          }
+        }
+      }
+    },
+    "watchdog.serverOfflineCached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Server ist gerade nicht erreichbar. Geräte und Aufträge zeigen den letzten Stand."
+          }
+        }
+      }
+    },
+    "watchdog.staleHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der letzte Stand ist zu alt. Prüfe, ob inzwischen ein neuer Stand vorliegt."
+          }
+        }
+      }
+    },
+    "watchdog.stopped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todolino Wächter ist geschlossen"
+          }
+        }
+      }
+    },
     "watchdog.title": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menüleiste"
+            "value": "Todolino Wächter"
           }
         }
       }
@@ -17330,7 +17520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Menüleiste nicht erreichbar"
+            "value": "Todolino Wächter antwortet nicht"
           }
         }
       }
@@ -17341,6 +17531,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kein aktueller Stand"
+          }
+        }
+      }
+    },
+    "watchdog.updateHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installiere die Fassung aus der Testanleitung auf der Karte „Mac-App Paket 1“ und prüfe erneut."
           }
         }
       }

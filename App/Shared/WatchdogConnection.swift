@@ -1,4 +1,5 @@
 #if os(macOS)
+import AppKit
 import Foundation
 import Network
 
@@ -10,31 +11,38 @@ struct WatchdogStatus: Equatable {
         case red = 3
     }
 
+    enum Reason: UInt8 {
+        case none = 0, disk = 1, claude = 2, codex = 3, stale = 4, missingData = 5, invalidData = 6
+    }
+
+    let reason: Reason
     let health: Health
     let checkedAt: Date?
 
-    init(health: Health, checkedAt: Date?) {
+    init(health: Health, checkedAt: Date?, reason: Reason = .none) {
+        self.reason = reason
         self.health = health
         self.checkedAt = checkedAt
     }
 
-    // v1: one health byte, followed by an unsigned big-endian Unix timestamp (zero means no timestamp).
-    static let responseLength = 9
+    // v2: health, eight big-endian Unix timestamp bytes (zero means absent), then the reason.
+    static let responseLength = 10
+    static let protocolVersion = 2
 
     init?(bytes: Data) {
-        guard bytes.count == Self.responseLength, let tag = bytes.first, let health = Health(rawValue: tag) else {
-            return nil
-        }
-        let seconds = bytes.dropFirst().reduce(UInt64.zero) { ($0 << 8) | UInt64($1) }
-        self.init(health: health, checkedAt: seconds == 0 ? nil : Date(timeIntervalSince1970: TimeInterval(seconds)))
+        guard bytes.count == Self.responseLength, let tag = bytes.first, let health = Health(rawValue: tag),
+              let reasonTag = bytes.last, let reason = Reason(rawValue: reasonTag) else { return nil }
+        let seconds = bytes.dropFirst().dropLast().reduce(UInt64.zero) { ($0 << 8) | UInt64($1) }
+        let checkedAt = seconds == 0 ? nil : Date(timeIntervalSince1970: TimeInterval(seconds))
+        self.init(health: health, checkedAt: checkedAt, reason: reason)
     }
 }
 
 @MainActor
 enum WatchdogConnection {
     enum Command: UInt8 {
-        case status = 0x73
-        case refresh = 0x72
+        case status = 0x53
+        case refresh = 0x52
     }
 
     enum ConnectionError: Error {
@@ -111,6 +119,36 @@ enum WatchdogConnection {
             connection.cancel()
             continuation.resume(with: result)
         }
+    }
+}
+enum WatchdogInstallation: Equatable {
+    case missing
+    case outdated
+    case stopped(URL)
+    case running
+
+    private static let identifier = "de.linolaske.waechter"
+
+    @MainActor
+    static func locate() -> Self {
+        let running = NSRunningApplication.runningApplications(withBundleIdentifier: identifier)
+            .first { !$0.isTerminated }
+        let url = running?.bundleURL ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier)
+        return classify(url: url, running: running != nil)
+    }
+
+    static func classify(url: URL?, running: Bool) -> Self {
+        guard let url else { return running ? .running : .missing }
+        let version = Bundle(url: url)?.object(forInfoDictionaryKey: "WatchdogProtocolVersion") as? Int ?? 0
+        guard version >= WatchdogStatus.protocolVersion else { return .outdated }
+        return running ? .running : .stopped(url)
+    }
+
+    @MainActor
+    static func open(_ url: URL) async throws {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        _ = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
     }
 }
 #endif

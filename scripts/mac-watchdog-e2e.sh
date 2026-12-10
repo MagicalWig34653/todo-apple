@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 2 || "$2" != /private/tmp/* ]]; then
-    echo "Usage: $0 <watchdog checkout> </private/tmp/build-directory> [--images <directory>]" >&2
+    echo "Usage: $0 <watchdog checkout> </private/tmp/build-directory> [--legacy-client <signed-v1-bundle>]" >&2
     exit 64
 fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
