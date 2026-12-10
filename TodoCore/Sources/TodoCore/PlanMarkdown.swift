@@ -6,13 +6,17 @@ import Foundation
 public enum PlanBlock: Sendable, Equatable {
     case heading(level: Int, text: String)
     case bullet(text: String, indent: Int)
-    case numbered(number: String, text: String)
+    case numbered(number: String, text: String, indent: Int = 0)
     case code(String)
+    case table(header: [String], rows: [[String]])
+    case quote(String)
+    case rule
     case paragraph(String)
 }
 
 public enum PlanMarkdown {
-    public static func blocks(_ markdown: String) -> [PlanBlock] {
+    /// `keepLineBreaks`: chat answers put every line on its own, a plan body joins them to flowing text.
+    public static func blocks(_ markdown: String, keepLineBreaks: Bool = false) -> [PlanBlock] {
         var blocks: [PlanBlock] = []
         var paragraph: [String] = []
         var code: [String]?
@@ -69,4 +73,35 @@ public enum PlanMarkdown {
         for ch in raw { if ch == " " { width += 1 } else if ch == "\t" { width += 2 } else { break } }
         return width / 2
     }
+}
+
+// MARK: Inline
+
+/// One word or reference of an inline text, for the view that wraps words around reference chips.
+public enum MarkdownPiece: Sendable, Equatable {
+    case word(AttributedString)
+    case lineBreak
+    case card(title: String, id: String)
+    case person(name: String)
+}
+
+/// Agents write questions, reviews, progress notes, comments and assistant answers in Markdown. SwiftUI's `Text` only renders
+/// inline Markdown from a literal, so dynamic strings were shown raw ("**fett**", "# Ziele"). This renders inline Markdown
+/// (bold, italic, code, links), keeps line breaks and turns `#` headings into bold lines; list markers stay as text.
+public enum MarkdownFormat {
+    public static func attributed(_ source: String) -> AttributedString {
+        let lines = source.components(separatedBy: "\n").map { line -> String in
+            let trimmed = line.drop { $0 == " " }
+            guard trimmed.hasPrefix("#") else { return line }
+            let hashes = trimmed.prefix { $0 == "#" }
+            let rest = trimmed.dropFirst(hashes.count)
+            guard hashes.count <= 6, rest.hasPrefix(" ") else { return line }
+            let heading = rest.trimmingCharacters(in: .whitespaces)
+            return heading.isEmpty ? line : "**\(heading)**"
+        }
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
+        return (try? AttributedString(markdown: lines.joined(separator: "\n"), options: options)) ?? AttributedString(source)
+    }
+
+    public static func pieces(_ source: String) -> [MarkdownPiece] { [] }
 }
