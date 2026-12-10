@@ -119,3 +119,4 @@
 - 08.12.2026 Runner-Agent bekommt alle Todolino-Werkzeuge außer Personen-Entscheidungen (`decide_*`, `answer_question`) und dem
   Anstoßen weiterer Agentenarbeit (`start_agent_job`, `start_pipeline_execution`, `update_pipeline_settings`). Grund: ein Lauf soll
   weder sich selbst abnehmen noch neue Kosten auslösen; die Projektgrenze setzt der Server.
+- 10.12.2026 `WatchdogPanel` bekommt den Leser als Parameter (Standard: `WatchdogConnection.send`). Grund: das Verschwinden der Fehler-/Veraltet-Anzeige nach einem gelungenen Einlesen ist so ohne zweite Panel-Logik und ohne Socket testbar (Upload-Tor, Karte B5558C70).

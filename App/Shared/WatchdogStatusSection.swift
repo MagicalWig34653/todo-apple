@@ -26,9 +26,12 @@ final class WatchdogPanel {
     private var lastSettled: WatchdogPanelState = .loading(nil)
     private var request = 0
     private let installation: @MainActor () -> WatchdogInstallation
+    private let reader: (WatchdogConnection.Command) async throws -> WatchdogStatus
 
-    init(installation: @escaping @MainActor () -> WatchdogInstallation = { WatchdogInstallation.locate() }) {
+    init(installation: @escaping @MainActor () -> WatchdogInstallation = { WatchdogInstallation.locate() },
+         reader: @escaping (WatchdogConnection.Command) async throws -> WatchdogStatus = { try await WatchdogConnection.send($0) }) {
         self.installation = installation
+        self.reader = reader
     }
 
     func load(_ command: WatchdogConnection.Command, opening url: URL? = nil, onLoading: () -> Void = {}) async {
@@ -50,13 +53,13 @@ final class WatchdogPanel {
     }
 
     private func read(_ command: WatchdogConnection.Command, opening url: URL?) async -> WatchdogStatus? {
-        guard let url else { return try? await WatchdogConnection.send(command) }
+        guard let url else { return try? await reader(command) }
         do { try await WatchdogInstallation.open(url) } catch { return nil }
 
         let clock = ContinuousClock()
         let deadline = clock.now + .seconds(4)
         repeat {
-            if let result = try? await WatchdogConnection.send(.status) { return result }
+            if let result = try? await reader(.status) { return result }
             try? await Task.sleep(for: .milliseconds(200))
         } while !Task.isCancelled && clock.now < deadline
         return nil

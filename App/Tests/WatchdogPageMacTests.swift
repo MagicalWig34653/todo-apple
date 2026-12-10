@@ -32,6 +32,61 @@ final class WatchdogPageMacTests: XCTestCase {
         XCTAssertEqual(WatchdogInstallation.classify(url: updated, running: true), .running)
     }
 
+    /// Fehler- und Veraltet-Anzeige müssen nach einem gelungenen Einlesen verschwinden (Abnahme f-9ad78411, Upload-Tor).
+    func testErrorAndStaleAnnouncementsVanishAfterSuccessfulRefresh() async throws {
+        for dark in [false, true] {
+            try await sequence("error", dark: dark) { now in
+                (first: nil, firstInstallation: .running, last: WatchdogStatus(health: .green, checkedAt: now.addingTimeInterval(-120)))
+            } assertBefore: { state in
+                guard case .unavailable(.running, let last?) = state else { return XCTFail("\(state)") }
+                XCTAssertEqual(last.health, .green)
+            }
+            try await sequence("stale", dark: dark) { now in
+                (first: WatchdogStatus(health: .unknown, checkedAt: now.addingTimeInterval(-3600), reason: .stale),
+                 firstInstallation: .running, last: nil)
+            } assertBefore: { state in
+                guard case .available(let status) = state else { return XCTFail("\(state)") }
+                XCTAssertEqual(status.health, .unknown)
+                XCTAssertEqual(status.reason, .stale)
+            }
+        }
+    }
+
+    private func sequence(
+        _ name: String, dark: Bool,
+        script: (Date) -> (first: WatchdogStatus?, firstInstallation: WatchdogInstallation, last: WatchdogStatus?),
+        assertBefore: (WatchdogPanelState) -> Void
+    ) async throws {
+        let now = Date()
+        let plan = script(now)
+        let reader = ScriptedReader()
+        let panel = WatchdogPanel(installation: { plan.firstInstallation }, reader: { _ in try await reader.read() })
+
+        if let seed = plan.last {
+            reader.result = seed
+            await panel.load(.status)
+        }
+        reader.result = plan.first
+        await panel.load(.refresh)
+        assertBefore(panel.state)
+        let before = try await shot("seq-\(name)-1-vorher", panel.state, dark: dark, compact: false)
+
+        reader.hold = true
+        reader.result = WatchdogStatus(health: .green, checkedAt: now)
+        let loading = Task { await panel.load(.refresh) }
+        while !reader.waiting { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(panel.state.isLoading)
+        let during = try await shot("seq-\(name)-2-waehrend", panel.state, dark: dark, compact: false)
+        reader.release()
+        await loading.value
+
+        guard case .available(let fresh) = panel.state else { return XCTFail("\(panel.state)") }
+        XCTAssertEqual(fresh.health, .green)
+        XCTAssertEqual(fresh.reason, WatchdogStatus.Reason.none)
+        let after = try await shot("seq-\(name)-3-nachher", panel.state, dark: dark, compact: false)
+        XCTAssertEqual(Set([before, during, after]).count, 3, "Bildfolge \(name) muss drei verschiedene Bilder zeigen")
+    }
+
     private func capture(dark: Bool) async throws {
         let currentTime = Date()
         let oldTime = currentTime.addingTimeInterval(-120)
@@ -66,8 +121,9 @@ final class WatchdogPageMacTests: XCTestCase {
         try await shot("server-role", .available(previous), dark: dark, compact: false, model: restricted)
     }
 
+    @discardableResult
     private func shot(_ name: String, _ state: WatchdogPanelState, dark: Bool, compact: Bool,
-                      largeText: Bool = false, model: AgentsModel? = nil) async throws {
+                      largeText: Bool = false, model: AgentsModel? = nil) async throws -> Data {
         let size = NSSize(width: compact ? 390 : 1280, height: compact ? 790 : 470)
         let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
         let data = model ?? ServerPreviewData.agents
@@ -99,5 +155,27 @@ final class WatchdogPageMacTests: XCTestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
         XCTAssertEqual(rep.size.width, size.width, accuracy: 1)
+        return png
     }
+}
+
+@MainActor
+private final class ScriptedReader {
+    var result: WatchdogStatus?
+    var hold = false
+    private(set) var waiting = false
+    private var gate: CheckedContinuation<Void, Never>?
+
+    func read() async throws -> WatchdogStatus {
+        if hold {
+            waiting = true
+            await withCheckedContinuation { gate = $0 }
+            waiting = false
+            hold = false
+        }
+        guard let result else { throw WatchdogConnection.ConnectionError.unavailable }
+        return result
+    }
+
+    func release() { gate?.resume(); gate = nil }
 }
