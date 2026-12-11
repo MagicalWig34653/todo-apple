@@ -80,7 +80,7 @@ struct PipelineCard: View {
             .font(.caption).foregroundStyle(Color.textSecondary)
 
             VStack(alignment: .leading, spacing: Space.xs) {
-                ForEach(Array(shown.enumerated()), id: \.offset) { _, block in PlanBlockView(block: block) }
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, block in MarkdownBlockView(block: block) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .contain)
@@ -226,36 +226,6 @@ private struct PlanStateChip: View {
         .background(tint.opacity(0.18), in: Capsule())
         .overlay(Capsule().stroke(tint.opacity(0.6), lineWidth: 1))
         .accessibilityIdentifier("plan.state")
-    }
-}
-
-private struct PlanBlockView: View {
-    let block: PlanBlock
-
-    var body: some View {
-        switch block {
-        case .heading(let level, let text):
-            MarkdownText(text).font(level == 1 ? .headline : .subheadline.weight(.bold)).padding(.top, Space.xs)
-                .accessibilityAddTraits(.isHeader)
-        case .bullet(let text, let indent):
-            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                Text(verbatim: "•").accessibilityHidden(true)
-                MarkdownText(text).fixedSize(horizontal: false, vertical: true)
-            }
-            .font(.subheadline).padding(.leading, CGFloat(indent) * Space.l)
-        case .numbered(let number, let text):
-            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                Text(verbatim: "\(number).").monospacedDigit().foregroundStyle(Color.textSecondary)
-                MarkdownText(text).fixedSize(horizontal: false, vertical: true)
-            }
-            .font(.subheadline)
-        case .code(let text):
-            Text(verbatim: text).font(.footnote.monospaced()).textSelection(.enabled)
-                .padding(Space.s).frame(maxWidth: .infinity, alignment: .leading)
-                .background(Color.hairline.opacity(0.35), in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
-        case .paragraph(let text):
-            MarkdownText(text).font(.subheadline).fixedSize(horizontal: false, vertical: true)
-        }
     }
 }
 

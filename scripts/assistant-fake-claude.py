@@ -6,6 +6,7 @@
   "abo voll" answers with the subscription limit message of the CLI
   "dem brain" proposes an order to the brain (chat 10c, ADR 0052)
   "schreib"  proposes a comment on the colour card
+  "markdown" answers with headings, lists, links, code and a table (card F5347950)
   otherwise  answers at once and names the first card of the context, so the source chip appears."""
 import json, os, re, sys, time
 
@@ -36,7 +37,37 @@ def named(word):
     return next((c for c in cards if word in c[1].lower()), card)
 
 
-if card and "dem brain" in question:
+MARKDOWN = """## Diese Woche
+Drei Dinge sind **in Arbeit**, eines ist *fast fertig*. Prüf zuerst `sichtbar()`.
+
+**In Arbeit**
+- Mockups fürs Handy zeichnen
+  - Farben hell und dunkel
+- Anleitung lesen: [Todolino-Hilfe](https://example.com/hilfe)
+
+**Nächste Schritte**
+1. Mockups ansehen
+2. Farben freigeben
+
+| Karte | Stand | Nächster Schritt |
+|---|---|---|
+| Mockups | in Arbeit | Bilder fürs Handy ergänzen |
+| Akzentfarbe | in Prüfung | du entscheidest |
+
+So fragst du den Runner:
+
+```
+todo-runner status
+  assistent: bereit
+```
+
+> Nur du siehst dieses Gespräch.
+
+Kein Link: [Skript](javascript:alert(1)) <b>kein HTML</b>"""
+
+if "markdown" in question:
+    answer = MARKDOWN
+elif card and "dem brain" in question:
     # A question that names no card gets the colour card: the model's wrong guess, which the person corrects.
     text = "Farben fürs Handy prüfen" if "farben" in question.rsplit("dem brain", 1)[-1] else "Mockups für den Chat am Handy ergänzen"
     answer = f'<aktion art="auftrag" karte="#{named("akzentfarbe")[0]}">{text}</aktion>'

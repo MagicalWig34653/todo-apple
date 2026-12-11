@@ -1,34 +1,6 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Markdown
-
-/// Agents write questions, reviews, progress notes and comments in Markdown. SwiftUI's `Text` only renders inline
-/// Markdown from a literal, so dynamic strings were shown raw ("**fett**", "# Ziele"). This renders inline Markdown
-/// (bold, italic, code, links), keeps line breaks and turns `#` headings into bold lines; list markers stay as text.
-enum MarkdownFormat {
-    static func attributed(_ source: String) -> AttributedString {
-        let lines = source.components(separatedBy: "\n").map { line -> String in
-            let trimmed = line.drop { $0 == " " }
-            guard trimmed.hasPrefix("#") else { return line }
-            let hashes = trimmed.prefix { $0 == "#" }
-            let rest = trimmed.dropFirst(hashes.count)
-            guard hashes.count <= 6, rest.hasPrefix(" ") else { return line }
-            let heading = rest.trimmingCharacters(in: .whitespaces)
-            return heading.isEmpty ? line : "**\(heading)**"
-        }
-        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace, failurePolicy: .returnPartiallyParsedIfPossible)
-        return (try? AttributedString(markdown: lines.joined(separator: "\n"), options: options)) ?? AttributedString(source)
-    }
-}
-
-/// `Text` for user or agent content that may contain Markdown.
-struct MarkdownText: View {
-    let source: String
-    init(_ source: String) { self.source = source }
-    var body: some View { Text(MarkdownFormat.attributed(source)) }
-}
-
 // MARK: Agent context in the task detail
 
 /// What agents are doing on this card, shown at the top of the task detail: who works on it, progress, the latest
