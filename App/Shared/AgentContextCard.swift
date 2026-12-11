@@ -1,15 +1,6 @@
 import SwiftUI
 import TodoCore
 
-// MARK: Markdown
-
-/// `Text` for user or agent content that may contain Markdown.
-struct MarkdownText: View {
-    let source: String
-    init(_ source: String) { self.source = source }
-    var body: some View { Text(MarkdownFormat.attributed(source)) }
-}
-
 // MARK: Agent context in the task detail
 
 /// What agents are doing on this card, shown at the top of the task detail: who works on it, progress, the latest

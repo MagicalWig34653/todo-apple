@@ -406,7 +406,7 @@ private struct AssistantConversationView: View {
         let mine = message.role == .user
         return VStack(alignment: .leading, spacing: Space.xs) {
             Text(mine ? "assistant.me" : "assistant.title").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
-            ChatRefText(raw: message.text)
+            if mine { ChatRefText(raw: message.text) } else { MarkdownBlocks(source: message.text).textSelection(.enabled) }
             if !mine, let sources = message.sources, !sources.isEmpty { sourceRow(sources) }
         }
         .padding(.horizontal, Space.m).padding(.vertical, Space.s)

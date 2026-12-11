@@ -1,5 +1,13 @@
 # Apple – Status
 
+## 11.12.2026 – Markdown im Assistenz-Chat (F5347950, nur App-Teil)
+
+- Antworten des Assistenten werden auf iPhone und Mac als Markdown dargestellt: Überschriften, fett/kursiv, Listen (auch geschachtelt), Links, Code, Codeblöcke, Tabellen, Zitate. Eigene Fragen bleiben wie getippt, Karten-Verweise bleiben Kapseln.
+- Keine zweite Darstellung: `PlanMarkdown` (TodoCore) erweitert, Ansichten in `App/Shared/MarkdownViews.swift`, auch für Pipeline-Plan und Agenten-Kontext. Links nur http, https und mailto; HTML bleibt Text; Bilder werden nie geladen.
+- Rot zuerst: `4b8d4d8` (21 Tests, 19 Fehler gegen Platzhalter); E2E gegen die alte Sprechblase rot („heading without #“).
+- Grün: TodoCore 812 (51 übersprungen), Mac-Suite 114, iPhone `AssistantUITests` Markdown hell/dunkel und Zustände, `ChatTabUITests/testLight`, `PipelineUITests` 5, jeweils 0 Fehler. Echtes Backend und echter `todo-runner`, nur das Modell ist ersetzt.
+- Offen auf der Karte: PWA, Server-Prompt und Vertraulichkeitstest (Repo `todo`, getrennt vergeben).
+
 ## 10.12.2026 – Mac-App Paket 1, Nachforderung (B5558C70)
 
 - Test `testErrorAndStaleAnnouncementsVanishAfterSuccessfulRefresh` (`WatchdogPageMacTests`): „Wächter antwortet nicht“ und „Kein aktueller Stand“ verschwinden nach gelungenem Einlesen; `WatchdogPanel` nimmt dafür einen Leser entgegen. Bildfolgen vorher/während/nachher (`seq-error-*`, `seq-stale-*`, hell und dunkel) entstehen aus den echten Panel-Zuständen.

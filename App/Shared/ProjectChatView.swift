@@ -385,9 +385,12 @@ struct ChatMessageBubble: View {
 struct ChatRefText: View {
     @Environment(AppModel.self) private var app
     let raw: String
+    /// Assistant answers: bold, italic, code and links around the chips work too.
+    var markdown = false
+    var font: Font = .subheadline
 
     private enum Piece: Identifiable {
-        case word(Int, String), lineBreak(Int), card(Int, title: String, id: UUID), person(Int, name: String)
+        case word(Int, AttributedString), lineBreak(Int), card(Int, title: String, id: UUID), person(Int, name: String)
         var id: Int {
             switch self { case .word(let i, _), .lineBreak(let i), .card(let i, _, _), .person(let i, _): i }
         }
@@ -396,16 +399,29 @@ struct ChatRefText: View {
     private var pieces: [Piece] {
         var out: [Piece] = []
         func add(_ make: (Int) -> Piece) { out.append(make(out.count)) }
+        func card(_ title: String, _ id: String) {
+            if let uuid = UUID(uuidString: id) { add { .card($0, title: title, id: uuid) } } else { add { .word($0, AttributedString("# \(title)")) } }
+        }
+        if markdown {
+            for piece in MarkdownFormat.pieces(raw) {
+                switch piece {
+                case .word(let w): add { .word($0, w) }
+                case .lineBreak: add { .lineBreak($0) }
+                case .card(let title, let id): card(title, id)
+                case .person(let name): add { .person($0, name: name) }
+                }
+            }
+            return out
+        }
         for seg in ChatRefs.parse(raw) {
             switch seg {
             case .text(let t):
                 let lines = t.components(separatedBy: "\n")
                 for (n, line) in lines.enumerated() {
                     if n > 0 { add { .lineBreak($0) } }
-                    for w in line.split(separator: " ", omittingEmptySubsequences: true) { add { .word($0, String(w)) } }
+                    for w in line.split(separator: " ", omittingEmptySubsequences: true) { add { .word($0, AttributedString(String(w))) } }
                 }
-            case .card(let title, let id):
-                if let uuid = UUID(uuidString: id) { add { .card($0, title: title, id: uuid) } } else { add { .word($0, "# \(title)") } }
+            case .card(let title, let id): card(title, id)
             case .user(let name, _): add { .person($0, name: name) }
             }
         }
@@ -415,16 +431,16 @@ struct ChatRefText: View {
     private var hasRefs: Bool { ChatRefs.parse(raw).contains { if case .text = $0 { false } else { true } } }
 
     var body: some View {
-        if hasRefs { flow } else { Text(verbatim: raw).font(.subheadline).textSelection(.enabled) }
+        if hasRefs { flow } else { Text(verbatim: raw).font(font).textSelection(.enabled) }
     }
 
     private var flow: some View {
-        ChatFlowLayout(spacing: 4, lineSpacing: 4) {
+        ChatFlowLayout(spacing: 4, lineSpacing: 4, centered: markdown) {
             ForEach(pieces) { piece in
                 switch piece {
                 case .word(_, let w):
                     // Punctuation sticks to what stands before it ("… Chip." without a gap).
-                    Text(verbatim: w).font(.subheadline).layoutValue(key: ChatGlue.self, value: w.first.map { ".,;:!?)".contains($0) } ?? false)
+                    Text(w).font(font).layoutValue(key: ChatGlue.self, value: w.characters.first.map { ".,;:!?)".contains($0) } ?? false)
                 case .lineBreak: Color.clear.frame(width: 0, height: 0).layoutValue(key: ChatLineBreak.self, value: true)
                 case .card(_, let title, let id):
                     Button { app.open(.task(taskID: id, projectID: app.tasks.first { $0.id == id }?.projectID)) } label: { chip("#", title) }
@@ -452,22 +468,30 @@ private struct ChatGlue: LayoutValueKey { static let defaultValue = false }
 struct ChatFlowLayout: Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
+    /// Centers every item in its line, so words sit level with the taller reference capsules.
+    var centered = false
 
     private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (frames: [CGRect], size: CGSize) {
         var frames: [CGRect] = []
-        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0, maxX: CGFloat = 0
+        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0, maxX: CGFloat = 0, lineStart = 0
+        func centerLine() {
+            guard centered else { return }
+            for i in lineStart..<frames.count { frames[i].origin.y += (lineHeight - frames[i].height) / 2 }
+        }
         for v in subviews {
             if v[ChatLineBreak.self] {
+                centerLine()
                 frames.append(CGRect(x: x, y: y, width: 0, height: 0))
-                y += lineHeight + lineSpacing; x = 0; lineHeight = 0
+                y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count
                 continue
             }
             let size = v.sizeThatFits(.unspecified)
             if v[ChatGlue.self], x > 0 { x -= spacing - 1 }
-            if x > 0, x + size.width > width + 0.5 { y += lineHeight + lineSpacing; x = 0; lineHeight = 0 }
+            if x > 0, x + size.width > width + 0.5 { centerLine(); y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count }
             frames.append(CGRect(x: x, y: y, width: size.width, height: size.height))
             x += size.width + spacing; lineHeight = max(lineHeight, size.height); maxX = max(maxX, x - spacing)
         }
+        centerLine()
         return (frames, CGSize(width: maxX, height: y + lineHeight))
     }
 

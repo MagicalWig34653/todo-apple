@@ -101,6 +101,6 @@ final class AssistantMarkdownTests: XCTestCase {
             case .person(let name): return "@\(name)"
             }
         }
-        XCTAssertEqual(shown, ["b:siehe", "#Farben \(id)", "b:bald", ".", "↵", "Ende"])
+        XCTAssertEqual(shown, ["b:siehe", "#Farben \(id)", "b:bald.", "↵", "Ende"], "a full stop stays at its word")
     }
 }

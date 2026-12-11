@@ -417,6 +417,52 @@ final class AssistantUITests: XCTestCase {
         XCTAssertEqual(status["available"] as? Bool, true)
     }
 
+    func testMarkdownLight() async throws { try await markdown("hell") }
+    func testMarkdownDark() async throws { try await markdown("dunkel") }
+
+    /// Card F5347950: the answer comes through server and runner as Markdown and is shown formatted, not raw.
+    private func markdown(_ look: String) async throws {
+        self.look = look
+        try await grantAccess()
+        try await startRunner()
+        launch()
+        openProject("Todolino")
+        openAssistant()
+        XCTAssertTrue(element("assistant.empty").waitForExistence(timeout: 20))
+        shot("markdown-0-vorher", "Vorher: leeres Gespräch, gleich wird gefragt.")
+        ask("Zeig mir die Woche langsam als Markdown")
+        XCTAssertTrue(element("assistant.working").waitForExistence(timeout: 20))
+        shot("markdown-1-arbeitet", "Während: der Assistent arbeitet an der Antwort.")
+        XCTAssertTrue(element("assistant.answer").waitForExistence(timeout: 60), "the runner answers")
+        XCTAssertTrue(element("assistant.working").waitForNonExistence(timeout: 10))
+        app.swipeDown()   // away with the keyboard
+        let shown = app.staticTexts
+        func containing(_ part: String) -> XCUIElement { shown.matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch }
+
+        XCTAssertTrue(shown["Diese Woche"].waitForExistence(timeout: 15), "heading without #")
+        XCTAssertTrue(containing("Drei Dinge sind in Arbeit, eines ist fast fertig.").exists, "bold and italic without stars")
+        XCTAssertTrue(shown["Mockups fürs Handy zeichnen"].exists, "list item without dash")
+        XCTAssertTrue(element("markdown.table").exists, "the table is a table")
+        XCTAssertTrue(shown["Nächster Schritt"].exists, "table head is its own cell")
+        XCTAssertTrue(element("markdown.code").exists, "code block")
+        for raw in ["**", "```", "|---", "## ", "](https", "](javascript"] {
+            XCTAssertFalse(containing(raw).exists, "raw Markdown left: \(raw)")
+        }
+        XCTAssertTrue(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Todolino-Hilfe")).firstMatch.exists, "web link is a link")
+        XCTAssertFalse(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Skript")).firstMatch.exists, "a script link is plain text")
+        XCTAssertTrue(containing("<b>kein HTML</b>").exists, "HTML stays text")
+
+        // The conversation opens at its end; the pictures go from the top of the answer down.
+        for _ in 0..<6 where !shown["Diese Woche"].isHittable { app.swipeDown() }
+        shot("markdown-2-anfang", "Antwort des Assistenten: Überschrift, fett und kursiv, Code im Satz, Listen und Link statt Sternchen und Strichen.")
+        // `isHittable` is already true behind the see-through question field, so the frames decide.
+        let last = containing("<b>kein HTML</b>")
+        func lastIsFree() -> Bool { last.frame.maxY < element("assistant.field").frame.minY }
+        for _ in 0..<6 where !lastIsFree() { app.swipeUp() }
+        XCTAssertTrue(lastIsFree(), "the end of the answer can be reached")
+        shot("markdown-3-ende", "Weiter unten: Tabelle, Codeblock und Zitat; ganz unten bleiben Skript-Link und HTML einfacher Text.")
+    }
+
     /// The same way with the real `claude` CLI (`TODO_UITEST_CLAUDE=~/.local/bin/claude TODO_UITEST_REAL_CLAUDE=1`).
     func testRealAnswer() async throws {
         guard ProcessInfo.processInfo.environment["TODO_UITEST_REAL_CLAUDE"] == "1" else { throw XCTSkip("real claude only on request") }
