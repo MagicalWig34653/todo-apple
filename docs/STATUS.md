@@ -6,6 +6,7 @@
 - Keine zweite Darstellung: `PlanMarkdown` (TodoCore) erweitert, Ansichten in `App/Shared/MarkdownViews.swift`, auch für Pipeline-Plan und Agenten-Kontext. Links nur http, https und mailto; HTML bleibt Text; Bilder werden nie geladen.
 - Rot zuerst: `4b8d4d8` (21 Tests, 19 Fehler gegen Platzhalter); E2E gegen die alte Sprechblase rot („heading without #“).
 - Grün: TodoCore 812 (51 übersprungen), Mac-Suite 114, iPhone `AssistantUITests` Markdown hell/dunkel und Zustände, `ChatTabUITests/testLight`, `PipelineUITests` 5, jeweils 0 Fehler. Echtes Backend und echter `todo-runner`, nur das Modell ist ersetzt.
+- PR #76 auf main (`b7769c4`). TestFlight 0.1.1 (60) iOS und macOS aus `843fe4b`: `VALID`, Gruppe „intern“, extern zuweisbar, „Was testen“ gesetzt.
 - Offen auf der Karte: PWA, Server-Prompt und Vertraulichkeitstest (Repo `todo`, getrennt vergeben).
 
 ## 10.12.2026 – Mac-App Paket 1, Nachforderung (B5558C70)

@@ -2,6 +2,14 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 11.12.2026 – Markdown im Assistenz-Chat (F5347950)
+
+- iOS und macOS 0.1.1 (60) aus `843fe4b` (Merge PR #76 `b7769c4` plus Zähler-Commit). Build-IDs: iOS `88e1929e-ad14-4fe6-8709-3a4444adb9e6`, macOS `46874108-fc52-471b-b4a0-65d42517da67`.
+- Nach Bildsichtung des Brain über das Upload-Tor und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 60, `codesign --verify` ok, Verschlüsselungsangabe; Mac arm64 und x86_64 mit Sandbox.
+- App Store Connect per `asc` geprüft: beide `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ für `de-DE` gesetzt und zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-60.json`, `todolino-apple-mac-60.json`, Ordner `todolino-markdown/`.
+- Mac-Archiv in einem Worktree braucht wieder die kopierte `Signing.local.xcconfig` (siehe Stolperstein unten).
+
 ## Upload 10.12.2026 – Menüleistenverbindung (B5558C70)
 
 - macOS 0.1.1 (58) aus `09b9a587f36a18fa48ea862752d84ecba4fe4899`, auf main über PR #74 (`2e8f6e4`). Build-ID `93103d94-30a6-490b-aa4f-10482155c080`.
