@@ -44,6 +44,7 @@ Drei Dinge sind **in Arbeit**, eines ist *fast fertig*. Prüf zuerst `sichtbar()
 - Mockups fürs Handy zeichnen
   - Farben hell und dunkel
 - Anleitung lesen: [Todolino-Hilfe](https://example.com/hilfe)
+- Offen ist noch #KARTE für dich
 
 **Nächste Schritte**
 1. Mockups ansehen
@@ -66,7 +67,8 @@ todo-runner status
 Kein Link: [Skript](javascript:alert(1)) <b>kein HTML</b>"""
 
 if "markdown" in question:
-    answer = MARKDOWN
+    # The server turns the short id into the card's title and lists the card under "Quellen".
+    answer = MARKDOWN.replace("#KARTE", f"#{named('akzentfarbe')[0]}" if card else "eine Karte")
 elif card and "dem brain" in question:
     # A question that names no card gets the colour card: the model's wrong guess, which the person corrects.
     text = "Farben fürs Handy prüfen" if "farben" in question.rsplit("dem brain", 1)[-1] else "Mockups für den Chat am Handy ergänzen"

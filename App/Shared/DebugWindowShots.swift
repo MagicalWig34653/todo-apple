@@ -63,6 +63,10 @@ enum DebugWindowShots {
             for _ in 0..<300 where m.assistant.messages?.contains(where: { $0.role == .assistant }) != true { try? await Task.sleep(for: .milliseconds(100)) }
             try? await Task.sleep(for: .seconds(1))
         },
+        // Card F5347950: a Markdown answer of the runner.
+        Step(key: "assistant-markdown", item: nil, offset: nil) { m in
+            await openAssistant(m, ask: "Zeig mir die Woche als Markdown", until: { $0.role == .assistant })
+        },
         // The other states of the column; "assistant-aus" needs E2E_ASSISTANT_RUNNER_OFF=1.
         Step(key: "assistant-leer", item: nil, offset: nil) { m in await openAssistant(m) },
         Step(key: "assistant-fehler", item: nil, offset: nil) { m in

@@ -388,6 +388,13 @@ struct ChatRefText: View {
     /// Assistant answers: bold, italic, code and links around the chips work too.
     var markdown = false
     var font: Font = .subheadline
+    /// Gap between two words of a line with chips: the width of a space, which the system's text is smaller on the Mac.
+    @ScaledMetric(relativeTo: .subheadline) private var wordGap = ChatRefText.space
+    #if os(macOS)
+    private static let space: CGFloat = 3
+    #else
+    private static let space: CGFloat = 4
+    #endif
 
     private enum Piece: Identifiable {
         case word(Int, AttributedString), lineBreak(Int), card(Int, title: String, id: UUID), person(Int, name: String)
@@ -435,7 +442,7 @@ struct ChatRefText: View {
     }
 
     private var flow: some View {
-        ChatFlowLayout(spacing: 4, lineSpacing: 4, centered: markdown) {
+        ChatFlowLayout(spacing: wordGap, lineSpacing: 4, centered: markdown) {
             ForEach(pieces) { piece in
                 switch piece {
                 case .word(_, let w):

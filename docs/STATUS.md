@@ -1,5 +1,11 @@
 # Apple – Status
 
+## 11.12.2026 – Markdown im Assistenz-Chat, Nachforderung der Abnahme (F5347950)
+
+- Mac-Bilder jetzt aus der laufenden App (Fenster-Server, echter Server und Runner): `E2E_ASSISTANT_RUNNER=<todo-runner> E2E_SEED_CHAT=1 TODO_MAIN_REPO=<Ordner mit .build/debug/App> TODO_DEBUG_WINDOW_ONLY=assistant-markdown VERIFY_SCREENS=assistant-markdown scripts/mac-window-e2e.sh <App>`. Die Bilder aus `AssistantMarkdownMacTests` sind nur ein Zeichentest, kein Beleg.
+- Wortabstand in Zeilen mit Karten-Chip war am Mac 1,25 pt je Wort zu breit; jetzt Leerzeichenbreite (`ChatRefText`), Test vorher rot. Nicht in TestFlight 60.
+- Echte Antworten nennen Karten als Titel in Anführungszeichen plus Chip unter „Quellen“ (der Server ersetzt `#<Kurz-ID>`); so prüft es jetzt `AssistantUITests/testMarkdownLight`/`Dark`. Neu `testMarkdownLargeText` (große Schrift, Tabelle seitlich).
+
 ## 11.12.2026 – Board-Abgleich (f-f8858c18, nur gelesen, kein App-Code)
 
 - C54E83FB (ITMS-90626) zu: `asc builds uploads list` zeigt die Warnung 90626 bei iOS 39, 41, 44; keine Warnung bei 52, 54–57, 60.

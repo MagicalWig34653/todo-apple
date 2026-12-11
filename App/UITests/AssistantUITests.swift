@@ -8,6 +8,7 @@ import XCTest
 final class AssistantUITests: XCTestCase {
     private var app: XCUIApplication!
     private var look = "hell"
+    private var textSize: String?
     private var pad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
     private var server = "", proxy = "", control = "", token = ""
 
@@ -451,16 +452,51 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Todolino-Hilfe")).firstMatch.exists, "web link is a link")
         XCTAssertFalse(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Skript")).firstMatch.exists, "a script link is plain text")
         XCTAssertTrue(containing("<b>kein HTML</b>").exists, "HTML stays text")
+        XCTAssertTrue(containing("„Akzentfarbe je Nutzer“").exists, "a card named in the answer shows its title")
+        XCTAssertTrue(element("assistant.source").exists, "and a chip under „Quellen“ that opens it")
 
         // The conversation opens at its end; the pictures go from the top of the answer down.
         for _ in 0..<6 where !shown["Diese Woche"].isHittable { app.swipeDown() }
-        shot("markdown-2-anfang", "Antwort des Assistenten: Überschrift, fett und kursiv, Code im Satz, Listen und Link statt Sternchen und Strichen.")
+        shot("markdown-2-anfang", "Antwort des Assistenten: Überschrift, fett und kursiv, Listen, Link und eine genannte Karte mit ihrem Titel, ohne Sternchen und Striche.")
         // `isHittable` is already true behind the see-through question field, so the frames decide.
         let last = containing("<b>kein HTML</b>")
         func lastIsFree() -> Bool { last.frame.maxY < element("assistant.field").frame.minY }
         for _ in 0..<6 where !lastIsFree() { app.swipeUp() }
         XCTAssertTrue(lastIsFree(), "the end of the answer can be reached")
         shot("markdown-3-ende", "Weiter unten: Tabelle, Codeblock und Zitat; ganz unten bleiben Skript-Link und HTML einfacher Text.")
+    }
+
+    /// The largest everyday text sizes: the table does not fit any more and is scrolled sideways, nothing is cut off.
+    func testMarkdownLargeText() async throws {
+        textSize = "UICTContentSizeCategoryAccessibilityL"
+        try await grantAccess()
+        try await startRunner()
+        launch()
+        openProject("Todolino")
+        openAssistant()
+        ask("Zeig mir die Woche als Markdown")
+        XCTAssertTrue(element("assistant.answer").waitForExistence(timeout: 60), "the runner answers")
+        app.swipeDown()   // away with the keyboard
+        let table = element("markdown.table")
+        let head = app.staticTexts["Karte"]
+        func drag(from: CGPoint, by: CGVector) {
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: from.x, dy: from.y))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(by), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        // In small steps until the head of the table stands in the upper half: a swipe jumps past it at this text size.
+        let middle = app.frame.midY
+        for _ in 0..<30 {
+            let y = table.exists ? table.frame.minY : 0
+            if y > middle - 170, y < middle { break }
+            drag(from: CGPoint(x: app.frame.midX, y: middle), by: CGVector(dx: 0, dy: y < middle ? 120 : -120))
+        }
+        XCTAssertTrue(head.isHittable && head.frame.maxY < element("assistant.field").frame.minY, "the table starts with its first column")
+        shot("markdown-4-gross-tabelle", "Sehr große Schrift: die Tabelle bleibt lesbar, rechts geht sie weiter (seitlich wischen).")
+        let last = app.staticTexts["Nächster Schritt"]
+        func lastIsShown() -> Bool { last.exists && last.frame.maxX <= app.frame.maxX }
+        for _ in 0..<5 where !lastIsShown() { drag(from: CGPoint(x: app.frame.maxX - 60, y: head.frame.midY), by: CGVector(dx: -260, dy: 0)) }
+        XCTAssertTrue(lastIsShown(), "the last column can be reached")
+        shot("markdown-5-gross-tabelle-rechts", "Sehr große Schrift, nach dem Wischen: die letzte Spalte „Nächster Schritt“.")
     }
 
     /// The same way with the real `claude` CLI (`TODO_UITEST_CLAUDE=~/.local/bin/claude TODO_UITEST_REAL_CLAUDE=1`).
@@ -493,6 +529,7 @@ final class AssistantUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = override ?? token
         for (key, value) in extra { app.launchEnvironment[key] = value }
+        if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize] }
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dunkel" ? "dark" : "light",
                                 "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
@@ -506,6 +543,9 @@ final class AssistantUITests: XCTestCase {
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 30), "project \(name) is listed")
         if pad { _ = app.staticTexts["Meine Projekte"].waitForExistence(timeout: 10) }
+        // At large text sizes the row can lie under the call bar, where a tap goes to the bar.
+        let bar = element("phone.entry")
+        for _ in 0..<4 where !pad && bar.exists && rows.firstMatch.frame.maxY > bar.frame.minY { app.swipeUp(velocity: .slow) }
         (pad ? rows.element(boundBy: max(rows.count - 1, 0)) : rows.firstMatch).tap()
         XCTAssertTrue(app.buttons["project.tab.chat"].waitForExistence(timeout: 20))
     }

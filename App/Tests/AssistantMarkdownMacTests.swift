@@ -40,6 +40,19 @@ final class AssistantMarkdownMacTests: XCTestCase {
     Kein Link: [Skript](javascript:alert(1)) <b>kein HTML</b>
     """
 
+    /// In a line with a card chip every word is its own view; the gap between two words has to look like a space.
+    func testWordsBesideACardChipAreSpacedLikeNormalText() {
+        let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        func width(_ view: some View) -> CGFloat { NSHostingView(rootView: view.fixedSize().environment(app)).fittingSize.width }
+        let words = "Offen ist noch in dieser Woche für dich und auch für mich"
+        let chip = "#[Akzentfarbe](task:11111111-2222-3333-4444-555555555555)"
+        let line = width(ChatRefText(raw: "\(words) \(chip)", markdown: true))
+        let normal = width(Text(verbatim: "\(words) x").font(.subheadline)) - width(Text(verbatim: "x").font(.subheadline))
+        let gaps = CGFloat(words.split(separator: " ").count)
+        XCTAssertEqual((line - width(ChatRefText(raw: chip, markdown: true)) - normal) / gaps, 0, accuracy: 0.5,
+                       "extra points per word compared with normal text")
+    }
+
     func testAnswerLight() async throws { try await story(dark: false) }
     func testAnswerDark() async throws { try await story(dark: true) }
 
