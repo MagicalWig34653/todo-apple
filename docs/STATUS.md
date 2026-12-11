@@ -1,5 +1,13 @@
 # Apple – Status
 
+## 11.12.2026 – Board-Abgleich (f-f8858c18, nur gelesen, kein App-Code)
+
+- C54E83FB (ITMS-90626) zu: `asc builds uploads list` zeigt die Warnung 90626 bei iOS 39, 41, 44; keine Warnung bei 52, 54–57, 60.
+- 9D7426AB (Chat 10a) zu: auf main (`bc30de2`), Abnahme f-f5d4c9d7 „ja“, TestFlight 44 (iOS), Mac ab 52.
+- F23E453D (Chat 10b) zu: auf main (`ad9e9e2`), TestFlight 52 iOS und Mac; offener Abnahmepunkt war nur der Upload.
+- AB95EE20 („Verbindung nicht möglich“) bleibt offen: Gespräch am echten iPhone nicht belegt (Lino, Build 60); Ursache in Build 39 nie bewiesen.
+- Geprüft auf `bd0f3b8`: TodoCore 812 Tests, 51 übersprungen, 0 Fehler. Keine UI-Läufe.
+
 ## 11.12.2026 – Markdown im Assistenz-Chat (F5347950, nur App-Teil)
 
 - Antworten des Assistenten werden auf iPhone und Mac als Markdown dargestellt: Überschriften, fett/kursiv, Listen (auch geschachtelt), Links, Code, Codeblöcke, Tabellen, Zitate. Eigene Fragen bleiben wie getippt, Karten-Verweise bleiben Kapseln.
