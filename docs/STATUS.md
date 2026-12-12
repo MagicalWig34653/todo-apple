@@ -1,5 +1,10 @@
 # Apple – Status
 
+## 12.12.2026 – Pflege-Runde (f-09dae84e, nur gelesen, kein App-Code)
+
+- Bericht `docs/pflege/2026-12-12.md`: 11 Befunde, 3 Aufräumkarten auf dem Board (Datums-Regel, tote Pfade und roter Zeit-Test, Regel für sichtbare Fragen). `docs/entscheidungen.md` gelesen, kein Widerspruch.
+- Kein Build und kein TestFlight: App-Code unverändert, letzter Stand in TestFlight bleibt Build 60.
+
 ## 11.12.2026 – Markdown im Assistenz-Chat, Nachforderung der Abnahme (F5347950)
 
 - Mac-Bilder jetzt aus der laufenden App (Fenster-Server, echter Server und Runner): `E2E_ASSISTANT_RUNNER=<todo-runner> E2E_SEED_CHAT=1 TODO_MAIN_REPO=<Ordner mit .build/debug/App> TODO_DEBUG_WINDOW_ONLY=assistant-markdown VERIFY_SCREENS=assistant-markdown scripts/mac-window-e2e.sh <App>`. Die Bilder aus `AssistantMarkdownMacTests` sind nur ein Zeichentest, kein Beleg.
