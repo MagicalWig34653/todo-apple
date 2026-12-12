@@ -4865,6 +4865,26 @@
         }
       }
     },
+    "notice.questionLinkMissing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Frage gibt es nicht mehr oder du kannst sie nicht sehen."
+          }
+        }
+      }
+    },
+    "notice.questionLinkOffline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Frage konnte nicht geladen werden. Prüfe die Verbindung und tippe den Link noch einmal an."
+          }
+        }
+      }
+    },
     "notice.syncRejected": {
       "localizations": {
         "de": {

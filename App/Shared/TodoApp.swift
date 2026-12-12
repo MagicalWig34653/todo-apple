@@ -49,6 +49,8 @@ struct TodoApp: App {
     var body: some Scene {
         WindowGroup("app.title") {
             RootView().environment(model).hapticHost().task { await model.start() }
+                // `todolino://frage/<id>` (Wächter, card 5B57CF02); a link before sign-in waits in the push coordinator.
+                .onOpenURL { model.openExternal($0) }
                 #if os(iOS)
                 // Tapping a brain call in the Phone app's recents (or Siri) calls back (card 20B90D05).
                 .onContinueUserActivity("INStartCallIntent") { CallCoordinator.shared.callBack($0) }
@@ -62,6 +64,10 @@ struct TodoApp: App {
                 #endif
         }
         .commands { AppCommands(model: model) }
+        #if os(macOS)
+        // A link from outside brings up the window that exists instead of opening a second one.
+        .handlesExternalEvents(matching: ["*"])
+        #endif
         #if os(macOS)
         .defaultSize(width: 1280, height: 820)
         #endif
