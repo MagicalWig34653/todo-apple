@@ -7,4 +7,10 @@ Vor dem Fix (handlesExternalEvents an der Scene) öffnete Schritt 2 ein zweites 
 3-laeuft_wieder-link-A [3s]: {"focus":true,"hidden":true,"links":3,"loaded":true,"notice":"","pending":false,"phase":"signedIn","task":"Design-Review vorbereiten","windows":1}
 4-laeuft-ohne-fenster_vorher [1s]: {"focus":false,"hidden":true,"links":0,"loaded":false,"notice":"","pending":false,"phase":"launching","task":"","windows":0}
 5-laeuft-ohne-fenster_link-A [3s]: {"focus":true,"hidden":true,"links":1,"loaded":true,"notice":"","pending":false,"phase":"signedIn","task":"Design-Review vorbereiten","windows":1}
-OK: every step one window at most, the expected task open
+OK in diesem Lauf: höchstens ein Fenster je Schritt, die erwartete Aufgabe offen.
+
+Was dazugehört:
+- Nach dem Fix waren drei Läufe rot (10:31, 10:35, 10:36 UTC): in einzelnen Schritten nicht die erwartete Aufgabe (Link B kam nicht an, Wechsel zurück zu A blieb aus,
+  oder Fenster ohne Aufgabe, einmal erschien sie 12 s später). Kein Lauf nach dem Fix hatte ein zweites Fenster.
+- Grün erst mit abgeschaltetem App Nap (NSAppSleepDisabled) für die versteckte Test-App und bis zu 45 s Wartezeit je Schritt. App Nap als Ursache ist eine Vermutung.
+- Nicht belegt: der echte Klick im Wächter bei sichtbarer App.

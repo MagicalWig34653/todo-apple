@@ -1,28 +1,17 @@
 # Apple – Status
 
-<<<<<<< HEAD
-## 12.12.2026 – 5B57CF02: Übergabe durch macOS belegt, zweites Fenster behoben
+## 12.12.2026 – Link `todolino://frage/<id>` (5B57CF02, App-Teil, PR #77)
 
-- `scripts/mac-link-handover.sh` (LaunchServices, versteckte Test-App, Link aus dem Wächter-Code `FrageLink`): App nicht gestartet, laufend mit Fenster (zwei Links nacheinander und zurück), laufend ohne Fenster: nie mehr als ein Fenster, immer die erwartete Aufgabe. Messwerte: `docs/screenshots/frage-link-5b57cf02/uebergabe-macos.txt`.
-- Fehler gefunden: `.handlesExternalEvents(matching:)` an der Scene öffnete bei laufender App ein zweites Fenster. Jetzt `.handlesExternalEvents(preferring:allowing:)` an der RootView.
-- Die umrandete Frage nennt ihre Aufgabe („Aufgabe: …“); UI-Test vorher rot (1 von 5), dann 5/5. Mac-Suite 115, 0 Fehler.
-- Nicht belegt: der Mausklick auf den Wächter-Knopf selbst (Knopf → `antworten()` → `NSWorkspace.open`), ein minimiertes Fenster, und ein Lauf mit sichtbarer, aktivierter App.
+- URL-Schema `todolino` in beiden Info.plist; `.onOpenURL` → `AppModel.openExternal` → `PushLink.question` → Frage in `/v1/questions?state=all` suchen → Karte wie bei Push (`QuestionLink` in TodoCore). Wächter: Knopf „In Todolino antworten“ nutzt den Link (eigener PR #7 in todolino-waechter).
+- Eine beantwortete Frage wird selbst umrandet, mit Hinweis; die umrandete Frage nennt ihre Aufgabe. Unbekannt oder Ladefehler: Meldung.
+- Mac: bei laufender App öffnete der Link ein zweites Fenster (`handlesExternalEvents(matching:)` an der Scene). Jetzt `handlesExternalEvents(preferring:allowing:)` an der RootView.
+- Lokal am 12.12.: Mac-Suite 115 Tests, 0 Fehler; `QuestionLinkUITests` 5/5 (iPhone, echtes Backend); TodoCore 820 Tests, 51 übersprungen, 0 Fehler. todo-apple hat für diesen PR keinen CI-Workflow.
+- Mac-Bilder: `scripts/mac-link-shots.sh` (Link über `openExternal`, nicht über macOS). Übergabe durch macOS: `scripts/mac-link-handover.sh`, Messwerte in `docs/screenshots/frage-link-5b57cf02/uebergabe-macos.txt`.
+- **Grenzen des Übergabe-Laufs:** Test-App versteckt gestartet. Nach dem Fix waren drei Läufe rot (10:31, 10:35, 10:36 UTC): in einzelnen Schritten kam Link B nicht an, der Wechsel zurück zu A blieb aus oder das Fenster blieb ohne Aufgabe (einmal erschien sie 12 s später). Grün wurde es erst mit abgeschaltetem App Nap (`NSAppSleepDisabled`) und bis zu 45 s Wartezeit je Schritt. Dass App Nap die Ursache war, ist eine Vermutung und nicht belegt. In keinem Lauf nach dem Fix gab es ein zweites Fenster.
+- **Nicht belegt:** der echte Klick auf den Wächter-Knopf bei sichtbarer App (Knopf → `antworten()` → `NSWorkspace.open`), ein minimiertes Fenster.
+- Ein Debug-Build mit der Bundle-ID `de.linolaske.todo` nutzt die Sandbox der installierten App und überschrieb deren Server-Adresse (wiederhergestellt). Testläufe brauchen eine eigene Bundle-ID; `scripts/mac-window-e2e.sh` hat diese Sperre noch nicht.
+- Offen: PR #77 und Wächter-PR #7 mergen, danach TestFlight.
 
-## 12.12.2026 – Nacharbeit 5B57CF02 (nach Abnahme „Needs changes“)
-
-- Beantwortete Frage wird selbst umrandet, mit Hinweis; Meldung beim Ladefehler ohne „tippe den Link“. UI-Tests vorher rot (2 von 5), dann 5/5; TodoCore 820 Tests, Mac-Suite 115 Tests, 0 Fehler.
-- Mac-Bilder: `scripts/mac-link-shots.sh` (echtes Fenster abseits des Bildschirms, Link über `openExternal`; App läuft / durch Link gestartet / beantwortet / unbekannt / Ladefehler, hell und dunkel). Braucht einen Build mit eigener Bundle-ID ohne Sandbox: ein Debug-Lauf mit `de.linolaske.todo` hatte die gespeicherte Server-Adresse der installierten App überschrieben (wiederhergestellt). Dasselbe Risiko hat `scripts/mac-window-e2e.sh`, wenn man ihm einen Sandbox-Build mit echter Bundle-ID gibt.
-- Nicht belegt: die Übergabe durch macOS selbst (Klick im Wächter → LaunchServices → App) und dass dabei kein zweites Fenster entsteht.
-- Offen: PR #77 und Wächter-PR #7 sind nicht gemergt; TestFlight erst danach.
-
-## 12.12.2026 – Link `todolino://frage/<id>` (5B57CF02, App-Teil)
-
-- URL-Schema `todolino` in beiden Info.plist; `.onOpenURL` → `AppModel.openExternal` → `PushLink.question` → Frage in `/v1/questions?state=all` suchen → Karte wie bei Push (`QuestionLink` in TodoCore). Mac: `handlesExternalEvents`, damit kein zweites Fenster aufgeht.
-- Rot zuerst: `QuestionLinkTests` (Build rot, dann 6 grün; `testLinkWaitsForTheFirstDataButNotForAProject` rot gegen `.now`, dann grün).
-- Grün: TodoCore 819 (51 übersprungen), Mac-Suite 115, `QuestionLinkUITests` 4/4 iPhone gegen echtes Backend (läuft, läuft nicht, beantwortet, unbekannt), Bilder `docs/screenshots/frage-link-5b57cf02/`. Der Link geht dabei durch das System (`XCUIDevice.open`, `XCUIApplication.open`).
-- Grenze: Mac-Fenster mit echtem `open todolino://…` nicht als Bildfolge geprüft (Schema im gebauten Mac-Info.plist belegt).
-- Wächter: Knopf „In Todolino antworten“ nutzt den Link (eigener PR im Repo todolino-waechter).
-=======
 ## 12.12.2026 – Eine Regel für sichtbare Fragen im Agentenbereich (1F92A5BD, Befund 3 der Pflege-Runde)
 
 - `AgentContextCard.hasContent` und `TaskContext.namesTaskTimes` stützen sich auf `TaskContext.visibleQuestions` (offene, dann beantwortete Fragen), dieselbe Menge wie die Anzeige. Zurückgezogene Fragen zählen nicht mehr: kein leerer Agentenbereich, keine Zeiten „Aufgabe erstellt“ ohne sichtbaren Grund.
@@ -33,7 +22,6 @@
 
 - Bericht `docs/pflege/2026-12-12.md`: 11 Befunde, 3 Aufräumkarten auf dem Board (Datums-Regel, tote Pfade und roter Zeit-Test, Regel für sichtbare Fragen). `docs/entscheidungen.md` gelesen, kein Widerspruch.
 - Kein Build und kein TestFlight: App-Code unverändert, letzter Stand in TestFlight bleibt Build 60.
->>>>>>> origin/main
 
 ## 11.12.2026 – Markdown im Assistenz-Chat, Nachforderung der Abnahme (F5347950)
 
