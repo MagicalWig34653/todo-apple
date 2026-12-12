@@ -1997,6 +1997,16 @@
         }
       }
     },
+    "push.card.answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Frage ist schon beantwortet."
+          }
+        }
+      }
+    },
     "push.card.closed": {
       "localizations": {
         "de": {
@@ -4880,7 +4890,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Frage konnte nicht geladen werden. Prüfe die Verbindung und tippe den Link noch einmal an."
+            "value": "Die Frage konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal."
           }
         }
       }

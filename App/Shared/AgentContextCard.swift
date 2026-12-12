@@ -89,6 +89,9 @@ struct AgentContextCard: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Label { Text("agent.question.answered") } icon: { Image(systemName: "checkmark.bubble.fill").foregroundStyle(Color.tileGreen) }
                 .font(.subheadline.weight(.semibold))
+            if focused == q.id {
+                Text("push.card.answered").font(.subheadline).foregroundStyle(Color.textSecondary)
+            }
             FlowLayout(spacing: Space.s) {
                 if let who = q.askerDisplay { Text(verbatim: who) }
                 AuditTimeText(date: q.createdAt, label: "time.asked", identifier: "audit.asked")

@@ -532,7 +532,9 @@ struct TaskDetailView: View {
     private var focused: UUID? {
         guard let request = focusRequest, let context = model.context else { return nil }
         return switch request.focus {
+        // A link can name a question that is answered by now: outline that one, not another open one.
         case .question(let id): context.questions.first { $0.isOpen && (id == nil || $0.id == id) }?.id
+            ?? context.answeredQuestions.first { $0.id == id }?.id
         case .review(let id): context.review.flatMap { id == nil || $0.id == id ? $0.id : nil }
         }
     }

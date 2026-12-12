@@ -51,8 +51,11 @@ final class QuestionLinkUITests: XCTestCase {
         let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, ask)
         shootFirstChange("beantwortet-hell-2-waehrend", from: before)
-        XCTAssertTrue(app.staticTexts["Die Rückfrage oder das Review ist nicht mehr offen."].waitForExistence(timeout: 30), "hint: not open any more")
-        XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "card.focus.question").firstMatch.exists, "nothing outlined")
+        let card = app.descendants(matching: .any).matching(identifier: "card.focus.question").firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "the asked question is outlined, not another one")
+        XCTAssertTrue(card.staticTexts["Diese Frage ist schon beantwortet."].exists, "hint inside the outlined question")
+        XCTAssertTrue(card.staticTexts["Soll der Newsletter-Hinweis bleiben?"].isHittable, "the asked question is on screen")
+        XCTAssertFalse(app.staticTexts["Die Rückfrage oder das Review ist nicht mehr offen."].exists, "one hint, not two")
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error alert")
         shoot("beantwortet-hell-3-nachher")
     }
@@ -72,7 +75,33 @@ final class QuestionLinkUITests: XCTestCase {
         notice.buttons.firstMatch.tap()
     }
 
+    /// The lookup fails (the proxy answers 500 for /v1/questions): a notice that fits a button as well as a link.
+    func testFailedLookupSaysSoAndAsksToTryAgain() throws {
+        let proxy = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"])
+        let ask = try newQuestion("Wann soll die Seite live gehen?")
+        try control(proxy, ["questions": ["status": 500]])
+        defer { try? control(proxy, [:]) }
+        let app = launch(dark: false, select: "search", server: proxy)
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
+        shoot("offline-hell-1-vorher")
+        let before = XCUIScreen.main.screenshot().pngRepresentation
+        open(app, ask)
+        shootFirstChange("offline-hell-2-waehrend", from: before)
+        let notice = app.alerts.firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 30), "notice")
+        XCTAssertTrue(notice.staticTexts["Die Frage konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal."].exists)
+        shoot("offline-hell-3-nachher")
+        notice.buttons.firstMatch.tap()
+    }
+
     // MARK: Helpers
+
+    private func control(_ proxy: String, _ rules: [String: Any]) throws {
+        var request = URLRequest(url: URL(string: proxy + "/__control")!)
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        _ = try send(request)
+    }
 
     private func assertOpenCard(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "card.focus.question").firstMatch.waitForExistence(timeout: 30), "the card is open and the question outlined", file: file, line: line)
@@ -89,9 +118,9 @@ final class QuestionLinkUITests: XCTestCase {
         if sheet.exists { sheet.tap() }
     }
 
-    private func launch(dark: Bool, select: String?, start: Bool = true) -> XCUIApplication {
+    private func launch(dark: Bool, select: String?, start: Bool = true, server override: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = override ?? server
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
