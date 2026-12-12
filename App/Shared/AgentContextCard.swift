@@ -50,7 +50,7 @@ struct AgentContextCard: View {
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
             ForEach(context.answeredQuestions) { q in
-                focusTarget(q.id, "question") { answeredQuestion(q) }
+                focusTarget(q.id, "question") { answeredQuestion(q).padding(focused == q.id ? Space.s : 0) } // room for the outline
             }
             if let review = context.review {
                 focusTarget(review.id, "review") {

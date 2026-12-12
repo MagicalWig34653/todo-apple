@@ -1,6 +1,13 @@
 # Apple – Status
 
 <<<<<<< HEAD
+## 12.12.2026 – Nacharbeit 5B57CF02 (nach Abnahme „Needs changes“)
+
+- Beantwortete Frage wird selbst umrandet, mit Hinweis; Meldung beim Ladefehler ohne „tippe den Link“. UI-Tests vorher rot (2 von 5), dann 5/5; TodoCore 820 Tests, Mac-Suite 115 Tests, 0 Fehler.
+- Mac-Bilder: `scripts/mac-link-shots.sh` (echtes Fenster abseits des Bildschirms, Link über `openExternal`; App läuft / durch Link gestartet / beantwortet / unbekannt / Ladefehler, hell und dunkel). Braucht einen Build mit eigener Bundle-ID ohne Sandbox: ein Debug-Lauf mit `de.linolaske.todo` hatte die gespeicherte Server-Adresse der installierten App überschrieben (wiederhergestellt). Dasselbe Risiko hat `scripts/mac-window-e2e.sh`, wenn man ihm einen Sandbox-Build mit echter Bundle-ID gibt.
+- Nicht belegt: die Übergabe durch macOS selbst (Klick im Wächter → LaunchServices → App) und dass dabei kein zweites Fenster entsteht.
+- Offen: PR #77 und Wächter-PR #7 sind nicht gemergt; TestFlight erst danach.
+
 ## 12.12.2026 – Link `todolino://frage/<id>` (5B57CF02, App-Teil)
 
 - URL-Schema `todolino` in beiden Info.plist; `.onOpenURL` → `AppModel.openExternal` → `PushLink.question` → Frage in `/v1/questions?state=all` suchen → Karte wie bei Push (`QuestionLink` in TodoCore). Mac: `handlesExternalEvents`, damit kein zweites Fenster aufgeht.
