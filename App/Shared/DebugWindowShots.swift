@@ -210,6 +210,10 @@ enum DebugWindowShots {
         guard let dir else { return }
         let out = URL(fileURLWithPath: dir)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
+        // Card 5B57CF02: the link todolino://frage/<id>. COLD=1 hands it over before sign-in (app started by the link).
+        let link = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_LINK"].flatMap(URL.init(string:))
+        let cold = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_LINK_COLD"] == "1"
+        if let link, cold { model.openExternal(link) }
         for _ in 0..<150 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
         guard model.phase == .signedIn else { fputs("window shots: not signed in\n", stderr); exit(3) }
         await model.reload()
@@ -233,6 +237,11 @@ enum DebugWindowShots {
         // mouse-transparent, far outside every screen (see `OffscreenWindow`), in an app that cannot be activated or show windows.
         window.orderBack(nil)
         window.makeKey()
+
+        if let link {
+            await runLink(link, cold: cold, model: model, window: window, out: out)
+            exit(0)
+        }
 
         if let file = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_PUSHES"] {
             await runPushes(file: file, model: model, window: window, out: out)
@@ -287,6 +296,67 @@ enum DebugWindowShots {
             try? data.write(to: out.appendingPathComponent("report.json"))
         }
         exit(0)
+    }
+
+    /// The window before and after the link (only after it for a cold start); an alert sheet is drawn onto the picture.
+    private static func runLink(_ link: URL, cold: Bool, model: AppModel, window: NSWindow, out: URL) async {
+        let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
+        window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
+        // `capture` writes the window server's picture, or `cd-<name>` (AppKit's own render) where that gives none.
+        func picture(_ w: NSWindow, _ name: String) -> NSImage? {
+            _ = capture(window: w, name: name, to: out, step: Step(key: "link", item: nil, offset: nil) { _ in }, scheme: scheme)
+            return NSImage(contentsOf: out.appendingPathComponent(name)) ?? NSImage(contentsOf: out.appendingPathComponent("cd-" + name))
+        }
+        func shoot(_ stage: String) {
+            window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+            guard let base = picture(window, "raw-\(stage).png"), let cg = base.cgImage(forProposedRect: nil, context: nil, hints: nil),
+                  let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: cg.width, pixelsHigh: cg.height, bitsPerSample: 8, samplesPerPixel: 4,
+                                             hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                  let ctx = NSGraphicsContext(bitmapImageRep: rep) else { fputs("window link: no picture \(stage)\n", stderr); return }
+            let top = window.attachedSheet.flatMap { sheet in picture(sheet, "raw-sheet-\(stage).png").map { (sheet.frame, $0) } }
+            NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = ctx
+            let scale = CGFloat(cg.width) / window.frame.width
+            base.draw(in: NSRect(x: 0, y: 0, width: cg.width, height: cg.height))
+            if let (frame, image) = top {
+                image.draw(in: NSRect(x: (frame.minX - window.frame.minX) * scale, y: (frame.minY - window.frame.minY) * scale,
+                                      width: frame.width * scale, height: frame.height * scale))
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("\(stage)-\(scheme).png"))
+        }
+        if !cold {
+            model.selection = .search
+            try? await Task.sleep(for: .seconds(3))
+            shoot("vorher")
+            model.openExternal(link)
+        }
+        try? await Task.sleep(for: .seconds(6))
+        shoot("nachher")
+        print("window link: task=\(model.path.last?.title ?? "-") notice=\(model.noticeKey ?? "-") sheet=\(window.attachedSheet != nil)")
+    }
+
+    /// `TODO_DEBUG_LINK_PROBE=<dir>` (card 5B57CF02): the normal app (its real scene and `onOpenURL`), started hidden by
+    /// LaunchServices; twice a second it writes how many windows it has and where the model is to `<dir>/probe.json`, and
+    /// keeps a picture of each window (`cd-window<n>.png`). Windows stay transparent, so nothing shows up.
+    static func startLinkProbe(model: AppModel) {
+        guard let dir = ProcessInfo.processInfo.environment["TODO_DEBUG_LINK_PROBE"] else { return }
+        let out = URL(fileURLWithPath: dir)
+        Task { @MainActor in
+            while true {
+                try? await Task.sleep(for: .milliseconds(500))
+                let windows = NSApp.windows.filter { $0.styleMask.contains(.titled) && !$0.isSheet }
+                for (i, w) in windows.enumerated() {
+                    w.alphaValue = 0
+                    _ = capture(window: w, name: "window\(i + 1).png", to: out, step: Step(key: "link", item: nil, offset: nil) { _ in }, scheme: "light")
+                }
+                let state: [String: Any] = ["windows": windows.count, "task": model.path.last?.title ?? "", "notice": model.noticeKey ?? "",
+                                            "pid": ProcessInfo.processInfo.processIdentifier, "hidden": NSApp.isHidden]
+                var more = state
+                more["selection"] = String(describing: model.selection); more["focus"] = model.cardFocus != nil; more["phase"] = String(describing: model.phase)
+                more["pending"] = PushCoordinator.shared.pendingLink != nil; more["loaded"] = model.initialDataLoaded; more["links"] = model.debugLinks
+                try? JSONSerialization.data(withJSONObject: more, options: [.sortedKeys]).write(to: out.appendingPathComponent("probe.json"), options: .atomic)
+            }
+        }
     }
 
     /// `TODO_DEBUG_WINDOW_PUSHES=<json file>` (card D97C4918): `[{"name":..,"payload":{server push payload}}]`. Each push is

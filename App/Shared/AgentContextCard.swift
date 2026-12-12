@@ -17,6 +17,8 @@ struct AgentContextCard: View {
     var onChoose: (String) -> Void = { _ in }
     /// Question or review a push or "Für mich" asked for: outlined.
     var focused: UUID?
+    /// Named inside the outlined block: the card is scrolled there, so the task's title is out of view.
+    var taskTitle = ""
     /// After "Weitergeben".
     var onHandOver: () async -> Void = {}
 
@@ -50,7 +52,7 @@ struct AgentContextCard: View {
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
             ForEach(context.answeredQuestions) { q in
-                focusTarget(q.id, "question") { answeredQuestion(q) }
+                focusTarget(q.id, "question") { answeredQuestion(q).padding(focused == q.id ? Space.s : 0) } // room for the outline
             }
             if let review = context.review {
                 focusTarget(review.id, "review") {
@@ -77,7 +79,13 @@ struct AgentContextCard: View {
     }
 
     private func focusTarget<Content: View>(_ id: UUID, _ kind: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Space.xs) { content() }
+        VStack(alignment: .leading, spacing: Space.xs) {
+            if focused == id, !taskTitle.isEmpty {
+                Text("push.card.task \(taskTitle)").font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                    .padding(.horizontal, Space.s).padding(.top, Space.xs)
+            }
+            content()
+        }
             .overlay { if focused == id { RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.brand, lineWidth: 2) } }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(focused == id ? "card.focus.\(kind)" : "card.\(kind).\(id.uuidString)")
@@ -89,6 +97,9 @@ struct AgentContextCard: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Label { Text("agent.question.answered") } icon: { Image(systemName: "checkmark.bubble.fill").foregroundStyle(Color.tileGreen) }
                 .font(.subheadline.weight(.semibold))
+            if focused == q.id {
+                Text("push.card.answered").font(.subheadline).foregroundStyle(Color.textSecondary)
+            }
             FlowLayout(spacing: Space.s) {
                 if let who = q.askerDisplay { Text(verbatim: who) }
                 AuditTimeText(date: q.createdAt, label: "time.asked", identifier: "audit.asked")

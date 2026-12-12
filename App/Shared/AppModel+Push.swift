@@ -84,7 +84,40 @@ extension AppModel {
             selection = .feed
         case .assistant(let conversationID, let subjectID):
             openAssistantPush(conversationID: conversationID, subjectID: subjectID)
+        case .question(let id):
+            openQuestionLink(id)
         }
+    }
+
+    /// `todolino://frage/<id>`: look the question up, then open its card like a tapped question push. One answered
+    /// meanwhile opens its card, which says "nicht mehr offen" (`push.card.closed`); one that is gone gets a notice.
+    private func openQuestionLink(_ id: UUID) {
+        guard let client else { return }
+        let generation = sessionGeneration
+        Task {
+            let found: [Question]
+            do { found = try await client.questions(state: .all) }
+            catch {
+                guard generation == sessionGeneration else { return }
+                noticeKey = "notice.questionLinkOffline"; return
+            }
+            guard generation == sessionGeneration else { return }
+            switch QuestionLink.resolve(id, in: found) {
+            case .missing:
+                noticeKey = "notice.questionLinkMissing"
+            case .card(let taskID, let projectID, let questionID):
+                open(.card(taskID: taskID, projectID: projectID, focus: .question(questionID)))
+            }
+        }
+    }
+
+    /// An external `todolino://` URL. Anything but a question link is ignored.
+    func openExternal(_ url: URL) {
+        guard let id = QuestionLink.parse(url) else { return }
+        #if DEBUG
+        debugLinks += 1
+        #endif
+        PushCoordinator.shared.open(.question(id: id))
     }
 
     /// "Erledigen" from a reminder notification: through the sync queue when the task is known, REST otherwise.

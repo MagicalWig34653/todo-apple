@@ -260,6 +260,8 @@ public enum PushLink: Equatable, Sendable {
     case card(taskID: UUID, projectID: UUID?, focus: CardFocus)
     /// The assistant: an answer names its conversation (`aps.thread-id`); a request or its decision only its subject.
     case assistant(conversationID: UUID?, subjectID: UUID?)
+    /// `todolino://frage/<id>` from outside (`QuestionLink`): only the question is known, the app looks up its card.
+    case question(id: UUID)
 }
 
 /// What to bring up on an opened card; nil = the open question or pending review, whichever the id (older server) names.
@@ -285,11 +287,13 @@ extension PushLink {
         switch self {
         case .task(_, let projectID), .commandCenter(_, let projectID), .card(_, let projectID, _): projectID
         case .project(let id): id
-        case .forYou, .assistant: nil
+        case .forYou, .assistant, .question: nil
         }
     }
 
     public func readiness(knownProjects: Set<UUID>, initialDataLoaded: Bool) -> PushLinkReadiness {
+        // A question link has no project of its own yet, but its card still needs the first sync behind it.
+        if case .question = self { return initialDataLoaded ? .now : .wait }
         guard let id = requiredProjectID, !knownProjects.contains(id) else { return .now }
         return initialDataLoaded ? .refresh : .wait
     }

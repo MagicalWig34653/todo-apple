@@ -4,5 +4,16 @@
 <dict>
     <key>WatchdogAppGroup</key>
     <string>$(WATCHDOG_APP_GROUP)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>de.linolaske.todo.link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>todolino</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

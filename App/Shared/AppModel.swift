@@ -125,6 +125,9 @@ final class AppModel {
     /// True once this session has loaded its lists (sync or REST, even if that failed offline); a pending push link whose
     /// project is not known yet waits for it.
     @ObservationIgnored var initialDataLoaded = false
+    #if DEBUG
+    @ObservationIgnored var debugLinks = 0 // links handed over by the system, for scripts/mac-link-handover.sh
+    #endif
     @ObservationIgnored var pushLinkRefreshing = false
     var today: [PlanningTask] = []
     var upcoming: [PlanningTask] = []

@@ -1997,6 +1997,26 @@
         }
       }
     },
+    "push.card.answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Frage ist schon beantwortet."
+          }
+        }
+      }
+    },
+    "push.card.task %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe: %@"
+          }
+        }
+      }
+    },
     "push.card.closed": {
       "localizations": {
         "de": {
@@ -4861,6 +4881,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffnet die Aufgabe"
+          }
+        }
+      }
+    },
+    "notice.questionLinkMissing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Frage gibt es nicht mehr oder du kannst sie nicht sehen."
+          }
+        }
+      }
+    },
+    "notice.questionLinkOffline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Frage konnte nicht geladen werden. Prüfe die Verbindung und versuche es noch einmal."
           }
         }
       }

@@ -20,5 +20,16 @@
 	</array>
 	<key>NSSiriUsageDescription</key>
 	<string>Mit Siri rufst du das Brain zurück: Sag „Brain mit Todolino anrufen“.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>de.linolaske.todo.link</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>todolino</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

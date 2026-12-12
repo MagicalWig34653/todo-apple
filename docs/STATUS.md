@@ -1,5 +1,17 @@
 # Apple – Status
 
+## 12.12.2026 – Link `todolino://frage/<id>` (5B57CF02, App-Teil, PR #77)
+
+- URL-Schema `todolino` in beiden Info.plist; `.onOpenURL` → `AppModel.openExternal` → `PushLink.question` → Frage in `/v1/questions?state=all` suchen → Karte wie bei Push (`QuestionLink` in TodoCore). Wächter: Knopf „In Todolino antworten“ nutzt den Link (eigener PR #7 in todolino-waechter).
+- Eine beantwortete Frage wird selbst umrandet, mit Hinweis; die umrandete Frage nennt ihre Aufgabe. Unbekannt oder Ladefehler: Meldung.
+- Mac: bei laufender App öffnete der Link ein zweites Fenster (`handlesExternalEvents(matching:)` an der Scene). Jetzt `handlesExternalEvents(preferring:allowing:)` an der RootView.
+- Lokal am 12.12.: Mac-Suite 115 Tests, 0 Fehler; `QuestionLinkUITests` 5/5 (iPhone, echtes Backend); TodoCore 820 Tests, 51 übersprungen, 0 Fehler. todo-apple hat für diesen PR keinen CI-Workflow.
+- Mac-Bilder: `scripts/mac-link-shots.sh` (Link über `openExternal`, nicht über macOS). Übergabe durch macOS: `scripts/mac-link-handover.sh`, Messwerte in `docs/screenshots/frage-link-5b57cf02/uebergabe-macos.txt`.
+- **Grenzen des Übergabe-Laufs:** Test-App versteckt gestartet. Nach dem Fix waren drei Läufe rot (10:31, 10:35, 10:36 UTC): in einzelnen Schritten kam Link B nicht an, der Wechsel zurück zu A blieb aus oder das Fenster blieb ohne Aufgabe (einmal erschien sie 12 s später). Grün wurde es erst mit abgeschaltetem App Nap (`NSAppSleepDisabled`) und bis zu 45 s Wartezeit je Schritt. Dass App Nap die Ursache war, ist eine Vermutung und nicht belegt. In keinem Lauf nach dem Fix gab es ein zweites Fenster.
+- **Nicht belegt:** der echte Klick auf den Wächter-Knopf bei sichtbarer App (Knopf → `antworten()` → `NSWorkspace.open`), ein minimiertes Fenster.
+- Ein Debug-Build mit der Bundle-ID `de.linolaske.todo` nutzt die Sandbox der installierten App und überschrieb deren Server-Adresse (wiederhergestellt). Testläufe brauchen eine eigene Bundle-ID; `scripts/mac-window-e2e.sh` hat diese Sperre noch nicht.
+- Offen: PR #77 und Wächter-PR #7 mergen, danach TestFlight.
+
 ## Nachtrag 12.12.2026 Telefon: Barge-in lokal (Auftrag f-d3f79340, Karte 484EFAA9)
 - Neu: `PhoneBargeIn` (TodoCore) erkennt Sprache im Mikrofonstrom; `PhoneCall` stoppt die Stimme sofort (Z6), verwirft den alten Ton bis `stop`/Z3/Z5/1,5 s. Server und Vertrag unverändert, das Mikrofon geht weiter an den Server.
 - Tests: `PhoneBargeInDetectorTests` (7) und `PhoneBargeInCallTests` (6) zuerst rot (Typ und Parameter fehlten, Build brach ab), dann grün; `swift test --package-path TodoCore` 826 Tests, 50 übersprungen, 0 Fehler.
