@@ -512,34 +512,39 @@ final class PhoneBargeInDetectorTests: XCTestCase {
         XCTAssertFalse(detector.detect(tone(ms: 40, amplitude: speech)), "two clicks with a pause between do not add up")
     }
 
-    func testSpeechOfAboutAFifthOfASecondTriggers() {
+    /// Concept 1.4 / A3: speech counts from about 0.3 s; a short „mhm“ does not stop the voice.
+    func testSpeechOfAboutAThirdOfASecondTriggers() {
         var detector = PhoneBargeIn()
-        XCTAssertTrue(detector.detect(tone(ms: 120, amplitude: speech)))
+        XCTAssertTrue(detector.detect(tone(ms: 320, amplitude: speech)))
+    }
+
+    func testAShortMhmDoesNotTrigger() {
+        var detector = PhoneBargeIn()
+        XCTAssertFalse(detector.detect(tone(ms: 200, amplitude: speech)))
+        XCTAssertFalse(detector.detect(tone(ms: 80, amplitude: speech)), "280 ms in a row are still a „mhm“")
     }
 
     func testSpeechSplitOverOddChunksTriggersOnTheChunkThatCompletesIt() {
         var detector = PhoneBargeIn()
-        // 70 ms in chunks that do not align with the 20 ms windows.
+        // Chunks of 23 ms do not align with the 20 ms windows: 13 of them are 299 ms, the 14th completes 300 ms.
         let chunk = tone(ms: 23, amplitude: speech)
-        XCTAssertFalse(detector.detect(chunk))
-        XCTAssertFalse(detector.detect(chunk))
-        XCTAssertFalse(detector.detect(chunk))
-        XCTAssertTrue(detector.detect(chunk) || detector.detect(chunk), "after 92 to 115 ms")
+        for _ in 0..<13 { XCTAssertFalse(detector.detect(chunk)) }
+        XCTAssertTrue(detector.detect(chunk))
     }
 
     func testOneBurstTriggersOnce() {
         var detector = PhoneBargeIn()
-        XCTAssertTrue(detector.detect(tone(ms: 120, amplitude: speech)))
+        XCTAssertTrue(detector.detect(tone(ms: 320, amplitude: speech)))
         XCTAssertFalse(detector.detect(tone(ms: 400, amplitude: speech)), "the same burst goes on")
         XCTAssertFalse(detector.detect(tone(ms: 100, amplitude: 0)))
-        XCTAssertTrue(detector.detect(tone(ms: 120, amplitude: speech)), "a new burst after a pause")
+        XCTAssertTrue(detector.detect(tone(ms: 320, amplitude: speech)), "a new burst after a pause")
     }
 
     func testResetForgetsAHalfHeardBurst() {
         var detector = PhoneBargeIn()
-        XCTAssertFalse(detector.detect(tone(ms: 60, amplitude: speech)))
+        XCTAssertFalse(detector.detect(tone(ms: 200, amplitude: speech)))
         detector.reset()
-        XCTAssertFalse(detector.detect(tone(ms: 60, amplitude: speech)))
+        XCTAssertFalse(detector.detect(tone(ms: 200, amplitude: speech)))
     }
 
     func testBrokenChunksAreIgnored() {
@@ -568,10 +573,10 @@ final class PhoneBargeInDetectorTests: XCTestCase {
 
     func testSpeakingOverTheBrainStopsTheVoiceAtOnceWithoutWaitingForTheServer() async {
         let (call, stream, audio) = await speaking()
-        audio.onChunk?(tone(ms: 120, amplitude: speech))
+        audio.onChunk?(tone(ms: 400, amplitude: speech))
         await wait("Stimme gestoppt") { audio.flushes == 1 }
         XCTAssertEqual(call.state.phase, .listening, "Z6: the screen says the brain listens")
-        await wait("Ton ging trotzdem zum Server") { await stream.sent.contains(.audio(tone(ms: 120, amplitude: speech))) }
+        await wait("Ton ging trotzdem zum Server") { await stream.sent.contains(.audio(tone(ms: 400, amplitude: speech))) }
         await call.end()
     }
 
@@ -607,7 +612,7 @@ final class PhoneBargeInDetectorTests: XCTestCase {
 
     func testOldVoiceStillOnItsWayIsDroppedUntilTheServerStop() async {
         let (call, stream, audio) = await speaking()
-        audio.onChunk?(tone(ms: 120, amplitude: speech))
+        audio.onChunk?(tone(ms: 400, amplitude: speech))
         await wait("Stimme gestoppt") { audio.flushes == 1 }
         await stream.push(.success(.audio(Data([2]))))   // already on the wire when the person began to speak
         await stream.push(.success(.stop))
@@ -619,13 +624,64 @@ final class PhoneBargeInDetectorTests: XCTestCase {
         await call.end()
     }
 
-    func testAnswerPlaysAgainAfterTheGuardWhenTheServerNeverStops() async {
+    /// Abnahme f-d3f79340 B2: a false alarm must not leave the screen on „hört zu“ while the old answer plays on,
+    /// and speaking over it again must stop it again.
+    func testAfterAFalseAlarmTheVoiceGoesOnAndTheScreenSaysSoAndASecondInterruptionStopsAgain() async {
         let (call, stream, audio) = await speaking(guardTime: .milliseconds(60))
-        audio.onChunk?(tone(ms: 120, amplitude: speech))
+        audio.onChunk?(tone(ms: 400, amplitude: speech))
         await wait("Stimme gestoppt") { audio.flushes == 1 }
+        XCTAssertEqual(call.state.phase, .listening)
         try? await Task.sleep(for: .milliseconds(150))
         await stream.push(.success(.audio(Data([4]))))
         await wait("Ton wieder da") { audio.played == [Data([1]), Data([4])] }
+        XCTAssertEqual(call.state.phase, .speaking, "the screen follows the sound")
+        audio.onChunk?(tone(ms: 100, amplitude: 0))
+        audio.onChunk?(tone(ms: 400, amplitude: speech))
+        await wait("zweites Dazwischenreden stoppt wieder") { audio.flushes == 2 }
+        XCTAssertEqual(call.state.phase, .listening)
+        await call.end()
+    }
+
+    /// Abnahme f-d3f79340 B1: the server reports Z2 as soon as the answer is generated, long before the phone has played it.
+    func testSpeakingOverTheBufferedTailAfterTheAnswerIsDoneStillStopsTheVoice() async {
+        let (call, stream, audio) = await speaking()
+        await stream.push(.success(.audio(Data(count: 480_000))))   // 10 s of voice, queued on the phone
+        await stream.push(.success(.state("Z2")))
+        await wait("Antwort fertig") { call.state.phase == .listening }
+        audio.onChunk?(tone(ms: 400, amplitude: speech))
+        await wait("Puffer gestoppt") { audio.flushes == 1 }
+        await call.end()
+    }
+
+    func testTheNextAnswerAfterAnInterruptionOfTheBufferedTailIsNotDropped() async {
+        let (call, stream, audio) = await speaking()
+        await stream.push(.success(.audio(Data(count: 480_000))))
+        await stream.push(.success(.state("Z2")))
+        await wait("Antwort fertig") { call.state.phase == .listening }
+        audio.onChunk?(tone(ms: 400, amplitude: speech))
+        await wait("Puffer gestoppt") { audio.flushes == 1 }
+        await stream.push(.success(.audio(Data([6]))))   // the answer to what the person just said
+        await wait("neue Antwort spielt") { audio.played.last == Data([6]) }
+        await call.end()
+    }
+
+    func testOnceTheTailHasBeenPlayedNothingIsLeftToStop() async {
+        let (call, stream, audio) = await speaking()
+        await stream.push(.success(.state("Z2")))
+        await wait("Antwort fertig") { call.state.phase == .listening }
+        try? await Task.sleep(for: .milliseconds(60))   // the one byte played in `speaking()` is long over
+        audio.onChunk?(tone(ms: 400, amplitude: speech))
+        await wait("Ton gesendet") { await stream.sent.contains(.audio(tone(ms: 400, amplitude: speech))) }
+        XCTAssertEqual(audio.flushes, 0)
+        await call.end()
+    }
+
+    func testAMhmWhileTheBrainSpeaksDoesNotStopIt() async {
+        let (call, _, audio) = await speaking()
+        audio.onChunk?(tone(ms: 200, amplitude: speech))
+        try? await Task.sleep(for: .milliseconds(80))
+        XCTAssertEqual(audio.flushes, 0)
+        XCTAssertEqual(call.state.phase, .speaking)
         await call.end()
     }
 }

@@ -12,6 +12,13 @@
 - Ein Debug-Build mit der Bundle-ID `de.linolaske.todo` nutzt die Sandbox der installierten App und überschrieb deren Server-Adresse (wiederhergestellt). Testläufe brauchen eine eigene Bundle-ID; `scripts/mac-window-e2e.sh` hat diese Sperre noch nicht.
 - Offen: PR #77 und Wächter-PR #7 mergen, danach TestFlight.
 
+## Nachtrag 12.12.2026 Telefon: Barge-in Nachforderung (Abnahme f-d3f79340 „Needs changes“, Karte 484EFAA9)
+- B1 (Z2): Dazwischenreden stoppt die Stimme, solange noch Ton im Puffer liegt (`PhoneCall.voiceAudible`, Abspielzeit aus der Datenmenge); Server schickt in Z2 `stop` (Branch `k5/telefon-barge-in-z2` im Hauptrepo).
+- B2 (Fehlalarm): Nach 1,5 s ohne `stop` spielt die Antwort weiter, Anzeige wieder „spricht“, zweites Dazwischenreden stoppt erneut.
+- B3: Auslösung ab 300 ms Sprache (vorher 100 ms), wie Konzept 1.4 / A3.
+- Tests zuerst rot am Verhalten (11 von 18 rot), dann grün; `swift test --package-path TodoCore` 838 Tests, 50 übersprungen, 0 Fehler; `xcodebuild build` Todo-iOS (Simulator) BUILD SUCCEEDED.
+- Nicht geprüft: echtes Gerät und echter Ton (Schwelle, Lautsprecher-Echo, wie viel Ton nach Z2 gepuffert liegt); Lauf gegen den echten Server mit Tondaten. Beides bleibt bei Karte 5666E51E.
+
 ## Nachtrag 12.12.2026 Telefon: Barge-in lokal (Auftrag f-d3f79340, Karte 484EFAA9)
 - Neu: `PhoneBargeIn` (TodoCore) erkennt Sprache im Mikrofonstrom; `PhoneCall` stoppt die Stimme sofort (Z6), verwirft den alten Ton bis `stop`/Z3/Z5/1,5 s. Server und Vertrag unverändert, das Mikrofon geht weiter an den Server.
 - Tests: `PhoneBargeInDetectorTests` (7) und `PhoneBargeInCallTests` (6) zuerst rot (Typ und Parameter fehlten, Build brach ab), dann grün; `swift test --package-path TodoCore` 826 Tests, 50 übersprungen, 0 Fehler.
