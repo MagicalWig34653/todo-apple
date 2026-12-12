@@ -1,5 +1,6 @@
 # Apple – Status
 
+<<<<<<< HEAD
 ## 12.12.2026 – Link `todolino://frage/<id>` (5B57CF02, App-Teil)
 
 - URL-Schema `todolino` in beiden Info.plist; `.onOpenURL` → `AppModel.openExternal` → `PushLink.question` → Frage in `/v1/questions?state=all` suchen → Karte wie bei Push (`QuestionLink` in TodoCore). Mac: `handlesExternalEvents`, damit kein zweites Fenster aufgeht.
@@ -7,6 +8,18 @@
 - Grün: TodoCore 819 (51 übersprungen), Mac-Suite 115, `QuestionLinkUITests` 4/4 iPhone gegen echtes Backend (läuft, läuft nicht, beantwortet, unbekannt), Bilder `docs/screenshots/frage-link-5b57cf02/`. Der Link geht dabei durch das System (`XCUIDevice.open`, `XCUIApplication.open`).
 - Grenze: Mac-Fenster mit echtem `open todolino://…` nicht als Bildfolge geprüft (Schema im gebauten Mac-Info.plist belegt).
 - Wächter: Knopf „In Todolino antworten“ nutzt den Link (eigener PR im Repo todolino-waechter).
+=======
+## 12.12.2026 – Eine Regel für sichtbare Fragen im Agentenbereich (1F92A5BD, Befund 3 der Pflege-Runde)
+
+- `AgentContextCard.hasContent` und `TaskContext.namesTaskTimes` stützen sich auf `TaskContext.visibleQuestions` (offene, dann beantwortete Fragen), dieselbe Menge wie die Anzeige. Zurückgezogene Fragen zählen nicht mehr: kein leerer Agentenbereich, keine Zeiten „Aufgabe erstellt“ ohne sichtbaren Grund.
+- Abgleich mit der PWA: `web/src/lib/components/card/CardDetailBody.svelte:161-162` filtert genauso (nur `open` und `answered`).
+- Test vorher rot (`AuditTimeTests.testAWithdrawnQuestionShowsNothingSoNoAgentAreaAndNoTaskTimes`, zwei Assertions), danach `swift test --package-path TodoCore` 813 Tests, 51 übersprungen, 0 Fehler. Kein xcodebuild-Lauf: Änderung am App-Ziel ist eine Zeile (`hasContent`).
+
+## 12.12.2026 – Pflege-Runde (f-09dae84e, nur gelesen, kein App-Code)
+
+- Bericht `docs/pflege/2026-12-12.md`: 11 Befunde, 3 Aufräumkarten auf dem Board (Datums-Regel, tote Pfade und roter Zeit-Test, Regel für sichtbare Fragen). `docs/entscheidungen.md` gelesen, kein Widerspruch.
+- Kein Build und kein TestFlight: App-Code unverändert, letzter Stand in TestFlight bleibt Build 60.
+>>>>>>> origin/main
 
 ## 11.12.2026 – Markdown im Assistenz-Chat, Nachforderung der Abnahme (F5347950)
 

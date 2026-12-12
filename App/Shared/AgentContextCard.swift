@@ -25,7 +25,7 @@ struct AgentContextCard: View {
 
     static func hasContent(_ c: TaskContext) -> Bool {
         c.workflow.claimedLabel != nil || c.workflow.blockedReason?.isEmpty == false || !c.progressNotes.isEmpty
-            || !c.questions.isEmpty || c.review != nil || !c.builds.isEmpty
+            || c.hasVisibleQuestions || c.review != nil || !c.builds.isEmpty
     }
 
     private var openQuestions: [Question] { context.questions.filter(\.isOpen) }
