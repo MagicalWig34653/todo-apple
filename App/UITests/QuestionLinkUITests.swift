@@ -22,17 +22,24 @@ final class QuestionLinkUITests: XCTestCase {
         let app = launch(dark: false, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the link")
         XCTAssertFalse(app.textFields["task.title"].exists)
+        shoot("laeuft-hell-1-vorher")
+        let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, ask)
+        shootFirstChange("laeuft-hell-2-waehrend", from: before)
         assertOpenCard(app)
-        shoot("laeuft-hell")
+        shoot("laeuft-hell-3-nachher")
     }
 
     func testClosedAppIsStartedAndOpensTheOpenQuestion() throws {
         let ask = try newQuestion("Welche Farbe bekommt der Knopf auf der Startseite?")
         let app = launch(dark: true, select: nil, start: false)
+        XCUIDevice.shared.press(.home)
+        shoot("aus-dunkel-1-vorher")   // the app is not running: the home screen
+        let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, ask, running: false)
+        shootFirstChange("aus-dunkel-2-waehrend", from: before)
         assertOpenCard(app)
-        shoot("aus-dunkel")
+        shoot("aus-dunkel-3-nachher")
     }
 
     func testAnsweredQuestionOpensItsCardWithAHintNotAnError() throws {
@@ -40,22 +47,28 @@ final class QuestionLinkUITests: XCTestCase {
         _ = try post("/v1/questions/\(ask.id.lowercased())/answer", ["answer": ask.options.first ?? "Ja"])
         let app = launch(dark: false, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
+        shoot("beantwortet-hell-1-vorher")
+        let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, ask)
+        shootFirstChange("beantwortet-hell-2-waehrend", from: before)
         XCTAssertTrue(app.staticTexts["Die Rückfrage oder das Review ist nicht mehr offen."].waitForExistence(timeout: 30), "hint: not open any more")
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "card.focus.question").firstMatch.exists, "nothing outlined")
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error alert")
-        shoot("beantwortet-hell")
+        shoot("beantwortet-hell-3-nachher")
     }
 
     func testUnknownQuestionSaysSoInsteadOfFailing() throws {
         let app = launch(dark: true, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
+        shoot("unbekannt-dunkel-1-vorher")
+        let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, Ask(id: UUID().uuidString, taskID: "", options: []))
+        shootFirstChange("unbekannt-dunkel-2-waehrend", from: before)
         let notice = app.alerts.firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 30), "notice")
         XCTAssertTrue(notice.staticTexts["Diese Frage gibt es nicht mehr oder du kannst sie nicht sehen."].exists)
         XCTAssertFalse(app.descendants(matching: .any).matching(identifier: "task.title").firstMatch.exists, "no card")
-        shoot("unbekannt-dunkel")
+        shoot("unbekannt-dunkel-3-nachher")
         notice.buttons.firstMatch.tap()
     }
 
@@ -73,7 +86,7 @@ final class QuestionLinkUITests: XCTestCase {
         if running { XCUIDevice.shared.system.open(url) } else { app.open(url) }
         // The simulator asks once whether Todolino may open the link.
         let sheet = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.buttons["Öffnen"]
-        if sheet.waitForExistence(timeout: 3) { sheet.tap() }
+        if sheet.exists { sheet.tap() }
     }
 
     private func launch(dark: Bool, select: String?, start: Bool = true) -> XCUIApplication {
@@ -86,11 +99,27 @@ final class QuestionLinkUITests: XCTestCase {
         return app
     }
 
-    private func shoot(_ name: String) {
+    /// `settle: false` takes the picture at once (the card or the notice is still coming in): "während" of the sequence.
+    /// The first picture after `reference` that differs from it: what the screen shows while the link is being followed.
+    private func shootFirstChange(_ name: String, from reference: Data?) {
+        guard out != nil else { return }
+        let end = Date().addingTimeInterval(20)
+        while Date() < end {
+            let png = XCUIScreen.main.screenshot().pngRepresentation
+            if png != reference { save(png, name); return }
+        }
+    }
+
+    private func save(_ png: Data, _ name: String) {
         guard let out else { return }
-        Thread.sleep(forTimeInterval: 1.5)
         let device = UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
-        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/frage-link-\(device)-\(name).png"))
+        try? png.write(to: URL(fileURLWithPath: "\(out)/frage-link-\(device)-\(name).png"))
+    }
+
+    private func shoot(_ name: String, settle: Bool = true) {
+        guard let out else { return }
+        if settle { Thread.sleep(forTimeInterval: 1.5) }
+        save(XCUIScreen.main.screenshot().pngRepresentation, name)
     }
 
     /// A real open question on a task of the demo seed, asked the way an agent asks (POST /v1/tasks/{id}/questions).
