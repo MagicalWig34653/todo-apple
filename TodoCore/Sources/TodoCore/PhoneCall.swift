@@ -307,22 +307,27 @@ public protocol PhoneBackend: Sendable {
 /// through the system's echo cancellation, so the brain's own voice stays below the threshold.
 public struct PhoneBargeIn: Sendable {
     /// RMS of a 20 ms window as a share of full scale; 0.03 is about -30 dBFS. An assumption until a real device is heard.
-    /// The minimum length follows concept 1.4 / A3: speech counts from about 0.3 s, a short „mhm“ does not stop the voice.
+    /// The minimum follows concept 1.4 / A3: speech counts from about 0.3 s, a short „mhm“ does not stop the voice.
+    /// It is 0.3 s of *speech*, not 0.3 s in a row: plosives and word borders cut real speech into pieces (a pause of up to
+    /// `gapMs` inside one burst is bridged and not counted), and a detector that needs an unbroken run never hears „Stopp, warte mal“.
     public let threshold: Double
     private let minimumFrames: Int
+    private let gapFrames: Int
     private var pending: [Int16] = []
     private var loud = 0
+    private var quiet = 0
     private var armed = true
     /// 20 ms of PCM16 24 kHz.
     private static let frame = 480
 
-    public init(threshold: Double = 0.03, minimumMs: Int = 300) {
+    public init(threshold: Double = 0.03, minimumMs: Int = 300, gapMs: Int = 120) {
         self.threshold = threshold
         self.minimumFrames = max(1, minimumMs / 20)
+        self.gapFrames = max(0, gapMs / 20)
     }
 
     /// Forgets a half heard burst (the brain is silent again).
-    public mutating func reset() { pending.removeAll(keepingCapacity: true); loud = 0; armed = true }
+    public mutating func reset() { pending.removeAll(keepingCapacity: true); loud = 0; quiet = 0; armed = true }
 
     /// `true` once per burst of speech: when it has lasted long enough. PCM16 little endian, 24 kHz, mono.
     public mutating func detect(_ pcm: Data) -> Bool {
@@ -336,10 +341,11 @@ public struct PhoneBargeIn: Sendable {
             for sample in pending[consumed..<(consumed + Self.frame)] { sum += Double(sample) * Double(sample) }
             consumed += Self.frame
             if (sum / Double(Self.frame)).squareRoot() / 32_768 >= threshold {
-                loud += 1
+                loud += 1; quiet = 0
                 if armed, loud >= minimumFrames { fired = true; armed = false }
             } else {
-                loud = 0; armed = true
+                quiet += 1
+                if quiet > gapFrames { loud = 0; armed = true }   // the burst is over, a longer pause
             }
         }
         pending.removeFirst(consumed)

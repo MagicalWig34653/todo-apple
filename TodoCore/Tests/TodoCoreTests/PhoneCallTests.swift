@@ -536,7 +536,7 @@ final class PhoneBargeInDetectorTests: XCTestCase {
         var detector = PhoneBargeIn()
         XCTAssertTrue(detector.detect(tone(ms: 320, amplitude: speech)))
         XCTAssertFalse(detector.detect(tone(ms: 400, amplitude: speech)), "the same burst goes on")
-        XCTAssertFalse(detector.detect(tone(ms: 100, amplitude: 0)))
+        XCTAssertFalse(detector.detect(tone(ms: 200, amplitude: 0)))
         XCTAssertTrue(detector.detect(tone(ms: 320, amplitude: speech)), "a new burst after a pause")
     }
 
@@ -682,6 +682,114 @@ final class PhoneBargeInDetectorTests: XCTestCase {
         try? await Task.sleep(for: .milliseconds(80))
         XCTAssertEqual(audio.flushes, 0)
         XCTAssertEqual(call.state.phase, .speaking)
+        await call.end()
+    }
+}
+
+// MARK: Barge-in with recorded speech (card 484EFAA9, Abnahme 13.12.)
+//
+// Square waves have no gaps. Real speech does: plosives and word borders cut it into pieces, and a detector that needs
+// 300 ms in a row never hears „Stopp, warte mal“ before one second has passed. The fixtures are German words spoken by
+// three macOS voices (Anna, Eddy, Reed; `say`, converted to PCM16 24 kHz mono, speech level about -20 dBFS). They are
+// synthetic voices, not people: whether people leave similar gaps is only proven on the device.
+
+private func recorded(_ voice: String, _ word: String, level: Double = 1) throws -> Data {
+    let url = try XCTUnwrap(Bundle.module.url(forResource: "\(voice)-\(word)", withExtension: "pcm", subdirectory: "Fixtures/Sprache"))
+    let raw = try Data(contentsOf: url)
+    guard level != 1 else { return raw }
+    var out = Data()
+    raw.withUnsafeBytes { buffer in
+        for i in 0..<(buffer.count / 2) {
+            let sample = Int16(littleEndian: buffer.loadUnaligned(fromByteOffset: i * 2, as: Int16.self))
+            out.append(contentsOf: withUnsafeBytes(of: Int16(max(-32_768, min(32_767, Double(sample) * level))).littleEndian) { Array($0) })
+        }
+    }
+    return out
+}
+
+/// Feeds the way the microphone does (20 ms chunks) and returns the millisecond at which the detector fired, `nil` if never.
+private func firesAfter(_ pcm: Data, detector: PhoneBargeIn = PhoneBargeIn()) -> Int? {
+    var detector = detector
+    let chunk = 960
+    var offset = 0
+    while offset < pcm.count {
+        if detector.detect(pcm.subdata(in: offset..<min(pcm.count, offset + chunk))) { return (offset + chunk) / 48 }
+        offset += chunk
+    }
+    return nil
+}
+
+final class PhoneBargeInRecordedSpeechTests: XCTestCase {
+    private let voices = ["anna", "eddy", "reed"]
+
+    func testSpeechThatInterruptsStopsTheVoiceWithinAboutAHalfSecond() throws {
+        // Time counts from the start of the file (100 ms of silence first). „Stopp, warte mal“ has the long comma pause of a
+        // synthetic voice (300 ms, longer than the bridged gap), so its 300 ms of speech are complete only in „warte mal“.
+        for voice in voices {
+            for (word, limit) in [("nein", 800), ("moment", 800), ("abbrechen", 800), ("vergissdas", 800), ("stoppwartemal", 1_000)] {
+                let pcm = try recorded(voice, word)
+                let ms = try XCTUnwrap(firesAfter(pcm), "\(voice) „\(word)“ stops the voice")
+                XCTAssertLessThanOrEqual(ms, limit, "\(voice) „\(word)“ after \(ms) ms")
+            }
+        }
+    }
+
+    func testTheSameSpeechAlsoStopsWhenSpokenQuieterOrLouder() throws {
+        for level in [0.5, 1.8] {
+            for voice in voices {
+                for word in ["nein", "moment", "stoppwartemal"] {
+                    XCTAssertNotNil(firesAfter(try recorded(voice, word, level: level)), "\(voice) „\(word)“ at \(level) times the level")
+                }
+            }
+        }
+    }
+
+    func testAShortMhmDoesNotStopTheVoice() throws {
+        XCTAssertNil(firesAfter(try recorded("anna", "mhm")))
+        XCTAssertNil(firesAfter(try recorded("anna", "hm")))
+    }
+
+    func testAShortStopWordUnderTheSpeechMinimumIsLeftToTheServer() throws {
+        // „Stopp“ and „Halt“ carry 160 to 280 ms of speech: as short as a „mhm“, which must not stop. Telling them apart
+        // takes a recognizer. Until then the server's `stop` (OpenAI hears speech) is their way, not the phone. See entscheidungen.md.
+        for voice in voices {
+            XCTAssertNil(firesAfter(try recorded(voice, "stopp")), "\(voice) „Stopp“")
+            XCTAssertNil(firesAfter(try recorded(voice, "halt")), "\(voice) „Halt“")
+        }
+    }
+
+    func testRoomNoiseNeverStopsTheVoice() {
+        var seed: UInt32 = 12_345
+        var noise = Data()
+        for _ in 0..<(24_000 * 5) {   // 5 s of white noise at about -40 dBFS, deterministic
+            seed = seed &* 1_664_525 &+ 1_013_904_223
+            let sample = Int16(Int32(seed >> 16) % 600 - 300)
+            noise.append(contentsOf: withUnsafeBytes(of: sample.littleEndian) { Array($0) })
+        }
+        XCTAssertNil(firesAfter(noise))
+    }
+
+    func testTwoClicksFarApartDoNotAddUp() {
+        var pcm = tone(ms: 60, amplitude: speech)
+        pcm.append(tone(ms: 400, amplitude: 0))
+        pcm.append(tone(ms: 60, amplitude: speech))
+        pcm.append(tone(ms: 400, amplitude: 0))
+        pcm.append(tone(ms: 60, amplitude: speech))
+        XCTAssertNil(firesAfter(pcm))
+    }
+}
+
+@MainActor final class PhoneBargeInRecordedCallTests: XCTestCase {
+    func testASpokenSentenceStopsTheVoiceOnThePhone() async throws {
+        let stream = FakeStream(), audio = FakeAudio()
+        let call = PhoneCall(backend: FakeBackend(streams: [stream]), audio: audio)
+        await call.start()
+        await stream.push(.success(.state("Z5")))
+        for _ in 0..<400 where call.state.phase != .speaking { try await Task.sleep(for: .milliseconds(5)) }
+        let pcm = try recorded("anna", "stoppwartemal")
+        for offset in stride(from: 0, to: pcm.count, by: 960) { audio.onChunk?(pcm.subdata(in: offset..<min(pcm.count, offset + 960))) }
+        for _ in 0..<400 where audio.flushes == 0 { try await Task.sleep(for: .milliseconds(5)) }
+        XCTAssertEqual(audio.flushes, 1, "recorded speech reaches the detector the way the microphone delivers it")
         await call.end()
     }
 }
