@@ -302,6 +302,50 @@ public protocol PhoneBackend: Sendable {
     func stop()
 }
 
+/// Speech detection on the microphone stream, only to stop the brain's voice at once (barge-in, concept 1.4, card 484EFAA9).
+/// It does not understand anything: the server's voice detection still decides what was said. The microphone already comes
+/// through the system's echo cancellation, so the brain's own voice stays below the threshold.
+public struct PhoneBargeIn: Sendable {
+    /// RMS of a 20 ms window as a share of full scale; 0.03 is about -30 dBFS. An assumption until a real device is heard.
+    public let threshold: Double
+    private let minimumFrames: Int
+    private var pending: [Int16] = []
+    private var loud = 0
+    private var armed = true
+    /// 20 ms of PCM16 24 kHz.
+    private static let frame = 480
+
+    public init(threshold: Double = 0.03, minimumMs: Int = 100) {
+        self.threshold = threshold
+        self.minimumFrames = max(1, minimumMs / 20)
+    }
+
+    /// Forgets a half heard burst (the brain is silent again).
+    public mutating func reset() { pending.removeAll(keepingCapacity: true); loud = 0; armed = true }
+
+    /// `true` once per burst of speech: when it has lasted long enough. PCM16 little endian, 24 kHz, mono.
+    public mutating func detect(_ pcm: Data) -> Bool {
+        pcm.withUnsafeBytes { raw in
+            for i in 0..<(raw.count / 2) { pending.append(Int16(littleEndian: raw.loadUnaligned(fromByteOffset: i * 2, as: Int16.self))) }
+        }
+        var fired = false
+        var consumed = 0
+        while pending.count - consumed >= Self.frame {
+            var sum = 0.0
+            for sample in pending[consumed..<(consumed + Self.frame)] { sum += Double(sample) * Double(sample) }
+            consumed += Self.frame
+            if (sum / Double(Self.frame)).squareRoot() / 32_768 >= threshold {
+                loud += 1
+                if armed, loud >= minimumFrames { fired = true; armed = false }
+            } else {
+                loud = 0; armed = true
+            }
+        }
+        pending.removeFirst(consumed)
+        return fired
+    }
+}
+
 /// One call from start to end.
 @MainActor @Observable public final class PhoneCall {
     public private(set) var state = PhoneCallState()
@@ -317,9 +361,16 @@ public protocol PhoneBackend: Sendable {
     private var ending = false
 
     private let focus: PhoneFocus?
+    private var detector: PhoneBargeIn
+    private let bargeGuard: Duration
+    /// After a local barge-in: the voice that is still on its way is thrown away until this moment or the server's `stop`.
+    private var dropPlaybackUntil: ContinuousClock.Instant?
 
-    public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2), focus: PhoneFocus? = nil) {
+    /// `bargeGuard`: how long the phone drops the old voice when the server does not confirm the interruption with `stop`.
+    public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2), focus: PhoneFocus? = nil,
+                bargeIn: PhoneBargeIn = PhoneBargeIn(), bargeGuard: Duration = .milliseconds(1_500)) {
         self.backend = backend; self.audio = audio; self.retryDelay = retryDelay; self.focus = focus
+        self.detector = bargeIn; self.bargeGuard = bargeGuard
     }
 
     public func start() async {
@@ -340,6 +391,7 @@ public protocol PhoneBackend: Sendable {
         sender = Task { [weak self] in
             for await chunk in chunks {
                 guard let self, !self.state.muted, self.state.phase != .reconnecting else { continue }
+                self.listenForBargeIn(chunk)
                 // A broken socket is noticed by the receive loop.
                 try? await self.stream?.send(.audio(chunk))
             }
@@ -377,14 +429,17 @@ public protocol PhoneBackend: Sendable {
                 attempts = 0
                 heard = true
                 switch event {
-                case let .audio(pcm): audio.play(pcm)
-                case .stop: audio.flush()
+                case let .audio(pcm): if !droppingPlayback { audio.play(pcm) }
+                case .stop: dropPlaybackUntil = nil; audio.flush()
                 case .error: failure = .actionFailed
                 case let .ended(reason) where reason == "fehler":
                     // Only the server knows why: it could not reach OpenAI. Without this the call just looked „beendet“.
                     state.apply(event)
                     if failure == nil { failure = .provider }
-                default: state.apply(event)
+                default:
+                    state.apply(event)
+                    // A new answer begins: whatever the interruption dropped belongs to the old one.
+                    if case let .state(code) = event, code == "Z3" || code == "Z5" { dropPlaybackUntil = nil }
                 }
                 // Only `ended` stops listening: the final state (Z8, Z11) arrives before it, with the reason after.
                 if case .ended = event { break }
@@ -395,6 +450,7 @@ public protocol PhoneBackend: Sendable {
                 let final = !heard && [401, 403, 404].contains(lastStatus ?? 0)
                 // Konzept Z10: try again for about 10 s, then end.
                 audio.flush()
+                dropPlaybackUntil = nil
                 if heard { state.apply(.state("Z10")) }
                 await stream?.close()
                 stream = nil
@@ -412,6 +468,23 @@ public protocol PhoneBackend: Sendable {
         }
         // The server or the network ended the call: release microphone and call.
         if !ending { await finish() }
+    }
+
+    private var droppingPlayback: Bool {
+        guard let until = dropPlaybackUntil else { return false }
+        if ContinuousClock.now < until { return true }
+        dropPlaybackUntil = nil
+        return false
+    }
+
+    /// The person speaks while the brain does: stop the voice here and now, the server's `stop` needs a round trip (Z6).
+    /// The microphone goes on to the server, whose voice detection cancels the answer and tells so.
+    private func listenForBargeIn(_ chunk: Data) {
+        guard state.phase == .speaking else { detector.reset(); return }
+        guard detector.detect(chunk) else { return }
+        audio.flush()
+        dropPlaybackUntil = .now + bargeGuard
+        state.apply(.state("Z6"))
     }
 
     /// Back from a free answer to the entry underneath.
