@@ -86,6 +86,14 @@ final class AuditTimeTests: XCTestCase {
         XCTAssertTrue(try context(review: true).namesTaskTimes)
     }
 
+    func testAWithdrawnQuestionShowsNothingSoNoAgentAreaAndNoTaskTimes() throws {
+        let onlyWithdrawn = try context(questions: ["withdrawn"])
+        XCTAssertFalse(onlyWithdrawn.hasVisibleQuestions, "the card lists open and answered questions only (PWA CardDetailBody)")
+        XCTAssertFalse(onlyWithdrawn.namesTaskTimes, "no visible reason for \"Aufgabe erstellt\"")
+        XCTAssertTrue(try context(questions: ["withdrawn", "open"]).namesTaskTimes)
+        XCTAssertTrue(try context(questions: ["withdrawn", "answered"]).hasVisibleQuestions)
+    }
+
     func testAnsweredQuestionsAreListedWithTheirAnswerTime() throws {
         let c = try context(questions: ["open", "answered", "withdrawn"])
         XCTAssertEqual(c.answeredQuestions.count, 1)

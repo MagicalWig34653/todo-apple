@@ -1,5 +1,11 @@
 # Apple – Status
 
+## 12.12.2026 – Eine Regel für sichtbare Fragen im Agentenbereich (1F92A5BD, Befund 3 der Pflege-Runde)
+
+- `AgentContextCard.hasContent` und `TaskContext.namesTaskTimes` stützen sich auf `TaskContext.visibleQuestions` (offene, dann beantwortete Fragen), dieselbe Menge wie die Anzeige. Zurückgezogene Fragen zählen nicht mehr: kein leerer Agentenbereich, keine Zeiten „Aufgabe erstellt“ ohne sichtbaren Grund.
+- Abgleich mit der PWA: `web/src/lib/components/card/CardDetailBody.svelte:161-162` filtert genauso (nur `open` und `answered`).
+- Test vorher rot (`AuditTimeTests.testAWithdrawnQuestionShowsNothingSoNoAgentAreaAndNoTaskTimes`, zwei Assertions), danach `swift test --package-path TodoCore` 813 Tests, 51 übersprungen, 0 Fehler. Kein xcodebuild-Lauf: Änderung am App-Ziel ist eine Zeile (`hasContent`).
+
 ## 12.12.2026 – Pflege-Runde (f-09dae84e, nur gelesen, kein App-Code)
 
 - Bericht `docs/pflege/2026-12-12.md`: 11 Befunde, 3 Aufräumkarten auf dem Board (Datums-Regel, tote Pfade und roter Zeit-Test, Regel für sichtbare Fragen). `docs/entscheidungen.md` gelesen, kein Widerspruch.
