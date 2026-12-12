@@ -24,7 +24,12 @@ public enum AuditTime {
 
 extension TaskContext {
     /// With a question or review on the card the task's own times read "Aufgabe erstellt" / "Aufgabe zuletzt geändert".
-    public var namesTaskTimes: Bool { !questions.isEmpty || review != nil }
+    public var namesTaskTimes: Bool { hasVisibleQuestions || review != nil }
+
+    /// Questions the agent area lists: open ones, then answered ones. Withdrawn questions are never shown (PWA `CardDetailBody`),
+    /// so they must not count for the card's content or its time labels either.
+    public var visibleQuestions: [Question] { questions.filter(\.isOpen) + answeredQuestions }
+    public var hasVisibleQuestions: Bool { !visibleQuestions.isEmpty }
 
     /// Answered questions in the order they were answered.
     public var answeredQuestions: [Question] {
