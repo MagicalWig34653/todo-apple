@@ -747,6 +747,17 @@ final class PhoneBargeInRecordedSpeechTests: XCTestCase {
     func testAShortMhmDoesNotStopTheVoice() throws {
         XCTAssertNil(firesAfter(try recorded("anna", "mhm")))
         XCTAssertNil(firesAfter(try recorded("anna", "hm")))
+        // The only voice that says „mhm“ short is Anna; the others hold it for 700 ms. A short „Ja“ (240 to 280 ms) is the same
+        // kind of word (agreement, no interruption) and exists for all three voices.
+        for voice in voices { XCTAssertNil(firesAfter(try recorded(voice, "ja")), "\(voice) „Ja“") }
+    }
+
+    func testWarteStopsOnlyWhenTheVoiceHoldsItLongEnough() throws {
+        // „Warte“ carries 260 to 340 ms of speech, right on the border of 300 ms: Anna (340 ms) stops the voice, Eddy and Reed
+        // (260 ms) do not. Whether people say it long enough is only known on the device (card 5666E51E).
+        XCTAssertNotNil(firesAfter(try recorded("anna", "warte")))
+        XCTAssertNil(firesAfter(try recorded("eddy", "warte")))
+        XCTAssertNil(firesAfter(try recorded("reed", "warte")))
     }
 
     func testAShortStopWordUnderTheSpeechMinimumIsLeftToTheServer() throws {
@@ -758,15 +769,27 @@ final class PhoneBargeInRecordedSpeechTests: XCTestCase {
         }
     }
 
-    func testRoomNoiseNeverStopsTheVoice() {
+    /// 5 s of deterministic white noise; uniform samples in ±`peak` have an RMS of `peak / 1.73 / 32768`: 1_400 is 0.025, just below the threshold of 0.03.
+    private func noise(peak: Int32) -> Data {
         var seed: UInt32 = 12_345
-        var noise = Data()
-        for _ in 0..<(24_000 * 5) {   // 5 s of white noise at about -40 dBFS, deterministic
+        var data = Data()
+        for _ in 0..<(24_000 * 5) {
             seed = seed &* 1_664_525 &+ 1_013_904_223
-            let sample = Int16(Int32(seed >> 16) % 600 - 300)
-            noise.append(contentsOf: withUnsafeBytes(of: sample.littleEndian) { Array($0) })
+            let sample = Int16(Int32(seed >> 16) % (2 * peak + 1) - peak)
+            data.append(contentsOf: withUnsafeBytes(of: sample.littleEndian) { Array($0) })
         }
-        XCTAssertNil(firesAfter(noise))
+        return data
+    }
+
+    func testRoomNoiseNeverStopsTheVoice() {
+        XCTAssertNil(firesAfter(noise(peak: 300)), "quiet room, about -40 dBFS")
+        XCTAssertNil(firesAfter(noise(peak: 1_400)), "loud room just under the threshold, about -34 dBFS (RMS 0.025)")
+    }
+
+    func testNoiseOverTheThresholdCannotBeToldFromSpeech() {
+        // Pinned, not wanted: the detector only listens for level. Noise above 0.03 (about -30 dBFS) counts as speech, and the
+        // loudspeaker echo is no different (echo cancellation of the audio engine comes first; proven only on the device).
+        XCTAssertNotNil(firesAfter(noise(peak: 3_000)))
     }
 
     func testTwoClicksFarApartDoNotAddUp() {
