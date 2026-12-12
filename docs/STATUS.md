@@ -12,6 +12,13 @@
 - Ein Debug-Build mit der Bundle-ID `de.linolaske.todo` nutzt die Sandbox der installierten App und überschrieb deren Server-Adresse (wiederhergestellt). Testläufe brauchen eine eigene Bundle-ID; `scripts/mac-window-e2e.sh` hat diese Sperre noch nicht.
 - Offen: PR #77 und Wächter-PR #7 mergen, danach TestFlight.
 
+## Nachtrag 12.12.2026 Telefon: Barge-in lokal (Auftrag f-d3f79340, Karte 484EFAA9)
+- Neu: `PhoneBargeIn` (TodoCore) erkennt Sprache im Mikrofonstrom; `PhoneCall` stoppt die Stimme sofort (Z6), verwirft den alten Ton bis `stop`/Z3/Z5/1,5 s. Server und Vertrag unverändert, das Mikrofon geht weiter an den Server.
+- Tests: `PhoneBargeInDetectorTests` (7) und `PhoneBargeInCallTests` (6) zuerst rot (Typ und Parameter fehlten, Build brach ab), dann grün; `swift test --package-path TodoCore` 826 Tests, 50 übersprungen, 0 Fehler.
+- Entwurf des Gesprächsablaufs und Soll/Ist als Kommentar an der Karte 484EFAA9.
+- Nicht geprüft: echtes Gerät (Schwelle 0,03 und 100 ms sind Annahmen, Echo des Lautsprechers könnte auslösen), Lauf gegen den echten Server mit Ton (`PhoneE2ETests` liefert keinen Ton), iOS-Build der App (Änderung nur in TodoCore, Aufrufe unverändert).
+- Offen: lokaler Mac-Weg (Entscheidung Lino), CallKit-Anschluss (`CallCoordinator.conversation` nie gesetzt), `conversation.item.truncate` am Server, Messung „erster Ton“.
+
 ## 12.12.2026 – Eine Regel für sichtbare Fragen im Agentenbereich (1F92A5BD, Befund 3 der Pflege-Runde)
 
 - `AgentContextCard.hasContent` und `TaskContext.namesTaskTimes` stützen sich auf `TaskContext.visibleQuestions` (offene, dann beantwortete Fragen), dieselbe Menge wie die Anzeige. Zurückgezogene Fragen zählen nicht mehr: kein leerer Agentenbereich, keine Zeiten „Aufgabe erstellt“ ohne sichtbaren Grund.
