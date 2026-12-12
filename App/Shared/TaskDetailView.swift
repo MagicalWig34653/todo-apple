@@ -564,6 +564,7 @@ struct TaskDetailView: View {
                                      onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
                                      onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } },
                                      focused: focused,
+                                     taskTitle: model.task.title,
                                      onHandOver: { await model.loadSubtasks(app) })
                 }
                 if model.pipelineDetail(management: management) != .none, let pipeline = model.pipeline {

@@ -335,6 +335,30 @@ enum DebugWindowShots {
         print("window link: task=\(model.path.last?.title ?? "-") notice=\(model.noticeKey ?? "-") sheet=\(window.attachedSheet != nil)")
     }
 
+    /// `TODO_DEBUG_LINK_PROBE=<dir>` (card 5B57CF02): the normal app (its real scene and `onOpenURL`), started hidden by
+    /// LaunchServices; twice a second it writes how many windows it has and where the model is to `<dir>/probe.json`, and
+    /// keeps a picture of each window (`cd-window<n>.png`). Windows stay transparent, so nothing shows up.
+    static func startLinkProbe(model: AppModel) {
+        guard let dir = ProcessInfo.processInfo.environment["TODO_DEBUG_LINK_PROBE"] else { return }
+        let out = URL(fileURLWithPath: dir)
+        Task { @MainActor in
+            while true {
+                try? await Task.sleep(for: .milliseconds(500))
+                let windows = NSApp.windows.filter { $0.styleMask.contains(.titled) && !$0.isSheet }
+                for (i, w) in windows.enumerated() {
+                    w.alphaValue = 0
+                    _ = capture(window: w, name: "window\(i + 1).png", to: out, step: Step(key: "link", item: nil, offset: nil) { _ in }, scheme: "light")
+                }
+                let state: [String: Any] = ["windows": windows.count, "task": model.path.last?.title ?? "", "notice": model.noticeKey ?? "",
+                                            "pid": ProcessInfo.processInfo.processIdentifier, "hidden": NSApp.isHidden]
+                var more = state
+                more["selection"] = String(describing: model.selection); more["focus"] = model.cardFocus != nil; more["phase"] = String(describing: model.phase)
+                more["pending"] = PushCoordinator.shared.pendingLink != nil; more["loaded"] = model.initialDataLoaded; more["links"] = model.debugLinks
+                try? JSONSerialization.data(withJSONObject: more, options: [.sortedKeys]).write(to: out.appendingPathComponent("probe.json"), options: .atomic)
+            }
+        }
+    }
+
     /// `TODO_DEBUG_WINDOW_PUSHES=<json file>` (card D97C4918): `[{"name":..,"payload":{server push payload}}]`. Each push is
     /// handed to the real `NotificationDelegate` while the window shows the search screen; `report.json` records where the
     /// model ended up and the window is captured once per push and colour scheme.

@@ -54,6 +54,7 @@ final class QuestionLinkUITests: XCTestCase {
         let card = app.descendants(matching: .any).matching(identifier: "card.focus.question").firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 30), "the asked question is outlined, not another one")
         XCTAssertTrue(card.staticTexts["Diese Frage ist schon beantwortet."].exists, "hint inside the outlined question")
+        XCTAssertTrue(card.staticTexts["Aufgabe: Design-Review vorbereiten"].exists, "says which task the question belongs to")
         XCTAssertTrue(card.staticTexts["Soll der Newsletter-Hinweis bleiben?"].isHittable, "the asked question is on screen")
         XCTAssertFalse(app.staticTexts["Die Rückfrage oder das Review ist nicht mehr offen."].exists, "one hint, not two")
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error alert")

@@ -17,6 +17,8 @@ struct AgentContextCard: View {
     var onChoose: (String) -> Void = { _ in }
     /// Question or review a push or "Für mich" asked for: outlined.
     var focused: UUID?
+    /// Named inside the outlined block: the card is scrolled there, so the task's title is out of view.
+    var taskTitle = ""
     /// After "Weitergeben".
     var onHandOver: () async -> Void = {}
 
@@ -77,7 +79,13 @@ struct AgentContextCard: View {
     }
 
     private func focusTarget<Content: View>(_ id: UUID, _ kind: String, @ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Space.xs) { content() }
+        VStack(alignment: .leading, spacing: Space.xs) {
+            if focused == id, !taskTitle.isEmpty {
+                Text("push.card.task \(taskTitle)").font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                    .padding(.horizontal, Space.s).padding(.top, Space.xs)
+            }
+            content()
+        }
             .overlay { if focused == id { RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.brand, lineWidth: 2) } }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(focused == id ? "card.focus.\(kind)" : "card.\(kind).\(id.uuidString)")

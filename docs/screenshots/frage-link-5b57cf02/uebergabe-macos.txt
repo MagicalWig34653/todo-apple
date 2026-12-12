@@ -1,0 +1,10 @@
+Übergabe durch macOS (LaunchServices, open), Lauf 12.12.2026, scripts/mac-link-handover.sh.
+Links gebildet vom Wächter-Code FrageLink aus der Fragenliste des Test-Backends. App: eigene Bundle-ID, versteckt gestartet.
+Vor dem Fix (handlesExternalEvents an der Scene) öffnete Schritt 2 ein zweites Fenster: windows 2.
+
+1-nicht-gestartet_link-A [7s]: {"focus":true,"hidden":true,"links":1,"loaded":true,"notice":"","pending":false,"phase":"signedIn","task":"Design-Review vorbereiten","windows":1}
+2-laeuft_link-B [3s]: {"focus":true,"hidden":true,"links":2,"loaded":true,"notice":"","pending":false,"phase":"signedIn","task":"Rechnung Hosting pruefen","windows":1}
+3-laeuft_wieder-link-A [3s]: {"focus":true,"hidden":true,"links":3,"loaded":true,"notice":"","pending":false,"phase":"signedIn","task":"Design-Review vorbereiten","windows":1}
+4-laeuft-ohne-fenster_vorher [1s]: {"focus":false,"hidden":true,"links":0,"loaded":false,"notice":"","pending":false,"phase":"launching","task":"","windows":0}
+5-laeuft-ohne-fenster_link-A [3s]: {"focus":true,"hidden":true,"links":1,"loaded":true,"notice":"","pending":false,"phase":"signedIn","task":"Design-Review vorbereiten","windows":1}
+OK: every step one window at most, the expected task open

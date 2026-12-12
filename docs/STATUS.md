@@ -1,6 +1,13 @@
 # Apple – Status
 
 <<<<<<< HEAD
+## 12.12.2026 – 5B57CF02: Übergabe durch macOS belegt, zweites Fenster behoben
+
+- `scripts/mac-link-handover.sh` (LaunchServices, versteckte Test-App, Link aus dem Wächter-Code `FrageLink`): App nicht gestartet, laufend mit Fenster (zwei Links nacheinander und zurück), laufend ohne Fenster: nie mehr als ein Fenster, immer die erwartete Aufgabe. Messwerte: `docs/screenshots/frage-link-5b57cf02/uebergabe-macos.txt`.
+- Fehler gefunden: `.handlesExternalEvents(matching:)` an der Scene öffnete bei laufender App ein zweites Fenster. Jetzt `.handlesExternalEvents(preferring:allowing:)` an der RootView.
+- Die umrandete Frage nennt ihre Aufgabe („Aufgabe: …“); UI-Test vorher rot (1 von 5), dann 5/5. Mac-Suite 115, 0 Fehler.
+- Nicht belegt: der Mausklick auf den Wächter-Knopf selbst (Knopf → `antworten()` → `NSWorkspace.open`), ein minimiertes Fenster, und ein Lauf mit sichtbarer, aktivierter App.
+
 ## 12.12.2026 – Nacharbeit 5B57CF02 (nach Abnahme „Needs changes“)
 
 - Beantwortete Frage wird selbst umrandet, mit Hinweis; Meldung beim Ladefehler ohne „tippe den Link“. UI-Tests vorher rot (2 von 5), dann 5/5; TodoCore 820 Tests, Mac-Suite 115 Tests, 0 Fehler.

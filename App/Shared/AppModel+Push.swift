@@ -114,6 +114,9 @@ extension AppModel {
     /// An external `todolino://` URL. Anything but a question link is ignored.
     func openExternal(_ url: URL) {
         guard let id = QuestionLink.parse(url) else { return }
+        #if DEBUG
+        debugLinks += 1
+        #endif
         PushCoordinator.shared.open(.question(id: id))
     }
 
