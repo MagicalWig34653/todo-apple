@@ -8,7 +8,7 @@ guard args.count == 4, let image = NSImage(contentsOfFile: args[1]), let rep = i
     FileHandle.standardError.write(Data("usage: caption-png.swift in.png out.png text\n".utf8)); exit(2)
 }
 let width = CGFloat(rep.pixelsWide), height = CGFloat(rep.pixelsHigh)
-let font = NSFont.systemFont(ofSize: max(22, width / 70), weight: .bold)
+let font = NSFont.systemFont(ofSize: max(22, width / (height > width ? 28 : 70)), weight: .bold)
 let text = NSAttributedString(string: "Hier prüfen: " + args[3], attributes: [.font: font, .foregroundColor: NSColor.black])
 let pad = font.pointSize * 0.7
 let textRect = text.boundingRect(with: NSSize(width: width - 2 * pad, height: .greatestFiniteMagnitude), options: [.usesLineFragmentOrigin])
