@@ -21,11 +21,11 @@ final class AuditTimesServerE2E: XCTestCase {
         let app = launch(server, token, "task:\(title)")
         let created = element(app, "audit.created")
         XCTAssertTrue(created.waitForExistence(timeout: 30), "'erstellt' line in the card header")
-        XCTAssertTrue(created.label.hasPrefix("erstellt"), "label says 'erstellt': \(created.label)")
+        XCTAssertTrue(created.label.hasPrefix("Aufgabe erstellt"), "card with a review names the task times: \(created.label)")
         XCTAssertEqual(created.value as? String, berlin(createdAt), "exact Berlin moment of createdAt")
         let updated = element(app, "audit.updated")
         XCTAssertTrue(updated.exists, "'zuletzt geändert' line")
-        XCTAssertTrue(updated.label.hasPrefix("zuletzt geändert"), "label: \(updated.label)")
+        XCTAssertTrue(updated.label.hasPrefix("Aufgabe zuletzt geändert"), "label: \(updated.label)")
         XCTAssertEqual(updated.value as? String, berlin(updatedAt), "exact Berlin moment of updatedAt")
         XCTAssertTrue(created.isHittable, "line is visible, not clipped")
         if let out = env["TODO_TOUR_OUT"] { try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/audit-task-card.png")) }

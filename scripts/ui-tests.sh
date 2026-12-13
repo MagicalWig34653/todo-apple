@@ -15,8 +15,10 @@
 #                      and TODO_TOUR_OUT=<dir> are passed to the test for its pictures
 #   TODO_UITEST_TYPE   simulator device type of the throw-away simulator, default "iPhone 18 Pro"
 #   TODO_UITEST_DEVICE  existing simulator UDID to use instead of a throw-away one (it is left alone afterwards)
-#   TODO_UITEST_ALL=1  also run the two local helpers AuditTimesServerE2E and ReviewVariantsServerE2E; they need their own seed
-#                      (LiveReviewVariantsTests.testSeedVariantReviews) and are skipped by default
+#   TODO_UITEST_ALL=1  also run the local helpers, which are skipped by default because each needs its own seed. Run one with
+#                      TODO_UITEST_ALL=1 TODO_UITEST_SEED_FILTER=<seed> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/<class>
+#                        AuditTimesServerE2E, ReviewVariantsServerE2E  LiveReviewVariantsTests/testSeedVariantReviews
+#                        ZeitanzeigeServerE2E                          LiveZeitanzeigeTests/testSeedZeitanzeige
 #   TODO_UITEST_RETRIES failed tests are repeated up to this many times (default 1, 0 = none; accessibility audits and lazy stacks
 #                      flake once in a while); a test that passed on a retry is still reported as such by xcodebuild
 #   TODO_UITEST_HELPER_PORT  loopback port of scripts/sim-text-size-helper.py (default 28090), started for the run so UI tests can
@@ -111,7 +113,8 @@ fi
 
 xcodegen generate >/dev/null
 echo "ui-tests: running Todo-iOS-UITests on simulator $sim"
-skip=(-skip-testing:Todo-iOS-UITests/AuditTimesServerE2E -skip-testing:Todo-iOS-UITests/ReviewVariantsServerE2E)
+skip=(-skip-testing:Todo-iOS-UITests/AuditTimesServerE2E -skip-testing:Todo-iOS-UITests/ReviewVariantsServerE2E
+  -skip-testing:Todo-iOS-UITests/ZeitanzeigeServerE2E)
 [[ "${TODO_UITEST_ALL:-0}" == "1" ]] && skip=()
 retry=(); (( ${TODO_UITEST_RETRIES:-1} > 0 )) && retry=(-retry-tests-on-failure -test-iterations $(( ${TODO_UITEST_RETRIES:-1} + 1 )))
 set +e
