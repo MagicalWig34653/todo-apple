@@ -1,5 +1,11 @@
 # Apple – Status
 
+## 13.12.2026 – Wächter „Antworten“ öffnet die Frage (DA5A63AE, f-dde0ae89)
+
+- Kein neuer App-Code: Link und Wächter-Knopf sind seit 5B57CF02 gebaut (PR #77 `32833b4`, todolino-waechter PR #7 `9b14231`). DA5A63AE ist dieselbe Aufgabe.
+- Ergänzt: `QuestionLinkUITests/testBackgroundedAppOpensTheOpenQuestion` (App im Hintergrund). Gegenprobe ohne `.onOpenURL` rot (2/2), mit grün; Klasse 6/6 (echtes Backend `51e9cc95`).
+- TodoCore 847 Tests (51 übersprungen), Mac-Suite 115, je 0 Fehler. Ganze iOS-UI-Suite nicht gelaufen. Weiter nicht belegt: echter Klick im Wächter bei sichtbarer App.
+
 ## 12.12.2026 – Link `todolino://frage/<id>` (5B57CF02, App-Teil, PR #77)
 
 - URL-Schema `todolino` in beiden Info.plist; `.onOpenURL` → `AppModel.openExternal` → `PushLink.question` → Frage in `/v1/questions?state=all` suchen → Karte wie bei Push (`QuestionLink` in TodoCore). Wächter: Knopf „In Todolino antworten“ nutzt den Link (eigener PR #7 in todolino-waechter).
