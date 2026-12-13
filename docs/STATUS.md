@@ -5,6 +5,8 @@
 - Kein neuer App-Code: Link und Wächter-Knopf sind seit 5B57CF02 gebaut (PR #77 `32833b4`, todolino-waechter PR #7 `9b14231`). DA5A63AE ist dieselbe Aufgabe.
 - Ergänzt: `QuestionLinkUITests/testBackgroundedAppOpensTheOpenQuestion` (App im Hintergrund). Gegenprobe ohne `.onOpenURL` rot (2/2), mit grün; Klasse 6/6 (echtes Backend `51e9cc95`).
 - TodoCore 847 Tests (51 übersprungen), Mac-Suite 115, je 0 Fehler. Ganze iOS-UI-Suite nicht gelaufen. Weiter nicht belegt: echter Klick im Wächter bei sichtbarer App.
+- TestFlight 0.1.1 (61), Commit `2d6fc66`: iOS- und Mac-Archiv signiert und geprüft (`/private/tmp/todolino-da5a63ae/{ios,mac}`), **noch nicht hochgeladen**. Nachweise `orchestrator/runtime/nachweise/todolino-apple-61.json` und `todolino-apple-mac-61.json`, Ordner `todolino-link-61/`; es fehlt nur die Bildsichtung des Brain (`brain_gesehen`).
+- Danach je Plattform: `upload-tor.py pruefen`, `testflight-upload.sh <projekt> 61 <Archiv> -- xcodebuild -exportArchive -archivePath <Archiv> -exportOptionsPlist <Ordner todolino-link-61>/ExportOptions-upload.plist -exportPath /private/tmp/todolino-da5a63ae/export-<ios|mac> -allowProvisioningUpdates`; per `asc` Gruppe „intern“, extern zuweisbar, „Was testen“ de-DE (`was-testen-<ios|mac>.txt`) setzen und zurücklesen.
 
 ## 12.12.2026 – Link `todolino://frage/<id>` (5B57CF02, App-Teil, PR #77)
 
