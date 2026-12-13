@@ -66,14 +66,21 @@ final class QuickAddPreviewUITests: XCTestCase {
         shot("quickadd-\(look)-2-waehrend-wiederholung")
 
         // A typed date replaces the implied one.
-        field.typeText(" 15.12.")
-        let absolute = NSPredicate(format: "label CONTAINS %@", "15. Dez")
+        // Far enough ahead that the line shows the date itself, not "Morgen" or a weekday.
+        let later = Calendar.current.date(byAdding: .day, value: 40, to: Date())!
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "de_DE")
+        format.dateFormat = " d.M."
+        let typedDate = format.string(from: later)
+        format.dateFormat = "d. MMM"
+        field.typeText(typedDate)
+        let absolute = NSPredicate(format: "label CONTAINS %@", format.string(from: later).trimmingCharacters(in: ["."]))
         expectation(for: absolute, evaluatedWith: element("quickAddPreviewDue"))
         waitForExpectations(timeout: 5)
         shot("quickadd-\(look)-3-waehrend-datum")
 
         // After: removing the text removes the preview.
-        let typed = text.count + " 15.12.".count
+        let typed = text.count + typedDate.count
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed))
         XCTAssertTrue(element("quickAddPreviewRepeat").waitForNonExistence(timeout: 5), "repeat preview disappears with the text")
         XCTAssertTrue(element("quickAddPreviewDue").waitForNonExistence(timeout: 5), "due preview disappears with the text")

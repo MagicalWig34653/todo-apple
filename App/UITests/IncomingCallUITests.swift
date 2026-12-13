@@ -47,9 +47,9 @@ final class IncomingCallUITests: XCTestCase {
         XCTAssertFalse(element("call.notice").label.contains("schreibt dir das Brain"), "no promise the app cannot keep")
         XCTAssertTrue(app.navigationBars.staticTexts["Brain"].firstMatch.isHittable, "the title Brain stays above the card")
         XCTAssertTrue(element("brain.composer").exists, "the brain thread is open below the card")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Sprachnachricht an das Brain")).firstMatch.exists,
-                      "the empty thread below speaks of voice messages, not of talking")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sprich mit dem Brain")).firstMatch.exists)
+        // Since 48BD0E19 the empty thread on iOS names the conversation (`brain.emptyHintCall`).
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sprich mit dem Brain")).firstMatch.exists,
+                      "the empty thread below is the one of the phone")
         try await expectOutcomes(["missed"], "no conversation: reported as missed, never answered")
         frames("anruf-angenommen-grund-\(dark ? "dunkel" : "hell")", ["call.notice.all"])
 

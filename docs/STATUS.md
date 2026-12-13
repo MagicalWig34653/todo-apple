@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 13.12.2026 – Aufräumen Pflege-Befunde 4 bis 7 (8E7D9C7C, f-c2fd22dd)
+
+- Zeit-Helfer laufen mit eigenem Seed: `ZeitanzeigeServerE2E` 2/2 (vorher mit Demo-Seed 2/2 rot), `AuditTimesServerE2E` 1/1 (vorher rot: erwartete „erstellt“). Aufruf je Helfer im Kopf von `scripts/ui-tests.sh`.
+- Gelöscht: `BERICHT-FIXES.md`, Zeit-Bildcode in `DebugWindowShots` (mit `E2E_SEED=zeit`). Verlauf bis 10.12. nach `docs/archiv/STATUS-bis-2026-12-10.md`.
+- Alte rote Tests behoben (nur Tests/Skript): Anruf-Leertext, 8 statt 7 Mitteilungs-Kategorien, festes Datum in `QuickAddPreviewUITests`; `ChatTabUITests` und `SidebarAttentionUITests` ohne eigenen Seed übersprungen (mit Seed 6/6 grün).
+- UI-Suite ohne `TODO_UITEST_ALL` klassenweise in Blöcken (nicht in einem Lauf), alle grün; TodoCore 847 (50 übersprungen), Mac 115, je 0 Fehler. Die Blöcke liefen teils vor den späteren Test-Korrekturen, betroffene Klassen danach neu.
+- Offen (nicht geändert): iOS zeigt auf der Anruf-Karte „Telefonieren … geht noch nicht“, der leere Verlauf darunter lädt zum „Gespräch“ ein.
+
 ## 13.12.2026 – Wächter „Antworten“ öffnet die Frage (DA5A63AE, f-dde0ae89)
 
 - Kein neuer App-Code: Link und Wächter-Knopf sind seit 5B57CF02 gebaut (PR #77 `32833b4`, todolino-waechter PR #7 `9b14231`). DA5A63AE ist dieselbe Aufgabe.

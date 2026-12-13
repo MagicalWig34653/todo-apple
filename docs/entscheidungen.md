@@ -124,3 +124,5 @@
   Anstoßen weiterer Agentenarbeit (`start_agent_job`, `start_pipeline_execution`, `update_pipeline_settings`). Grund: ein Lauf soll
   weder sich selbst abnehmen noch neue Kosten auslösen; die Projektgrenze setzt der Server.
 - 10.12.2026 `WatchdogPanel` bekommt den Leser als Parameter (Standard: `WatchdogConnection.send`). Grund: das Verschwinden der Fehler-/Veraltet-Anzeige nach einem gelungenen Einlesen ist so ohne zweite Panel-Logik und ohne Socket testbar (Upload-Tor, Karte B5558C70).
+- 13.12.2026 UI-Tests, die einen eigenen Seed brauchen, stehen in der Skip-Liste von `scripts/ui-tests.sh` (Zeit-Helfer, Review-Varianten;
+  `ChatTabUITests` und `SidebarAttentionUITests` nur ohne `CHAT` bzw. `SIDEBAR` in `TODO_UITEST_SEEDS`). Grund: mit dem Demo-Seed sind sie zwangsläufig rot.

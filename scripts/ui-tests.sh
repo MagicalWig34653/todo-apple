@@ -19,6 +19,7 @@
 #                      TODO_UITEST_ALL=1 TODO_UITEST_SEED_FILTER=<seed> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/<class>
 #                        AuditTimesServerE2E, ReviewVariantsServerE2E  LiveReviewVariantsTests/testSeedVariantReviews
 #                        ZeitanzeigeServerE2E                          LiveZeitanzeigeTests/testSeedZeitanzeige
+#                      ChatTabUITests and SidebarAttentionUITests are skipped too unless TODO_UITEST_SEEDS names CHAT or SIDEBAR
 #   TODO_UITEST_RETRIES failed tests are repeated up to this many times (default 1, 0 = none; accessibility audits and lazy stacks
 #                      flake once in a while); a test that passed on a retry is still reported as such by xcodebuild
 #   TODO_UITEST_HELPER_PORT  loopback port of scripts/sim-text-size-helper.py (default 28090), started for the run so UI tests can
@@ -115,6 +116,9 @@ xcodegen generate >/dev/null
 echo "ui-tests: running Todo-iOS-UITests on simulator $sim"
 skip=(-skip-testing:Todo-iOS-UITests/AuditTimesServerE2E -skip-testing:Todo-iOS-UITests/ReviewVariantsServerE2E
   -skip-testing:Todo-iOS-UITests/ZeitanzeigeServerE2E)
+# These need their own seed, fresh per test (see their headers); with that seed they run.
+[[ " ${TODO_UITEST_SEEDS:-} " == *" CHAT "* ]] || skip+=(-skip-testing:Todo-iOS-UITests/ChatTabUITests)
+[[ " ${TODO_UITEST_SEEDS:-} " == *" SIDEBAR "* ]] || skip+=(-skip-testing:Todo-iOS-UITests/SidebarAttentionUITests)
 [[ "${TODO_UITEST_ALL:-0}" == "1" ]] && skip=()
 retry=(); (( ${TODO_UITEST_RETRIES:-1} > 0 )) && retry=(-retry-tests-on-failure -test-iterations $(( ${TODO_UITEST_RETRIES:-1} + 1 )))
 set +e
