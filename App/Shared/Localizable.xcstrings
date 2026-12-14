@@ -18205,16 +18205,6 @@
         }
       }
     },
-    "thismac.openCard": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Karte öffnen"
-          }
-        }
-      }
-    },
     "thismac.actionFailed": {
       "localizations": {
         "de": {

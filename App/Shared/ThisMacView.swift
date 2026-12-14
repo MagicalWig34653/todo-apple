@@ -374,7 +374,6 @@ struct ThisMacView: View {
                 if readOnly { Text("thismac.cancelReadOnly").font(.footnote).foregroundStyle(Color.textSecondary) }
             }
         }
-        Button("thismac.openCard") { open(row) }.accessibilityIdentifier("thismac.openCard")
     }
 
     private struct StepLine: Identifiable { let id: Int; let step: ThisMacSnapshot.Step }

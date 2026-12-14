@@ -118,6 +118,7 @@ final class ThisMacPageMacTests: XCTestCase {
         let model = model(menu)
         await model.loadMac()
         let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        keepSavedServer()
         app.serverURL = "http://127.0.0.1:9"
         // SwiftUI builds its accessibility tree only for an assistive client; say we are one.
         NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
@@ -262,9 +263,18 @@ final class ThisMacPageMacTests: XCTestCase {
         try await snapshot("abbrechen-frage", ThisMacCancelConfirm(back: {}, confirm: {}), size: NSSize(width: 360, height: 142), dark: dark)
     }
 
+    /// Setting `serverURL` is persisted; put the previous value back after the test.
+    private func keepSavedServer() {
+        let before = UserDefaults.standard.string(forKey: "serverBaseURL")
+        addTeardownBlock { UserDefaults.standard.set(before, forKey: "serverBaseURL") }
+    }
+
     private func render(_ name: String, _ model: ThisMacModel, tab: ThisMacTab = .jobs, selected: UUID? = nil,
                         dark: Bool, width: CGFloat = 900) async throws {
         let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        // The first start prints the server in a command; other tests leave their fake address saved.
+        keepSavedServer()
+        app.serverURL = "https://todo.linolaske.de"
         let view = NavigationStack { ThisMacView(model: model, tab: tab, selected: selected, live: false) }
             .environment(app)
         try await snapshot(name, view, size: NSSize(width: width, height: 660), dark: dark)
