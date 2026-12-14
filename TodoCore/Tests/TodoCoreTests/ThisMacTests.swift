@@ -59,7 +59,7 @@ final class ThisMacTests: XCTestCase {
         let done = ThisMacBoard(jobs: [cancelled], snapshot: try snapshot(runs: [(cancelled.id, "closed")]),
                                 deviceBindings: [binding], cancelRequested: [cancelled.id])
         XCTAssertEqual(done.row(cancelled.id)?.cancel, .confirmed)
-        XCTAssertEqual(done.finished.map(\.id), [cancelled.id])
+        XCTAssertEqual(done.stopped.map(\.id), [cancelled.id])
         XCTAssertFalse(done.row(cancelled.id)!.canCancel)
     }
 
@@ -70,6 +70,30 @@ final class ThisMacTests: XCTestCase {
         XCTAssertTrue(board.row(j.id)!.canCancel)
         XCTAssertEqual(board.row(j.id)!.line, .unclear(last: now.addingTimeInterval(-360)))
         XCTAssertNotNil(board.row(j.id)!.runID)
+    }
+
+    func testCancelledAndFailedAreNeverListedAsFinished() {
+        let cancelled = job("cancelled"), failed = job("failed"), done = job("succeeded")
+        let board = ThisMacBoard(jobs: [cancelled, failed, done], snapshot: nil, deviceBindings: nil, cancelRequested: [])
+        XCTAssertEqual(board.finished.map(\.id), [done.id])
+        XCTAssertEqual(board.stopped.map(\.id), [cancelled.id, failed.id])
+        XCTAssertNotNil(board.row(failed.id))
+        XCTAssertFalse(board.isEmpty)
+    }
+
+    func testQueuedJobShowsItsPlannedStart() {
+        let later = job("queued"), now_ = job("queued")
+        let board = ThisMacBoard(jobs: [later, now_], snapshot: nil, deviceBindings: nil, cancelRequested: [],
+                                 planned: [later.job.taskID: now])
+        XCTAssertEqual(board.row(later.id)?.line, .planned(now))
+        XCTAssertEqual(board.row(now_.id)?.line, .queued)
+    }
+
+    func testStaleStateHasItsOwnBanner() throws {
+        let stale = try snapshot(extra: #","statusProblem":"Statusdatei ist 42 min alt""#)
+        let status = ThisMacStatus(snapshot: stale, offline: false)
+        XCTAssertEqual(status.headline, .stale)
+        XCTAssertEqual(status.banner, .stale)
     }
 
     func testHeadlineAndOneBanner() throws {

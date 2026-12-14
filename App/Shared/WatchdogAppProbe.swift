@@ -58,8 +58,8 @@ enum WatchdogAppProbe {
             fail("timeout: \(what); menu \(model.menu), board \(model.board), runner \(String(describing: model.snapshot?.runner))")
         }
 
-        await load(until: "Seite zeigt den laufenden Auftrag mit dem ausgeführten Befehl") {
-            model.board.running.first?.steps.contains { $0.text.contains("Befehl") } == true
+        await load(until: "Seite zeigt den laufenden Auftrag mit dem Testlauf") {
+            model.board.running.first?.steps.contains { $0.text == "Tests laufen" } == true
         }
         guard let row = model.board.running.first else { fail("no row") }
         note("„\(row.title)“, Schritte: \(row.steps.map(\.text).joined(separator: " → "))")

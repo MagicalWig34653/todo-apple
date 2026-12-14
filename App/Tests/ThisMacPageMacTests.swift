@@ -46,6 +46,7 @@ final class ThisMacPageMacTests: XCTestCase {
             return (try XCTUnwrap(object as? [String: Any])).mapValues { "\($0)" }
         }
         XCTAssertEqual(try json(.pause), ["action": "pause"])
+        XCTAssertEqual(try json(.check), ["action": "check"])
         XCTAssertEqual(try json(.cancel(ThisMacPreviewData.run)), ["action": "cancel", "runID": ThisMacPreviewData.run.uuidString])
         XCTAssertEqual(try json(.pCores(4)), ["action": "pCores", "value": "4"])
         XCTAssertEqual(try json(.signIn("https://example.test")), ["action": "signIn", "server": "https://example.test"])
@@ -97,6 +98,65 @@ final class ThisMacPageMacTests: XCTestCase {
         guard case .paused = model.status.headline else { return XCTFail("\(model.status.headline)") }
     }
 
+    func testAnUnreachedCancelIsSaidInsteadOfWaitingForever() async throws {
+        let menu = Menu()
+        menu.answer = ThisMacPreviewData.snapshot()
+        let model = model(menu)
+        await model.loadMac()
+        let row = try XCTUnwrap(model.board.row(ThisMacPreviewData.running))
+        menu.answer = nil  // neither the menu bar nor the server answers
+        await model.cancel(row) { _ in throw APIError.transport("offline") }
+        XCTAssertEqual(model.cancelRequested, [])
+        XCTAssertEqual(model.cancelUnreached, [row.id])
+        XCTAssertEqual(model.board.row(row.id)?.cancel, ThisMacBoard.Cancel.none)
+    }
+
+    /// The clicks a person makes: „Ansehen“, „Auftrag abbrechen …“, confirm. Nothing happens before the confirmation.
+    func testClickPathCancelsOnlyAfterTheConfirmation() async throws {
+        let menu = Menu()
+        menu.answer = ThisMacPreviewData.snapshot()
+        let model = model(menu)
+        await model.loadMac()
+        let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        app.serverURL = "http://127.0.0.1:9"
+        // SwiftUI builds its accessibility tree only for an assistive client; say we are one.
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        defer { NSApp.accessibilitySetValue(false, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface")) }
+        let window = offscreen(NavigationStack { ThisMacView(model: model, live: false) }.environment(app),
+                               size: NSSize(width: 900, height: 660), dark: false)
+        defer { window.close() }
+
+        try await press("thismac.row.\(ThisMacPreviewData.running.uuidString)", in: window)
+        try await press("thismac.cancel", in: window)
+        XCTAssertEqual(menu.actions, [], "die Rückfrage kommt zuerst")
+        var sheet: NSWindow?
+        for _ in 0..<40 where sheet == nil { sheet = window.attachedSheet; try await Task.sleep(for: .milliseconds(100)) }
+        try await press("thismac.confirm", in: try XCTUnwrap(sheet, "keine Rückfrage"))
+        for _ in 0..<50 where menu.actions.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
+        XCTAssertEqual(menu.actions, [.cancel(ThisMacPreviewData.run)])
+    }
+
+    private func find(_ identifier: String, in element: AnyObject, depth: Int = 0) -> AnyObject? {
+        if (element.accessibilityIdentifier?() ?? "") == identifier { return element }
+        guard depth < 40 else { return nil }
+        for child in element.accessibilityChildren?() ?? [] {
+            if let hit = find(identifier, in: child as AnyObject, depth: depth + 1) { return hit }
+        }
+        return nil
+    }
+
+    private func press(_ identifier: String, in window: NSWindow, file: StaticString = #filePath, line: UInt = #line) async throws {
+        for _ in 0..<40 {
+            if let view = window.contentView, let element = find(identifier, in: view) {
+                _ = element.accessibilityPerformPress?()
+                try await Task.sleep(for: .milliseconds(200))
+                return
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        XCTFail("nicht gefunden: \(identifier)", file: file, line: line)
+    }
+
     // MARK: Rendered states
 
     func testRenderLight() async throws { try await renderAll(dark: false) }
@@ -127,9 +187,50 @@ final class ThisMacPageMacTests: XCTestCase {
         try await render("angehalten", ThisMacPreviewData.model(ThisMacPreviewData.snapshot {
             $0["pausedSince"] = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-600))
         }), dark: dark)
-        try await render("speicher-voll", ThisMacPreviewData.model(ThisMacPreviewData.snapshot {
-            $0["diskLevel"] = "rot"; $0["diskFreeGB"] = 9
-        }, agents: ThisMacPreviewData.agents([ThisMacPreviewData.job(UUID(), 3, "queued", "Statistik: Ladezeit prüfen", project: "Dashboard")])), dark: dark)
+        for (name, level, free) in [("speicher-voll", "rot", 9), ("speicher-knapp", "gelb", 38)] {
+            let queued = ThisMacPreviewData.job(UUID(), 3, "queued", "Statistik: Ladezeit prüfen", project: "Dashboard")
+            let model = ThisMacPreviewData.model(ThisMacPreviewData.snapshot(runs: false) {
+                $0["diskLevel"] = level; $0["diskFreeGB"] = free
+            }, agents: ThisMacPreviewData.agents([queued]))
+            model.planned = [queued.job.taskID: Calendar.current.date(bySettingHour: 4, minute: 15, second: 0, of: Date())!]
+            try await render(name, model, dark: dark)
+        }
+
+        // Cancelled and failed jobs: their own group, never under „Fertig“.
+        let ended = ThisMacPreviewData.agents([
+            ThisMacPreviewData.job(ThisMacPreviewData.finished, 2, "awaiting_review", "Kalender: Woche beginnt am Montag"),
+            ThisMacPreviewData.job(UUID(), 0, "cancelled", "Anmeldung: Lesebreite für Formulare"),
+            ThisMacPreviewData.job(UUID(), 1, "failed", "Export: CSV mit Umlauten"),
+        ])
+        try await render("nicht-fertig", ThisMacPreviewData.model(agents: ended), dark: dark)
+        try await render("fertig-detail", ThisMacPreviewData.model(agents: ended), selected: ThisMacPreviewData.finished, dark: dark)
+
+        let silentRun = ThisMacPreviewData.snapshot {
+            guard var runner = $0["runner"] as? [String: Any], var runs = runner["runs"] as? [[String: Any]] else { return }
+            runs[0]["phase"] = "needsReconciliation"
+            let format = ISO8601DateFormatter()
+            runs[0]["steps"] = [(64.0, "Gestartet"), (58, "Dateien geändert"), (49, "Tests laufen")].map {
+                ["at": format.string(from: Date().addingTimeInterval(-$0.0 * 60)), "text": $0.1]
+            }
+            runner["runs"] = runs; $0["runner"] = runner
+        }
+        try await render("unklar", ThisMacPreviewData.model(silentRun), selected: running, dark: dark)
+
+        try await render("veraltet", ThisMacPreviewData.model(ThisMacPreviewData.snapshot {
+            $0["statusProblem"] = "Statusdatei ist 42 min alt"
+            $0["checkedAt"] = ISO8601DateFormatter().string(from: Date().addingTimeInterval(-42 * 60))
+        }), dark: dark)
+
+        let lost = Menu()
+        lost.answer = ThisMacPreviewData.snapshot()
+        let unreached = model(lost)
+        await unreached.loadMac()
+        let target = try XCTUnwrap(unreached.board.row(running))
+        lost.answer = nil
+        await unreached.cancel(target) { _ in throw APIError.transport("offline") }
+        try await render("abbruch-nicht-angekommen", unreached, selected: running, dark: dark)
+
+        try await renderSidebar(dark: dark)
 
         let offline = ThisMacPreviewData.agents()
         offline.offline = true
@@ -147,15 +248,18 @@ final class ThisMacPageMacTests: XCTestCase {
         await silent.loadMac()
         try await render("menueleiste-laeuft-nicht", silent, dark: dark)
 
-        let restricted = ThisMacPreviewData.agents([])
+        // The right was taken away while the page was open: the jobs stay, nothing can be changed.
+        let restricted = ThisMacPreviewData.agents()
         restricted.forbidden = true
-        try await render("nur-ansehen", ThisMacPreviewData.model(ThisMacPreviewData.snapshot(runs: false), agents: restricted), dark: dark)
+        try await render("nur-ansehen", ThisMacPreviewData.model(agents: restricted), dark: dark)
+        try await render("nur-ansehen-auftrag", ThisMacPreviewData.model(agents: restricted), selected: running, dark: dark)
+        try await render("nur-ansehen-einstellungen", ThisMacPreviewData.model(agents: restricted), tab: .settings, dark: dark)
 
         try await render("ordner", ThisMacPreviewData.model(), tab: .folders, dark: dark)
         try await render("verlauf", ThisMacPreviewData.model(), tab: .history, dark: dark)
         try await render("einstellungen", ThisMacPreviewData.model(), tab: .settings, dark: dark)
         try await render("schmal", ThisMacPreviewData.model(), dark: dark, width: 390)
-        try await snapshot("abbrechen-frage", ThisMacCancelConfirm(back: {}, confirm: {}), size: NSSize(width: 360, height: 190), dark: dark)
+        try await snapshot("abbrechen-frage", ThisMacCancelConfirm(back: {}, confirm: {}), size: NSSize(width: 360, height: 142), dark: dark)
     }
 
     private func render(_ name: String, _ model: ThisMacModel, tab: ThisMacTab = .jobs, selected: UUID? = nil,
@@ -166,21 +270,45 @@ final class ThisMacPageMacTests: XCTestCase {
         try await snapshot(name, view, size: NSSize(width: width, height: 660), dark: dark)
     }
 
-    private func snapshot(_ name: String, _ content: some View, size: NSSize, dark: Bool) async throws {
+    /// The real sidebar next to the page, to show where „Dieser Mac“ is entered.
+    private func renderSidebar(dark: Bool) async throws {
+        let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        app.selection = .runner
+        let view = HStack(spacing: 0) {
+            SidebarList(linking: false).frame(width: 250)
+            Divider()
+            NavigationStack { ThisMacView(model: ThisMacPreviewData.model(), live: false) }
+        }
+        .environment(app).environment(TaskMeta())
+        try await snapshot("seitenleiste", view, size: NSSize(width: 1100, height: 660), dark: dark)
+    }
+
+    /// Never on screen, but tells SwiftUI it is the frontmost window. AppKit switches stay grey here anyway.
+    private final class KeyWindow: NSWindow {
+        override var isKeyWindow: Bool { true }
+        override var isMainWindow: Bool { true }
+    }
+
+    private func offscreen(_ content: some View, size: NSSize, dark: Bool) -> NSWindow {
         let view = content
             .environment(\.locale, Locale(identifier: "de_DE"))
             .environment(\.colorScheme, dark ? .dark : .light)
             .environment(\.controlActiveState, .key)
             .frame(width: size.width, height: size.height)
-        let host = NSHostingView(rootView: view)
-        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
-                              styleMask: [.borderless], backing: .buffered, defer: false)
+        let window = KeyWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size),
+                               styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-        window.contentView = host
+        window.contentView = NSHostingView(rootView: view)
         window.orderBack(nil)
+        return window
+    }
+
+    private func snapshot(_ name: String, _ content: some View, size: NSSize, dark: Bool) async throws {
+        let window = offscreen(content, size: size, dark: dark)
         defer { window.close() }
         try await Task.sleep(for: .milliseconds(350))
+        let host = try XCTUnwrap(window.contentView)
         host.layoutSubtreeIfNeeded()
         let rep = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
         host.cacheDisplay(in: host.bounds, to: rep)

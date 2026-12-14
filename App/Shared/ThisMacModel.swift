@@ -16,6 +16,10 @@ final class ThisMacModel {
     /// Last answer of the menu bar; kept while it does not answer.
     private(set) var snapshot: ThisMacSnapshot?
     private(set) var cancelRequested: Set<UUID> = []
+    /// Cancel requests that neither Todolino nor the menu bar received; the agent keeps running.
+    private(set) var cancelUnreached: Set<UUID> = []
+    /// Planned start of queued cards, by task.
+    var planned: [UUID: Date] = [:]
     private(set) var busy = false
     var errorKey: String?
     private let exchange: Exchange
@@ -38,35 +42,46 @@ final class ThisMacModel {
     var board: ThisMacBoard {
         ThisMacBoard(jobs: agents.jobs, snapshot: snapshot,
                      deviceBindings: device.map { Set($0.bindings.map(\.id)) },
-                     cancelRequested: cancelRequested, offline: offline)
+                     cancelRequested: cancelRequested, offline: offline, planned: planned)
     }
 
     func load(_ app: AppModel) async {
         async let server: Void = agents.load(app)
         await loadMac()
         await server
+        guard let client = app.client, !offline else { return }
+        for job in agents.jobs.map(\.job) where job.state == "queued" {
+            if let card = try? await client.planning(taskID: job.taskID) { planned[job.taskID] = card.planning.plannedAt }
+        }
     }
 
     func loadMac() async { await talk(nil) }
 
-    func perform(_ action: ThisMacAction) async {
+    /// False when the menu bar did not answer or reported that the action failed.
+    @discardableResult
+    func perform(_ action: ThisMacAction) async -> Bool {
         busy = true
         defer { busy = false }
-        await talk(action)
+        return await talk(action)
     }
 
     /// The server stops the job; a run on this Mac is ended right away through the menu bar (also without network).
     func cancel(_ row: ThisMacBoard.Row, stop: (UUID) async throws -> Void) async {
         cancelRequested.insert(row.id)
+        cancelUnreached.remove(row.id)
         var stopped = false
         if ["queued", "claimed", "running", "waiting_for_answer"].contains(row.state) {
             do { try await stop(row.id); stopped = true }
             catch APIError.transport {}
             catch { errorKey = AppModel.key(for: error) }
         }
-        if let run = row.runID { await perform(.cancel(run)) }
-        // Neither the server nor this Mac could be asked: the request is not pending.
-        if !stopped && row.runID == nil { cancelRequested.remove(row.id) }
+        var ended = false
+        if let run = row.runID { ended = await perform(.cancel(run)) }
+        // Neither the server nor this Mac could be asked: nothing is pending, and the page says so.
+        if !stopped && !ended {
+            cancelRequested.remove(row.id)
+            cancelUnreached.insert(row.id)
+        }
     }
 
     func openMenuBar(_ url: URL) async {
@@ -79,16 +94,19 @@ final class ThisMacModel {
         } while !Task.isCancelled && ContinuousClock().now < deadline
     }
 
-    private func talk(_ action: ThisMacAction?) async {
+    @discardableResult
+    private func talk(_ action: ThisMacAction?) async -> Bool {
         do {
             let answer = try await exchange(action)
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return false }
             snapshot = answer
             menu = .ready
-            if action != nil, answer.error != nil { errorKey = "thismac.actionFailed" }
+            if action != nil, answer.error != nil { errorKey = "thismac.actionFailed"; return false }
+            return true
         } catch {
-            guard !Task.isCancelled else { return }
+            guard !Task.isCancelled else { return false }
             menu = .unavailable(installation())
+            return false
         }
     }
 }

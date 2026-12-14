@@ -130,3 +130,22 @@ import Testing
         await #expect(throws: RunnerError.invalidConfiguration) { try await cli.execute(["cancel", "nope"]) }
     }
 }
+
+@Suite struct ThisMacStepTextTests {
+    private func text(_ events: [ProgressEvent]) -> String {
+        var aggregate = ProgressAggregator(); aggregate.add(events); return aggregate.stepText()
+    }
+
+    @Test func stepsSayWhatHappensInsteadOfCounting() {
+        #expect(text([ProgressEvent(tool: "Read"), ProgressEvent(tool: "Grep")]) == "Code gelesen")
+        #expect(text([ProgressEvent(tool: "Edit", file: "LoginView.swift"), ProgressEvent(tool: "Bash")]) == "Dateien geändert: LoginView.swift")
+        #expect(text([ProgressEvent(tool: "Edit", file: "a.swift"), ProgressEvent(tool: "Bash", test: true)]) == "Tests laufen")
+        #expect(text([ProgressEvent(tool: "Bash")]) == "Befehl ausgeführt")
+        #expect(text([ProgressEvent(tool: "Task")]) == "Agent arbeitet weiter")
+    }
+
+    @Test func aTestCommandIsRecognised() {
+        let line = #"{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"swift test --filter A"}},{"type":"tool_use","name":"Bash","input":{"command":"ls latest"}}]}}"#
+        #expect(StreamTail.events(in: Data((line + "\n").utf8)).map(\.test) == [true, false])
+    }
+}

@@ -379,7 +379,7 @@ public actor Runner {
               let current = runs[id], current.phase == .running else { return }
         do {
             let text = aggregate.render()
-            step(id, text)
+            step(id, aggregate.stepText())
             adopt(id, try await server.progress(runID: id, generation: current.generation, text: text))
             progressState[id] = ProgressAggregator(); progressSent[id] = now
         } catch let error as RunnerServerError where error.isOwnershipLoss {

@@ -18,6 +18,7 @@ enum ThisMacTab: String, CaseIterable {
 /// „Dieser Mac“ (design/waechter/konzept.md): one header, at most one banner, three values, four tabs.
 struct ThisMacView: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.colorScheme) private var scheme
     @State private var model: ThisMacModel
     @State private var tab: ThisMacTab
     @State private var selected: UUID?
@@ -65,7 +66,7 @@ struct ThisMacView: View {
             .padding(Space.pageRegular)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.canvas)
+        .background(scheme == .dark ? Color.canvas : Color.canvasRaised)
         .navigationTitle("thismac.title")
         .task {
             guard live else { return }
@@ -95,6 +96,10 @@ struct ThisMacView: View {
         .alert(LocalizedStringKey(model.errorKey ?? ""), isPresented: Binding(get: { model.errorKey != nil }, set: { if !$0 { model.errorKey = nil } })) {}
     }
 
+    private var cardFill: Color { scheme == .dark ? .canvasRaised : .canvas }
+    /// Without the right to start agents nothing on this page changes anything.
+    private var readOnly: Bool { model.agents.forbidden }
+
     private func act(_ action: ThisMacAction) { Task { await model.perform(action) } }
 
     private func unpair() {
@@ -119,10 +124,10 @@ struct ThisMacView: View {
                 if model.offline {
                     Button("thismac.connect") { Task { await model.load(app) } }
                 } else if model.snapshot?.pausedSince != nil {
-                    Button("thismac.resume") { act(.resume) }.buttonStyle(.borderedProminent).tint(.blue).disabled(model.busy)
+                    Button("thismac.resume") { act(.resume) }.buttonStyle(ThisMacFilledButton.primary).disabled(model.busy || readOnly)
                 } else {
                     Button { act(.pause) } label: { Label("thismac.pause", systemImage: "pause.fill") }
-                        .disabled(model.busy)
+                        .disabled(model.busy || readOnly)
                         .accessibilityIdentifier("thismac.pause")
                 }
             }
@@ -165,20 +170,28 @@ struct ThisMacView: View {
         } else if let banner = model.status.banner {
             switch banner {
             case .offline:
-                ThisMacBanner(tint: .dueTomorrow, title: "thismac.offline", text: offlineText)
+                ThisMacBanner(tint: .dueTomorrow, symbol: "wifi.slash", title: "thismac.offline", text: offlineText)
             case .paused:
                 ThisMacBanner(tint: .textSecondary, symbol: "pause.fill", title: "thismac.paused", text: "thismac.pausedText")
             case .diskFull(let free):
                 ThisMacBanner(tint: .dueOverdue, title: "thismac.diskFull \(free)", text: "thismac.diskFullText",
-                              action: "thismac.diskOpen") {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") { NSWorkspace.shared.open(url) }
-                }
-            case .diskLow: ThisMacBanner(tint: .dueTomorrow, title: "thismac.diskLow", text: "thismac.diskLowText")
+                              action: "thismac.diskOpen", perform: openStorage)
+            case .diskLow(let free):
+                ThisMacBanner(tint: .dueTomorrow, title: "thismac.diskLow \(free)", text: "thismac.diskLowText",
+                              action: "thismac.diskOpen", perform: openStorage)
+            case .stale:
+                ThisMacBanner(tint: .textSecondary, symbol: "questionmark.square.fill", title: "thismac.stale",
+                              text: "thismac.staleText \(model.snapshot?.checkedAt.map(Self.time) ?? "–")",
+                              action: readOnly ? nil : "thismac.check.now") { act(.check) }
             case .accounts: ThisMacBanner(tint: .dueOverdue, title: "thismac.accounts", text: "thismac.accountsText")
             case .check(let detail): ThisMacBanner(tint: .dueOverdue, title: "thismac.check", text: LocalizedStringKey(detail))
             case .runner(let detail): ThisMacBanner(tint: .dueOverdue, title: "thismac.runnerProblem", text: LocalizedStringKey(detail))
             }
         }
+    }
+
+    private func openStorage() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") { NSWorkspace.shared.open(url) }
     }
 
     private var offlineText: LocalizedStringKey {
@@ -188,6 +201,7 @@ struct ThisMacView: View {
         return "thismac.offline.idle"
     }
 
+    /// Three tiles across the page, as in the concept.
     @ViewBuilder private var chips: some View {
         if let s = model.snapshot, model.menu == .ready {
             ViewThatFits(in: .horizontal) {
@@ -204,14 +218,23 @@ struct ThisMacView: View {
     }
 
     private func chip(_ level: String, _ text: LocalizedStringKey) -> some View {
-        HStack(spacing: Space.xs) {
-            Circle().fill(Self.color(level)).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
-            Text(text).font(.subheadline)
+        // Old values must not look healthy.
+        let stale = model.snapshot?.statusProblem != nil
+        return HStack(spacing: Space.s) {
+            if stale {
+                Image(systemName: "questionmark.square.fill").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+            } else {
+                Circle().fill(Self.color(level)).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+            }
+            Text(text).font(.subheadline).foregroundStyle(stale ? Color.textSecondary : Color.primary).fixedSize()
+            Spacer(minLength: 0)
         }
-        .padding(.horizontal, Space.m).padding(.vertical, Space.xs)
-        .background(Color.canvasRaised, in: Capsule())
+        .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+        .frame(maxWidth: .infinity)
+        .background(cardFill, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Radius.s, style: .continuous).stroke(Color.hairline))
         .accessibilityElement(children: .combine)
-        .accessibilityValue(Text(level == "rot" ? "thismac.level.bad" : level == "gelb" ? "thismac.level.warn" : "thismac.level.ok"))
+        .accessibilityValue(Text(stale ? "thismac.stale" : level == "rot" ? "thismac.level.bad" : level == "gelb" ? "thismac.level.warn" : "thismac.level.ok"))
     }
 
     // MARK: Jobs
@@ -219,39 +242,50 @@ struct ThisMacView: View {
     @ViewBuilder private var jobs: some View {
         let board = model.board
         if !model.agents.loaded {
-            HStack(spacing: Space.s) {
-                ProgressView().controlSize(.small)
-                Text("thismac.loading").foregroundStyle(Color.textSecondary)
-            }
-            .frame(maxWidth: .infinity).padding(.vertical, Space.xxl)
+            SkeletonRows(count: 3)
+                .background(cardFill, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.hairline))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(Text("thismac.loading"))
         } else if board.isEmpty {
             empty("thismac.jobs.empty", model.offline ? "thismac.offline.idle" : "thismac.jobs.emptyText")
         } else {
             let lowDisk = ["gelb", "rot"].contains(model.snapshot?.diskLevel ?? "")
-            section("thismac.section.running", .blue, board.running, button: "thismac.show") { selected = $0.id }
-            section("thismac.section.waiting", .dueTomorrow, board.waiting, button: "thismac.answer", disabled: model.offline) { open($0.taskID) }
-            section(lowDisk ? "thismac.section.waitingDisk" : "thismac.section.queued", .textSecondary, board.queued, button: "thismac.show") { selected = $0.id }
-            section("thismac.section.done", .dueToday, board.finished, button: "thismac.show") { open($0.taskID) }
+            section("thismac.section.running", board.running)
+            section("thismac.section.waiting", board.waiting, button: "thismac.answer", disabled: model.offline) { open($0) }
+            section(lowDisk ? "thismac.section.waitingDisk" : "thismac.section.queued", board.queued)
+            section("thismac.section.done", board.finished)
+            section("thismac.section.stopped", board.stopped)
         }
     }
 
-    @ViewBuilder private func section(_ title: LocalizedStringKey, _ tint: Color, _ rows: [ThisMacBoard.Row],
-                                      button: LocalizedStringKey, disabled: Bool = false,
-                                      action: @escaping (ThisMacBoard.Row) -> Void) -> some View {
+    /// The dot belongs to the row: it says what happened to this job.
+    private static func dot(_ row: ThisMacBoard.Row) -> Color {
+        switch row.line {
+        case .running, .worksUntil: .blue
+        case .unclear, .failed: .dueOverdue
+        case .waitingForAnswer: .dueTomorrow
+        case .finished: .dueToday
+        case .queued, .planned, .cancelled: .textSecondary
+        }
+    }
+
+    /// `action` nil: „Ansehen“ always shows the job with its steps.
+    @ViewBuilder private func section(_ title: LocalizedStringKey, _ rows: [ThisMacBoard.Row],
+                                      button: LocalizedStringKey = "thismac.show", disabled: Bool = false,
+                                      action: ((ThisMacBoard.Row) -> Void)? = nil) -> some View {
         if !rows.isEmpty {
             VStack(alignment: .leading, spacing: Space.s) {
-                HStack(spacing: Space.xs) {
-                    Circle().fill(tint).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
-                    Text(title).font(.sectionTitle).accessibilityAddTraits(.isHeader)
-                }
+                Text(title).font(.sectionTitle).foregroundStyle(Color.textSecondary).accessibilityAddTraits(.isHeader)
                 card(rows) { row in
                     HStack(spacing: Space.m) {
+                        Circle().fill(Self.dot(row)).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(verbatim: row.title).font(.body.weight(.semibold)).lineLimit(2)
                             Text(verbatim: line(row)).font(.subheadline).foregroundStyle(Color.textSecondary).lineLimit(2)
                         }
                         Spacer(minLength: Space.s)
-                        Button(button) { action(row) }
+                        Button(button) { if let action { action(row) } else { selected = row.id } }
                             .disabled(disabled)
                             .accessibilityLabel(Text(button) + Text(verbatim: ": " + row.title))
                             .accessibilityIdentifier("thismac.row.\(row.id.uuidString)")
@@ -275,6 +309,9 @@ struct ThisMacView: View {
             case .waitingForAnswer:
                 parts.append(String(localized: model.offline ? "thismac.line.answerOffline" : "thismac.line.answer"))
             case .queued: parts.append(String(localized: "thismac.line.queued"))
+            case .planned(let at):
+                let time = Calendar.current.isDateInToday(at) ? Self.time(at) : at.formatted(date: .abbreviated, time: .shortened)
+                parts.append(String(localized: "thismac.line.planned \(time)"))
             case .finished(let at, let minutes, let review):
                 parts.append(at.map { String(localized: "thismac.line.doneAt \(Self.time($0))") } ?? String(localized: "thismac.line.done"))
                 if let minutes { parts.append(minutes == 1 ? String(localized: "thismac.minute") : String(localized: "thismac.minutes \(minutes)")) }
@@ -288,8 +325,10 @@ struct ThisMacView: View {
         return parts.joined(separator: " · ")
     }
 
-    private func open(_ taskID: UUID) {
-        if let task = app.tasks.first(where: { $0.id == taskID }) { app.path = [task] }
+    /// Always leads somewhere: a card that is not loaded yet is opened by its id and loads there.
+    private func open(_ row: ThisMacBoard.Row) {
+        let known = app.tasks.first { $0.id == row.taskID }
+        app.path = [known ?? TodoTask(id: row.taskID, projectID: row.projectID, title: row.title)]
     }
 
     // MARK: Detail
@@ -312,6 +351,11 @@ struct ThisMacView: View {
                     Spacer(minLength: 0)
                 }
             }
+        } else if row.cancel == .none, case .finished = row.line {
+            Text("thismac.steps.none").font(.subheadline).foregroundStyle(Color.textSecondary)
+        }
+        if model.cancelUnreached.contains(row.id) {
+            ThisMacBanner(tint: .dueOverdue, title: "thismac.cancelUnreached", text: "thismac.cancelUnreachedText")
         }
         switch row.cancel {
         case .cancelling:
@@ -322,14 +366,15 @@ struct ThisMacView: View {
         case .confirmed:
             ThisMacBanner(tint: .dueToday, symbol: "checkmark.circle.fill", title: "thismac.cancelled", text: "thismac.cancelledText")
         case .none:
-            if row.canCancel, !model.agents.forbidden {
+            if row.canCancel {
                 Button("thismac.cancel") { confirming = row }
-                    .foregroundStyle(Color.dueOverdue)
-                    .disabled(model.offline && row.runID == nil)
+                    .buttonStyle(ThisMacFilledButton(fill: cardFill, text: .dueOverdue, border: .hairline))
+                    .disabled(readOnly || (model.offline && row.runID == nil))
                     .accessibilityIdentifier("thismac.cancel")
+                if readOnly { Text("thismac.cancelReadOnly").font(.footnote).foregroundStyle(Color.textSecondary) }
             }
         }
-        if app.tasks.contains(where: { $0.id == row.taskID }) { Button("thismac.openCard") { open(row.taskID) } }
+        Button("thismac.openCard") { open(row) }.accessibilityIdentifier("thismac.openCard")
     }
 
     private struct StepLine: Identifiable { let id: Int; let step: ThisMacSnapshot.Step }
@@ -347,7 +392,7 @@ struct ThisMacView: View {
         } else {
             card(list) { folder in
                 HStack(spacing: Space.m) {
-                    ProjectDot(id: folder.projectID, size: 10)
+                    Circle().fill(Color.dueToday).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(verbatim: app.projects.first { $0.id == folder.projectID }?.name ?? folder.label).font(.body.weight(.semibold))
                         Text(verbatim: [folder.folder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? String(localized: "thismac.folders.unknown"),
@@ -370,7 +415,7 @@ struct ThisMacView: View {
     }
 
     private var entries: [Entry] {
-        var all: [(Date, Color, String, String?)] = model.board.finished.compactMap { row in
+        var all: [(Date, Color, String, String?)] = (model.board.finished + model.board.stopped).compactMap { row in
             switch row.line {
             case .finished(let at?, _, _): (at, .dueToday, row.title, line(row))
             case .failed(let at?): (at, .dueOverdue, row.title, line(row))
@@ -426,7 +471,7 @@ struct ThisMacView: View {
                     control(setting, s)
                 }
             }
-            .disabled(model.busy)
+            .disabled(model.busy || readOnly)
         } else {
             empty("thismac.settings.empty", "thismac.settings.emptyText")
         }
@@ -464,11 +509,11 @@ struct ThisMacView: View {
     @ViewBuilder private func control(_ setting: Setting, _ s: ThisMacSnapshot) -> some View {
         switch setting {
         case .pairing:
-            Button("thismac.unpair") { confirmUnpair = true }.disabled(model.device == nil || model.offline || model.agents.forbidden)
+            Button("thismac.unpair") { confirmUnpair = true }.disabled(model.device == nil || model.offline)
         case .planned:
             toggle("thismac.planned", s.plannedStarts) { $0 ? (confirmPlanned = true) : act(.plannedStarts(false)) }
         case .disk:
-            Text(verbatim: s.diskFreeGB.map { String(localized: "thismac.chip.disk \($0)") } ?? "–").foregroundStyle(Color.textSecondary)
+            Text(verbatim: s.diskFreeGB.map { String(localized: "thismac.disk.value \($0)") } ?? "–").foregroundStyle(Color.textSecondary)
         case .cores:
             Picker("thismac.cores", selection: Binding(get: { s.pCores }, set: { act(.pCores($0)) })) {
                 ForEach([0, 2, 4, 6], id: \.self) { Text(verbatim: "\($0)").tag($0) }
@@ -488,25 +533,25 @@ struct ThisMacView: View {
 
     // MARK: First start
 
+    /// Pairing and folder access from here are a later package; the page only promises what works today.
     @ViewBuilder private var setup: some View {
         Text("thismac.setup.intro").foregroundStyle(Color.textSecondary)
         card([1, 2].map(SetupStep.init)) { step in
             HStack(alignment: .top, spacing: Space.m) {
                 Text(verbatim: "\(step.id)").font(.body.weight(.semibold)).frame(width: Space.xl, height: Space.xl)
-                    .background(Color.canvas, in: Circle()).overlay(Circle().stroke(Color.hairline))
+                    .overlay(Circle().stroke(Color.hairline))
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(step.id == 1 ? "thismac.setup.pair" : "thismac.setup.folder").font(.body.weight(.semibold))
                     Text(step.id == 1 ? "thismac.setup.pairText" : "thismac.setup.folderText").font(.subheadline).foregroundStyle(Color.textSecondary)
+                    Text(verbatim: step.id == 1 ? "todo-runner pair \(app.serverURL) <Code>" : "todo-runner approve <Ordner>")
+                        .font(.footnote.monospaced()).textSelection(.enabled)
                 }
                 Spacer(minLength: Space.s)
                 if step.id == 1 {
-                    SettingsLink { Text("thismac.setup.pairButton") }.buttonStyle(.borderedProminent).tint(.blue)
-                } else {
-                    Button("thismac.setup.folderButton") {}.disabled(true)
+                    SettingsLink { Text("thismac.setup.pairButton") }.buttonStyle(ThisMacFilledButton.primary).disabled(readOnly)
                 }
             }
         }
-        Text("thismac.setup.note").font(.footnote).foregroundStyle(Color.textSecondary)
     }
 
     private struct SetupStep: Identifiable { let id: Int }
@@ -520,7 +565,7 @@ struct ThisMacView: View {
                 row(item).padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        .background(cardFill, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.hairline))
     }
 
@@ -565,21 +610,53 @@ struct ThisMacBanner: View {
     var action: LocalizedStringKey?
     var perform: () -> Void = {}
 
+    /// Grey states stay neutral; problems speak in their colour, warnings on yellow.
+    private var neutral: Bool { tint == .textSecondary }
+
     var body: some View {
         AdaptiveStack(spacing: Space.m) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(title).font(.body.weight(.semibold))
-                Text(text).font(.subheadline).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(neutral ? Color.primary : tint)
+                Text(text).font(.subheadline).foregroundStyle(neutral ? Color.textSecondary : tint)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Space.s)
-            if let action { Button(action, action: perform).buttonStyle(.borderedProminent).tint(.blue) }
+            if let action { Button(action, action: perform).buttonStyle(ThisMacFilledButton.primary) }
         }
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(tint.opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        .background(tint == .dueTomorrow ? Color.yellow.opacity(0.18) : tint.opacity(0.11),
+                    in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("thismac.banner")
+    }
+}
+
+/// Fixed fills, so the contrast does not depend on the system accent: white on both stays above 4.5:1 in light and dark.
+struct ThisMacFilledButton: ButtonStyle {
+    var fill: Color
+    var text: Color = .white
+    var border: Color = .clear
+
+    static let primary = ThisMacFilledButton(fill: Color(red: 0.04, green: 0.38, blue: 0.82))
+    static let destructive = ThisMacFilledButton(fill: Color(red: 0.78, green: 0.14, blue: 0.11))
+
+    func makeBody(configuration: Configuration) -> some View { Label(style: self, configuration: configuration) }
+
+    private struct Label: View {
+        @Environment(\.isEnabled) private var enabled
+        let style: ThisMacFilledButton
+        let configuration: Configuration
+
+        var body: some View {
+            configuration.label
+                .padding(.horizontal, Space.m).padding(.vertical, Space.xs)
+                .foregroundStyle(style.text)
+                .background(style.fill, in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Radius.s, style: .continuous).stroke(style.border))
+                .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.8 : 1)
+        }
     }
 }
 
@@ -595,7 +672,7 @@ struct ThisMacCancelConfirm: View {
                 Spacer()
                 Button("thismac.back", action: back).keyboardShortcut(.cancelAction)
                 Button("thismac.cancelNow", action: confirm)
-                    .buttonStyle(.borderedProminent).tint(.dueOverdue)
+                    .buttonStyle(ThisMacFilledButton.destructive)
                     .accessibilityIdentifier("thismac.confirm")
             }
         }
@@ -613,6 +690,7 @@ enum ThisMacPreviewData {
     static let binding = UUID(uuidString: "44444444-4444-4444-4444-444444444444")!
     static let running = UUID(uuidString: "55555555-5555-5555-5555-555555555555")!
     static let run = UUID(uuidString: "66666666-6666-6666-6666-666666666666")!
+    static let finished = UUID(uuidString: "88888888-8888-8888-8888-888888888888")!
     static let project = UUID(uuidString: ServerPreviewData.project)!
     static let tasks = (0..<4).map { UUID(uuidString: "7777777\($0)-7777-7777-7777-777777777777")! }
 
@@ -623,12 +701,15 @@ enum ThisMacPreviewData {
         let open: [String: Any] = ["runID": run.uuidString, "jobID": running.uuidString, "taskID": tasks[0].uuidString,
                                    "phase": "running", "folder": NSHomeDirectory() + "/Projekte/todolino",
                                    "leaseUntil": at(-11), "steps": [step(12, "Gestartet"), step(9, "Dateien geändert"), step(2, "Tests laufen")]]
+        let closed: [String: Any] = ["runID": UUID().uuidString, "jobID": finished.uuidString, "taskID": tasks[2].uuidString,
+                                     "phase": "closed", "folder": NSHomeDirectory() + "/Projekte/todolino",
+                                     "leaseUntil": at(40), "steps": [step(58, "Gestartet"), step(44, "Tests laufen")]]
         var value: [String: Any] = [
             "checkedAt": at(1), "accounts": 3, "accountsLevel": "gruen", "diskFreeGB": 86, "diskLevel": "gruen",
             "loadPct": 36, "watts": 24, "loadLevel": "gruen", "plannedStarts": false, "pCores": 2, "powerLimit": true,
             "autostart": true, "signedIn": true, "signInState": "angemeldet",
             "events": [["at": at(95), "kind": "kontowechsel", "text": "Claude-Konto gewechselt: Konto 2 → 3"]],
-            "runner": ["paired": true, "deviceID": device.uuidString, "runs": runs ? [open] : []],
+            "runner": ["paired": true, "deviceID": device.uuidString, "runs": runs ? [open, closed] : []],
             "bindings": [["id": binding.uuidString, "projectID": project.uuidString, "label": "Todolino",
                           "folder": NSHomeDirectory() + "/Projekte/todolino", "validation": "swift test"]],
         ]
@@ -652,7 +733,7 @@ enum ThisMacPreviewData {
         model.jobs = jobs ?? [
             job(running, 0, "running", "Anmeldung: Lesebreite für Formulare"),
             job(UUID(), 1, "waiting_for_answer", "Rückfrage zur Passkey-Wiederherstellung"),
-            job(UUID(), 2, "awaiting_review", "Kalender: Woche beginnt am Montag"),
+            job(finished, 2, "awaiting_review", "Kalender: Woche beginnt am Montag"),
         ]
         model.loaded = true
         return model

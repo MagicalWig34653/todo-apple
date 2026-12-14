@@ -72,6 +72,7 @@ public struct ThisMacStatus: Equatable, Sendable {
         case offline, paused
         case diskFull(Int), diskLow(Int)
         case accounts
+        case stale
         case check(String)
         case runner(String)
     }
@@ -86,6 +87,7 @@ public struct ThisMacStatus: Equatable, Sendable {
         else if let problem = s?.runnerError { banner = .runner(problem) }
         else if s?.accountsLevel == "rot" { banner = .accounts }
         else if s?.pausedSince != nil { banner = .paused }
+        else if s?.statusProblem != nil { banner = .stale }
         else if s?.diskLevel == "gelb" { banner = .diskLow(s?.diskFreeGB ?? 0) }
         else { banner = nil }
 
@@ -107,6 +109,7 @@ public struct ThisMacBoard: Equatable, Sendable {
         case unclear(last: Date?)
         case waitingForAnswer
         case queued
+        case planned(Date)
         case finished(at: Date?, minutes: Int?, review: Bool)
         case failed(at: Date?)
         case cancelled(at: Date?)
@@ -131,13 +134,15 @@ public struct ThisMacBoard: Equatable, Sendable {
     public var waiting: [Row] = []
     public var queued: [Row] = []
     public var finished: [Row] = []
+    /// Abgebrochen oder fehlgeschlagen: nie unter „Fertig“.
+    public var stopped: [Row] = []
 
-    public var isEmpty: Bool { running.isEmpty && waiting.isEmpty && queued.isEmpty && finished.isEmpty }
-    public func row(_ id: UUID) -> Row? { (running + waiting + queued + finished).first { $0.id == id } }
+    public var isEmpty: Bool { (running + waiting + queued + finished + stopped).isEmpty }
+    public func row(_ id: UUID) -> Row? { (running + waiting + queued + finished + stopped).first { $0.id == id } }
 
     /// `deviceBindings` nil: unbekannt, welcher Mac das ist; dann bleiben alle Aufträge sichtbar.
     public init(jobs: [AgentJobListItem], snapshot: ThisMacSnapshot?, deviceBindings: Set<UUID>?,
-                cancelRequested: Set<UUID>, offline: Bool = false) {
+                cancelRequested: Set<UUID>, offline: Bool = false, planned: [UUID: Date] = [:]) {
         let runs = Dictionary((snapshot?.runner?.runs ?? []).map { ($0.jobID, $0) }, uniquingKeysWith: { a, b in
             a.phase == "closed" ? b : a
         })
@@ -164,7 +169,7 @@ public struct ThisMacBoard: Equatable, Sendable {
                 }
             }
             else if job.state == "waiting_for_answer" { line = .waitingForAnswer }
-            else if job.state == "queued" { line = .queued }
+            else if job.state == "queued" { line = planned[job.taskID].map(Line.planned) ?? .queued }
             else if job.state == "failed" { line = .failed(at: last) }
             else if job.state == "cancelled" { line = .cancelled(at: last) }
             else {
@@ -178,6 +183,7 @@ public struct ThisMacBoard: Equatable, Sendable {
             if cancel == .cancelling || unclear || job.state == "running" || job.state == "claimed" { running.append(row) }
             else if job.state == "waiting_for_answer" { waiting.append(row) }
             else if job.state == "queued" { queued.append(row) }
+            else if job.state == "failed" || job.state == "cancelled" { stopped.append(row) }
             else { finished.append(row) }
         }
     }

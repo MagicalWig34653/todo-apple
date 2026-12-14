@@ -97,6 +97,7 @@ struct ThisMacAction: Encodable, Equatable {
     var server: String?
 
     static let pause = Self(action: "pause"), resume = Self(action: "resume"), signOut = Self(action: "signOut")
+    static let check = Self(action: "check")
     static func cancel(_ run: UUID) -> Self { Self(action: "cancel", runID: run.uuidString) }
     static func plannedStarts(_ on: Bool) -> Self { Self(action: "plannedStarts", on: on) }
     static func powerLimit(_ on: Bool) -> Self { Self(action: "powerLimit", on: on) }

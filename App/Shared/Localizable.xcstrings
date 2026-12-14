@@ -17610,7 +17610,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abbrechen, koppeln und Ordner freigeben darf nur, wer Agenten starten darf."
+            "value": "Ändern darf hier nur, wer Agenten starten darf."
           }
         }
       }
@@ -17695,22 +17695,12 @@
         }
       }
     },
-    "thismac.diskLow": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speicher wird knapp"
-          }
-        }
-      }
-    },
     "thismac.diskLowText": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Geplante Aufträge warten."
+            "value": "Geplante Aufträge starten erst wieder ab 50 GB frei."
           }
         }
       }
@@ -17760,7 +17750,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 Claude-Konto nutzbar"
+            "value": "**1** Claude-Konto nutzbar"
           }
         }
       }
@@ -17770,7 +17760,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld Claude-Konten nutzbar"
+            "value": "**%lld** Claude-Konten nutzbar"
           }
         }
       }
@@ -17780,7 +17770,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld GB frei"
+            "value": "**%lld GB frei**"
           }
         }
       }
@@ -17790,7 +17780,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rechner %lld %% Last"
+            "value": "Rechner **%lld %% Last**"
           }
         }
       }
@@ -18640,7 +18630,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Einstellungen unter „Runner“ bekommst du einen Code für diesen Mac."
+            "value": "Heute noch mit Code: Hol ihn in den Einstellungen unter „Runner“ und gib im Terminal ein:"
           }
         }
       }
@@ -18650,7 +18640,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mac koppeln"
+            "value": "Einstellungen öffnen"
           }
         }
       }
@@ -18670,27 +18660,117 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur in freigegebenen Ordnern darf gearbeitet werden."
+            "value": "Nur in freigegebenen Ordnern darf gearbeitet werden. Heute geht das noch im Terminal:"
           }
         }
       }
     },
-    "thismac.setup.folderButton": {
+    "thismac.disk.value %lld": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ordner wählen …"
+            "value": "%lld GB frei"
           }
         }
       }
     },
-    "thismac.setup.note": {
+    "thismac.diskLow %lld": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Schritt 2 wird aktiv, sobald der Mac gekoppelt ist."
+            "value": "Speicher wird knapp: noch %lld GB frei"
+          }
+        }
+      }
+    },
+    "thismac.stale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand veraltet"
+          }
+        }
+      }
+    },
+    "thismac.staleText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Prüfung um %@. Die Werte können falsch sein."
+          }
+        }
+      }
+    },
+    "thismac.check.now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt prüfen"
+          }
+        }
+      }
+    },
+    "thismac.section.stopped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht fertig"
+          }
+        }
+      }
+    },
+    "thismac.line.planned %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geplant %@"
+          }
+        }
+      }
+    },
+    "thismac.steps.none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Schritte gespeichert. Das Ergebnis steht an der Karte."
+          }
+        }
+      }
+    },
+    "thismac.cancelUnreached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen ist nicht angekommen"
+          }
+        }
+      }
+    },
+    "thismac.cancelUnreachedText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weder Todolino noch die Menüleiste haben geantwortet. Der Agent kann noch laufen. Versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "thismac.cancelReadOnly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen darf nur, wer Agenten starten darf."
           }
         }
       }
