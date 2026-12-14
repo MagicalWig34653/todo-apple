@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 14.12.2026 – Pflege-Runde (f-8284d237, nur gelesen, kein App-Code)
+
+- Bericht außerhalb des Repos: `orchestrator/runtime/pflege/pflege-todo-apple-20261214.md`. Drei Kartenvorschläge (Board in diesem Lauf nicht angemeldet, noch anzulegen): `CallCoordinator.conversation` wird nie gesetzt (angenommener Anruf endet ohne Gespräch); Runner-Fehlerzuordnung und Lease-Schleife doppelt; fünf unbenutzte Deklarationen.
+- Kein Build, keine Tests, kein TestFlight.
+
 ## 14.12.2026 – Eine Datums-Regel für App und Runner (EDAE9C55, f-b1ca7093)
 
 - Neu: `TodoCore/Sources/TodoDates/ISODate.swift`; `APIClient`, `RunnerServer`, `BrainChannel`, `Schedule` und das Runner-Log nutzen sie. Verhalten unverändert. Entscheidungen (auch `Question`, Runner ohne `TodoCore`): `docs/entscheidungen.md`.
