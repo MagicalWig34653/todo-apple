@@ -364,7 +364,7 @@ struct ThisMacView: View {
                 Text("thismac.cancelling").foregroundStyle(Color.textSecondary)
             }
         case .confirmed:
-            ThisMacBanner(tint: .dueToday, symbol: "checkmark.circle.fill", title: "thismac.cancelled", text: "thismac.cancelledText")
+            ThisMacBanner(tint: .dueToday, symbol: "checkmark", title: "thismac.cancelled", text: "thismac.cancelledText")
         case .none:
             if row.canCancel {
                 Button("thismac.cancel") { confirming = row }
@@ -604,7 +604,7 @@ struct ThisMacView: View {
 
 struct ThisMacBanner: View {
     let tint: Color
-    var symbol = "exclamationmark.triangle.fill"
+    var symbol = "exclamationmark.triangle"
     let title: LocalizedStringKey
     let text: LocalizedStringKey
     var action: LocalizedStringKey?
