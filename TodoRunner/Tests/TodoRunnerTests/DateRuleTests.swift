@@ -44,3 +44,18 @@ final class DateRuleTests: XCTestCase {
         XCTAssertEqual(ISODate.string(date, milliseconds: true), "2026-12-14T10:00:00.123Z")
     }
 }
+
+/// Real backend, no `claude`: the dates of a claimed run pass the runner decoder.
+final class LiveDateRuleTests: XCTestCase {
+    func testClaimedRunDatesFromRealBackend() async throws {
+        try XCTSkipUnless(LiveBackend.configured, "needs RUNNER_LIVE_BASE_URL (fresh backend)")
+        let fixture = try Fixture()
+        defer { fixture.cleanup() }
+        let admin = try await LiveBackend.register(baseURL: LiveBackend.fromEnvironment(), token: "dev-bootstrap-only",
+                                                   displayName: "Date E2E")
+        let world = try await LiveWorld.make(fixture: fixture, admin: admin)
+        let (_, jobID) = try await world.release(title: "Dates", mode: .clarify, scope: "none")
+        let run = try await world.server.claim(jobID: XCTUnwrap(UUID(uuidString: jobID)))
+        XCTAssertEqual(run.leaseUntil.timeIntervalSinceNow, 90, accuracy: 60)
+    }
+}
