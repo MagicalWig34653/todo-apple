@@ -1,3 +1,4 @@
+import TodoDates
 import XCTest
 @testable import TodoCore
 @testable import TodoRunner
@@ -30,4 +31,16 @@ final class DateRuleTests: XCTestCase {
     func testAppDecoder() throws { try check(APIClient.decoder, "APIClient") }
 
     func testRunnerDecoder() throws { try check(URLSessionRunnerServer.makeDecoder(), "RunnerServer") }
+
+    func testSharedRule() throws {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .serverDate
+        try check(decoder, "TodoDates")
+    }
+
+    func testSharedWriting() {
+        let date = Date(timeIntervalSince1970: 1_797_242_400.123)
+        XCTAssertEqual(ISODate.string(date), "2026-12-14T10:00:00Z")
+        XCTAssertEqual(ISODate.string(date, milliseconds: true), "2026-12-14T10:00:00.123Z")
+    }
 }

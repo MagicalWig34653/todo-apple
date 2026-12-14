@@ -1,3 +1,4 @@
+import TodoDates
 import XCTest
 @testable import TodoCore
 
@@ -27,7 +28,7 @@ final class BrainChannelTests: XCTestCase {
         let n = next.map { #""\#($0)""# } ?? "null"
         let data = Data(#"{"items":[\#(items.joined(separator: ","))],"nextCursor":\#(n)}"#.utf8)
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601WithMillis
+        decoder.dateDecodingStrategy = .serverDate
         return try! decoder.decode(BrainMessagePage.self, from: data)
     }
 
@@ -40,7 +41,7 @@ final class BrainChannelTests: XCTestCase {
             message(kind: "future_kind", author: "robot"),
         ].joined(separator: ",") + "]"
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601WithMillis
+        decoder.dateDecodingStrategy = .serverDate
         let items = try decoder.decode([BrainMessage].self, from: Data(json.utf8))
         XCTAssertEqual(items.map(\.kind), [.text, .voiceIn, .voiceOut, .status, BrainMessageKind(rawValue: "future_kind")])
         XCTAssertTrue(items[0].isMine)
@@ -97,7 +98,7 @@ final class BrainChannelTests: XCTestCase {
 
     private func decode(_ json: String) throws -> BrainMessage {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601WithMillis
+        decoder.dateDecodingStrategy = .serverDate
         return try decoder.decode(BrainMessage.self, from: Data(json.utf8))
     }
 
@@ -254,17 +255,5 @@ final class BrainChannelTests: XCTestCase {
         let id = UUID()
         store.save(VoiceConsentRecord(version: VoiceConsent.currentVersion - 1, acceptedAt: Date()), account: id, server: "s")
         XCTAssertFalse(store.isGranted(account: id, server: "s"))
-    }
-}
-
-extension JSONDecoder.DateDecodingStrategy {
-    /// Server dates with fractional seconds (test helper; the client's own decoder accepts both forms).
-    static let iso8601WithMillis = JSONDecoder.DateDecodingStrategy.custom { decoder in
-        let raw = try decoder.singleValueContainer().decode(String.self)
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let plain = ISO8601DateFormatter()
-        guard let date = f.date(from: raw) ?? plain.date(from: raw) else { throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: raw)) }
-        return date
     }
 }
