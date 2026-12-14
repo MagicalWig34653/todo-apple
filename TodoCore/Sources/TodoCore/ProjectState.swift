@@ -190,12 +190,20 @@ public struct AgentJob: Codable, Sendable, Equatable, Identifiable {
     public let id: UUID
     public let taskID: UUID
     public let projectID: UUID
+    /// The device connection the job was released to.
+    public let bindingID: UUID?
     /// `clarify` or `implement`.
     public let mode: String
     /// `queued`, `claimed`, `running`, `waiting_for_answer`, `awaiting_review`, `succeeded`, `failed`, `cancelled`.
     public let state: String
     public let progress: String?
     public let result: AgentJobResult?
+
+    public init(id: UUID, taskID: UUID, projectID: UUID, bindingID: UUID? = nil, mode: String, state: String,
+                progress: String?, result: AgentJobResult?) {
+        self.id = id; self.taskID = taskID; self.projectID = projectID; self.bindingID = bindingID
+        self.mode = mode; self.state = state; self.progress = progress; self.result = result
+    }
 }
 
 public struct AgentJobListItem: Codable, Sendable, Equatable, Identifiable {
@@ -204,6 +212,10 @@ public struct AgentJobListItem: Codable, Sendable, Equatable, Identifiable {
     public let projectName: String
     public let createdAt: Date?
     public var id: UUID { job.id }
+
+    public init(job: AgentJob, taskTitle: String, projectName: String, createdAt: Date?) {
+        self.job = job; self.taskTitle = taskTitle; self.projectName = projectName; self.createdAt = createdAt
+    }
 }
 
 public struct AgentJobList: Codable, Sendable, Equatable {
@@ -297,6 +309,11 @@ extension APIClient {
 
     public func agentDevices() async throws -> [RunnerDevice] {
         try await send("GET", "v1/agents/devices")
+    }
+
+    /// Cancels a job (human session). The runner stops its process and confirms separately.
+    public func stopAgentJob(_ id: UUID) async throws {
+        let _: AgentJob = try await send("POST", "v1/agents/jobs/\(pid(id))/stop")
     }
 
     /// Jobs of the account's own projects (403 for a visible foreign project). Newest release first.
