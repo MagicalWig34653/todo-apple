@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 14.12.2026 – Mac-App Paket 3: „Dieser Mac“ (1A4018E5, f-ef8a7446)
+
+- Mac: Seite „Dieser Mac“ (Aufträge, Ordner, Verlauf, Einstellungen; Anhalten, Abbrechen) ersetzt „Agenten & Runner“; braucht „Todolino Wächter“ mit Protokoll 3 (Repo todolino-waechter, gleicher Zweigname) und einen neuen `todo-runner` (`scripts/install-runner.sh`). Beides ist noch nicht installiert, kein TestFlight-Upload.
+- Geprüft: TodoCore 853, Runner 185, Mac 119 Tests, iOS-Build; Ende zu Ende mit signierter App, Menüleiste, echtem Runner und Testserver (`scripts/mac-watchdog-e2e.sh`), nur der Agent ist ein Stellvertreter-Skript.
+- Offen: Koppeln und Ordner freigeben in der Seite (Paket 4).
+
 ## 14.12.2026 – Eine Datums-Regel für App und Runner (EDAE9C55, f-b1ca7093)
 
 - Neu: `TodoCore/Sources/TodoDates/ISODate.swift`; `APIClient`, `RunnerServer`, `BrainChannel`, `Schedule` und das Runner-Log nutzen sie. Verhalten unverändert. Entscheidungen (auch `Question`, Runner ohne `TodoCore`): `docs/entscheidungen.md`.

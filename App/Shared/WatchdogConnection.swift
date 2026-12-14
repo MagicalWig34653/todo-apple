@@ -2,96 +2,63 @@
 import AppKit
 import Foundation
 import Network
+import TodoCore
 
-struct WatchdogStatus: Equatable {
-    enum Health: UInt8 {
-        case unknown = 0
-        case green = 1
-        case yellow = 2
-        case red = 3
-    }
-
-    enum Reason: UInt8 {
-        case none = 0, disk = 1, claude = 2, codex = 3, stale = 4, missingData = 5, invalidData = 6
-    }
-
-    let reason: Reason
-    let health: Health
-    let checkedAt: Date?
-
-    init(health: Health, checkedAt: Date?, reason: Reason = .none) {
-        self.reason = reason
-        self.health = health
-        self.checkedAt = checkedAt
-    }
-
-    // v2: health, eight big-endian Unix timestamp bytes (zero means absent), then the reason.
-    static let responseLength = 10
-    static let protocolVersion = 2
-
-    init?(bytes: Data) {
-        guard bytes.count == Self.responseLength, let tag = bytes.first, let health = Health(rawValue: tag),
-              let reasonTag = bytes.last, let reason = Reason(rawValue: reasonTag) else { return nil }
-        let seconds = bytes.dropFirst().dropLast().reduce(UInt64.zero) { ($0 << 8) | UInt64($1) }
-        let checkedAt = seconds == 0 ? nil : Date(timeIntervalSince1970: TimeInterval(seconds))
-        self.init(health: health, checkedAt: checkedAt, reason: reason)
-    }
-}
-
+/// The socket of the menu bar app („Todolino Wächter“) in the shared app group: one request, one JSON answer.
 @MainActor
 enum WatchdogConnection {
-    enum Command: UInt8 {
-        case status = 0x53
-        case refresh = 0x52
-    }
-
     enum ConnectionError: Error {
         case unavailable
         case invalidResponse
     }
 
-    static func send(_ command: Command) async throws -> WatchdogStatus {
+    /// `action` nil reads the state; otherwise the fixed action is performed and the new state comes back.
+    static func send(_ action: ThisMacAction? = nil) async throws -> ThisMacSnapshot {
         guard let group = Bundle.main.object(forInfoDictionaryKey: "WatchdogAppGroup") as? String,
               !group.hasPrefix("."),
               let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) else {
             throw ConnectionError.unavailable
         }
-        let path = container.appendingPathComponent("v1").path
-        let connection = NWConnection(to: .unix(path: path), using: .tcp)
-        return try await withCheckedThrowingContinuation { continuation in
-            Exchange(connection: connection, continuation: continuation).start(command)
+        var request = Data([0x44])  // "D"
+        if let action { request = Data([0x41]) + (try JSONEncoder().encode(action)) + Data([0x0A]) }  // "A" …\n
+        let connection = NWConnection(to: .unix(path: container.appendingPathComponent("v1").path), using: .tcp)
+        let data = try await withCheckedThrowingContinuation { continuation in
+            Exchange(connection: connection, continuation: continuation).start(request)
         }
+        do { return try ThisMacSnapshot.decode(data) } catch { throw ConnectionError.invalidResponse }
     }
 
     @MainActor
     private final class Exchange {
         private let connection: NWConnection
-        private var continuation: CheckedContinuation<WatchdogStatus, Error>?
+        private var continuation: CheckedContinuation<Data, Error>?
+        private var answer = Data()
 
-        init(connection: NWConnection, continuation: CheckedContinuation<WatchdogStatus, Error>) {
+        init(connection: NWConnection, continuation: CheckedContinuation<Data, Error>) {
             self.connection = connection
             self.continuation = continuation
         }
 
-        func start(_ command: Command) {
+        func start(_ request: Data) {
             // Callbacks are serialized on the main queue. Retain the exchange until it completes or times out.
             connection.stateUpdateHandler = { [self] state in
                 MainActor.assumeIsolated {
                     switch state {
-                    case .ready: send(command)
+                    case .ready: send(request)
                     case .failed, .waiting, .cancelled: finish(.failure(ConnectionError.unavailable))
                     default: break
                     }
                 }
             }
             connection.start(queue: .main)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in
+            // The menu bar may have to ask the runner first (doctor, pause).
+            DispatchQueue.main.asyncAfter(deadline: .now() + 25) { [weak self] in
                 self?.finish(.failure(ConnectionError.unavailable))
             }
         }
 
-        private func send(_ command: Command) {
-            connection.send(content: Data([command.rawValue]), completion: .contentProcessed { [weak self] error in
+        private func send(_ request: Data) {
+            connection.send(content: request, completion: .contentProcessed { [weak self] error in
                 MainActor.assumeIsolated {
                     if error == nil { self?.receive() }
                     else { self?.finish(.failure(ConnectionError.unavailable)) }
@@ -100,19 +67,18 @@ enum WatchdogConnection {
         }
 
         private func receive() {
-            connection.receive(minimumIncompleteLength: WatchdogStatus.responseLength, maximumLength: WatchdogStatus.responseLength) {
-                [weak self] data, _, _, error in
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 1 << 16) { [weak self] data, _, isComplete, error in
                 MainActor.assumeIsolated {
-                    if let data, let status = WatchdogStatus(bytes: data), error == nil {
-                        self?.finish(.success(status))
-                    } else {
-                        self?.finish(.failure(ConnectionError.invalidResponse))
-                    }
+                    guard let self else { return }
+                    if let data { self.answer.append(data) }
+                    if isComplete { self.finish(self.answer.isEmpty ? .failure(ConnectionError.invalidResponse) : .success(self.answer)) }
+                    else if error != nil || self.answer.count > 4 << 20 { self.finish(.failure(ConnectionError.invalidResponse)) }
+                    else { self.receive() }
                 }
             }
         }
 
-        private func finish(_ result: Result<WatchdogStatus, Error>) {
+        private func finish(_ result: Result<Data, Error>) {
             guard let continuation else { return }
             self.continuation = nil
             connection.stateUpdateHandler = nil
@@ -121,6 +87,24 @@ enum WatchdogConnection {
         }
     }
 }
+
+/// The fixed actions the menu bar accepts (`AppAktion` in the Wächter).
+struct ThisMacAction: Encodable, Equatable {
+    let action: String
+    var runID: String?
+    var on: Bool?
+    var value: Int?
+    var server: String?
+
+    static let pause = Self(action: "pause"), resume = Self(action: "resume"), signOut = Self(action: "signOut")
+    static func cancel(_ run: UUID) -> Self { Self(action: "cancel", runID: run.uuidString) }
+    static func plannedStarts(_ on: Bool) -> Self { Self(action: "plannedStarts", on: on) }
+    static func powerLimit(_ on: Bool) -> Self { Self(action: "powerLimit", on: on) }
+    static func autostart(_ on: Bool) -> Self { Self(action: "autostart", on: on) }
+    static func pCores(_ value: Int) -> Self { Self(action: "pCores", value: value) }
+    static func signIn(_ server: String) -> Self { Self(action: "signIn", server: server) }
+}
+
 enum WatchdogInstallation: Equatable {
     case missing
     case outdated
@@ -128,6 +112,8 @@ enum WatchdogInstallation: Equatable {
     case running
 
     private static let identifier = "de.linolaske.waechter"
+    /// Version 3 added the JSON state and the actions of „Dieser Mac“.
+    static let protocolVersion = 3
 
     @MainActor
     static func locate() -> Self {
@@ -140,7 +126,7 @@ enum WatchdogInstallation: Equatable {
     static func classify(url: URL?, running: Bool) -> Self {
         guard let url else { return running ? .running : .missing }
         let version = Bundle(url: url)?.object(forInfoDictionaryKey: "WatchdogProtocolVersion") as? Int ?? 0
-        guard version >= WatchdogStatus.protocolVersion else { return .outdated }
+        guard version >= protocolVersion else { return .outdated }
         return running ? .running : .stopped(url)
     }
 

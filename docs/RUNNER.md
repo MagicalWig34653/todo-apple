@@ -17,7 +17,7 @@ Voraussetzungen: macOS 14 oder neuer, Claude Code installiert und angemeldet (`c
    - dauerhaft: `todo-runner run` (Abfrage alle 15 s, `TODO_RUNNER_INTERVAL` ändert das).
 6. Autostart (optional): `todo-runner launchd-plist` gibt einen LaunchAgent aus. Der Befehl installiert nichts. Aktivieren: Log-Ordner anlegen (`mkdir -p <Zustandsordner>/logs`), Ausgabe nach `~/Library/LaunchAgents/de.todo.runner.plist` speichern, `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/de.todo.runner.plist`. Entfernen: `launchctl bootout gui/$(id -u)/de.todo.runner`. Der Agent läuft in der Benutzersitzung, damit Schlüsselbund und Claude-Anmeldung verfügbar sind. Beim Beenden des Runners laufen gestartete `claude`-Prozesse weiter und werden beim nächsten Start wieder übernommen.
 
-Weitere Befehle: `validation` und `budget` (siehe Abschnitt Pipeline), `status` (Kopplung, Läufe, eingerichtete Befehle; `--json` für Rohdaten, funktioniert auch während der Runner läuft), `logs [-n 50]`, `release <Lauf-UUID>`, `bindings`.
+Weitere Befehle: `validation` und `budget` (siehe Abschnitt Pipeline), `status` (Kopplung, Läufe, eingerichtete Befehle; `--json` für Rohdaten, funktioniert auch während der Runner läuft), `logs [-n 50]`, `release <Lauf-UUID>`, `bindings`, `pause`/`resume` (keine neuen Aufträge annehmen; laufende arbeiten zu Ende), `cancel <Lauf-UUID>` (der laufende Runner beendet den Auftrag). `status`, `bindings` und `doctor` liefern mit `--json` die Daten für die Mac-Seite „Dieser Mac“; `status --json` ist ein Objekt (`paired`, `pausedSince`, `runs` mit `steps`), keine Liste mehr.
 
 Umgebungsvariablen: `TODO_RUNNER_HOME` (Zustandsordner, Standard `~/Library/Application Support/TodoRunner`), `TODO_RUNNER_CLAUDE` (Pfad der claude-CLI, Standard `~/.local/bin/claude`), `TODO_RUNNER_INTERVAL`, `TODO_RUNNER_SECRETS=file` (Token als 0600-Datei statt im Schlüsselbund, nur für Tests und Headless-Umgebungen).
 
@@ -81,4 +81,4 @@ Zuerst `todo-runner doctor`, dann `todo-runner status` und `todo-runner logs -n 
 
 ## Grenzen
 
-Nicht Teil des Runners: Screenshots an Aufgaben, Runner-Steuerung in der Mac-App, macOS-App-Sandbox, Erkennung der Bildschirmsperre (nicht nötig, siehe oben), Benachrichtigung bei Besitzverlust außer über den Auftragsstatus.
+Nicht Teil des Runners: Screenshots an Aufgaben, macOS-App-Sandbox, Erkennung der Bildschirmsperre (nicht nötig, siehe oben), Benachrichtigung bei Besitzverlust außer über den Auftragsstatus.

@@ -311,6 +311,11 @@ extension APIClient {
         try await send("GET", "v1/agents/devices")
     }
 
+    /// Unpairs a runner device (human session): it gets no more work and loses its access.
+    public func revokeAgentDevice(_ id: UUID) async throws {
+        try await sendNoContent("DELETE", "v1/agents/devices/\(pid(id))")
+    }
+
     /// Cancels a job (human session). The runner stops its process and confirms separately.
     public func stopAgentJob(_ id: UUID) async throws {
         let _: AgentJob = try await send("POST", "v1/agents/jobs/\(pid(id))/stop")
