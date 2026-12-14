@@ -12,7 +12,7 @@ private let installedClaude: String? = {
 
 /// Appends every request body to `argv[1]`, writes its port to `argv[2]` and answers each message with one short text.
 private let fakeAPI = #"""
-import http.server, json, sys
+import http.server, json, socketserver, sys
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def do_POST(self):
@@ -31,8 +31,10 @@ class H(http.server.BaseHTTPRequestHandler):
         self.send_header("content-length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
-s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
-with open(sys.argv[2], "w") as f: f.write(str(s.server_port))
+# Not HTTPServer: it resolves its own host name on bind, which stalls for many seconds on the CI runners.
+s = socketserver.ThreadingTCPServer(("127.0.0.1", 0), H)
+s.daemon_threads = True
+with open(sys.argv[2], "w") as f: f.write(str(s.server_address[1]))
 s.serve_forever()
 """#
 
