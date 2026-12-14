@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026 – Beleg `--safe-mode` für fremde Konten (3319A097, f-04cf728d)
+
+- Kein neuer App- oder Runner-Code: das Flag ist seit `9644f92` im Assistenten-Aufruf.
+- Neu: `AssistantSafeModeTests` (echte CLI, Schein-API): mit Flag weder globale noch übergeordnete `CLAUDE.md`, keine Hooks, Arbeitsordner leer und danach weg; Gegenprobe ohne Flag greift. `runner.yml` installiert die CLI dafür.
+- Offen: der installierte `~/.local/bin/todo-runner` wurde nicht angefasst.
+
 ## 14.12.2026 – Eine Datums-Regel für App und Runner (EDAE9C55, f-b1ca7093)
 
 - Neu: `TodoCore/Sources/TodoDates/ISODate.swift`; `APIClient`, `RunnerServer`, `BrainChannel`, `Schedule` und das Runner-Log nutzen sie. Verhalten unverändert. Entscheidungen (auch `Question`, Runner ohne `TodoCore`): `docs/entscheidungen.md`.
