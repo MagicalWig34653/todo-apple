@@ -1,4 +1,5 @@
 import Foundation
+import TodoDates
 
 // MARK: Calendar schedule (contracts/planning-ext.yaml 1.2.0, ADR 0033)
 //
@@ -243,7 +244,7 @@ extension APIClient {
     /// Cards with a start, due date or all-day assignment in `[from, to)` (at most 62 days), visible projects only.
     /// Done cards are included. `limit` 1 to 500 (server default 500); `ScheduleResponse.truncated` says if it was reached.
     public func schedule(from: Date, to: Date, projectID: UUID? = nil, limit: Int? = nil) async throws -> ScheduleResponse {
-        var query = [URLQueryItem(name: "from", value: Self.queryDate(from)), URLQueryItem(name: "to", value: Self.queryDate(to))]
+        var query = [URLQueryItem(name: "from", value: ISODate.string(from)), URLQueryItem(name: "to", value: ISODate.string(to))]
         if let projectID { query.append(.init(name: "projectID", value: projectID.uuidString)) }
         if let limit { query.append(.init(name: "limit", value: String(limit))) }
         do { return try await send("GET", "v1/planning/schedule", query: query) }
@@ -263,11 +264,5 @@ extension APIClient {
     public func updateSchedule(taskID: UUID, version: Int, _ patch: SchedulePatch) async throws -> PlanningTask {
         do { return try await send("PATCH", "v1/tasks/\(taskID.uuidString)/schedule", body: ScheduleUpdate(version: version, patch)) }
         catch let error as APIError { throw ScheduleError(error) }
-    }
-
-    private static func queryDate(_ date: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime]
-        return f.string(from: date)
     }
 }

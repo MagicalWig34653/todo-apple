@@ -5,9 +5,9 @@ name: Runner
 on:
   push:
     branches: [main]
-    paths: ['TodoRunner/**', '.github/workflows/runner.yml']
+    paths: ['TodoRunner/**', 'TodoCore/**', '.github/workflows/runner.yml']
   pull_request:
-    paths: ['TodoRunner/**', '.github/workflows/runner.yml']
+    paths: ['TodoRunner/**', 'TodoCore/**', '.github/workflows/runner.yml']
   workflow_dispatch:
 
 permissions:

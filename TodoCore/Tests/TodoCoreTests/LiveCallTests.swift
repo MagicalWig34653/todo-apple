@@ -1,3 +1,4 @@
+import TodoDates
 import XCTest
 @testable import TodoCore
 
@@ -20,12 +21,7 @@ extension LiveEtappe2Tests {
         }
         XCTAssertEqual(status, 201, String(decoding: data, as: UTF8.self))
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { d in
-            let raw = try d.singleValueContainer().decode(String.self)
-            let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = f.date(from: raw) ?? ISO8601DateFormatter().date(from: raw) { return date }
-            throw DecodingError.dataCorrupted(.init(codingPath: d.codingPath, debugDescription: raw))
-        }
+        decoder.dateDecodingStrategy = .serverDate
         return try decoder.decode(CallRecord.self, from: data)
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import TodoDates
 
 // MARK: Log file
 
@@ -27,7 +28,7 @@ public final class RunnerLogFile: @unchecked Sendable {
             if !FileManager.default.fileExists(atPath: url.path) {
                 FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
             }
-            let line = "\(ISO8601DateFormatter().string(from: date)) \(redactor.redact(message).replacingOccurrences(of: "\n", with: " "))\n"
+            let line = "\(ISODate.string(date)) \(redactor.redact(message).replacingOccurrences(of: "\n", with: " "))\n"
             guard let handle = try? FileHandle(forWritingTo: url) else { return }
             defer { try? handle.close() }
             _ = try? handle.seekToEnd()

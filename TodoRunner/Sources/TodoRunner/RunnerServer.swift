@@ -1,4 +1,5 @@
 import Foundation
+import TodoDates
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -59,17 +60,7 @@ public struct URLSessionRunnerServer: RunnerServer {
 
     static func makeDecoder() -> JSONDecoder {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let text = try decoder.singleValueContainer().decode(String.self)
-            let fractional = ISO8601DateFormatter()
-            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            if let date = fractional.date(from: text) { return date }
-            let plain = ISO8601DateFormatter()
-            plain.formatOptions = [.withInternetDateTime]
-            if let date = plain.date(from: text) { return date }
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
-                                                    debugDescription: "Invalid date \(text)"))
-        }
+        decoder.dateDecodingStrategy = .serverDate
         return decoder
     }
 

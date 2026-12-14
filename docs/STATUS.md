@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 14.12.2026 – Eine Datums-Regel für App und Runner (EDAE9C55, f-b1ca7093)
+
+- Neu: `TodoCore/Sources/TodoDates/ISODate.swift`; `APIClient`, `RunnerServer`, `BrainChannel`, `Schedule` und das Runner-Log nutzen sie. Verhalten unverändert. Entscheidungen (auch `Question`, Runner ohne `TodoCore`): `docs/entscheidungen.md`.
+- Geprüft: TodoCore 847 (51 übersprungen), TodoRunner 180 und 6 XCTest (Live-Test ohne Backend übersprungen), je 0 Fehler; gegen ein lokales Backend aus `origin/main` `LiveDateRuleTests`, 6 Kalender-Tests, `LiveBrainTests` grün; `Todo-macOS` Tests und `Todo-iOS` Build.
+
 ## 13.12.2026 – Aufräumen Pflege-Befunde 4 bis 7 (8E7D9C7C, f-c2fd22dd)
 
 - Zeit-Helfer laufen mit eigenem Seed: `ZeitanzeigeServerE2E` 2/2 (vorher mit Demo-Seed 2/2 rot), `AuditTimesServerE2E` 1/1 (vorher rot: erwartete „erstellt“). Aufruf je Helfer im Kopf von `scripts/ui-tests.sh`.
