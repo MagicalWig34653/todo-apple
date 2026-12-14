@@ -21,6 +21,12 @@ public enum RunPhase: String, Codable, Sendable {
     public var reservesFolder: Bool { self != .closed }
 }
 
+/// One thing that happened to a run, shown to the person ("Ansehen").
+public struct RunStep: Codable, Sendable, Equatable {
+    public var at: Date
+    public var text: String
+}
+
 /// Durable outbox step, sent in order and only while the lease is valid locally.
 public enum OutboxStep: Codable, Sendable, Equatable {
     case checkpoint(Checkpoint)
@@ -49,6 +55,8 @@ public struct LocalRun: Codable, Sendable, Equatable {
     public var deliveredQuestions: [UUID] = []
     public var resumePrompt: String?
     public var note: String
+    /// Optional so that state written by an older runner still loads.
+    public var steps: [RunStep]? = nil
 }
 
 /// Atomic JSON state guarded by a single-writer lock held for the runner lifetime.
