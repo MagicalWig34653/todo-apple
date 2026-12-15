@@ -293,6 +293,72 @@ final class ThisMacPageMacTests: XCTestCase {
         }
     }
 
+    /// The page asks the menu bar every 5 s: a banner stays while nothing new comes and goes without a click once the
+    /// runner, or the new menu bar, answers.
+    func testTheGuideBannersGoAwayOnceTheRunnerOrTheNewMenuBarAnswers() async throws {
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        defer { NSApp.accessibilitySetValue(false, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface")) }
+        keepSavedServer()
+        let noRunner = ThisMacPreviewData.snapshot(runs: false) {
+            $0.removeValue(forKey: "runner")
+            $0["runnerError"] = "Der Runner fehlt auf diesem Mac"
+        }
+        // nil is a menu bar that does not answer: with the old protocol installed, that is the outdated one.
+        let cases: [(name: String, installation: WatchdogInstallation, broken: ThisMacSnapshot?)] =
+            [("runner", .running, noRunner), ("menueleiste", .outdated, nil)]
+        for dark in [false, true] {
+            for one in cases {
+                let menu = Menu()
+                menu.answer = ThisMacPreviewData.snapshot(now: Date(timeIntervalSinceNow: -420))
+                let model = model(menu, installation: one.installation)
+                let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+                app.serverURL = "" // no server: the page only talks to the menu bar
+                let window = offscreen(NavigationStack { ThisMacView(model: model) }.environment(app),
+                                       size: NSSize(width: 900, height: 660), dark: dark)
+                defer { window.close() }
+
+                try await waitForBanner(false, in: window)
+                try await capture("\(one.name)-vorher", window, dark: dark)
+
+                menu.answer = one.broken
+                try await waitForBanner(true, in: window)
+                try await capture("\(one.name)-waehrend", window, dark: dark)
+
+                // Nothing new: the same answer again leaves the banner where it is.
+                await model.loadMac()
+                try await waitForBanner(true, in: window)
+
+                if one.broken != nil {
+                    // A failed reload: the menu bar is silent now, the page says that instead and keeps the last answer.
+                    menu.answer = nil
+                    await model.loadMac()
+                    XCTAssertEqual(model.menu, .unavailable(.running))
+                    XCTAssertEqual(model.snapshot?.runnerError, "Der Runner fehlt auf diesem Mac")
+                    try await waitForBanner(true, in: window)
+                } else {
+                    XCTAssertEqual(model.menu, .unavailable(.outdated))
+                }
+
+                // Recovered; no click and no call from the test, only the page's own next round.
+                menu.answer = ThisMacPreviewData.snapshot()
+                try await waitForBanner(false, in: window)
+                XCTAssertEqual(model.menu, .ready)
+                XCTAssertNil(model.status.banner)
+                try await capture("\(one.name)-nachher", window, dark: dark)
+            }
+        }
+    }
+
+    /// Waits through at least one round of the page's 5 s loop.
+    private func waitForBanner(_ shown: Bool, in window: NSWindow, file: StaticString = #filePath, line: UInt = #line) async throws {
+        let view = try XCTUnwrap(window.contentView)
+        for _ in 0..<80 {
+            try await Task.sleep(for: .milliseconds(100))
+            if (find("thismac.banner.action", in: view) != nil) == shown { return }
+        }
+        XCTFail(shown ? "das Band fehlt" : "das Band bleibt stehen", file: file, line: line)
+    }
+
     private func find(_ identifier: String, in element: AnyObject, depth: Int = 0) -> AnyObject? {
         if (element.accessibilityIdentifier?() ?? "") == identifier { return element }
         guard depth < 40 else { return nil }
@@ -532,6 +598,10 @@ final class ThisMacPageMacTests: XCTestCase {
     private func snapshot(_ name: String, _ content: some View, size: NSSize, dark: Bool) async throws {
         let window = offscreen(content, size: size, dark: dark)
         defer { window.close() }
+        try await capture(name, window, dark: dark)
+    }
+
+    private func capture(_ name: String, _ window: NSWindow, dark: Bool) async throws {
         try await Task.sleep(for: .milliseconds(350))
         let host = try XCTUnwrap(window.contentView)
         host.layoutSubtreeIfNeeded()
