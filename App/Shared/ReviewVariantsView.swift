@@ -1,4 +1,3 @@
-import PDFKit
 import QuickLook
 import SwiftUI
 import TodoCore
@@ -66,11 +65,13 @@ private struct VariantFileTile: View {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         if let file, file.isPDF {
                             Text(verbatim: file.filename).font(.subheadline.weight(.semibold))
-                            HStack(spacing: Space.xs) {
+                            FlowLayout(spacing: Space.xs) {
                                 if let pages { Text("files.pages \(pages)").foregroundStyle(Color.textSecondary) }
                                 Text("review.variants.openPdf").fontWeight(.semibold).foregroundStyle(Color.brand)
                             }
                             .font(.caption)
+                        } else if !looked {
+                            Text(verbatim: label).font(.caption).foregroundStyle(Color.textSecondary)
                         } else {
                             Text("review.variants.noPreview \(label)").font(.caption).foregroundStyle(Color.textSecondary)
                             Text("review.variants.openFile").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
@@ -95,10 +96,8 @@ private struct VariantFileTile: View {
         #endif
         .task(id: attachmentID) {
             await look()
-            guard let file, file.isPDF, let client = app.client,
-                  let url = try? await client.downloadAttachmentFile(file, into: FileManager.default.temporaryDirectory.appending(path: "variant-pages", directoryHint: .isDirectory))
-            else { return }
-            pages = PDFDocument(url: url)?.pageCount
+            guard let file, file.isPDF, let client = app.client else { return }
+            pages = await AttachmentsModel.pageCount(of: file, client)
         }
     }
 

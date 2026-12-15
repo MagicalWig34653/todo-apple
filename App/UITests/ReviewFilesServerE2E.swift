@@ -35,8 +35,7 @@ final class ReviewFilesServerE2E: XCTestCase {
         wait(for: [expectation(for: pages, evaluatedWith: tile)], timeout: 20)
         shot("variante-pdf")
         tile.tap()
-        let preview = app.navigationBars.staticTexts["Angebot-Eiche"]
-        XCTAssertTrue(preview.waitForExistence(timeout: 20), "tap opens the PDF")
+        XCTAssertTrue(app.navigationBars["Angebot-Eiche"].waitForExistence(timeout: 20), "tap opens the PDF")
         shot("pdf-geoeffnet")
         app.terminate(); app.launch()
 
@@ -68,7 +67,8 @@ final class ReviewFilesServerE2E: XCTestCase {
 
     private func scroll(to element: XCUIElement) {
         var swipes = 0
-        while !(element.exists && element.isHittable) && swipes < 30 {
+        // Clear of the chat field at the bottom edge, which covers what is merely "hittable".
+        while !(element.exists && element.isHittable && element.frame.maxY < app.windows.firstMatch.frame.maxY - 160) && swipes < 30 {
             let window = app.windows.firstMatch
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
                 .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))

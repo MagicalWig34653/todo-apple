@@ -1,4 +1,5 @@
 import ImageIO
+import PDFKit
 import PhotosUI
 import QuickLook
 import SwiftUI
@@ -52,6 +53,12 @@ final class AttachmentsModel {
     }
 
     func clearPreviewFiles() { Self.clearPreviewCache() }
+
+    /// Page count of a PDF; the download lands with the previews, so sign-out removes it too.
+    static func pageCount(of attachment: TaskAttachment, _ client: APIClient) async -> Int? {
+        guard let url = try? await client.downloadAttachmentFile(attachment, into: previewDirectory) else { return nil }
+        return PDFDocument(url: url)?.pageCount
+    }
 
     /// Removes the downloaded preview files (also on sign-out).
     static func clearPreviewCache() { try? FileManager.default.removeItem(at: previewDirectory) }
