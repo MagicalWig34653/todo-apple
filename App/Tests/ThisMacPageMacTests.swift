@@ -33,11 +33,133 @@ final class ThisMacPageMacTests: XCTestCase {
                 .write(to: url.appendingPathComponent("Contents/Info.plist"))
             return url
         }
-        let old = try bundle(2), new = try bundle(3)
+        let old = try bundle(3), new = try bundle(4)
         XCTAssertEqual(WatchdogInstallation.classify(url: nil, running: false), .missing)
         XCTAssertEqual(WatchdogInstallation.classify(url: old, running: true), .outdated)
         XCTAssertEqual(WatchdogInstallation.classify(url: new, running: false), .stopped(new))
         XCTAssertEqual(WatchdogInstallation.classify(url: new, running: true), .running)
+    }
+
+    // MARK: Einrichten ohne Terminal (Paket 4)
+
+    private static let key = UUID(uuidString: "99999999-9999-9999-9999-999999999999")!
+
+    private func approvedSnapshot() -> ThisMacSnapshot {
+        ThisMacPreviewData.snapshot(runs: false) {
+            $0["approved"] = ["folder": "/Users/x/Projekte/weather", "repositoryKey": Self.key.uuidString.lowercased()]
+            $0["bindings"] = [Any]()
+        }
+    }
+
+    func testPairingHandsTheCodeStraightToTheMenuBar() async throws {
+        let menu = Menu()
+        menu.answer = ThisMacPreviewData.snapshot(runs: false) { $0["bindings"] = [Any]() }
+        let model = model(menu)
+        var labels: [String] = []
+        let ok = await model.pair(server: "https://todo.example", name: "MacBook Pro", issue: {
+            labels.append($0)
+            return RunnerPairing(deviceID: ThisMacPreviewData.device, code: "code-123456", expiresAt: Date())
+        }, discard: { _ in XCTFail("nichts zu verwerfen") })
+        XCTAssertTrue(ok)
+        XCTAssertEqual(labels, ["MacBook Pro"])
+        XCTAssertEqual(menu.actions, [.pair(server: "https://todo.example", code: "code-123456")])
+        XCTAssertTrue(model.showsSetup, "Schritt 2 steht noch aus")
+    }
+
+    func testAFailedPairingForgetsTheNewDeviceAndSaysWhy() async throws {
+        let menu = Menu()
+        menu.answer = ThisMacPreviewData.snapshot { $0["error"] = "Server nicht erreichbar." }
+        let model = model(menu)
+        var discarded: [UUID] = []
+        let device = UUID()
+        let ok = await model.pair(server: "https://todo.example", name: "Mac", issue: { _ in
+            RunnerPairing(deviceID: device, code: "code-123456", expiresAt: Date())
+        }, discard: { discarded.append($0) })
+        XCTAssertFalse(ok)
+        XCTAssertEqual(discarded, [device])
+        XCTAssertEqual(model.errorKey, "thismac.actionFailed")
+        XCTAssertEqual(model.errorDetail, "Server nicht erreichbar.")
+    }
+
+    func testAddingAFolderApprovesItHereAndConnectsTheProject() async throws {
+        let menu = Menu()
+        menu.answer = approvedSnapshot()
+        let model = model(menu)
+        await model.loadMac()
+        var bound: [String] = []
+        let ok = await model.addFolder("/Users/x/Projekte/weather", projectID: ThisMacPreviewData.project, command: ["swift", "test"]) {
+            bound = [$0.uuidString, $1.uuidString, $2.uuidString, $3]
+        }
+        XCTAssertTrue(ok)
+        XCTAssertEqual(bound, [ThisMacPreviewData.project.uuidString, ThisMacPreviewData.device.uuidString, Self.key.uuidString, "weather"])
+        XCTAssertEqual(menu.actions, [.approve("/Users/x/Projekte/weather"), .validation(Self.key.uuidString.lowercased(), ["swift", "test"])])
+        XCTAssertEqual(model.added?.folder, "weather")
+        XCTAssertFalse(model.showsSetup)
+    }
+
+    func testAFolderTheServerRefusesIsTakenBackOnThisMac() async throws {
+        let menu = Menu()
+        menu.answer = approvedSnapshot()
+        let model = model(menu)
+        await model.loadMac()
+        let ok = await model.addFolder("/Users/x/Projekte/weather", projectID: ThisMacPreviewData.project, command: []) { _, _, _, _ in
+            throw APIError.forbidden(reason: nil)
+        }
+        XCTAssertFalse(ok)
+        XCTAssertEqual(menu.actions, [.approve("/Users/x/Projekte/weather"), .revoke(Self.key.uuidString.lowercased())])
+        XCTAssertNotNil(model.errorKey)
+        XCTAssertNil(model.added)
+    }
+
+    func testRemovingAFolderRevokesItOnTheServerAndOnThisMac() async throws {
+        let other = UUID()
+        let snapshot = ThisMacPreviewData.snapshot {
+            let folder: [String: Any] = ["id": ThisMacPreviewData.binding.uuidString, "projectID": ThisMacPreviewData.project.uuidString,
+                                         "label": "weather", "repositoryKey": Self.key.uuidString.lowercased()]
+            $0["bindings"] = [folder]
+        }
+        let menu = Menu()
+        menu.answer = snapshot
+        let model = model(menu)
+        await model.loadMac()
+        let folder = try XCTUnwrap(snapshot.bindings?.first)
+        var revoked: [UUID] = []
+        let ok = await model.removeFolder(folder) { revoked.append($0) }
+        XCTAssertTrue(ok)
+        XCTAssertEqual(revoked, [ThisMacPreviewData.binding])
+        XCTAssertEqual(menu.actions, [.revoke(Self.key.uuidString.lowercased())])
+
+        // The same folder serves a second project: this Mac keeps the approval.
+        menu.actions = []
+        menu.answer = ThisMacPreviewData.snapshot {
+            $0["bindings"] = [ThisMacPreviewData.binding, other].map { id -> [String: Any] in
+                ["id": id.uuidString, "projectID": ThisMacPreviewData.project.uuidString, "label": "weather",
+                 "repositoryKey": Self.key.uuidString.lowercased()]
+            }
+        }
+        await model.loadMac()
+        _ = await model.removeFolder(folder) { _ in }
+        XCTAssertEqual(menu.actions, [])
+
+        // Without the server nothing is removed.
+        let failed = await model.removeFolder(folder) { _ in throw APIError.transport("offline") }
+        XCTAssertFalse(failed)
+        XCTAssertEqual(menu.actions, [])
+    }
+
+    func testUnpairingRevokesTheDeviceAndClearsThisMac() async throws {
+        let menu = Menu()
+        menu.answer = ThisMacPreviewData.snapshot()
+        let model = model(menu)
+        await model.loadMac()
+        let failed = await model.unpair { _ in throw APIError.transport("offline") }
+        XCTAssertFalse(failed)
+        XCTAssertEqual(menu.actions, [])
+        var revoked: [UUID] = []
+        let ok = await model.unpair { revoked.append($0) }
+        XCTAssertTrue(ok)
+        XCTAssertEqual(revoked, [ThisMacPreviewData.device])
+        XCTAssertEqual(menu.actions, [.unpair])
     }
 
     func testActionsMatchTheMenuBarsFormat() throws {
@@ -240,6 +362,40 @@ final class ThisMacPageMacTests: XCTestCase {
         try await render("einrichten", ThisMacPreviewData.model(ThisMacPreviewData.snapshot {
             $0["runner"] = ["paired": false, "runs": [Any]()]
         }, agents: ThisMacPreviewData.agents([])), dark: dark)
+        // Setup without Terminal (package 4): after pairing, the empty folder list, after approving, the sheets.
+        let weather: (inout [String: Any]) -> Void = {
+            $0["bindings"] = [["id": ThisMacPreviewData.binding.uuidString, "projectID": ThisMacPreviewData.project.uuidString,
+                               "label": "weather", "repositoryKey": Self.key.uuidString.lowercased(),
+                               "folder": ThisMacPath.home + "/Projekte/weather"]]
+        }
+        let pairing = Menu()
+        pairing.answer = ThisMacPreviewData.snapshot(runs: false) { $0["bindings"] = [Any]() }
+        let paired = model(pairing, agents: ThisMacPreviewData.agents([]))
+        await paired.pair(server: "https://todo.linolaske.de", name: "MacBook Pro", issue: { _ in
+            RunnerPairing(deviceID: ThisMacPreviewData.device, code: "code-123456", expiresAt: Date())
+        }, discard: { _ in })
+        try await render("einrichten-gekoppelt", paired, dark: dark, project: "Wetter")
+        try await render("ordner-leer", ThisMacPreviewData.model(ThisMacPreviewData.snapshot(runs: false) { $0["bindings"] = [Any]() },
+                                                                 agents: ThisMacPreviewData.agents([])),
+                         tab: .folders, dark: dark, project: "Wetter")
+        let approving = Menu()
+        approving.answer = approvedSnapshot()
+        let added = model(approving, agents: ThisMacPreviewData.agents([]))
+        await added.loadMac()
+        await added.addFolder("/Users/x/Projekte/weather", projectID: ThisMacPreviewData.project, command: []) { _, _, _, _ in
+            approving.answer = ThisMacPreviewData.snapshot(runs: false, weather)
+        }
+        await added.loadMac()
+        try await render("ordner-freigegeben", added, tab: .folders, dark: dark, project: "Wetter")
+        let choices = [ThisMacProjectChoice(id: ThisMacPreviewData.project, name: "Wetter")]
+        let folder = ThisMacPath.home + "/Projekte/weather"
+        try await snapshot("blatt-freigeben", ThisMacFolderSheet(mode: .approve(projects: choices), path: folder, cancel: {}) { _, _ in },
+                           size: NSSize(width: 400, height: 260), dark: dark)
+        try await snapshot("blatt-aendern", ThisMacFolderSheet(mode: .change(project: "Wetter"), path: folder, command: "swift test",
+                                                              cancel: {}, remove: {}) { _, _ in },
+                           size: NSSize(width: 400, height: 230), dark: dark)
+        try await snapshot("freigabe-entfernen", ThisMacRemoveConfirm(folder: "weather", project: "Wetter", back: {}, confirm: {}),
+                           size: NSSize(width: 400, height: 160), dark: dark)
         try await render("leer", ThisMacPreviewData.model(ThisMacPreviewData.snapshot(runs: false), agents: ThisMacPreviewData.agents([])), dark: dark)
         let loading = ThisMacPreviewData.agents([])
         loading.loaded = false
@@ -270,8 +426,9 @@ final class ThisMacPageMacTests: XCTestCase {
     }
 
     private func render(_ name: String, _ model: ThisMacModel, tab: ThisMacTab = .jobs, selected: UUID? = nil,
-                        dark: Bool, width: CGFloat = 900) async throws {
+                        dark: Bool, width: CGFloat = 900, project: String = "Todolino") async throws {
         let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        app.projects = ServerPreviewData.decode(#"[{"id":"\#(ServerPreviewData.project)","name":"\#(project)","version":1}]"#)
         // The first start prints the server in a command; other tests leave their fake address saved.
         keepSavedServer()
         app.serverURL = "https://todo.linolaske.de"

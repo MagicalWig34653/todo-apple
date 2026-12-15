@@ -26,10 +26,19 @@ struct ThisMacView: View {
     @State private var allHistory = false
     @State private var confirmUnpair = false
     @State private var confirmPlanned = false
+    @State private var adding: FolderDraft?
+    @State private var changing: ThisMacSnapshot.Folder?
+    @State private var removing: ThisMacSnapshot.Folder?
+    /// System folder dialog; tests choose the folder without it.
+    private let chooseDirectory: @MainActor () -> String?
+
+    private struct FolderDraft: Identifiable { let path: String; var id: String { path } }
     /// Rendered states (tests, previews) show exactly what the model already holds.
     private let live: Bool
 
-    init(model: ThisMacModel? = nil, tab: ThisMacTab = .jobs, selected: UUID? = nil, live: Bool = true) {
+    init(model: ThisMacModel? = nil, tab: ThisMacTab = .jobs, selected: UUID? = nil, live: Bool = true,
+         chooseDirectory: @escaping @MainActor () -> String? = { ThisMacPath.choose() }) {
+        self.chooseDirectory = chooseDirectory
         _model = State(initialValue: model ?? ThisMacModel())
         _tab = State(initialValue: tab)
         _selected = State(initialValue: selected)
@@ -44,7 +53,7 @@ struct ThisMacView: View {
                 } else {
                     header
                     banner
-                    if model.snapshot?.runner?.paired == false {
+                    if model.showsSetup {
                         setup
                     } else {
                         chips
@@ -85,6 +94,27 @@ struct ThisMacView: View {
                 }
             }
         }
+        .sheet(item: $adding) { draft in
+            ThisMacFolderSheet(mode: .approve(projects: app.projects.map { ThisMacProjectChoice(id: $0.id, name: $0.name) }),
+                               path: draft.path, cancel: { adding = nil }) { project, command in
+                adding = nil
+                if let project { addFolder(draft.path, project: project, command: command) }
+            }
+        }
+        .sheet(item: $changing) { folder in
+            ThisMacFolderSheet(mode: .change(project: projectName(folder)), path: folder.folder ?? folder.label,
+                               command: folder.validation ?? "", cancel: { changing = nil },
+                               remove: { changing = nil; removing = folder }) { _, command in
+                changing = nil
+                Task { await model.setCommand(folder, command) }
+            }
+        }
+        .sheet(item: $removing) { folder in
+            ThisMacRemoveConfirm(folder: folder.label, project: projectName(folder), back: { removing = nil }) {
+                removing = nil
+                removeFolder(folder)
+            }
+        }
         .alert("thismac.unpair.title", isPresented: $confirmUnpair) {
             Button("thismac.back", role: .cancel) {}
             Button("thismac.unpair.confirm", role: .destructive) { unpair() }
@@ -93,7 +123,11 @@ struct ThisMacView: View {
             Button("thismac.back", role: .cancel) {}
             Button("thismac.planned.confirm") { act(.plannedStarts(true)) }
         } message: { Text("thismac.planned.text") }
-        .alert(LocalizedStringKey(model.errorKey ?? ""), isPresented: Binding(get: { model.errorKey != nil }, set: { if !$0 { model.errorKey = nil } })) {}
+        .alert(LocalizedStringKey(model.errorKey ?? ""),
+               isPresented: Binding(get: { model.errorKey != nil }, set: { if !$0 { model.errorKey = nil; model.errorDetail = nil } })) {
+        } message: {
+            if let detail = model.errorDetail { Text(verbatim: detail) }
+        }
     }
 
     private var cardFill: Color { scheme == .dark ? .canvasRaised : .canvas }
@@ -103,12 +137,50 @@ struct ThisMacView: View {
     private func act(_ action: ThisMacAction) { Task { await model.perform(action) } }
 
     private func unpair() {
-        guard let id = model.device?.id, let client = app.client else { return }
+        guard let client = app.client else { return }
         Task {
-            do { try await client.revokeAgentDevice(id) } catch { model.errorKey = AppModel.key(for: error) }
+            await model.unpair { try await client.revokeAgentDevice($0) }
             await model.load(app)
         }
     }
+
+    private func pairThisMac() {
+        guard let client = app.client else { return }
+        Task {
+            await model.pair(server: app.serverURL, name: Host.current().localizedName ?? "Mac",
+                             issue: { try await client.pairRunner(label: $0) },
+                             discard: { try await client.revokeAgentDevice($0) })
+            await model.load(app)
+        }
+    }
+
+    private func chooseFolder() {
+        if let path = chooseDirectory() { adding = FolderDraft(path: path) }
+    }
+
+    private func addFolder(_ path: String, project: UUID, command: [String]) {
+        guard let client = app.client else { return }
+        Task {
+            if await model.addFolder(path, projectID: project, command: command, bind: {
+                _ = try await client.bindRunner(projectID: $0, deviceID: $1, repositoryKey: $2, label: $3)
+            }) { tab = .folders }
+            await model.load(app)
+        }
+    }
+
+    private func removeFolder(_ folder: ThisMacSnapshot.Folder) {
+        guard let client = app.client else { return }
+        Task {
+            await model.removeFolder(folder) { try await client.revokeRunnerBinding($0) }
+            await model.load(app)
+        }
+    }
+
+    private func projectName(_ folder: ThisMacSnapshot.Folder) -> String { projectName(folder.projectID) ?? folder.label }
+    private func projectName(_ id: UUID) -> String? { app.projects.first { $0.id == id }?.name }
+
+    /// Changes need the menu bar, the server and the right to start agents.
+    private var canSetUp: Bool { model.menu == .ready && !model.busy && !model.offline && !readOnly }
 
     // MARK: Header, banner, values
 
@@ -120,7 +192,7 @@ struct ThisMacView: View {
                     .accessibilityIdentifier("thismac.subtitle")
             }
             Spacer(minLength: Space.s)
-            if model.menu == .ready, model.snapshot?.runner?.paired != false {
+            if model.menu == .ready, !model.showsSetup {
                 if model.offline {
                     Button("thismac.connect") { Task { await model.load(app) } }
                 } else if model.snapshot?.pausedSince != nil {
@@ -382,24 +454,48 @@ struct ThisMacView: View {
 
     @ViewBuilder private var folders: some View {
         let list = model.snapshot?.bindings ?? []
-        VStack(alignment: .leading, spacing: Space.xxs) {
-            Text("thismac.tab.folders").font(.sectionTitle)
-            Text("thismac.folders.hint").font(.subheadline).foregroundStyle(Color.textSecondary)
+        AdaptiveStack(spacing: Space.m) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("thismac.tab.folders").font(.sectionTitle).accessibilityAddTraits(.isHeader)
+                Text("thismac.folders.hint").font(.subheadline).foregroundStyle(Color.textSecondary)
+            }
+            Spacer(minLength: Space.s)
+            if !list.isEmpty {
+                Button(action: chooseFolder) { Label("thismac.folder.add", systemImage: "plus") }
+                    .disabled(!canSetUp)
+                    .accessibilityIdentifier("thismac.folder.add")
+            }
+        }
+        if let added = model.added {
+            ThisMacBanner(tint: .dueToday, symbol: "checkmark.circle.fill", title: "thismac.folder.added \(added.folder)",
+                          text: "thismac.folder.addedText \(projectName(added.projectID) ?? added.folder)")
         }
         if list.isEmpty {
-            empty("thismac.folders.empty", "thismac.folders.emptyText")
+            VStack(spacing: Space.m) {
+                Image(systemName: "folder").font(.largeTitle).foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+                empty("thismac.folders.empty", "thismac.folders.emptyText", padding: 0)
+                Button("thismac.folder.add", action: chooseFolder).buttonStyle(ThisMacFilledButton.primary)
+                    .disabled(!canSetUp)
+                    .accessibilityIdentifier("thismac.folder.add")
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, Space.xxl)
         } else {
             card(list) { folder in
                 HStack(spacing: Space.m) {
-                    Circle().fill(Color.dueToday).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                    Circle().fill(folder.folder == nil ? Color.textSecondary : Color.dueToday)
+                        .frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(verbatim: app.projects.first { $0.id == folder.projectID }?.name ?? folder.label).font(.body.weight(.semibold))
-                        Text(verbatim: [folder.folder.map { ($0 as NSString).abbreviatingWithTildeInPath } ?? String(localized: "thismac.folders.unknown"),
+                        Text(verbatim: projectName(folder)).font(.body.weight(.semibold))
+                        Text(verbatim: [folder.folder.map { ThisMacPath.short($0) } ?? String(localized: "thismac.folders.unknown"),
                                         String(localized: folder.validation?.isEmpty == false ? "thismac.folders.checked" : "thismac.folders.unchecked")]
                             .joined(separator: " · "))
                             .font(.subheadline).foregroundStyle(Color.textSecondary).lineLimit(2).textSelection(.enabled)
                     }
-                    Spacer(minLength: 0)
+                    Spacer(minLength: Space.s)
+                    Button("thismac.folder.change") { changing = folder }
+                        .disabled(!canSetUp)
+                        .accessibilityLabel(Text("thismac.folder.change") + Text(verbatim: ": " + projectName(folder)))
+                        .accessibilityIdentifier("thismac.folder.change.\(folder.id.uuidString)")
                 }
             }
         }
@@ -508,7 +604,9 @@ struct ThisMacView: View {
     @ViewBuilder private func control(_ setting: Setting, _ s: ThisMacSnapshot) -> some View {
         switch setting {
         case .pairing:
-            Button("thismac.unpair") { confirmUnpair = true }.disabled(model.device == nil || model.offline)
+            Button("thismac.unpair") { confirmUnpair = true }
+                .foregroundStyle(Color.dueOverdue).disabled(s.runner?.deviceID == nil || model.offline)
+                .accessibilityIdentifier("thismac.unpair")
         case .planned:
             toggle("thismac.planned", s.plannedStarts) { $0 ? (confirmPlanned = true) : act(.plannedStarts(false)) }
         case .disk:
@@ -532,25 +630,44 @@ struct ThisMacView: View {
 
     // MARK: First start
 
-    /// Pairing and folder access from here are a later package; the page only promises what works today.
+    /// Two clicks instead of two Terminal commands (konzept.md, Seiten 7 und 10).
     @ViewBuilder private var setup: some View {
+        let paired = model.snapshot?.runner?.paired == true
         Text("thismac.setup.intro").foregroundStyle(Color.textSecondary)
         card([1, 2].map(SetupStep.init)) { step in
-            HStack(alignment: .top, spacing: Space.m) {
-                Text(verbatim: "\(step.id)").font(.body.weight(.semibold)).frame(width: Space.xl, height: Space.xl)
-                    .overlay(Circle().stroke(Color.hairline))
+            HStack(spacing: Space.m) {
+                Group {
+                    if step.id == 1 && paired {
+                        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color.dueToday)
+                    } else {
+                        Text(verbatim: "\(step.id)").font(.body.weight(.semibold))
+                            .frame(width: Space.xl, height: Space.xl).overlay(Circle().stroke(Color.hairline))
+                    }
+                }
+                .frame(width: Space.xl).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(step.id == 1 ? "thismac.setup.pair" : "thismac.setup.folder").font(.body.weight(.semibold))
-                    Text(step.id == 1 ? "thismac.setup.pairText" : "thismac.setup.folderText").font(.subheadline).foregroundStyle(Color.textSecondary)
-                    Text(verbatim: step.id == 1 ? "todo-runner pair \(app.serverURL) <Code>" : "todo-runner approve <Ordner>")
-                        .font(.footnote.monospaced()).textSelection(.enabled)
+                    if step.id == 1 && paired {
+                        Text(model.device.map { "thismac.pairedAs \($0.label)" } ?? "thismac.paired").font(.body.weight(.semibold))
+                        Text("thismac.pairedText").font(.subheadline).foregroundStyle(Color.textSecondary)
+                    } else {
+                        Text(step.id == 1 ? "thismac.setup.pair" : "thismac.setup.folder").font(.body.weight(.semibold))
+                        Text(step.id == 1 ? "thismac.setup.pairText" : "thismac.setup.folderText")
+                            .font(.subheadline).foregroundStyle(Color.textSecondary)
+                    }
                 }
                 Spacer(minLength: Space.s)
-                if step.id == 1 {
-                    SettingsLink { Text("thismac.setup.pairButton") }.buttonStyle(ThisMacFilledButton.primary).disabled(readOnly)
+                if step.id == 1 && !paired {
+                    if model.busy { ProgressView().controlSize(.small) }
+                    Button("thismac.setup.pairButton", action: pairThisMac).buttonStyle(ThisMacFilledButton.primary)
+                        .disabled(!canSetUp).accessibilityIdentifier("thismac.setup.pair")
+                } else if step.id == 2 {
+                    Button("thismac.setup.chooseFolder", action: chooseFolder)
+                        .buttonStyle(paired ? ThisMacFilledButton.primary : ThisMacFilledButton(fill: cardFill, text: .primary, border: .hairline))
+                        .disabled(!paired || !canSetUp).accessibilityIdentifier("thismac.setup.folder")
                 }
             }
         }
+        if !paired { Text("thismac.setup.later").font(.footnote).foregroundStyle(Color.textSecondary) }
     }
 
     private struct SetupStep: Identifiable { let id: Int }
@@ -568,12 +685,12 @@ struct ThisMacView: View {
         .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.hairline))
     }
 
-    private func empty(_ title: LocalizedStringKey, _ text: LocalizedStringKey) -> some View {
+    private func empty(_ title: LocalizedStringKey, _ text: LocalizedStringKey, padding: CGFloat = Space.xxl) -> some View {
         VStack(spacing: Space.xs) {
             Text(title).font(.body.weight(.semibold))
             Text(text).font(.subheadline).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, Space.xxl)
+        .frame(maxWidth: .infinity).padding(.vertical, padding)
     }
 
     // MARK: Formats

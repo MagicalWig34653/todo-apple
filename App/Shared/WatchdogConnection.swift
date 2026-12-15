@@ -95,6 +95,10 @@ struct ThisMacAction: Encodable, Equatable {
     var on: Bool?
     var value: Int?
     var server: String?
+    var code: String?
+    var path: String?
+    var key: String?
+    var argv: [String]?
 
     static let pause = Self(action: "pause"), resume = Self(action: "resume"), signOut = Self(action: "signOut")
     static let check = Self(action: "check")
@@ -104,6 +108,11 @@ struct ThisMacAction: Encodable, Equatable {
     static func autostart(_ on: Bool) -> Self { Self(action: "autostart", on: on) }
     static func pCores(_ value: Int) -> Self { Self(action: "pCores", value: value) }
     static func signIn(_ server: String) -> Self { Self(action: "signIn", server: server) }
+    static func pair(server: String, code: String) -> Self { Self(action: "pair", server: server, code: code) }
+    static func approve(_ path: String) -> Self { Self(action: "approve", path: path) }
+    static func revoke(_ key: String) -> Self { Self(action: "revoke", key: key) }
+    static func validation(_ key: String, _ argv: [String]) -> Self { Self(action: "validation", key: key, argv: argv) }
+    static let unpair = Self(action: "unpair")
 }
 
 enum WatchdogInstallation: Equatable {
@@ -114,7 +123,7 @@ enum WatchdogInstallation: Equatable {
 
     private static let identifier = "de.linolaske.waechter"
     /// Version 3 added the JSON state and the actions of „Dieser Mac“.
-    static let protocolVersion = 3
+    static let protocolVersion = 4
 
     @MainActor
     static func locate() -> Self {

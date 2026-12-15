@@ -2459,26 +2459,66 @@
     },
     "attachment.markSuperseded": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Als überholt markieren"}},
-        "en": {"stringUnit": {"state": "translated", "value": "Mark as replaced"}}
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als überholt markieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as replaced"
+          }
+        }
       }
     },
     "attachment.restore": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Wieder gültig"}},
-        "en": {"stringUnit": {"state": "translated", "value": "Valid again"}}
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder gültig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valid again"
+          }
+        }
       }
     },
     "attachment.replaced": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Überholt"}},
-        "en": {"stringUnit": {"state": "translated", "value": "Replaced"}}
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überholt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaced"
+          }
+        }
       }
     },
     "attachment.more %@": {
       "localizations": {
-        "de": {"stringUnit": {"state": "translated", "value": "Mehr zu %@"}},
-        "en": {"stringUnit": {"state": "translated", "value": "More for %@"}}
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr zu %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More for %@"
+          }
+        }
       }
     },
     "attachment.addFile": {
@@ -17634,7 +17674,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ändern darf hier nur, wer Agenten starten darf."
+            "value": "Abbrechen, koppeln und Ordner freigeben darf nur, wer Agenten starten darf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only people who may start agents can cancel, pair or approve folders."
           }
         }
       }
@@ -18424,7 +18470,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er bekommt keine Aufträge mehr. Laufende Agenten beendet das nicht."
+            "value": "Er bekommt keine Aufträge mehr, und der Runner auf diesem Mac wird beendet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It gets no more jobs and the runner on this Mac is stopped."
           }
         }
       }
@@ -18644,7 +18696,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Heute noch mit Code: Hol ihn in den Einstellungen unter „Runner“ und gib im Terminal ein:"
+            "value": "Ein Klick. Du bist schon angemeldet, ein Code ist nicht nötig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One click. You are already signed in, no code needed."
           }
         }
       }
@@ -18654,7 +18712,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Einstellungen öffnen"
+            "value": "Mac koppeln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair This Mac"
           }
         }
       }
@@ -18674,7 +18738,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nur in freigegebenen Ordnern darf gearbeitet werden. Heute geht das noch im Terminal:"
+            "value": "Nur in freigegebenen Ordnern darf gearbeitet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work happens only in approved folders."
           }
         }
       }
@@ -18867,6 +18937,342 @@
           "stringUnit": {
             "state": "translated",
             "value": "eingeklappt"
+          }
+        }
+      }
+    },
+    "thismac.setup.chooseFolder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner wählen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Folder …"
+          }
+        }
+      }
+    },
+    "thismac.setup.later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt 2 wird aktiv, sobald der Mac gekoppelt ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step 2 becomes active once this Mac is paired."
+          }
+        }
+      }
+    },
+    "thismac.folder.add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner hinzufügen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Folder …"
+          }
+        }
+      }
+    },
+    "thismac.folder.change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change …"
+          }
+        }
+      }
+    },
+    "thismac.folder.approveTitle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner freigeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve Folder"
+          }
+        }
+      }
+    },
+    "thismac.folder.approve": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner freigeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve Folder"
+          }
+        }
+      }
+    },
+    "thismac.folder.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project"
+          }
+        }
+      }
+    },
+    "thismac.folder.command": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfbefehl (freiwillig)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check command (optional)"
+          }
+        }
+      }
+    },
+    "thismac.folder.noCommand": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "thismac.folder.addCommand": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl hinzufügen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Command …"
+          }
+        }
+      }
+    },
+    "thismac.folder.commandExample": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. swift test"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. swift test"
+          }
+        }
+      }
+    },
+    "thismac.folder.openQuote": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Anführungszeichen ist nicht geschlossen oder die Zeile beginnt mit „-“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quote is not closed, or the line starts with “-”."
+          }
+        }
+      }
+    },
+    "thismac.folder.save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "thismac.folder.cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "thismac.folder.remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe entfernen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Access …"
+          }
+        }
+      }
+    },
+    "thismac.folder.removeTitle %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe für „%@“ entfernen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove access to “%@”?"
+          }
+        }
+      }
+    },
+    "thismac.folder.removeText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %@ nimmt dein Mac dann keine Aufträge mehr an. Ordner und Dateien bleiben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac will no longer take jobs for %@. Folder and files stay."
+          }
+        }
+      }
+    },
+    "thismac.folder.removeConfirm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Access"
+          }
+        }
+      }
+    },
+    "thismac.folder.added %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist freigegeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is approved"
+          }
+        }
+      }
+    },
+    "thismac.folder.addedText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac nimmt jetzt Aufträge für %@ an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac now takes jobs for %@."
+          }
+        }
+      }
+    },
+    "thismac.folder.panel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle den Ordner eines Projekts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a project's folder."
           }
         }
       }
