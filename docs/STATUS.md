@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
+
+- `AttachmentGroups`: eine Datei mit `supersededAt` zählt nie als gültig, auch wenn das Review sie nennt; sie steht unter „Ältere Anhänge“ › „Überholt“, „Wieder gültig“ holt sie zurück. Die graue Beschriftung in der Zeile entfällt.
+- Geprüft: `AttachmentGroupsTests` (neu, vorher rot), TodoCore 855/0, `ReviewFilesServerE2E` 2/2 (vorher rot), `AttachmentViewerUITests`.
+
 ## 15.12.2026: Anhang von Hand überholt / wieder gültig (Abnahme f-0e9a44c1, Befund 4)
 
 - Jede Zeile unter „Anhänge“ hat ein Menü „…“: „Als überholt markieren“ bzw. „Wieder gültig“ (`POST /v1/attachments/{id}/superseded`, wie PWA und MCP). Dateien eines offenen Reviews bleiben sichtbar und tragen „Überholt“.

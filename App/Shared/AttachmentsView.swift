@@ -194,12 +194,8 @@ struct AttachmentsSection: View {
                 AttachmentThumbnail(attachment: a)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(verbatim: a.filename).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    HStack(spacing: Space.xs) {
-                        Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
-                        // Also a file the open review names can be replaced; it stays in sight and says so.
-                        if a.supersededAt != nil { Text("attachment.replaced") }
-                    }
-                    .font(.caption).foregroundStyle(Color.textSecondary)
+                    Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
+                        .font(.caption).foregroundStyle(Color.textSecondary)
                 }
                 Spacer()
                 if model.openingID == a.id { ProgressView() }

@@ -15,6 +15,14 @@ final class AttachmentGroupsTests: XCTestCase {
         return try decoder.decode(TaskAttachment.self, from: JSONSerialization.data(withJSONObject: json))
     }
 
+    func testReviewFileMarkedByHandLeavesTheValidOnes() throws {
+        let kept = UUID(), marked = UUID()
+        let files = [try Self.file("a.pdf", sum: "a", id: kept), try Self.file("b.pdf", sum: "b", id: marked, superseded: true)]
+        let groups = AttachmentGroups(files, named: [kept, marked])
+        XCTAssertEqual(groups.valid.map(\.filename), ["a.pdf"])
+        XCTAssertEqual(groups.superseded.map(\.filename), ["b.pdf"], "marked by hand: folded under Überholt, not among the valid ones")
+    }
+
     func testDecodesSupersededAt() throws {
         XCTAssertNotNil(try Self.file("a.pdf", sum: "1", superseded: true).supersededAt)
         XCTAssertNil(try Self.file("a.pdf", sum: "1").supersededAt)
