@@ -12,7 +12,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - PDF-Variante: Kachel mit Name und Seitenzahl, Tipp öffnet Quick Look. Anhänge: offene Review-Dateien offen, Rest „Ältere Anhänge (n)“, darin „Überholt (n)“, gleiche Prüfsumme einmal (`AttachmentGroups`).
 - Geprüft: `swift test` TodoCore 852 (51 übersprungen), `ReviewFilesServerE2E` 2/2 (vorher rot), `AttachmentViewerUITests` 12/12, macOS build und build-for-testing. Lauf: `TODO_UITEST_ALL=1 TODO_UITEST_SEED_FILTER=testSeedReviewFiles scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/ReviewFilesServerE2E`.
 - Offen: `xcodebuild test` Todo-macOS hängt beim Verbinden des Testläufers; `ReviewVariantsServerE2E` (lokaler Helfer) ist auch ohne diese Änderung rot (Rückgängig-Leiste erscheint nicht).
-- TestFlight 0.1.1 (62), Commit `e1236fe`: iOS- und Mac-Archiv signiert, **nicht hochgeladen**. Nachweise im Orchestrator `runtime/nachweise/todolino-apple-62.json` und `-mac-62.json`; es fehlt nur `brain_gesehen`. Archive unter `/private/tmp/todolino-be8064d1/` (flüchtig, sonst neu bauen).
+- TestFlight 0.1.1 (63), Code `ddb6351`, Archiv aus `bd1cc87`: iOS am 15.12. hochgeladen, verarbeitet (VALID), Gruppe „intern“ bereit, extern READY_FOR_BETA_SUBMISSION, Verschlüsselung beantwortet, „Was testen“ de-DE gesetzt. Mac-Archiv 63 liegt fertig unter `/private/tmp/todolino-be8064d1-63/mac/` (flüchtig), Upload wartet auf `brain_gesehen` für `todolino-apple-mac-63`. Build 62 entfällt, die Nummer 64 ist verbrannt.
 
 ## 15.12.2026 – Beleg `--safe-mode` für fremde Konten (3319A097, f-04cf728d)
 
