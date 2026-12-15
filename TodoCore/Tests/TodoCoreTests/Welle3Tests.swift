@@ -385,6 +385,14 @@ final class Welle3Tests: XCTestCase {
         XCTAssertEqual(snapshot.bindings?.first?.repositoryKey, k.uuidString.lowercased())
     }
 
+    /// Before pairing the runner's "not paired" is the normal state, not a fault (and no Terminal hint).
+    func testAnUnpairedMacShowsNoRunnerFault() throws {
+        let data = Data(#"{"accountsLevel":"gruen","diskLevel":"gruen","loadLevel":"gruen","events":[],"plannedStarts":false,"pCores":2,"powerLimit":true,"autostart":false,"signedIn":false,"signInState":"nicht angemeldet","runner":{"paired":false,"runs":[]},"runnerError":"Nicht gekoppelt. `todo-runner pair <Server-URL> <Code>` ausführen."}"#.utf8)
+        let status = ThisMacStatus(snapshot: try ThisMacSnapshot.decode(data), offline: false)
+        XCTAssertNil(status.banner)
+        XCTAssertEqual(status.headline, .notSetUp)
+    }
+
     func testRunnerPairingCode() async throws {
         let d = UUID()
         reply(#"{"deviceID":"\#(d)","code":"ABCD-1234","expiresAt":"2026-11-12T08:10:00Z"}"#)

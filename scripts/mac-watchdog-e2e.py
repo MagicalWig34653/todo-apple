@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """„Dieser Mac“ end to end, without any window on screen: sandboxed app ↔ menu bar app ↔ real runner ↔ test server.
-The agent is a stand-in script; everything else is the real program. The app cancels the running job."""
+The agent is a stand-in script; everything else is the real program. An unpaired Mac is set up by clicking the page
+(pair, approve a folder), runs its first job from launchd, cancels it, removes the folder again and unpairs.
+The launchd service has its own test label and plist folder; nothing of the real runner is touched."""
 import argparse
 import base64
 import datetime
@@ -108,8 +110,12 @@ def scenario(todo, watchdog, backend, runner, out, scratch):
     agent.write_text(FAKE_AGENT.format(pid=str(pid_file)))
     agent.chmod(0o755)
     home = scratch / "runner"
-    runner_env = dict(os.environ, TODO_RUNNER_HOME=str(home), TODO_RUNNER_SECRETS="file",
-                      TODO_RUNNER_CLAUDE=str(agent), TODO_RUNNER_INTERVAL="2")
+    label = f"de.todo.runner.e2e-{secrets.token_hex(4)}"
+    service = f"gui/{os.getuid()}/{label}"
+    agents_dir = scratch / "LaunchAgents"
+    # Only for reading the runner's state; setup happens in the app.
+    runner_env = dict(os.environ, TODO_RUNNER_HOME=str(home), TODO_RUNNER_SECRETS="file")
+    clean_env = {k: v for k, v in os.environ.items() if not k.startswith("TODO_RUNNER_")}
     children = []
 
     def start(command, log, env=None):
@@ -123,6 +129,20 @@ def scenario(todo, watchdog, backend, runner, out, scratch):
         if result.returncode:
             raise AssertionError(f"todo-runner {args[0]}: {result.stdout} {result.stderr}")
         return result.stdout
+
+    def loaded():
+        return subprocess.run(["launchctl", "print", service], capture_output=True).returncode == 0
+
+    def clicking(*args, timeout):
+        result = probe(todo, *args, timeout=timeout)
+        for line in result.stdout.splitlines():
+            if line.startswith("PNG "):
+                _, name, data = line.split(" ", 2)
+                (out / f"{name}.png").write_bytes(base64.b64decode(data))
+            else:
+                print(line, flush=True)
+        if result.returncode:
+            raise AssertionError(f"probe {args[0]} exit {result.returncode}: {result.stderr[-3000:]}")
 
     try:
         subprocess.run([str(backend), "migrate", "--yes"], env=server_env, cwd=scratch, check=True, capture_output=True)
@@ -143,50 +163,46 @@ def scenario(todo, watchdog, backend, runner, out, scratch):
             db.execute("INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at) VALUES (?,?,?,?,?)",
                        (str(uuid.uuid4()).upper(), user, hashlib.sha256(token.encode()).hexdigest(), now + 86400, now))
         project = call(base, token, "POST", "/v1/projects", {"name": "Todolino"})["id"]
-        code = call(base, token, "POST", "/v1/agents/devices", {"label": "MacBook Pro"})["code"]
-        cli("pair", base, code)
         folder = scratch / "Projekte/todolino"
         folder.mkdir(parents=True)
         (folder / "LoginView.swift").write_text("// Anmeldung\n")
         for command in (["init", "-q"], ["add", "."], ["-c", "user.name=Test", "-c", "user.email=test@example.invalid",
                                                       "commit", "-qm", "Start"]):
             subprocess.run(["git", "-C", str(folder), *command], check=True)
-        key = cli("approve", str(folder)).split()[-1]
-        device = call(base, token, "GET", "/v1/agents/devices")[0]["id"]
-        binding = call(base, token, "POST", "/v1/agents/bindings",
-                       {"projectID": project, "deviceID": device, "repositoryKey": key, "label": "todolino"})["id"]
-        task = call(base, token, "POST", "/v1/tasks",
-                    {"projectID": project, "title": "Anmeldung: Lesebreite für Formulare", "description": ""})
-        job = str(uuid.uuid4())
-        call(base, token, "POST", "/v1/agents/jobs",
-             {"id": job, "taskID": task["id"], "bindingID": binding, "taskRevision": task["version"],
-              "mode": "implement", "scope": "Formulare auf Lesebreite begrenzen."})
-        note("Testserver läuft, Mac gekoppelt, Ordner freigegeben, Auftrag erteilt")
-        run_log = start([str(runner), "run"], "runner.log", runner_env)
-        note(f"echter Runner gestartet (PID {run_log.pid})")
+        assert call(base, token, "GET", "/v1/agents/devices") == [], "server already knows a device"
+
         menu = start([str(watchdog), "--watchdog-probe", str(status), f"orchestratorPfad={scratch / 'orchestrator'}",
-                      f"runnerOrdner={home}", f"runnerPfad={runner}", "runnerSecrets=file", f"todolinoIssuer={base}"],
-                     "menu.log", runner_env)
-        note(f"Menüleiste gestartet (PID {menu.pid})")
+                      f"runnerOrdner={home}", f"runnerPfad={runner}", "runnerSecrets=file", f"runnerClaude={agent}",
+                      "runnerTakt=2", f"runnerDienst={label}", f"launchAgentsOrdner={agents_dir}",
+                      "autostartBeimKoppeln=NO", f"todolinoIssuer={base}"], "menu.log", clean_env)
+        note(f"Menüleiste gestartet (PID {menu.pid}), Mac ist nicht gekoppelt")
         until = time.monotonic() + 30
         while True:
             result = probe(todo, "state", status, timeout=40)
             if result.returncode == 0:
                 note("App (Sandbox) liest über den Socket: " + result.stdout.strip())
+                assert "paired=False" in result.stdout or "paired=false" in result.stdout, result.stdout
                 break
             if menu.poll() is not None or time.monotonic() >= until:
                 raise AssertionError(f"menu bar did not answer: {result.stdout} {result.stderr}")
             time.sleep(0.5)
 
-        result = probe(todo, "cancel", status, base, token, timeout=420)
-        for line in result.stdout.splitlines():
-            if line.startswith("PNG "):
-                _, name, data = line.split(" ", 2)
-                (out / f"{name}.png").write_bytes(base64.b64decode(data))
-            else:
-                print(line, flush=True)
-        if result.returncode:
-            raise AssertionError(f"probe exit {result.returncode}: {result.stderr[-3000:]}")
+        clicking("setup", status, base, token, folder, timeout=240)
+        devices = call(base, token, "GET", "/v1/agents/devices")
+        assert len(devices) == 1 and devices[0]["paired"] and not devices[0].get("revokedAt"), devices
+        bindings = devices[0]["bindings"]
+        assert len(bindings) == 1 and bindings[0]["projectID"].lower() == project.lower(), bindings
+        assert loaded() and (agents_dir / f"{label}.plist").exists(), "runner service is not loaded"
+        note(f"Server: Mac „{devices[0]['label']}“ gekoppelt, Ordner verbunden; launchd-Dienst {label} läuft")
+
+        task = call(base, token, "POST", "/v1/tasks",
+                    {"projectID": project, "title": "Anmeldung: Lesebreite für Formulare", "description": ""})
+        job = str(uuid.uuid4())
+        call(base, token, "POST", "/v1/agents/jobs",
+             {"id": job, "taskID": task["id"], "bindingID": bindings[0]["id"], "taskRevision": task["version"],
+              "mode": "implement", "scope": "Formulare auf Lesebreite begrenzen."})
+        note("Erster Auftrag erteilt; kein Runner wurde von Hand gestartet")
+        clicking("cancel", status, base, token, timeout=420)
 
         state = call(base, token, "GET", f"/v1/agents/jobs/{job}")["job"]["state"]
         assert state == "cancelled", state
@@ -201,12 +217,24 @@ def scenario(todo, watchdog, backend, runner, out, scratch):
         except ProcessLookupError:
             note(f"Agent (PID {agent_pid}) ist beendet")
 
+        clicking("remove", status, base, token, timeout=240)
+        left = call(base, token, "GET", "/v1/agents/devices")
+        assert all(d.get("revokedAt") and not d["bindings"] for d in left) or left == [], left
+        assert not loaded(), "runner service is still loaded"
+        assert not (agents_dir / f"{label}.plist").exists() and (agents_dir / f"{label}.plist.bak").exists()
+        allowlist = home / "allowlist.json"
+        assert json.loads(allowlist.read_text()) == {}, allowlist.read_text()
+        assert not json.loads(cli("status", "--json"))["paired"], "runner is still paired"
+        note("Server und Mac: Freigabe entfernt, entkoppelt, Runner-Dienst beendet")
+
         menu.terminate()
         menu.wait(timeout=5)
         result = probe(todo, "state", status)
         expect(result, "unavailable", 75)
         note("Menüleiste beendet: App meldet sie als nicht erreichbar")
     finally:
+        # Only the service this run created.
+        subprocess.run(["launchctl", "bootout", service], capture_output=True)
         for child in reversed(children):
             if child.poll() is None:
                 child.terminate()
@@ -219,9 +247,11 @@ def scenario(todo, watchdog, backend, runner, out, scratch):
                 os.kill(int(pid_file.read_text()), 9)  # our own stand-in agent, should it still run
             except ProcessLookupError:
                 pass
-        for log in ("runner.log", "menu.log"):
+        for log in ("server.log", "menu.log"):
             if (scratch / log).exists():
                 (out / log).write_text((scratch / log).read_text()[-20000:])
+        for log in sorted((home / "logs").glob("*")):
+            (out / f"runner-{log.name}").write_text(log.read_text()[-20000:])
 
 
 def expect(result, expected, code=0):

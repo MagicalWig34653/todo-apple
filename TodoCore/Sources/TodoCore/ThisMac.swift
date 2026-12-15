@@ -89,7 +89,8 @@ public struct ThisMacStatus: Equatable, Sendable {
         if offline { banner = .offline }
         else if s?.diskLevel == "rot" { banner = .diskFull(s?.diskFreeGB ?? 0) }
         else if let failed { banner = .check(failed.detail) }
-        else if let problem = s?.runnerError { banner = .runner(problem) }
+        // Unpaired, the runner's error only says so (with a Terminal command): the page offers the button instead.
+        else if let problem = s?.runnerError, s?.runner?.paired != false { banner = .runner(problem) }
         else if s?.accountsLevel == "rot" { banner = .accounts }
         else if s?.pausedSince != nil { banner = .paused }
         else if s?.statusProblem != nil { banner = .stale }
