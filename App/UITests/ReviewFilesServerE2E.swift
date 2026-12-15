@@ -36,6 +36,8 @@ final class ReviewFilesServerE2E: XCTestCase {
         shot("variante-pdf")
         tile.tap()
         XCTAssertTrue(app.navigationBars["Angebot-Eiche"].waitForExistence(timeout: 20), "tap opens the PDF")
+        // Quick Look animates the page in; a picture taken at once shows page 1 blurred under the bar.
+        Thread.sleep(forTimeInterval: 2)
         shot("pdf-geoeffnet")
         app.terminate(); app.launch()
 

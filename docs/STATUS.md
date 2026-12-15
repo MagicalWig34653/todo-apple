@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026: iPhone-Bilder „PDF geöffnet“ neu (Auftrag f-888b2663, Karte `BE8064D1`)
+
+- `pdf-geoeffnet-hell.png` war mitten in der Öffnen-Animation aufgenommen (Überschrift verschwommen unter der Titelleiste). `ReviewFilesServerE2E` wartet jetzt 2 s vor dem Bild. Hell und dunkel zeigen „Angebot Eiche, Seite 1“ klar unter der Titelleiste. Die Pille „1 von 2“ ist Teil der System-Vorschau und blendet sich nach kurzer Zeit selbst aus; im dunklen Bild steht sie noch, ohne die Überschrift zu verdecken.
+- Geprüft: `ReviewFilesServerE2E` 2/2 (Backend-Binary k7-ueberblick-filter, Stand 15.12.), Mac-Suite 115/0 am Stand dieses Commits. Kein Upload, kein Deploy.
+
 ## 15.12.2026: Abnahme f-bd4b8bb0 – Mac-Bild, Seitenzahl-Pille, Mac-Nachweis
 
 - Mac-Bild: Im Bildlauf (`scripts/mac-review-files-e2e.sh`) war „Wählen“ grau, weil das nie aktive Offscreen-Fenster alle Knöpfe im Inaktiv-Stil zeichnet. Die App selbst ist nicht betroffen. `TODO_DEBUG_WINDOW_ACTIVE=1` setzt `controlActiveState` auf `.key` (nur Debug-Aufnahme); danach ist „Wählen“ rot (hell) bzw. korall (dunkel) lesbar.
