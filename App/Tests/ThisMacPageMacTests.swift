@@ -57,6 +57,7 @@ final class ThisMacPageMacTests: XCTestCase {
         let model = model(menu)
         var labels: [String] = []
         let ok = await model.pair(server: "https://todo.example", name: "MacBook Pro", issue: {
+            XCTAssertTrue(model.busy, "der Drehkreis läuft, solange gekoppelt wird")
             labels.append($0)
             return RunnerPairing(deviceID: ThisMacPreviewData.device, code: "code-123456", expiresAt: Date())
         }, discard: { _ in XCTFail("nichts zu verwerfen") })
@@ -64,6 +65,7 @@ final class ThisMacPageMacTests: XCTestCase {
         XCTAssertEqual(labels, ["MacBook Pro"])
         XCTAssertEqual(menu.actions, [.pair(server: "https://todo.example", code: "code-123456")])
         XCTAssertTrue(model.showsSetup, "Schritt 2 steht noch aus")
+        XCTAssertFalse(model.busy, "der Drehkreis ist weg")
     }
 
     func testAFailedPairingForgetsTheNewDeviceAndSaysWhy() async throws {
@@ -79,6 +81,34 @@ final class ThisMacPageMacTests: XCTestCase {
         XCTAssertEqual(discarded, [device])
         XCTAssertEqual(model.errorKey, "thismac.actionFailed")
         XCTAssertEqual(model.errorDetail, "Server nicht erreichbar.")
+        XCTAssertFalse(model.busy, "der Drehkreis ist weg")
+    }
+
+    func testAPairingWithoutACodeStopsTheSpinnerAndSaysWhy() async throws {
+        let menu = Menu()
+        menu.answer = ThisMacPreviewData.snapshot(runs: false) { $0["runner"] = ["paired": false, "runs": [Any]()] }
+        let model = model(menu)
+        let ok = await model.pair(server: "https://todo.example", name: "Mac", issue: { _ in throw APIError.transport("offline") },
+                                  discard: { _ in XCTFail("es gibt kein Gerät") })
+        XCTAssertFalse(ok)
+        XCTAssertFalse(model.busy, "der Drehkreis ist weg")
+        XCTAssertNotNil(model.errorKey)
+        XCTAssertEqual(menu.actions, [])
+    }
+
+    func testAPairingThatChangesNothingStillStopsTheSpinner() async throws {
+        let menu = Menu()
+        menu.answer = ThisMacPreviewData.snapshot(runs: false) {
+            $0["runner"] = ["paired": false, "runs": [Any]()]
+            $0["bindings"] = [Any]()
+        }
+        let model = model(menu)
+        await model.pair(server: "https://todo.example", name: "Mac", issue: { _ in
+            RunnerPairing(deviceID: ThisMacPreviewData.device, code: "code-123456", expiresAt: Date())
+        }, discard: { _ in })
+        XCTAssertFalse(model.busy, "der Drehkreis ist weg")
+        XCTAssertEqual(model.snapshot?.runner?.paired, false)
+        XCTAssertTrue(model.showsSetup, "die zwei Schritte bleiben stehen")
     }
 
     func testAddingAFolderApprovesItHereAndConnectsTheProject() async throws {
@@ -95,6 +125,7 @@ final class ThisMacPageMacTests: XCTestCase {
         XCTAssertEqual(menu.actions, [.approve("/Users/x/Projekte/weather"), .validation(Self.key.uuidString.lowercased(), ["swift", "test"])])
         XCTAssertEqual(model.added?.folder, "weather")
         XCTAssertFalse(model.showsSetup)
+        XCTAssertFalse(model.busy)
     }
 
     func testAFolderTheServerRefusesIsTakenBackOnThisMac() async throws {
@@ -109,6 +140,7 @@ final class ThisMacPageMacTests: XCTestCase {
         XCTAssertEqual(menu.actions, [.approve("/Users/x/Projekte/weather"), .revoke(Self.key.uuidString.lowercased())])
         XCTAssertNotNil(model.errorKey)
         XCTAssertNil(model.added)
+        XCTAssertFalse(model.busy)
     }
 
     func testRemovingAFolderRevokesItOnTheServerAndOnThisMac() async throws {
@@ -145,6 +177,7 @@ final class ThisMacPageMacTests: XCTestCase {
         let failed = await model.removeFolder(folder) { _ in throw APIError.transport("offline") }
         XCTAssertFalse(failed)
         XCTAssertEqual(menu.actions, [])
+        XCTAssertFalse(model.busy)
     }
 
     func testUnpairingRevokesTheDeviceAndClearsThisMac() async throws {
