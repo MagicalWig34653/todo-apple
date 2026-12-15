@@ -591,6 +591,7 @@ struct CommandCardView: View {
                     variants: review.variants, busy: cc.busy.contains(card.task.id),
                     onDecision: { decision, note in Task { await cc.decide(taskID: card.task.id, decision, note: note, app) } },
                     onChoose: { variantID in Task { await cc.decide(taskID: card.task.id, .accept, note: nil, variantID: variantID, app) } })
+                    .environment(\.variantTaskID, card.task.id)
             }
             if !card.builds.isEmpty { BuildStrip(builds: card.builds, total: card.buildCount) }
             if !card.subtasks.isEmpty { subtasks }

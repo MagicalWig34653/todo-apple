@@ -104,6 +104,8 @@ struct AttachmentsSection: View {
     @Environment(AppModel.self) private var app
     let taskID: UUID
     @Binding var attachments: [TaskAttachment]
+    /// Files a pending review asks to look at; with them every other file starts folded away (card BE8064D1).
+    var named: [UUID] = []
     @State private var model = AttachmentsModel()
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var importing = false
@@ -112,21 +114,15 @@ struct AttachmentsSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text("task.attachments").font(.sectionTitle)
-            ForEach(attachments) { a in
-                Button { Task { await model.open(a, app) } } label: {
-                    HStack(spacing: Space.m) {
-                        AttachmentThumbnail(attachment: a)
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            Text(verbatim: a.filename).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                            Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
-                                .font(.caption).foregroundStyle(Color.textSecondary)
-                        }
-                        Spacer()
-                        if model.openingID == a.id { ProgressView() }
-                    }
+            let groups = AttachmentGroups(attachments, named: named)
+            ForEach(groups.valid) { row($0) }
+            if !groups.older.isEmpty {
+                fold("attachment.older \(groups.older.count + groups.superseded.count)", id: "attachments.older") {
+                    ForEach(groups.older) { row($0) }
+                    if !groups.superseded.isEmpty { supersededFold(groups.superseded) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint(Text("attachment.open"))
+            } else if !groups.superseded.isEmpty {
+                supersededFold(groups.superseded)
             }
             HStack {
                 PhotosPicker(selection: $pickedPhoto, matching: .images) { Label("attachment.addPhoto", systemImage: "photo.badge.plus").font(.subheadline).foregroundStyle(Color.brand).tapTarget() }
@@ -163,6 +159,60 @@ struct AttachmentsSection: View {
         .fullScreenCover(item: $model.picture) { ImageViewer(picture: $0) }
         #endif
         .onDisappear { model.clearPreviewFiles() }
+    }
+
+    private func supersededFold(_ files: [TaskAttachment]) -> some View {
+        fold("attachment.superseded \(files.count)", id: "attachments.superseded") {
+            ForEach(files) { row($0).opacity(0.6) }
+        }
+    }
+
+    private func fold<Content: View>(_ title: LocalizedStringKey, id: String, @ViewBuilder content: @escaping () -> Content) -> some View {
+        FoldSection(title: title, identifier: id, content: content)
+    }
+
+    private func row(_ a: TaskAttachment) -> some View {
+        Button { Task { await model.open(a, app) } } label: {
+            HStack(spacing: Space.m) {
+                AttachmentThumbnail(attachment: a)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(verbatim: a.filename).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                    Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
+                        .font(.caption).foregroundStyle(Color.textSecondary)
+                }
+                Spacer()
+                if model.openingID == a.id { ProgressView() }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("attachment.open"))
+    }
+}
+
+/// A closed-by-default section whose whole title line is the tap target.
+private struct FoldSection<Content: View>: View {
+    let title: LocalizedStringKey
+    let identifier: String
+    @ViewBuilder let content: () -> Content
+    @State private var open = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Button { open.toggle() } label: {
+                HStack(spacing: Space.s) {
+                    Text(title)
+                    Image(systemName: open ? "chevron.down" : "chevron.right").accessibilityHidden(true)
+                    Spacer(minLength: 0)
+                }
+                .font(.subheadline.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                .tapTarget().contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(identifier)
+            .accessibilityValue(Text(open ? "fold.open" : "fold.closed"))
+            if open { content() }
+        }
     }
 }
 
