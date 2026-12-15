@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026: PDF-Varianten und ältere Anhänge (Karte `BE8064D1`, f-0e9a44c1)
+
+- PDF-Variante: Kachel mit Name und Seitenzahl, Tipp öffnet Quick Look. Anhänge: offene Review-Dateien offen, Rest „Ältere Anhänge (n)“, darin „Überholt (n)“, gleiche Prüfsumme einmal (`AttachmentGroups`).
+- Geprüft: `swift test` TodoCore 852 (51 übersprungen), `ReviewFilesServerE2E` 2/2 (vorher rot), `AttachmentViewerUITests` 12/12, macOS build und build-for-testing. Lauf: `TODO_UITEST_ALL=1 TODO_UITEST_SEED_FILTER=testSeedReviewFiles scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/ReviewFilesServerE2E`.
+- Offen: `xcodebuild test` Todo-macOS hängt beim Verbinden des Testläufers; `ReviewVariantsServerE2E` (lokaler Helfer) ist auch ohne diese Änderung rot (Rückgängig-Leiste erscheint nicht).
+
 ## 15.12.2026 – Beleg `--safe-mode` für fremde Konten (3319A097, f-04cf728d)
 
 - Kein neuer App- oder Runner-Code: das Flag ist seit `9644f92` im Assistenten-Aufruf.
