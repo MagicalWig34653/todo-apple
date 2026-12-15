@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026 – Angenommener Anruf öffnet das Gespräch (6135A4BD, f-040788f2)
+
+- iPhone: Annehmen und Rückruf (Anrufliste, Siri) starten dasselbe Gespräch wie der Knopf „Mit dem Brain sprechen“; Auflegen (App oder System) beendet Gespräch und CallKit-Anruf. `answered` erst, wenn der Server redet.
+- Fehlt die Zustimmung oder ein Recht, zeigt die App Zustimmungsblatt bzw. Erklärung; der Anruf gilt dann als verpasst. Kartentexte „Telefonieren geht noch nicht“ ersetzt.
+- Die `callID` geht noch nicht an den Server (Vertrag hat dafür kein Feld).
+- Geprüft: TodoCore 868 Tests; `IncomingCallUITests`, `PhoneCallUITests`, `PhoneEntryUITests`. Gespräch Ende zu Ende mit `TODO_UITEST_PHONE=1 scripts/ui-tests.sh` (echter Server, OpenAI-Ersatz, stumme Audio-Attrappe: die Simulator-Audioeinheit bricht sonst ab).
+- Offen (nur am Gerät prüfbar): Ton mit CallKit-Audiositzung, Annehmen vom Sperrbildschirm, Siri-Rückruf.
+
 ## 15.12.2026 – Mac-App Paket 4: Einrichten ohne Terminal (1B8250E4, f-c0b1a5cf)
 
 - Mac, „Dieser Mac“: „Mac koppeln“, „Ordner wählen …“ (Projekt, optionaler Prüfbefehl), „Ändern …“, „Freigabe entfernen“ und „Entkoppeln“. Der Runner läuft danach als launchd-Dienst. Braucht „Todolino Wächter“ mit Protokoll 4 (Repo todolino-waechter, gleicher Zweigname) und einen neuen `todo-runner` (`scripts/install-runner.sh`).

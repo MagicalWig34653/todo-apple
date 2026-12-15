@@ -358,6 +358,8 @@ public struct PhoneBargeIn: Sendable {
     public private(set) var state = PhoneCallState()
     public private(set) var failure: PhoneFailure?
     public private(set) var info: PhoneStart?
+    /// Called once when the conversation is over: hung up, ended by the server, or never started (card 6135A4BD).
+    @ObservationIgnored public var onEnd: (@MainActor () -> Void)?
 
     private let backend: any PhoneBackend
     private let audio: any PhoneAudio
@@ -366,6 +368,7 @@ public struct PhoneBargeIn: Sendable {
     private var receiver: Task<Void, Never>?
     private var sender: Task<Void, Never>?
     private var ending = false
+    private var starting: Task<Void, Never>?
 
     private let focus: PhoneFocus?
     private var detector: PhoneBargeIn
@@ -383,11 +386,20 @@ public struct PhoneBargeIn: Sendable {
         self.detector = bargeIn; self.bargeGuard = bargeGuard
     }
 
+    /// Safe to call again: an answered call starts the conversation itself, the screen then joins it (card 6135A4BD).
     public func start() async {
+        let running = starting ?? Task { await run() }
+        starting = running
+        await running.value
+    }
+
+    private func run() async {
         // Microphone first: without it no call is opened (and nothing is billed).
         let (chunks, feed) = AsyncStream.makeStream(of: Data.self, bufferingPolicy: .bufferingNewest(50))
         do { try await audio.start { feed.yield($0) } }
         catch { return fail(.microphone) }
+        // Hung up while the microphone came up: nothing starts, the microphone goes off again.
+        guard !ending else { return audio.stop() }
         do {
             let info = try await backend.startPhoneCall(focus: focus)
             self.info = info
@@ -425,6 +437,13 @@ public struct PhoneBargeIn: Sendable {
         failure = reason
         state.phase = .ended
         audio.stop()
+        notifyEnd()
+    }
+
+    private func notifyEnd() {
+        let end = onEnd
+        onEnd = nil
+        end?()
     }
 
     private func receive() async {
@@ -574,6 +593,7 @@ public struct PhoneBargeIn: Sendable {
         sender?.cancel()
         state.phase = .ended
         state.proposal = nil
+        notifyEnd()
         await stream?.close()
         stream = nil
         if let info { try? await backend.endPhoneCall(info.id) }

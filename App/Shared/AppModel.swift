@@ -230,7 +230,8 @@ final class AppModel {
     }()
 
     /// Last signed-in account, so a launch without network can still open the local store.
-    private var cachedUser: User? {
+    /// Also read by an answered call before the session is open (card 6135A4BD).
+    private(set) var cachedUser: User? {
         get { UserDefaults.standard.data(forKey: "cachedUser." + serverURL).flatMap { try? JSONDecoder().decode(User.self, from: $0) } }
         set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "cachedUser." + serverURL) }
     }

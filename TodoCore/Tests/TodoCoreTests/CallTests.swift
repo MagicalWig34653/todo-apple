@@ -155,33 +155,18 @@ final class CallTests: XCTestCase {
         var ledger = CallKitLedger()
         let uuid = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
-        XCTAssertEqual(ledger.answer(uuid, canConverse: true), [.startConversation(call: uuid, callID: callID)])
+        XCTAssertEqual(ledger.answer(uuid), [.startConversation(call: uuid, callID: callID)])
         XCTAssertEqual(ledger.calls[uuid]?.phase, .connecting)
         XCTAssertEqual(ledger.conversationStarted(uuid), [.reportOutcome(callID: callID, .answered)])
         XCTAssertEqual(ledger.calls[uuid]?.phase, .active)
         XCTAssertEqual(ledger.ringTimedOut(uuid), [], "an answered call does not time out")
     }
 
-    /// Without a conversation (T2-U not connected) answering must not lose the brain's matter: the server hears "missed",
-    /// so the brain writes it as text, the call ends normally and the app shows the call with its reason.
-    func testAnswerWithoutConversationReportsMissedAndShowsTheCall() {
-        var ledger = CallKitLedger()
-        let uuid = UUID()
-        _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
-        XCTAssertEqual(ledger.answer(uuid, canConverse: false), [
-            .reportOutcome(callID: callID, .missed),
-            .reportEnded(call: uuid, reason: .remoteEnded),
-            .showCall(callID: callID),
-        ])
-        XCTAssertTrue(ledger.calls.isEmpty)
-        XCTAssertFalse(ledger.isBusy)
-    }
-
     func testConversationThatFailsToStartReportsMissedAndShowsTheCall() {
         var ledger = CallKitLedger()
         let uuid = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
-        _ = ledger.answer(uuid, canConverse: true)
+        _ = ledger.answer(uuid)
         XCTAssertEqual(ledger.conversationEnded(uuid, failed: true), [
             .reportEnded(call: uuid, reason: .failed),
             .reportOutcome(callID: callID, .missed),
@@ -213,7 +198,7 @@ final class CallTests: XCTestCase {
         var ledger = CallKitLedger()
         let uuid = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
-        _ = ledger.answer(uuid, canConverse: true)
+        _ = ledger.answer(uuid)
         XCTAssertEqual(ledger.end(uuid), [.endConversation(call: uuid), .reportOutcome(callID: callID, .missed)])
         XCTAssertTrue(ledger.calls.isEmpty)
     }
@@ -222,7 +207,7 @@ final class CallTests: XCTestCase {
         var ledger = CallKitLedger()
         let uuid = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: uuid)
-        _ = ledger.answer(uuid, canConverse: true); _ = ledger.conversationStarted(uuid)
+        _ = ledger.answer(uuid); _ = ledger.conversationStarted(uuid)
         XCTAssertEqual(ledger.end(uuid), [.endConversation(call: uuid)], "no second outcome: answered stays answered")
         XCTAssertTrue(ledger.calls.isEmpty)
         XCTAssertEqual(ledger.conversationEnded(uuid, failed: false), [], "the conversation ending afterwards reports nothing")
@@ -232,17 +217,17 @@ final class CallTests: XCTestCase {
         var ledger = CallKitLedger()
         let a = UUID(), b = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: callID, callerName: "Brain"), call: a)
-        _ = ledger.answer(a, canConverse: true); _ = ledger.conversationStarted(a)
+        _ = ledger.answer(a); _ = ledger.conversationStarted(a)
         XCTAssertEqual(ledger.conversationEnded(a, failed: false), [.reportEnded(call: a, reason: .remoteEnded)])
         _ = ledger.voipPush(VoIPCallPayload(callID: UUID(), callerName: "Brain"), call: b)
-        _ = ledger.answer(b, canConverse: true); _ = ledger.conversationStarted(b)
+        _ = ledger.answer(b); _ = ledger.conversationStarted(b)
         XCTAssertEqual(ledger.conversationEnded(b, failed: true), [.reportEnded(call: b, reason: .failed)], "talked: answered stays")
         XCTAssertTrue(ledger.calls.isEmpty)
     }
 
     func testActionsForUnknownCallsFail() {
         var ledger = CallKitLedger()
-        XCTAssertNil(ledger.answer(UUID(), canConverse: true))
+        XCTAssertNil(ledger.answer(UUID()))
         XCTAssertNil(ledger.end(UUID()))
         XCTAssertNil(ledger.startOutgoing(UUID()))
     }
@@ -256,11 +241,11 @@ final class CallTests: XCTestCase {
         XCTAssertTrue(ledger.calls.isEmpty)
         let connecting = UUID(), other = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: other, callerName: "Brain"), call: connecting)
-        _ = ledger.answer(connecting, canConverse: true)
+        _ = ledger.answer(connecting)
         XCTAssertEqual(ledger.reset(), [.endConversation(call: connecting), .reportOutcome(callID: other, .missed)])
         let active = UUID()
         _ = ledger.voipPush(VoIPCallPayload(callID: UUID(), callerName: "Brain"), call: active)
-        _ = ledger.answer(active, canConverse: true); _ = ledger.conversationStarted(active)
+        _ = ledger.answer(active); _ = ledger.conversationStarted(active)
         XCTAssertEqual(ledger.reset(), [.endConversation(call: active)])
     }
 
@@ -269,7 +254,7 @@ final class CallTests: XCTestCase {
     func testCallbackFromRecentsStartsAConversationWithoutCallID() {
         var ledger = CallKitLedger()
         let uuid = UUID()
-        XCTAssertEqual(ledger.callback(handle: "todolino", call: uuid, canConverse: true), [.requestStart(call: uuid, handle: "todolino")])
+        XCTAssertEqual(ledger.callback(handle: "todolino", call: uuid), [.requestStart(call: uuid, handle: "todolino")])
         XCTAssertEqual(ledger.calls[uuid]?.phase, .dialing)
         XCTAssertEqual(ledger.startOutgoing(uuid), [
             .reportOutgoing(call: uuid, callerName: "Todolino"),
@@ -280,18 +265,10 @@ final class CallTests: XCTestCase {
         XCTAssertEqual(ledger.end(uuid), [.endConversation(call: uuid)])
     }
 
-    /// Without a conversation a callback starts no CallKit call that would fail at once: the app opens the brain thread
-    /// with the latest call and its reason instead (Abnahme f-e98633bf B1).
-    func testCallbackWithoutConversationShowsTheLatestCall() {
-        var ledger = CallKitLedger()
-        XCTAssertEqual(ledger.callback(handle: "todolino", call: UUID(), canConverse: false), [.showCall(callID: nil)])
-        XCTAssertTrue(ledger.calls.isEmpty)
-    }
-
     func testCallbackWhoseConversationFailsShowsTheLatestCall() {
         var ledger = CallKitLedger()
         let uuid = UUID()
-        _ = ledger.callback(handle: "todolino", call: uuid, canConverse: true)
+        _ = ledger.callback(handle: "todolino", call: uuid)
         _ = ledger.startOutgoing(uuid)
         XCTAssertEqual(ledger.conversationEnded(uuid, failed: true), [.reportEnded(call: uuid, reason: .failed), .showCall(callID: nil)])
     }
@@ -299,17 +276,17 @@ final class CallTests: XCTestCase {
     func testCallbackRequestThatIsRefusedForgetsTheCall() {
         var ledger = CallKitLedger()
         let uuid = UUID()
-        _ = ledger.callback(handle: "todolino", call: uuid, canConverse: true)
+        _ = ledger.callback(handle: "todolino", call: uuid)
         XCTAssertEqual(ledger.end(uuid), [], "CallKit refused the start: nothing ran yet")
         XCTAssertTrue(ledger.calls.isEmpty)
     }
 
     func testCallbackWithAForeignHandleOrWhileBusyIsIgnored() {
         var ledger = CallKitLedger()
-        XCTAssertNil(ledger.callback(handle: "+49301234567", call: UUID(), canConverse: true))
-        XCTAssertNil(ledger.callback(handle: nil, call: UUID(), canConverse: true))
-        XCTAssertEqual(ledger.callback(handle: "TODOLINO", call: UUID(), canConverse: true)?.count, 1, "handles compare case-insensitively")
-        XCTAssertNil(ledger.callback(handle: "todolino", call: UUID(), canConverse: true), "one call at a time")
+        XCTAssertNil(ledger.callback(handle: "+49301234567", call: UUID()))
+        XCTAssertNil(ledger.callback(handle: nil, call: UUID()))
+        XCTAssertEqual(ledger.callback(handle: "TODOLINO", call: UUID())?.count, 1, "handles compare case-insensitively")
+        XCTAssertNil(ledger.callback(handle: "todolino", call: UUID()), "one call at a time")
     }
 
     // MARK: Siri ("Brain mit Todolino anrufen", Lino 3.12.)
