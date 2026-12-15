@@ -17449,16 +17449,6 @@
         }
       }
     },
-    "thismac.head.unreachable": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Menüleiste nicht erreichbar"
-          }
-        }
-      }
-    },
     "thismac.head.checking": {
       "localizations": {
         "de": {
@@ -17590,7 +17580,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installiere „Todolino Wächter“, die Anleitung zeigt wie. Ohne sie nimmt dieser Mac keine Aufträge an."
+            "value": "Installiere „Todolino Wächter“. Das geht heute noch im Terminal, die Anleitung zeigt wie. Ohne sie nimmt dieser Mac keine Aufträge an."
           }
         }
       }
@@ -17826,7 +17816,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Runner antwortet nicht"
+            "value": "Der Runner hat ein Problem"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runner has a problem"
           }
         }
       }
@@ -17976,13 +17972,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@. Einrichten geht heute noch im Terminal, die Anleitung zeigt wie."
+            "value": "%@. Die Anleitung zeigt, was du tun kannst – heute noch im Terminal."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@. Setting it up still takes Terminal today, the guide shows how."
+            "value": "%@. The guide shows what you can do, which still takes Terminal today."
           }
         }
       }

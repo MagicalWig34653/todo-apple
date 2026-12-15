@@ -4,7 +4,7 @@ Der Runner (`todo-runner`, Swift Package `TodoRunner/`) nimmt Aufträge der Steu
 
 ## Einrichtung
 
-In der Mac-App geht die Einrichtung ohne Terminal: Seite **Dieser Mac** › „Mac koppeln“, dann „Ordner wählen …“ (braucht „Todolino Wächter“; der Autostart-Dienst wird dabei angelegt). Die Schritte unten sind der Weg von Hand.
+In der Mac-App geht die Einrichtung ohne Terminal: Seite **Dieser Mac** › „Mac koppeln“, dann „Ordner wählen …“ (braucht „Todolino Wächter“; der Autostart-Dienst wird dabei angelegt). Die Schritte unten sind der Weg von Hand. Für Nutzer der App: [DIESER-MAC-EINRICHTEN.md](DIESER-MAC-EINRICHTEN.md).
 
 Voraussetzungen: macOS 14 oder neuer, Claude Code installiert und angemeldet (`claude` in einem Terminal starten), Konto mit einem Projekt in der Steuerzentrale.
 

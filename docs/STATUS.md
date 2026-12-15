@@ -17,6 +17,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Geprüft: `scripts/mac-watchdog-e2e.sh` vom ungekoppelten Mac bis zum ersten Auftrag und wieder zurück, alles per Klick (signierte App, Wächter, echter Runner als launchd-Dienst mit eigenem Testlabel, Testserver; nur der Agent ist ein Stellvertreter-Skript). Tests jeweils zuerst rot.
 - Gemergt (PR #90, `de2e286`; Wächter PR #9) und als macOS 0.1.1 (67), nach der Nachforderung als 68, in TestFlight („intern“), siehe docs/TESTFLIGHT.md. Offen: Test am Gerät durch Lino, davor Wächter und `scripts/install-runner.sh` installieren. Die Rückfrage beim Entkoppeln sagt, dass laufende Agenten weiterarbeiten (Test).
 - Nach der Abnahme (Needs changes): „Runner fehlt“, „Menüleiste fehlt/veraltet“ haben „Anleitung öffnen“ (Test zuerst rot), „Nur ansehen“ zeigt ein Schlüssel-Symbol, der en-Text beim Entkoppeln nennt die laufenden Agenten.
+- Nachforderung Runde 2 (N1, N2): „Anleitung öffnen“ führt auf die öffentliche Seite `docs/DIESER-MAC-EINRICHTEN.md` (ohne Anmeldung lesbar; sagt offen, dass den Wächter nur das Entwicklerteam bauen kann). Kopfzeile bei gestörter Menüleiste „Braucht dich“ statt „nicht erreichbar“, Runner-Band „Der Runner hat ein Problem“. Die Seite muss mit Paket 5 wieder weg.
 - Nicht erfüllt: Wächter und Runner lassen sich nur per Terminal installieren; der E2E-Lauf setzt den Runner-Pfad von außen. Ob das bis Paket 5 warten darf, entscheidet Lino (Frage 11F266C4 an Karte 3DC6164F).
 
 ## 14.12.2026 – Mac-App Paket 3: „Dieser Mac“ (1A4018E5, f-ef8a7446)
