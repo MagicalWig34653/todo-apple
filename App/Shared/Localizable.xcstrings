@@ -18476,7 +18476,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It gets no more jobs and the runner on this Mac is stopped."
+            "value": "It gets no more jobs and the runner is stopped. Agents that are working right now are not stopped: cancel them first."
           }
         }
       }

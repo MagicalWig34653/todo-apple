@@ -162,9 +162,13 @@ final class ThisMacPageMacTests: XCTestCase {
         XCTAssertEqual(menu.actions, [.unpair])
     }
 
-    func testUnpairingWarnsThatRunningAgentsKeepGoing() {
+    func testUnpairingWarnsThatRunningAgentsKeepGoing() throws {
         // konzept.md: unpairing ends no running agent, so the question says to cancel first.
-        XCTAssertTrue(String(localized: "thismac.unpair.text").contains("vorher ab"))
+        for (language, warning) in [("de", "brich sie vorher ab"), ("en", "cancel them first")] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let text = try XCTUnwrap(Bundle(path: path)).localizedString(forKey: "thismac.unpair.text", value: nil, table: nil)
+            XCTAssertTrue(text.contains(warning), "\(language): \(text)")
+        }
     }
 
     func testActionsMatchTheMenuBarsFormat() throws {
