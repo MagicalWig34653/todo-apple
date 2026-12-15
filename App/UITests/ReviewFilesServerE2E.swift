@@ -65,6 +65,8 @@ final class ReviewFilesServerE2E: XCTestCase {
         app.terminate(); app.launch()
         XCTAssertTrue(tile.waitForExistence(timeout: 30))
         scroll(to: more)
+        XCTAssertFalse(app.buttons["attachment.more.Angebot-Stein.pdf"].label.contains("Überholt"), "start picture: not yet marked")
+        shot("ausgang-markieren")
         more.tap()
         shot("menue")
         app.buttons["Als überholt markieren"].tap()
@@ -81,8 +83,12 @@ final class ReviewFilesServerE2E: XCTestCase {
         scroll(to: row("Angebot-Stein.pdf"))
         shot("markiert")
         app.buttons["attachment.more.Angebot-Stein.pdf"].tap()
+        shot("wieder-menue")
         app.buttons["Wieder gültig"].tap()
         XCTAssertTrue(row("Angebot-Stein.pdf").waitForExistence(timeout: 20), "valid again")
+        XCTAssertFalse(folded.exists && folded.label == "Überholt (2)", "the display of two replaced files is gone")
+        scroll(to: row("Angebot-Stein.pdf"))
+        shot("wieder-gueltig")
         XCTAssertEqual(app.buttons["attachments.older"].label, "Ältere Anhänge (2)", "back among the valid files")
     }
 
