@@ -302,6 +302,8 @@ final class ThisMacPageMacTests: XCTestCase {
     }
 
     /// A banner about something that is missing on this Mac leads to the instructions (konzept.md, Zustände „Fehler“).
+    private let guidePage = "https://github.com/MagicalWig34653/todo-apple/blob/main/docs/DIESER-MAC-EINRICHTEN.md"
+
     func testAnOutdatedMenuBarAndAMissingRunnerOfferTheGuide() async throws {
         NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
         defer { NSApp.accessibilitySetValue(false, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface")) }
@@ -311,8 +313,8 @@ final class ThisMacPageMacTests: XCTestCase {
             $0["runnerError"] = "Der Runner fehlt auf diesem Mac"
         }
         let cases = [(model(Menu(), installation: .outdated),
-                      "https://github.com/MagicalWig34653/todolino-waechter#bauen"),
-                     (model(missing), "https://github.com/MagicalWig34653/todo-apple/blob/main/docs/RUNNER.md")]
+                      "\(guidePage)#todolino-w%C3%A4chter-installieren"),
+                     (model(missing), "\(guidePage)#runner-installieren")]
         for (model, guide) in cases {
             await model.loadMac()
             var opened: [URL] = []
@@ -323,6 +325,19 @@ final class ThisMacPageMacTests: XCTestCase {
             defer { window.close() }
             try await press("thismac.banner.action", in: window)
             XCTAssertEqual(opened.map(\.absoluteString), [guide])
+            // The header must not name another state than the banner below it ("nicht erreichbar" over "veraltet").
+            let header = try XCTUnwrap(window.contentView.flatMap { find("thismac.subtitle", in: $0) })
+            let said = try XCTUnwrap((header as? NSObject)?.value(forKey: "accessibilityValue") as? String)
+            XCTAssertTrue(said.hasPrefix(String(localized: "thismac.head.needsYou")), said)
+        }
+    }
+
+    func testTheRunnerBannersTitleFitsEveryProblemTheMenuBarReports() throws {
+        // The text below is the menu bar's own sentence ("fehlt", "antwortet nicht", a runner error), so the title names no cause.
+        for (language, title) in [("de", "Der Runner hat ein Problem"), ("en", "The runner has a problem")] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let text = try XCTUnwrap(Bundle(path: path)).localizedString(forKey: "thismac.runnerProblem", value: nil, table: nil)
+            XCTAssertEqual(text, title, language)
         }
     }
 

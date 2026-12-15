@@ -208,7 +208,8 @@ struct ThisMacView: View {
     }
 
     private var subtitle: String {
-        if case .unavailable = model.menu { return String(localized: "thismac.head.unreachable") }
+        // The banner below names the menu bar's state; the header must not name another one.
+        if case .unavailable = model.menu { return String(localized: "thismac.head.needsYou") }
         if model.snapshot == nil { return String(localized: "thismac.head.checking") }
         let checked = model.snapshot?.checkedAt.map(Self.time)
         switch model.status.headline {
@@ -728,9 +729,11 @@ struct ThisMacView: View {
 }
 
 /// Where the instructions live until the app brings runner and menu bar itself (card „Mac-App Paket 5“).
+/// The page has to stay readable without a GitHub login: docs/DIESER-MAC-EINRICHTEN.md in this public repository.
 enum ThisMacGuide {
-    static let menuBar = URL(string: "https://github.com/MagicalWig34653/todolino-waechter#bauen")!
-    static let runner = URL(string: "https://github.com/MagicalWig34653/todo-apple/blob/main/docs/RUNNER.md")!
+    private static let page = "https://github.com/MagicalWig34653/todo-apple/blob/main/docs/DIESER-MAC-EINRICHTEN.md"
+    static let menuBar = URL(string: page + "#todolino-w%C3%A4chter-installieren")!
+    static let runner = URL(string: page + "#runner-installieren")!
 }
 
 struct ThisMacBanner: View {
