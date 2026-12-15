@@ -16386,6 +16386,36 @@
         }
       }
     },
+    "ofilter.missing.label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gewählte Label gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "ofilter.missing.milestone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den gewählten Meilenstein gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "ofilter.missing.remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter entfernen"
+          }
+        }
+      }
+    },
     "ofilter.reset": {
       "localizations": {
         "de": {

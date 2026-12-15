@@ -2,12 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
-## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f)
+## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f; Nachforderung Runde 1 erledigt)
 
-- Soll/Ist gegen PWA (`origin/main` 6746bb65, `overviewFilter.ts`, `OverviewFilterBar.svelte`): Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist (Überfällig/Heute/7 Tage/Ohne), Freitext (ohne Groß/Klein und Akzente), „Alle zurücksetzen“, Leerzustand „Keine Karte passt“ sind gleich. Einzige Abweichung: PWA klappt die Menüs am Handy ein und zeigt die Zahl gesetzter Menüs; die App nicht. Behoben: iPhone (kompakte Breite) zeigt Suchfeld + Knopf „Filter“ mit Zahl, Menüs dahinter; iPad/Mac unverändert. Zahl: `OverviewFilter.menuCount` (fünf Menüs, ohne Text).
-- Nicht angeglichen, mit Grund: Filter-Links (`?who=…`) gibt es nur im Browser; „Gespeichert“ speichert wie in der PWA nur Text/Label/Status (Server-Karte 88FBA735 noch nicht im Backend-`main`, `discovery.yaml` ohne `assignee`/`milestoneID`/`due`); Hinweis „Label/Meilenstein gibt es nicht mehr“ der PWA fehlt in der App noch (App zeigt „?“ bzw. leere Treffer mit Zurücksetzen).
-- Geprüft: `menuCount`-Test und `testPhoneFiltersFoldAndShowHowManyAreSet` zuerst rot (Compilefehler bzw. „Filter button on the phone“), danach grün; TodoCore 856/0; `OverviewFilterUITests` 7/7 iPhone gegen Backend aus PWA-main 6746bb65; iPad-Lauf `testFilterCombine…` grün; Mac `OverviewFilterStatesMacTests` Leer/Meilenstein hell und dunkel grün. Bilder: `docs/screenshots/ueberblick-filter-5b836055/` (README mit „Hier prüfen“).
-- Kein TestFlight-Upload.
+- Soll/Ist gegen PWA (`origin/main` 6746bb65): gleich sind Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist, Freitext, „Alle zurücksetzen“, Leerzustand. Behoben: (1) Handy klappt die Menüs hinter „Filter“ mit Zahl; (2) „Gespeichert“ bleibt am Handy neben der Trefferzahl sichtbar (wie PWA); (3) Hinweis „Label/Meilenstein gibt es nicht mehr“ + „Filter entfernen“; (4) aufgeklappt umbrechen die Menüs statt zu scrollen, alle gesetzten sind sichtbar; (5) Zahl am Knopf in `onBrand` (dunkel lesbar).
+- Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
+- Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
+- Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
 
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 

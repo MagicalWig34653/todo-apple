@@ -246,6 +246,22 @@ final class OverviewFilterStatesMacTests: XCTestCase {
         try shot(host, "leer-3-nachher", dark, "Nachher „Alle zurücksetzen“: Leerzustand weg, beide Karten wieder da")
     }
 
+    /// Pictures for card 5B836055 (Mac keeps all menus in one row; the phone's "Filter" button does not exist here).
+    func testFilterSetAndEmptyLight() async throws { try await setAndEmpty(dark: false) }
+    func testFilterSetAndEmptyDark() async throws { try await setAndEmpty(dark: true) }
+
+    private func setAndEmpty(dark: Bool) async throws {
+        let host = open(dark: dark)
+        try await waitUntil("cards") { self.shows(host, "Startseite bauen") }
+        app.overviewFilters[pid] = OverviewFilter(status: "open", text: "Startseite")
+        try await waitUntil("hit") { self.shows(host, "1 Treffer") }
+        XCTAssertFalse(shows(host, "Impressum prüfen"))
+        try shot(host, "filter-gesetzt", dark, "Status „Offen“ und Suche „Startseite“ gesetzt: „1 Treffer“, „Alle zurücksetzen“, nur die passende Karte; alle Menüs stehen am Mac in einer Zeile")
+        app.overviewFilters[pid] = OverviewFilter(text: "gibt es nicht")
+        try await waitUntil("empty") { self.shows(host, "Keine Karte passt") }
+        try shot(host, "filter-leer", dark, "Suche ohne Treffer: „0 Treffer“, „Keine Karte passt“ mit Erklärung und „Alle zurücksetzen“")
+    }
+
     // MARK: Data
 
     private var milestones: String {

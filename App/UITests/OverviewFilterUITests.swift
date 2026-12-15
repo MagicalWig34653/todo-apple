@@ -216,14 +216,41 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertTrue(element("ofilter.who").waitForExistence(timeout: 5), "menus after unfolding")
         choose("status", "Offen")
         choose("who", "Mir")
+        choose("label", s.label)
+        choose("milestone", s.milestone)
+        choose("due", "Überfällig")
+        for chip in ["who", "status", "label", "milestone", "due"] {
+            let e = element("ofilter.\(chip)")
+            XCTAssertTrue(e.isHittable && e.frame.minX >= 0 && e.frame.maxX <= app.frame.width, "set menu \(chip) is fully in view")
+        }
+        shot("7-aufgeklappt-gesetzt")
         toggle.tap()
         XCTAssertTrue(element("ofilter.who").waitForNonExistence(timeout: 5), "folded again")
-        XCTAssertTrue(toggle.value as? String == "2 gesetzt", "two menus set: \(String(describing: toggle.value))")
+        XCTAssertTrue(toggle.value as? String == "5 gesetzt", "five menus set: \(String(describing: toggle.value))")
+        XCTAssertTrue(element("ofilter.saved").isHittable, "Gespeichert stays reachable while folded")
         count("1 Treffer", "filters stay while folded")
         shot("6-eingeklappt-gesetzt")
         XCTAssertTrue(element("ofilter.reset").isHittable, "reset reachable while folded")
         element("ofilter.reset").tap()
         XCTAssertTrue(toggle.value as? String == "keiner gesetzt", "reset clears the number: \(String(describing: toggle.value))")
+        shot("8-eingeklappt-gespeichert")
+    }
+
+    /// A saved filter can name a label or milestone that is gone: the bar says so and offers to drop it (like the PWA).
+    func testDeletedMilestoneIsNamedAndCanBeRemoved() async throws {
+        let s = try await seed(cards: 4)
+        openOverview(s.project)
+        choose("milestone", s.milestone); count("1 Treffer", "with milestone")
+        let list = (try await call("GET", server + "/v1/planning/milestones?projectID=\(s.id)") as? [[String: Any]]) ?? []
+        let ms = try XCTUnwrap(((list.first?["milestone"] as? [String: Any])?["id"] as? String), "milestone id")
+        try await call("DELETE", server + "/v1/planning/milestones/\(ms)")
+        reopenOverview()
+        XCTAssertTrue(element("ofilter.missing").waitForExistence(timeout: 20), "note about the missing milestone")
+        XCTAssertTrue(app.staticTexts["Den gewählten Meilenstein gibt es nicht mehr."].exists)
+        shot("9-meilenstein-weg")
+        app.buttons["Filter entfernen"].firstMatch.tap()
+        XCTAssertTrue(element("ofilter.missing").waitForNonExistence(timeout: 5), "note gone after removing")
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 5), "cards are back")
     }
 
     // MARK: State displays: before, during, gone again
