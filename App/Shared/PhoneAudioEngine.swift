@@ -8,6 +8,10 @@ import TodoCore
     private let engine = AVAudioEngine()
     private let player = AVAudioPlayerNode()
     private var running = false
+    /// A call of the system (CallKit): it activates and deactivates the audio session, the engine only sets it up.
+    private let systemManaged: Bool
+
+    init(systemManaged: Bool = false) { self.systemManaged = systemManaged }
     private static let playback = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
 
     func start(onChunk: @escaping @Sendable (Data) -> Void) async throws {
@@ -15,7 +19,7 @@ import TodoCore
         do {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
-            try session.setActive(true)
+            if !systemManaged { try session.setActive(true) }
             try engine.inputNode.setVoiceProcessingEnabled(true)
             engine.attach(player)
             engine.connect(player, to: engine.mainMixerNode, format: Self.playback)
@@ -74,7 +78,7 @@ import TodoCore
         player.stop()
         engine.stop()
         running = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        if !systemManaged { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
     }
 }
 #endif

@@ -92,7 +92,7 @@ private struct PreviewBackend: PhoneBackend {
     func endPhoneCall(_ id: UUID) async throws {}
 }
 
-@MainActor private final class SilentAudio: PhoneAudio {
+@MainActor final class SilentAudio: PhoneAudio {
     func start(onChunk: @escaping @Sendable (Data) -> Void) async throws {}
     func play(_ pcm: Data) {}
     func flush() {}

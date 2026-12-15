@@ -15081,7 +15081,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren mit dem Brain geht noch nicht. Schreib dem Brain hier eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
+            "value": "Das Gespräch kam nicht zustande. Schreib dem Brain hier eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
           }
         }
       }
@@ -15121,7 +15121,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren mit dem Brain geht noch nicht, darum ist der Anruf schon beendet. Antworte hier: Schreib eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
+            "value": "Das Gespräch kam nicht zustande, darum ist der Anruf schon beendet. Antworte hier: Schreib eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
           }
         }
       }
@@ -15461,7 +15461,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren geht noch nicht, darum ist der Anruf beendet. Antworte unten mit einer Nachricht oder Sprachnachricht."
+            "value": "Kein Gespräch zustande gekommen, darum ist der Anruf beendet. Antworte unten mit einer Nachricht oder Sprachnachricht."
           }
         }
       }
@@ -15471,7 +15471,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren geht noch nicht. Antworte unten mit einer Nachricht oder Sprachnachricht."
+            "value": "Kein Gespräch zustande gekommen. Antworte unten mit einer Nachricht oder Sprachnachricht."
           }
         }
       }

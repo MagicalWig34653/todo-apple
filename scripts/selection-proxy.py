@@ -21,6 +21,8 @@ A forced status other than 200 is answered without asking the backend, so nothin
 """
 import http.client
 import json
+import socket
+import threading
 import sys
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -76,7 +78,29 @@ class Proxy(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def tunnel(self):  # the conversation's WebSocket (card 6135A4BD): bytes both ways, untouched
+        upstream = socket.create_connection(("127.0.0.1", backend))
+        head = f"{self.command} {self.path} HTTP/1.1\r\n" + "".join(f"{k}: {v}\r\n" for k, v in self.headers.items()) + "\r\n"
+        upstream.sendall(head.encode("latin-1"))
+
+        def pipe(read, target):
+            try:
+                while data := read(65536):
+                    target.sendall(data)
+                target.shutdown(socket.SHUT_WR)
+            except OSError:
+                pass
+
+        back = threading.Thread(target=pipe, args=(upstream.recv, self.connection), daemon=True)
+        back.start()
+        pipe(self.rfile.read1, upstream)
+        back.join(10)
+        upstream.close()
+        self.close_connection = True
+
     def forward(self):
+        if (self.headers.get("upgrade") or "").lower() == "websocket":
+            return self.tunnel()
         body = self.rfile.read(int(self.headers.get("content-length") or 0))
         path = self.path.split("?")[0]
         if path == "/__control":

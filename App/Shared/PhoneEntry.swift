@@ -74,10 +74,27 @@ final class PhoneEntry {
         Task { try? await Task.sleep(for: .milliseconds(600)); begin(app) }
     }
 
-    func begin(_ app: AppModel) {
+    /// May a conversation start without another tap: the right is there, the limit not reached, the consent given.
+    /// Otherwise `open` shows what the button would show (consent sheet or explanation). For an answered call (card 6135A4BD).
+    func ready(_ app: AppModel) async -> Bool {
+        await load(app)
+        if state == .ready, let user = testAccount ?? app.user?.id ?? app.cachedUser?.id, consent.isGranted(account: user, server: consentServer(app)) { return true }
+        open(app)
+        return false
+    }
+
+    func begin(_ app: AppModel, systemAudio: Bool = false) {
         if let testCall { call = testCall(focus) }
-        else if let client = app.client { call = PhoneCall(backend: client, audio: PhoneAudioEngine(), focus: focus) }
+        else if let client = app.client { call = PhoneCall(backend: client, audio: audio(systemAudio), focus: focus) }
         shown = call
+    }
+
+    private func audio(_ systemAudio: Bool) -> any PhoneAudio {
+        #if DEBUG
+        // UI tests against a real server: the simulator's audio unit times out and aborts the app.
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_PHONE_SILENT"] == "1" { return SilentAudio() }
+        #endif
+        return PhoneAudioEngine(systemManaged: systemAudio)
     }
 
     /// Konzept Szene 05: after a call that hit the limit, #brain says so above the text field.
@@ -229,7 +246,7 @@ struct PhoneEntryExplanation: View {
             Button(action: write) { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.entry.write")
             Button(action: close) { Text("phone.entry.close").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered)
+                .buttonStyle(.bordered).accessibilityIdentifier("phone.entry.close")
         }
         .controlSize(.large)
         .padding(Space.l)

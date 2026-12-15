@@ -145,7 +145,7 @@ enum DebugLaunch {
         let intent = INStartCallIntent(callRecordFilter: nil, callRecordToCallBack: nil, audioRoute: .unknown,
                                        destinationType: .normal, contacts: [person], callCapability: .audioCall)
         guard await BrainCallIntentHandler().handle(intent: intent).code == .continueInApp else { return }
-        CallCoordinator.shared.callBack(handle: person.personHandle?.value)
+        CallCoordinator.shared.debugCallBack(handle: person.personHandle?.value)
     }
     #endif
 
