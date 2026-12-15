@@ -130,3 +130,9 @@
 - 10.12.2026 `WatchdogPanel` bekommt den Leser als Parameter (Standard: `WatchdogConnection.send`). Grund: das Verschwinden der Fehler-/Veraltet-Anzeige nach einem gelungenen Einlesen ist so ohne zweite Panel-Logik und ohne Socket testbar (Upload-Tor, Karte B5558C70).
 - 13.12.2026 UI-Tests, die einen eigenen Seed brauchen, stehen in der Skip-Liste von `scripts/ui-tests.sh` (Zeit-Helfer, Review-Varianten;
   `ChatTabUITests` und `SidebarAttentionUITests` nur ohne `CHAT` bzw. `SIDEBAR` in `TODO_UITEST_SEEDS`). Grund: mit dem Demo-Seed sind sie zwangsläufig rot.
+
+## Seitenzahl-Pille im geöffneten PDF bleibt (15.12.2026, Karte BE8064D1, Abnahme f-bd4b8bb0)
+
+- Entscheidung: Die Pille „n von m“ im geöffneten PDF ist Teil der Quick-Look-Vorschau des Systems und wird nicht verändert; wir bauen dafür keinen eigenen PDF-Betrachter.
+- Grund: Sie lässt sich per API weder verschieben noch ausblenden; ein eigener Betrachter wäre eine zweite Lösung für das, was die Systemvorschau schon kann (Teilen, Suchen, Markieren). Echte PDFs haben einen oberen Rand, der Test-PDF-Seitenrand bildet das nach.
+

@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026: Abnahme f-bd4b8bb0 – Mac-Bild, Seitenzahl-Pille, Mac-Nachweis
+
+- Mac-Bild: Im Bildlauf (`scripts/mac-review-files-e2e.sh`) war „Wählen“ grau, weil das nie aktive Offscreen-Fenster alle Knöpfe im Inaktiv-Stil zeichnet. Die App selbst ist nicht betroffen. `TODO_DEBUG_WINDOW_ACTIVE=1` setzt `controlActiveState` auf `.key` (nur Debug-Aufnahme); danach ist „Wählen“ rot (hell) bzw. korall (dunkel) lesbar.
+- Pille „1 von 2“ im geöffneten PDF: gehört zur Quick-Look-Vorschau des Systems (`quickLookPreview`), die App zeichnet sie nicht und kann sie nicht verschieben. Entscheidung: nicht änderbar, kein eigener PDF-Betrachter (Eintrag in `docs/entscheidungen.md`, Review-Dateien). Das Test-PDF hat deshalb einen oberen Seitenrand wie echte Dokumente; ein PDF ganz ohne Rand wird an der Kante von der Pille überdeckt.
+- Mac-Nachweis Build 65: neue Bilder und `tests/mac-suite.log` (115/0), Distribution-Signierung in `tests/archive-checks-mac.txt`.
+
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 
 - `AttachmentGroups`: eine Datei mit `supersededAt` zählt nie als gültig, auch wenn das Review sie nennt; sie steht unter „Ältere Anhänge“ › „Überholt“, „Wieder gültig“ holt sie zurück. Die graue Beschriftung in der Zeile entfällt.
