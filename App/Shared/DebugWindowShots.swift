@@ -44,6 +44,16 @@ enum DebugWindowShots {
             try? await Task.sleep(for: .milliseconds(500))
             if let t = m.tasks.first(where: { $0.projectID == m.selectedProjectID }) ?? m.tasks.first { m.path = [t] }
         },
+        // Card BE8064D1 (review files on the Mac): the task "Angebot Küche" of LiveReviewFilesTests.testSeedReviewFiles; run with
+        // TODO_DEBUG_WINDOW_ONLY=reviewfiles and VERIFY_SCREENS=reviewfiles (scripts/mac-review-files-e2e.sh).
+        Step(key: "reviewfiles", item: nil, offset: nil) { m in
+            m.path = []; m.selection = .search
+            try? await Task.sleep(for: .milliseconds(500))
+            if let p = m.projects.first(where: { $0.name == "Küche" }) { m.selectedProjectID = p.id }
+            try? await Task.sleep(for: .seconds(1))
+            if let t = m.tasks.first(where: { $0.title == "Angebot Küche" }) { m.path = [t] }
+            try? await Task.sleep(for: .seconds(3))
+        },
         // Card 9D7426AB (tab Chat); seed TODO_LIVE_SEED_CHAT, run with TODO_DEBUG_WINDOW_ONLY=chat and TODO_DEBUG_PROJECT_TAB=chat
         Step(key: "chat", item: nil, offset: nil) { m in
             m.path = []; m.selection = .search
@@ -167,7 +177,7 @@ enum DebugWindowShots {
 
     /// `TODO_DEBUG_WINDOW_ONLY=a,b`: only these steps.
     private static var activeSteps: [Step] {
-        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { !$0.key.hasPrefix("assistant") && !$0.key.hasPrefix("ueberblick") } }
+        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { !$0.key.hasPrefix("assistant") && !$0.key.hasPrefix("ueberblick") && $0.key != "reviewfiles" } }
         let keys = only.split(separator: ",").map(String.init)
         return steps.filter { keys.contains($0.key) }
     }

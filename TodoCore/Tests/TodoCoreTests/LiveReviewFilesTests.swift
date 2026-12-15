@@ -19,7 +19,7 @@ final class LiveReviewFilesTests: XCTestCase {
             let font = CTFontCreateWithName("Helvetica-Bold" as CFString, 32, nil)
             let line = CTLineCreateWithAttributedString(NSAttributedString(
                 string: "\(title), Seite \(page)", attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
-            context.textPosition = CGPoint(x: 50, y: 760)
+            context.textPosition = CGPoint(x: 50, y: 700)  // a real page has a top margin; the viewer's page pill sits in it
             CTLineDraw(line, context)
             context.endPDFPage()
         }
