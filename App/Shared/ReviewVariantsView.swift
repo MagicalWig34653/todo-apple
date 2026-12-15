@@ -1,3 +1,4 @@
+import QuickLook
 import SwiftUI
 import TodoCore
 
@@ -5,6 +6,11 @@ import TodoCore
 // (picture only when the variant has an attachment, tag, label, description, "Wählen"), one tap accepts the review with exactly
 // that variant (no extra dialog; the safety net is the undo bar), afterwards the chosen variant stands there with the others as
 // small labels. Logic (what needs a choice, wording, keyboard steps) lives in TodoCore (`ReviewVariants.swift`).
+
+extension EnvironmentValues {
+    /// Card of the review whose variants are on screen: a variant without a loadable picture looks its file up there.
+    @Entry var variantTaskID: UUID?
+}
 
 /// "Wahl nötig": state as symbol and text, never only colour.
 struct ChoiceNeededBadge: View {
@@ -38,19 +44,72 @@ private struct VariantPicture: View {
     }
 }
 
-/// Small fallback when an attachment has no loadable preview (for example a PDF): label and a note, no empty picture area.
-private struct VariantPreviewFallback: View {
+/// A variant whose file cannot be shown as a picture (card BE8064D1): a PDF stands there as a tile with file name and page
+/// count, a tap opens it in Quick Look. Anything else keeps a "Datei öffnen" button, so there is never a dead area.
+private struct VariantFileTile: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.variantTaskID) private var taskID
+    let attachmentID: UUID?
     let label: String
+    @State private var file: TaskAttachment?
+    @State private var pages: Int?
+    @State private var looked = false
+    @State private var model = AttachmentsModel()
+
     var body: some View {
-        Label {
-            Text("review.variants.noPreview \(label)").lineLimit(2).multilineTextAlignment(.leading)
-        } icon: {
-            Image(systemName: "photo.badge.exclamationmark")
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Button { Task { await open() } } label: {
+                HStack(spacing: Space.m) {
+                    Image(systemName: file?.isPDF == true ? "doc.richtext" : "photo.badge.exclamationmark")
+                        .font(.title2).foregroundStyle(Color.brand).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        if let file, file.isPDF {
+                            Text(verbatim: file.filename).font(.subheadline.weight(.semibold))
+                            FlowLayout(spacing: Space.xs) {
+                                if let pages { Text("files.pages \(pages)").foregroundStyle(Color.textSecondary) }
+                                Text("review.variants.openPdf").fontWeight(.semibold).foregroundStyle(Color.brand)
+                            }
+                            .font(.caption)
+                        } else if !looked {
+                            Text(verbatim: label).font(.caption).foregroundStyle(Color.textSecondary)
+                        } else {
+                            Text("review.variants.noPreview \(label)").font(.caption).foregroundStyle(Color.textSecondary)
+                            Text("review.variants.openFile").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                        }
+                    }
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    if model.openingID != nil || !looked { ProgressView().controlSize(.small) }
+                }
+                .padding(Space.s)
+                .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+                .background(Color.hairline.opacity(0.4), in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("review.variant.file")
+            if let key = model.errorKey { Text(LocalizedStringKey(key)).font(.caption).foregroundStyle(Color.dueOverdue) }
         }
-        .font(.caption).foregroundStyle(Color.textSecondary)
-        .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.hairline.opacity(0.4), in: RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
+        .quickLookPreview($model.previewURL)
+        #if os(iOS)
+        .fullScreenCover(item: $model.picture) { ImageViewer(picture: $0) }
+        #endif
+        .task(id: attachmentID) {
+            await look()
+            guard let file, file.isPDF, let client = app.client else { return }
+            pages = await AttachmentsModel.pageCount(of: file, client)
+        }
+    }
+
+    private func look() async {
+        defer { looked = true }
+        guard let client = app.client, let taskID, let attachmentID else { return }
+        file = (try? await client.attachments(taskID: taskID))?.first { $0.id == attachmentID }
+    }
+
+    private func open() async {
+        if file == nil { await look() }
+        if let file { await model.open(file, app) } else { model.errorKey = "attachment.error.notFound" }
     }
 }
 
@@ -70,7 +129,7 @@ private struct VariantCard: View {
                 if let id = variant.attachmentID {
                     VariantPicture(attachmentID: id, accessibilityText: Text("review.variants.imageA11y \(variant.name) \(variant.label)")) { pictureFailed = true }
                 }
-            case .fallback: VariantPreviewFallback(label: variant.label)
+            case .fallback: VariantFileTile(attachmentID: variant.attachmentID, label: variant.label)
             case .none: EmptyView()
             }
             VStack(alignment: .leading, spacing: Space.xxs) {
@@ -159,7 +218,7 @@ struct ChosenVariantView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            if chosen.previewState(loadFailed: pictureFailed) == .fallback { VariantPreviewFallback(label: chosen.label) }
+            if chosen.previewState(loadFailed: pictureFailed) == .fallback { VariantFileTile(attachmentID: chosen.attachmentID, label: chosen.label) }
             AdaptiveStack(spacing: Space.m, verticalAlignment: .top) {
                 if chosen.previewState(loadFailed: pictureFailed) == .image, let id = chosen.attachmentID {
                     VariantPicture(attachmentID: id, accessibilityText: Text("review.variants.imageA11y \(chosen.name) \(chosen.label)")) { pictureFailed = true }

@@ -9,6 +9,7 @@ Der Runner beantwortet Fragen der Seitenleisten-Assistenz. Vertrag: Runner-API `
   Prompt über stdin (Datei im 0700-Ordner), Arbeitsverzeichnis ein leerer temporärer Ordner unter `assistant-work/`, Zeitlimit 300 s.
 - `--safe-mode` und `--no-session-persistence`: keine Hooks, Plugins oder persönlichen Anweisungen des Rechners, keine Sitzungsdatei.
   Der Aufruf schreibt damit keine Inhalte weg, auch nicht die fremder Konten.
+  Beleg mit der echten CLI (Fallen: CLAUDE.md, Hooks; Schein-API, ohne Login und Kosten): `AssistantSafeModeTests`.
 - Freigegebener Runner (Verwaltung → Assistent, ADR 0051 im Hauptrepository): Er beantwortet die Fragen aller Konten der
   Assistentenliste, jede nur mit den Rechten der fragenden Person. Der Server entscheidet, der Runner braucht keine Einstellung.
 - Ergebnis: `ok:true` mit Text (auf `maxChars` gekürzt); Abo-Limit ("usage limit ... resets ...", Uhrzeit oder Epoche lesbar -> `retryAt`)

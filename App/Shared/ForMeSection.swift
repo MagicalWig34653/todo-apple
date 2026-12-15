@@ -83,6 +83,7 @@ struct ForMeSection: View {
                                    busy: model.busy.contains(r.id),
                                    onDecision: { d, note in Task { await model.decide(r, d, note: note, app) } },
                                    onChoose: { variant in Task { await model.decide(r, .accept, note: nil, variantID: variant, app) } })
+                    .environment(\.variantTaskID, r.taskID)
                 openButton(r.id) { open(r.taskID, r.projectID, r.taskTitle, .review(r.id)) }
             }
         }

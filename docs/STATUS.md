@@ -8,6 +8,40 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Geprüft: TodoCore 856, Runner 187, Mac 121 Tests, iOS-Build; Ende zu Ende mit signierter App, Menüleiste, echtem Runner und Testserver (`scripts/mac-watchdog-e2e.sh`), nur der Agent ist ein Stellvertreter-Skript.
 - Offen: Koppeln und Ordner freigeben in der Seite (Paket 4).
 - Nachforderung nach der Abnahme (Needs changes, Runde 1): Gruppe „Nicht fertig“, Stand veraltet mit „Jetzt prüfen“, Speicher knapp, nicht angekommener Abbruch, nur lesen ohne Änderungsknöpfe, Gestaltung nach Mockup. Koppeln und Ordner freigeben mit einem Klick fehlen weiter (Paket 4).
+## 15.12.2026: iPhone-Bilder „PDF geöffnet“ neu (Auftrag f-888b2663, Karte `BE8064D1`)
+
+- `pdf-geoeffnet-hell.png` war mitten in der Öffnen-Animation aufgenommen (Überschrift verschwommen unter der Titelleiste). `ReviewFilesServerE2E` wartet jetzt 2 s vor dem Bild. Hell und dunkel zeigen „Angebot Eiche, Seite 1“ klar unter der Titelleiste. Die Pille „1 von 2“ ist Teil der System-Vorschau und blendet sich nach kurzer Zeit selbst aus; im dunklen Bild steht sie noch, ohne die Überschrift zu verdecken.
+- Geprüft: `ReviewFilesServerE2E` 2/2 (Backend-Binary k7-ueberblick-filter, Stand 15.12.), Mac-Suite 115/0 am Stand dieses Commits. Kein Upload, kein Deploy.
+
+## 15.12.2026: Abnahme f-bd4b8bb0 – Mac-Bild, Seitenzahl-Pille, Mac-Nachweis
+
+- Mac-Bild: Im Bildlauf (`scripts/mac-review-files-e2e.sh`) war „Wählen“ grau, weil das nie aktive Offscreen-Fenster alle Knöpfe im Inaktiv-Stil zeichnet. Die App selbst ist nicht betroffen. `TODO_DEBUG_WINDOW_ACTIVE=1` setzt `controlActiveState` auf `.key` (nur Debug-Aufnahme); danach ist „Wählen“ rot (hell) bzw. korall (dunkel) lesbar.
+- Pille „1 von 2“ im geöffneten PDF: gehört zur Quick-Look-Vorschau des Systems (`quickLookPreview`), die App zeichnet sie nicht und kann sie nicht verschieben. Entscheidung: nicht änderbar, kein eigener PDF-Betrachter (Eintrag in `docs/entscheidungen.md`, Review-Dateien). Das Test-PDF hat deshalb einen oberen Seitenrand wie echte Dokumente; ein PDF ganz ohne Rand wird an der Kante von der Pille überdeckt.
+- Mac-Nachweis Build 65: neue Bilder und `tests/mac-suite.log` (115/0), Distribution-Signierung in `tests/archive-checks-mac.txt`.
+
+## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
+
+- `AttachmentGroups`: eine Datei mit `supersededAt` zählt nie als gültig, auch wenn das Review sie nennt; sie steht unter „Ältere Anhänge“ › „Überholt“, „Wieder gültig“ holt sie zurück. Die graue Beschriftung in der Zeile entfällt.
+- Geprüft: `AttachmentGroupsTests` (neu, vorher rot), TodoCore 855/0, `ReviewFilesServerE2E` 2/2 (vorher rot), `AttachmentViewerUITests`.
+
+## 15.12.2026: Anhang von Hand überholt / wieder gültig (Abnahme f-0e9a44c1, Befund 4)
+
+- Jede Zeile unter „Anhänge“ hat ein Menü „…“: „Als überholt markieren“ bzw. „Wieder gültig“ (`POST /v1/attachments/{id}/superseded`, wie PWA und MCP). Dateien eines offenen Reviews bleiben sichtbar und tragen „Überholt“.
+- Geprüft: `swift test` TodoCore 854 (52 übersprungen), `ReviewFilesServerE2E` 2/2 (vorher rot), `AttachmentViewerUITests` 12/12, macOS build. Geht mit Build 63 in den Upload, Build 62 entfällt.
+
+## 15.12.2026: PDF-Varianten und ältere Anhänge (Karte `BE8064D1`, f-0e9a44c1)
+
+- PDF-Variante: Kachel mit Name und Seitenzahl, Tipp öffnet Quick Look. Anhänge: offene Review-Dateien offen, Rest „Ältere Anhänge (n)“, darin „Überholt (n)“, gleiche Prüfsumme einmal (`AttachmentGroups`).
+- Geprüft: `swift test` TodoCore 852 (51 übersprungen), `ReviewFilesServerE2E` 2/2 (vorher rot), `AttachmentViewerUITests` 12/12, macOS build und build-for-testing. Lauf: `TODO_UITEST_ALL=1 TODO_UITEST_SEED_FILTER=testSeedReviewFiles scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/ReviewFilesServerE2E`.
+- Offen: `xcodebuild test` Todo-macOS hängt beim Verbinden des Testläufers; `ReviewVariantsServerE2E` (lokaler Helfer) ist auch ohne diese Änderung rot (Rückgängig-Leiste erscheint nicht).
+- TestFlight 0.1.1 (63), Code `ddb6351`, Archiv aus `bd1cc87`: iOS am 15.12. hochgeladen, verarbeitet (VALID), Gruppe „intern“ bereit, extern READY_FOR_BETA_SUBMISSION, Verschlüsselung beantwortet, „Was testen“ de-DE gesetzt. Mac-Archiv 63 liegt fertig unter `/private/tmp/todolino-be8064d1-63/mac/` (flüchtig), Upload wartet auf `brain_gesehen` für `todolino-apple-mac-63`. Build 62 entfällt, die Nummer 64 ist verbrannt.
+- TestFlight 0.1.1 (65), Code `2e4590d`, Archiv aus `e17c46b` (iOS und Mac, wegen Abnahme N1): archiviert, **nicht hochgeladen**; `todolino-apple-65.json` und `-mac-65.json` im Orchestrator warten auf `brain_gesehen`. Archive unter `/private/tmp/todolino-be8064d1-65/` (flüchtig, sonst neu bauen mit `TODO_BUILD_NUMBER=65`). Mac 63 entfällt.
+
+## 15.12.2026 – Beleg `--safe-mode` für fremde Konten (3319A097, f-04cf728d)
+
+- Kein neuer App- oder Runner-Code: das Flag ist seit `9644f92` im Assistenten-Aufruf.
+- Neu: `AssistantSafeModeTests` (echte CLI, Schein-API): mit Flag weder globale noch übergeordnete `CLAUDE.md`, keine Hooks, Arbeitsordner leer und danach weg; Gegenprobe ohne Flag greift. `runner.yml` installiert die CLI dafür.
+- Offen: der installierte `~/.local/bin/todo-runner` wurde nicht angefasst.
 
 ## 14.12.2026 – Eine Datums-Regel für App und Runner (EDAE9C55, f-b1ca7093)
 

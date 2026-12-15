@@ -2457,6 +2457,30 @@
         }
       }
     },
+    "attachment.markSuperseded": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Als überholt markieren"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Mark as replaced"}}
+      }
+    },
+    "attachment.restore": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Wieder gültig"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Valid again"}}
+      }
+    },
+    "attachment.replaced": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Überholt"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Replaced"}}
+      }
+    },
+    "attachment.more %@": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Mehr zu %@"}},
+        "en": {"stringUnit": {"state": "translated", "value": "More for %@"}}
+      }
+    },
     "attachment.addFile": {
       "localizations": {
         "de": {
@@ -18761,6 +18785,88 @@
           "stringUnit": {
             "state": "translated",
             "value": "Abbrechen darf nur, wer Agenten starten darf."
+          }
+        }
+      }
+    },
+    "review.variants.openPdf": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF öffnen"
+          }
+        }
+      }
+    },
+    "review.variants.openFile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei öffnen"
+          }
+        }
+      }
+    },
+    "attachment.older %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Anhänge (%lld)"
+          }
+        }
+      }
+    },
+    "attachment.superseded %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überholt (%lld)"
+          }
+        }
+      }
+    },
+    "files.pages %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Seite"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Seiten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fold.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ausgeklappt"
+          }
+        }
+      }
+    },
+    "fold.closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eingeklappt"
           }
         }
       }

@@ -76,6 +76,7 @@ struct AgentContextCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .accessibilityElement(children: .contain)
+        .environment(\.variantTaskID, context.task.id)
     }
 
     private func focusTarget<Content: View>(_ id: UUID, _ kind: String, @ViewBuilder _ content: () -> Content) -> some View {

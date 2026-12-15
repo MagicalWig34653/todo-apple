@@ -28,5 +28,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Toolchain
         run: swift --version
+      # For AssistantSafeModeTests: the real CLI against a local stand-in API, no login and no cost. Skipped without it.
+      - name: Claude CLI
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.346
+          echo "TODO_RUNNER_CLAUDE=$(command -v claude)" >> "$GITHUB_ENV"
       - name: Test
         run: swift test
