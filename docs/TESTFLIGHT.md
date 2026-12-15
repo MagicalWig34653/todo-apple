@@ -2,6 +2,14 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 15.12.2026 – Einrichten ohne Terminal (1B8250E4)
+
+- macOS 0.1.1 (67) aus `86eb5bd` (PR #90 `de2e286`). Build-ID `57efcb68-e2b2-45f2-8601-c4ce2ac77b7c`. Nummer 66 wurde archiviert, aber nicht hochgeladen (Text der Rückfrage beim Entkoppeln danach ergänzt).
+- Nach Bildsichtung des Brain über das Upload-Tor und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 67, arm64 und x86_64, `codesign --verify` ok, Sandbox und App-Gruppe, App-Icon, Verschlüsselungsangabe, kein `--watchdog-probe`.
+- App Store Connect per `asc` geprüft: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`, bekommt jeden Build von selbst), extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ für `de-DE` gesetzt und zurückgelesen.
+- Für den Mac-Test braucht es Todolino Wächter ab PR #9 und den Runner aus diesem Stand (`scripts/install-runner.sh`).
+- Nachweis `orchestrator/runtime/nachweise/todolino-apple-mac-67.json`.
+
 ## Upload 11.12.2026 – Markdown im Assistenz-Chat (F5347950)
 
 - iOS und macOS 0.1.1 (60) aus `843fe4b` (Merge PR #76 `b7769c4` plus Zähler-Commit). Build-IDs: iOS `88e1929e-ad14-4fe6-8709-3a4444adb9e6`, macOS `46874108-fc52-471b-b4a0-65d42517da67`.
