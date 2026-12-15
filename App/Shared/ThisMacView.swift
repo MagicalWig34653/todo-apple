@@ -19,6 +19,7 @@ enum ThisMacTab: String, CaseIterable {
 struct ThisMacView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.openURL) private var openURL
     @State private var model: ThisMacModel
     @State private var tab: ThisMacTab
     @State private var selected: UUID?
@@ -225,11 +226,16 @@ struct ThisMacView: View {
         [String(localized: key), checked.map { String(localized: "thismac.checkedAt \($0)") }].compactMap { $0 }.joined(separator: " · ")
     }
 
+    /// Something is missing on this Mac: the one button leads to the instructions.
+    private func guideBanner(title: LocalizedStringKey, text: LocalizedStringKey, guide: URL) -> ThisMacBanner {
+        ThisMacBanner(tint: .dueOverdue, title: title, text: text, action: "thismac.guide") { openURL(guide) }
+    }
+
     @ViewBuilder private var banner: some View {
         if case .unavailable(let state) = model.menu {
             switch state {
-            case .missing: ThisMacBanner(tint: .dueOverdue, title: "thismac.menu.missing", text: "thismac.menu.missingText")
-            case .outdated: ThisMacBanner(tint: .dueOverdue, title: "thismac.menu.outdated", text: "thismac.menu.outdatedText")
+            case .missing: guideBanner(title: "thismac.menu.missing", text: "thismac.menu.missingText", guide: ThisMacGuide.menuBar)
+            case .outdated: guideBanner(title: "thismac.menu.outdated", text: "thismac.menu.outdatedText", guide: ThisMacGuide.menuBar)
             case .stopped(let url):
                 ThisMacBanner(tint: .dueOverdue, title: "thismac.menu.stopped", text: "thismac.menu.stoppedText",
                               action: "thismac.menu.open") { Task { await model.openMenuBar(url) } }
@@ -238,7 +244,7 @@ struct ThisMacView: View {
                               action: "thismac.menu.retry") { Task { await model.loadMac() } }
             }
         } else if model.agents.forbidden {
-            ThisMacBanner(tint: .textSecondary, title: "thismac.readOnly", text: "thismac.readOnlyText")
+            ThisMacBanner(tint: .textSecondary, symbol: "key", title: "thismac.readOnly", text: "thismac.readOnlyText")
         } else if let banner = model.status.banner {
             switch banner {
             case .offline:
@@ -257,7 +263,10 @@ struct ThisMacView: View {
                               action: readOnly ? nil : "thismac.check.now") { act(.check) }
             case .accounts: ThisMacBanner(tint: .dueOverdue, title: "thismac.accounts", text: "thismac.accountsText")
             case .check(let detail): ThisMacBanner(tint: .dueOverdue, title: "thismac.check", text: LocalizedStringKey(detail))
-            case .runner(let detail): ThisMacBanner(tint: .dueOverdue, title: "thismac.runnerProblem", text: LocalizedStringKey(detail))
+            case .runner(let detail):
+                guideBanner(title: "thismac.runnerProblem",
+                            text: "thismac.runnerProblemText \(detail.trimmingCharacters(in: CharacterSet(charactersIn: ".")))",
+                            guide: ThisMacGuide.runner)
             }
         }
     }
@@ -718,6 +727,12 @@ struct ThisMacView: View {
     }
 }
 
+/// Where the instructions live until the app brings runner and menu bar itself (card „Mac-App Paket 5“).
+enum ThisMacGuide {
+    static let menuBar = URL(string: "https://github.com/MagicalWig34653/todolino-waechter#bauen")!
+    static let runner = URL(string: "https://github.com/MagicalWig34653/todo-apple/blob/main/docs/RUNNER.md")!
+}
+
 struct ThisMacBanner: View {
     let tint: Color
     var symbol = "exclamationmark.triangle"
@@ -738,7 +753,10 @@ struct ThisMacBanner: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Space.s)
-            if let action { Button(action, action: perform).buttonStyle(ThisMacFilledButton.primary) }
+            if let action {
+                Button(action, action: perform).buttonStyle(ThisMacFilledButton.primary)
+                    .accessibilityIdentifier("thismac.banner.action")
+            }
         }
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)

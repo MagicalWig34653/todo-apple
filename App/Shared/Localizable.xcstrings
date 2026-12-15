@@ -17559,6 +17559,22 @@
         }
       }
     },
+    "thismac.guide": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anleitung öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the guide"
+          }
+        }
+      }
+    },
     "thismac.menu.missing": {
       "localizations": {
         "de": {
@@ -17574,7 +17590,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installiere „Todolino Wächter“. Ohne sie nimmt dieser Mac keine Aufträge an."
+            "value": "Installiere „Todolino Wächter“, die Anleitung zeigt wie. Ohne sie nimmt dieser Mac keine Aufträge an."
           }
         }
       }
@@ -17594,7 +17610,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Aktualisiere „Todolino Wächter“, dann zeigt diese Seite wieder alles."
+            "value": "Installiere die neue Version von „Todolino Wächter“. Das geht heute noch im Terminal, die Anleitung zeigt wie."
           }
         }
       }
@@ -17951,6 +17967,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wartet"
+          }
+        }
+      }
+    },
+    "thismac.runnerProblemText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Einrichten geht heute noch im Terminal, die Anleitung zeigt wie."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Setting it up still takes Terminal today, the guide shows how."
           }
         }
       }
@@ -18470,13 +18502,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er bekommt keine Aufträge mehr, und der Runner wird beendet. Agenten, die gerade arbeiten, beendet das nicht: brich sie vorher ab."
+            "value": "Er bekommt keine Aufträge mehr. Agenten, die gerade arbeiten, beendet das nicht: brich sie vorher ab."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It gets no more jobs and the runner is stopped. Agents that are working right now are not stopped: cancel them first."
+            "value": "It gets no more jobs. Agents that are working right now are not stopped: cancel them first."
           }
         }
       }
