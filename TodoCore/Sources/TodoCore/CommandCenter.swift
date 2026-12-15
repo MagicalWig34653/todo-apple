@@ -404,19 +404,24 @@ public struct Review: Codable, Sendable, Equatable, Identifiable, Hashable, Revi
     public let variants: [ReviewVariant]
     /// The variant picked on acceptance; nil otherwise (and again after an undo).
     public let chosenVariantID: String?
+    /// Files to look at, named by the request (card 4667F414); empty when the server sends none.
+    public let attachmentIDs: [UUID]
     /// Display name of the named reviewer (assignments.yaml 1.1.0).
     public var assigneeName: String?
 
     public var isPending: Bool { state == "pending" }
+    /// The files a pending review asks to look at: its own and those of its variants. Empty once decided.
+    public var namedAttachmentIDs: [UUID] { isPending ? attachmentIDs + variants.compactMap(\.attachmentID) : [] }
 
     private enum CodingKeys: String, CodingKey {
         case id, taskID, taskTitle, projectID, projectName, state, requestedByType, requestedByID, requestedByLabel, reviewerID, summary
-        case decidedBy, decidedAt, decisionNote, agentJobID, createdAt, version, undoUntil, variants, chosenVariantID, assigneeName
+        case decidedBy, decidedAt, decisionNote, agentJobID, createdAt, version, undoUntil, variants, chosenVariantID, assigneeName, attachmentIDs
     }
 
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
+        attachmentIDs = try c.decodeIfPresent([UUID].self, forKey: .attachmentIDs) ?? []
         taskID = try c.decode(UUID.self, forKey: .taskID)
         taskTitle = try c.decodeIfPresent(String.self, forKey: .taskTitle)
         projectID = try c.decodeIfPresent(UUID.self, forKey: .projectID)

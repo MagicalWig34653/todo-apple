@@ -92,8 +92,34 @@ public struct TaskAttachment: Codable, Sendable, Equatable, Identifiable {
     public let size: Int
     public let checksum: String
     public let status: String
+    /// Set when a newer file replaced this one; nil = valid.
+    public let supersededAt: Date?
 
     public var isImage: Bool { mediaType.hasPrefix("image/") }
+    public var isPDF: Bool { mediaType == "application/pdf" }
+}
+
+/// Which attachments of a card count (card BE8064D1, the same rule as the PWA). A review that names files makes those the
+/// valid ones and folds every other file away as "older"; without one, everything not superseded is valid. Equal files
+/// (same checksum) show once: the named one first, then a valid one before a superseded one.
+public struct AttachmentGroups: Equatable, Sendable {
+    public let valid: [TaskAttachment]
+    public let older: [TaskAttachment]
+    public let superseded: [TaskAttachment]
+
+    public init(_ attachments: [TaskAttachment], named: [UUID]) {
+        let byID = Dictionary(attachments.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let byName = attachments.sorted { $0.filename.localizedStandardCompare($1.filename) == .orderedAscending }
+        var seen = Set<String>()
+        func once(_ files: [TaskAttachment]) -> [TaskAttachment] {
+            files.filter { seen.insert($0.checksum.isEmpty ? $0.id.uuidString : $0.checksum).inserted }
+        }
+        let chosen = once(named.compactMap { byID[$0] })
+        let current = once(byName.filter { $0.supersededAt == nil })
+        superseded = once(byName.filter { $0.supersededAt != nil })
+        valid = named.isEmpty ? current : chosen
+        older = named.isEmpty ? [] : current
+    }
 }
 
 struct CommentCreateBody: Encodable {
