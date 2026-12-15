@@ -196,7 +196,11 @@ enum DebugWindowShots {
         await model.reloadTeams()
 
         let size = CGSize(width: 1280, height: 820)
-        let controller = NSHostingController(rootView: RootView().environment(model).frame(width: size.width, height: size.height))
+        // TODO_DEBUG_WINDOW_ACTIVE=1: draw the controls as in a window the user works in. The never-key offscreen window otherwise
+        // renders them in the inactive style (grey "Wählen", "Fertig", "Assistent"), which is not what the running app looks like.
+        let active = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ACTIVE"] == "1"
+        let root = RootView().environment(model).environment(\.controlActiveState, active ? .key : .inactive).frame(width: size.width, height: size.height)
+        let controller = NSHostingController(rootView: root)
         let window = OffscreenWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.contentViewController = controller
         window.isReleasedWhenClosed = false
