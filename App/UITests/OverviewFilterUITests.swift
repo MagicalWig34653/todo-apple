@@ -73,7 +73,15 @@ final class OverviewFilterUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
-    private func openOverview(_ project: String) {
+    /// iPhone: the menus start folded behind "Filter"; the tests that use them open the bar first.
+    private func expandFilters() {
+        let toggle = element("ofilter.toggle")
+        guard toggle.exists, !element("ofilter.who").isHittable else { return }
+        toggle.tap()
+        XCTAssertTrue(element("ofilter.who").waitForExistence(timeout: 5), "menus after unfolding")
+    }
+
+    private func openOverview(_ project: String, expand: Bool = true) {
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
@@ -94,6 +102,7 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 20), "project page with the tab Überblick")
         tab.tap()
         XCTAssertTrue(element("ofilter.search").waitForExistence(timeout: 30), "filter bar in the overview")
+        if expand { expandFilters() }
     }
 
     private func choose(_ chip: String, _ option: String) {
@@ -193,6 +202,30 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertFalse(left, "deleted on the server")
     }
 
+    /// Phone: the five menus are folded behind one "Filter" button that shows how many are set (card 5B836055, Abnahme-Befund 5).
+    func testPhoneFiltersFoldAndShowHowManyAreSet() async throws {
+        guard !isPad else { throw XCTSkip("iPhone only: iPad has room for the menus") }
+        let s = try await seed(cards: 6)
+        openOverview(s.project, expand: false)
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 20), "cards of the project")
+        let toggle = element("ofilter.toggle")
+        XCTAssertTrue(toggle.exists, "Filter button on the phone")
+        XCTAssertFalse(element("ofilter.who").isHittable, "menus folded at the start")
+        shot("5-eingeklappt")
+        toggle.tap()
+        XCTAssertTrue(element("ofilter.who").waitForExistence(timeout: 5), "menus after unfolding")
+        choose("status", "Offen")
+        choose("who", "Mir")
+        toggle.tap()
+        XCTAssertTrue(element("ofilter.who").waitForNonExistence(timeout: 5), "folded again")
+        XCTAssertTrue(toggle.value as? String == "2 gesetzt", "two menus set: \(String(describing: toggle.value))")
+        count("1 Treffer", "filters stay while folded")
+        shot("6-eingeklappt-gesetzt")
+        XCTAssertTrue(element("ofilter.reset").isHittable, "reset reachable while folded")
+        element("ofilter.reset").tap()
+        XCTAssertTrue(toggle.value as? String == "keiner gesetzt", "reset clears the number: \(String(describing: toggle.value))")
+    }
+
     // MARK: State displays: before, during, gone again
 
     private static let loadingText = "Meilensteine werden geladen …"
@@ -212,6 +245,7 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "back on the project page")
         tab.tap()
         XCTAssertTrue(element("ofilter.search").waitForExistence(timeout: 20), "filter bar again")
+        expandFilters()
     }
 
     private func milestoneMenu(_ expected: String?, shot name: String) {

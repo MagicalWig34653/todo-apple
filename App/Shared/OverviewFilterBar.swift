@@ -45,6 +45,9 @@ struct OverviewFilterBar: View {
     let cc: CommandCenterModel
     let projectID: UUID
     let count: Int?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// Phone: the menus fold away behind "Filter" so the first screen shows the count and the cards (like the PWA).
+    @State private var unfolded = false
     @State private var naming = false
     @State private var name = ""
     @FocusState private var typing: Bool
@@ -57,29 +60,34 @@ struct OverviewFilterBar: View {
         let current = filter.wrappedValue
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(spacing: Space.s) {
-                Image(systemName: "magnifyingglass").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
-                TextField("ofilter.search", text: filter.text)
-                    .textFieldStyle(.plain)
-                    .autocorrectionDisabled()
-                    .submitLabel(.done)
-                    .focused($typing)
-                    .accessibilityIdentifier("ofilter.search")
-            }
-            .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-            .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).strokeBorder(Color.hairline, lineWidth: 0.5))
-
-            ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: Space.s) {
-                    who(current)
-                    status(current)
-                    label(current)
-                    milestone(current)
-                    due(current)
-                    saved(current)
+                    Image(systemName: "magnifyingglass").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+                    TextField("ofilter.search", text: filter.text)
+                        .textFieldStyle(.plain)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .focused($typing)
+                        .accessibilityIdentifier("ofilter.search")
                 }
+                .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+                .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).strokeBorder(Color.hairline, lineWidth: 0.5))
+                if folds { toggle(current) }
             }
-            .accessibilityIdentifier("ofilter.chips")
+
+            if !folds || unfolded {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: Space.s) {
+                        who(current)
+                        status(current)
+                        label(current)
+                        milestone(current)
+                        due(current)
+                        saved(current)
+                    }
+                }
+                .accessibilityIdentifier("ofilter.chips")
+            }
 
             if current.isActive {
                 AdaptiveStack(spacing: Space.m) {
@@ -109,6 +117,33 @@ struct OverviewFilterBar: View {
         } message: {
             Text(current.unsavedDimensions.isEmpty ? "ofilter.save.message" : "ofilter.save.partial")
         }
+    }
+
+    private var folds: Bool { sizeClass == .compact }
+
+    /// "Filter" with the number of set menus; the text has its own field and is not counted.
+    private func toggle(_ current: OverviewFilter) -> some View {
+        let set = current.menuCount
+        return Button { unfolded.toggle() } label: {
+            HStack(spacing: Space.xs) {
+                Image(systemName: "line.3.horizontal.decrease").accessibilityHidden(true)
+                Text("ofilter.toggle")
+                if set > 0 {
+                    Text(verbatim: "\(set)").font(.caption.weight(.bold)).foregroundStyle(Color.white)
+                        .padding(.horizontal, Space.s).background(Color.brand, in: Capsule())
+                }
+                Image(systemName: unfolded ? "chevron.up" : "chevron.down").font(.caption2).accessibilityHidden(true)
+            }
+            .font(.subheadline).lineLimit(1)
+            .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+            .background(set > 0 ? Color.brand.opacity(0.14) : Color.canvasRaised, in: Capsule())
+            .overlay(Capsule().strokeBorder(set > 0 ? Color.brand.opacity(0.5) : Color.hairline, lineWidth: 0.5))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain).fixedSize()
+        .accessibilityIdentifier("ofilter.toggle")
+        .accessibilityValue(set > 0 ? Text("ofilter.toggle.set \(set)") : Text("ofilter.toggle.none"))
+        .accessibilityAddTraits(.isButton)
     }
 
     // MARK: Menus

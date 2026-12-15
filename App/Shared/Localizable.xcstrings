@@ -16356,6 +16356,36 @@
         }
       }
     },
+    "ofilter.toggle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        }
+      }
+    },
+    "ofilter.toggle.none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keiner gesetzt"
+          }
+        }
+      }
+    },
+    "ofilter.toggle.set %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gesetzt"
+          }
+        }
+      }
+    },
     "ofilter.reset": {
       "localizations": {
         "de": {
