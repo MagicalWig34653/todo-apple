@@ -140,3 +140,12 @@
 - Entscheidung: Die Pille „n von m“ im geöffneten PDF ist Teil der Quick-Look-Vorschau des Systems und wird nicht verändert; wir bauen dafür keinen eigenen PDF-Betrachter.
 - Grund: Sie lässt sich per API weder verschieben noch ausblenden; ein eigener Betrachter wäre eine zweite Lösung für das, was die Systemvorschau schon kann (Teilen, Suchen, Markieren). Echte PDFs haben einen oberen Rand, der Test-PDF-Seitenrand bildet das nach.
 
+## Einrichten ohne Terminal auf „Dieser Mac“ (15.12.2026, Karte 1B8250E4, f-c0b1a5cf)
+
+- Die App holt den Kopplungscode selbst beim Server und reicht ihn an die Menüleiste weiter; niemand tippt ihn. Scheitert das Koppeln, wird das angelegte Gerät wieder entfernt.
+- Autostart: Die Menüleiste legt den Runner als launchd-Dienst an (eine vorhandene Plist bleibt, wie sie ist; beim Entkoppeln wird sie zu `.bak`) und meldet sich selbst als Anmeldeobjekt an.
+- Die App wählt den Ordner, die Menüleiste gibt ihn im Runner frei, die App verbindet ihn mit dem Projekt. Lehnt der Server ab, wird die Freigabe zurückgenommen.
+- „Freigabe entfernen“ löscht zuerst die Verbindung am Server; der Ordner bleibt auf dem Mac freigegeben, solange ein anderes Projekt ihn nutzt. Server-Endpunkt und -Vertrag gab es schon (1.86.0), dort keine Änderung.
+- Der Prüfbefehl wird ohne Shell in Wörter zerlegt (Anführungszeichen gelten), wie ihn der Runner ausführt.
+- Protokoll 4 zwischen App und Menüleiste; eine ältere Menüleiste meldet die Seite als veraltet.
+- Vor dem Koppeln zeigt die Seite die Prüfung „Kopplung“ nicht als Fehler (sie nennt Terminal-Befehle); andere Fehler bleiben sichtbar.

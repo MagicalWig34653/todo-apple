@@ -4,6 +4,8 @@ Der Runner (`todo-runner`, Swift Package `TodoRunner/`) nimmt Aufträge der Steu
 
 ## Einrichtung
 
+In der Mac-App geht die Einrichtung ohne Terminal: Seite **Dieser Mac** › „Mac koppeln“, dann „Ordner wählen …“ (braucht „Todolino Wächter“; der Autostart-Dienst wird dabei angelegt). Die Schritte unten sind der Weg von Hand.
+
 Voraussetzungen: macOS 14 oder neuer, Claude Code installiert und angemeldet (`claude` in einem Terminal starten), Konto mit einem Projekt in der Steuerzentrale.
 
 1. Bauen und installieren: `scripts/install-runner.sh` (baut, signiert mit dem Entwicklerzertifikat, ersetzt `~/.local/bin/todo-runner` und startet den Autostart-Dienst neu). Nach dem ersten Wechsel von einem unsignierten Binary fragt macOS einmal, ob `todo-runner` den Schlüsselbund verwenden darf: Mac-Passwort eingeben, „Immer erlauben“. Ohne Zertifikat von Hand: `cd TodoRunner && swift build -c release --scratch-path /private/tmp/todo-runner-build` (Binary: `/private/tmp/todo-runner-build/release/todo-runner`, an einen festen Ort kopieren, z. B. `~/.local/bin/todo-runner`).
@@ -16,6 +18,8 @@ Voraussetzungen: macOS 14 oder neuer, Claude Code installiert und angemeldet (`c
    - einmalig im Vordergrund: `todo-runner run-once` nimmt höchstens einen Auftrag an, arbeitet ihn bis zu einem Ruhepunkt ab (beendet, wartet auf Antwort, unklar) und endet (Exit-Code 2 bei unklarem Lauf oder Besitzverlust);
    - dauerhaft: `todo-runner run` (Abfrage alle 15 s, `TODO_RUNNER_INTERVAL` ändert das).
 6. Autostart (optional): `todo-runner launchd-plist` gibt einen LaunchAgent aus. Der Befehl installiert nichts. Aktivieren: Log-Ordner anlegen (`mkdir -p <Zustandsordner>/logs`), Ausgabe nach `~/Library/LaunchAgents/de.todo.runner.plist` speichern, `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/de.todo.runner.plist`. Entfernen: `launchctl bootout gui/$(id -u)/de.todo.runner`. Der Agent läuft in der Benutzersitzung, damit Schlüsselbund und Claude-Anmeldung verfügbar sind. Beim Beenden des Runners laufen gestartete `claude`-Prozesse weiter und werden beim nächsten Start wieder übernommen.
+
+Zurücknehmen: `todo-runner revoke <Repository-UUID>` entfernt eine Ordnerfreigabe samt Prüfbefehl, `todo-runner unpair` entfernt Kopplung und Token von diesem Mac (das Gerät am Server entfernt die App bzw. Weboberfläche).
 
 Weitere Befehle: `validation` und `budget` (siehe Abschnitt Pipeline), `status` (Kopplung, Läufe, eingerichtete Befehle; `--json` für Rohdaten, funktioniert auch während der Runner läuft), `logs [-n 50]`, `release <Lauf-UUID>`, `bindings`, `pause`/`resume` (keine neuen Aufträge annehmen; laufende arbeiten zu Ende), `cancel <Lauf-UUID>` (der laufende Runner beendet den Auftrag). `status`, `bindings` und `doctor` liefern mit `--json` die Daten für die Mac-Seite „Dieser Mac“; `status --json` ist ein Objekt (`paired`, `pausedSince`, `runs` mit `steps`), keine Liste mehr.
 
