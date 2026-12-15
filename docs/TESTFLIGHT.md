@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – Anleitung bei fehlendem Runner oder veralteter Menüleiste (1B8250E4)
+
+- macOS 0.1.1 (68) aus `f699237` (PR #91). Build-ID `90e765b4-1e5b-4d5a-a5aa-f03cada6c47e`. Enthält PR #92 nicht (später gemergt).
+- Über das Upload-Tor und `testflight-upload.sh` hochgeladen. `asc`: `VALID`, `usesNonExemptEncryption=false`, intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Vor dem Test im Terminal Wächter und Runner neu installieren (steht in „Was testen“). Per Klick geht das noch nicht (Frage 11F266C4).
+- Nachweis `orchestrator/runtime/nachweise/todolino-apple-mac-68.json`.
+
 ## Upload 15.12.2026 – Einrichten ohne Terminal (1B8250E4)
 
 - macOS 0.1.1 (67) aus `86eb5bd` (PR #90 `de2e286`). Build-ID `57efcb68-e2b2-45f2-8601-c4ce2ac77b7c`. Nummer 66 wurde archiviert, aber nicht hochgeladen (Text der Rückfrage beim Entkoppeln danach ergänzt).
