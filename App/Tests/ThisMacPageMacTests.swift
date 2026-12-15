@@ -162,9 +162,13 @@ final class ThisMacPageMacTests: XCTestCase {
         XCTAssertEqual(menu.actions, [.unpair])
     }
 
-    func testUnpairingWarnsThatRunningAgentsKeepGoing() {
+    func testUnpairingWarnsThatRunningAgentsKeepGoing() throws {
         // konzept.md: unpairing ends no running agent, so the question says to cancel first.
-        XCTAssertTrue(String(localized: "thismac.unpair.text").contains("vorher ab"))
+        for (language, warning) in [("de", "brich sie vorher ab"), ("en", "cancel them first")] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: language, ofType: "lproj"))
+            let text = try XCTUnwrap(Bundle(path: path)).localizedString(forKey: "thismac.unpair.text", value: nil, table: nil)
+            XCTAssertTrue(text.contains(warning), "\(language): \(text)")
+        }
     }
 
     func testActionsMatchTheMenuBarsFormat() throws {
@@ -262,6 +266,31 @@ final class ThisMacPageMacTests: XCTestCase {
         try await press("thismac.confirm", in: try XCTUnwrap(sheet, "keine Rückfrage"))
         for _ in 0..<50 where menu.actions.isEmpty { try await Task.sleep(for: .milliseconds(100)) }
         XCTAssertEqual(menu.actions, [.cancel(ThisMacPreviewData.run)])
+    }
+
+    /// A banner about something that is missing on this Mac leads to the instructions (konzept.md, Zustände „Fehler“).
+    func testAnOutdatedMenuBarAndAMissingRunnerOfferTheGuide() async throws {
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        defer { NSApp.accessibilitySetValue(false, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface")) }
+        let missing = Menu()
+        missing.answer = ThisMacPreviewData.snapshot(runs: false) {
+            $0.removeValue(forKey: "runner")
+            $0["runnerError"] = "Der Runner fehlt auf diesem Mac"
+        }
+        let cases = [(model(Menu(), installation: .outdated),
+                      "https://github.com/MagicalWig34653/todolino-waechter#bauen"),
+                     (model(missing), "https://github.com/MagicalWig34653/todo-apple/blob/main/docs/RUNNER.md")]
+        for (model, guide) in cases {
+            await model.loadMac()
+            var opened: [URL] = []
+            let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+            let window = offscreen(NavigationStack { ThisMacView(model: model, live: false) }.environment(app)
+                .environment(\.openURL, OpenURLAction { opened.append($0); return .handled }),
+                                   size: NSSize(width: 900, height: 660), dark: false)
+            defer { window.close() }
+            try await press("thismac.banner.action", in: window)
+            XCTAssertEqual(opened.map(\.absoluteString), [guide])
+        }
     }
 
     private func find(_ identifier: String, in element: AnyObject, depth: Int = 0) -> AnyObject? {
@@ -422,6 +451,17 @@ final class ThisMacPageMacTests: XCTestCase {
         let silent = model(Menu(), installation: .stopped(URL(fileURLWithPath: "/Applications/Todolino Waechter.app")))
         await silent.loadMac()
         try await render("menueleiste-laeuft-nicht", silent, dark: dark)
+        let outdated = model(Menu(), installation: .outdated)
+        await outdated.loadMac()
+        try await render("menueleiste-veraltet", outdated, dark: dark)
+        let without = Menu()
+        without.answer = ThisMacPreviewData.snapshot(runs: false) {
+            $0.removeValue(forKey: "runner")
+            $0["runnerError"] = "Der Runner fehlt auf diesem Mac"
+        }
+        let noRunner = model(without, agents: ThisMacPreviewData.agents([]))
+        await noRunner.loadMac()
+        try await render("runner-fehlt", noRunner, dark: dark)
 
         // The right was taken away while the page was open: the jobs stay, nothing can be changed.
         let restricted = ThisMacPreviewData.agents()
