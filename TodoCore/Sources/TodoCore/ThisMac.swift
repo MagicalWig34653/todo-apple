@@ -25,7 +25,11 @@ public struct ThisMacSnapshot: Decodable, Equatable, Sendable {
         public var label: String
         public var folder: String?
         public var validation: String?
+        /// The runner's UUID of the folder; one key may serve several projects.
+        public var repositoryKey: String?
     }
+    /// Answer to „approve“: what the app connects to the project on the server.
+    public struct Approval: Decodable, Equatable, Sendable { public var folder: String; public var repositoryKey: UUID }
     public struct Check: Decodable, Equatable, Sendable {
         public var level: String
         public var title: String
@@ -57,6 +61,7 @@ public struct ThisMacSnapshot: Decodable, Equatable, Sendable {
     public var checks: [Check]?
     public var runnerError: String?
     public var error: String?
+    public var approved: Approval?
 
     public static func decode(_ data: Data) throws -> ThisMacSnapshot {
         let decoder = JSONDecoder()
@@ -186,5 +191,33 @@ public struct ThisMacBoard: Equatable, Sendable {
             else if job.state == "failed" || job.state == "cancelled" { stopped.append(row) }
             else { finished.append(row) }
         }
+    }
+}
+
+/// „Prüfbefehl“ as typed: split into program and arguments without ever starting a shell.
+public enum ThisMacCommand {
+    /// Nil for an open quote or a line that starts with an option.
+    public static func split(_ line: String) -> [String]? {
+        var words: [String] = [], word = "", started = false
+        var quote: Character?, escaped = false
+        for c in line {
+            if escaped { word.append(c); escaped = false }
+            else if c == "\\", quote != "'" { escaped = true; started = true }
+            else if let open = quote { if c == open { quote = nil } else { word.append(c) } }
+            else if c == "'" || c == "\"" { quote = c; started = true }
+            else if c.isWhitespace { if started { words.append(word); word = ""; started = false } }
+            else { word.append(c); started = true }
+        }
+        guard quote == nil, !escaped else { return nil }
+        if started { words.append(word) }
+        return words.first?.hasPrefix("-") == true ? nil : words
+    }
+
+    public static func join(_ argv: [String]) -> String {
+        argv.map { word in
+            if !word.isEmpty, !word.contains(where: { $0.isWhitespace || "\"'\\".contains($0) }) { return word }
+            if !word.contains("'") { return "'\(word)'" }
+            return "\"" + word.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }.joined(separator: " ")
     }
 }

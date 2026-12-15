@@ -316,6 +316,18 @@ extension APIClient {
         try await sendNoContent("DELETE", "v1/agents/devices/\(pid(id))")
     }
 
+    /// Connects a project to a paired Mac; `repositoryKey` is the runner's UUID of the approved folder (never a path).
+    public func bindRunner(projectID: UUID, deviceID: UUID, repositoryKey: UUID, label: String) async throws -> RunnerBinding {
+        struct Body: Encodable { let projectID, deviceID, repositoryKey: UUID; let label: String }
+        return try await send("POST", "v1/agents/bindings",
+                              body: Body(projectID: projectID, deviceID: deviceID, repositoryKey: repositoryKey, label: label))
+    }
+
+    /// „Freigabe entfernen“: the server stops queueing jobs for this folder.
+    public func revokeRunnerBinding(_ id: UUID) async throws {
+        try await sendNoContent("DELETE", "v1/agents/bindings/\(pid(id))")
+    }
+
     /// Cancels a job (human session). The runner stops its process and confirms separately.
     public func stopAgentJob(_ id: UUID) async throws {
         let _: AgentJob = try await send("POST", "v1/agents/jobs/\(pid(id))/stop")

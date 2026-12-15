@@ -349,6 +349,42 @@ final class Welle3Tests: XCTestCase {
         XCTAssertEqual(last.url?.path, "/oauth/grants/\(g.uuidString)")
     }
 
+    func testRunnerBindingIsCreatedAndRevoked() async throws {
+        let p = UUID(), d = UUID(), k = UUID(), b = UUID()
+        reply(#"{"id":"\#(b)","projectID":"\#(p)","deviceID":"\#(d)","repositoryKey":"\#(k)","label":"weather"}"#)
+        let binding = try await client.bindRunner(projectID: p, deviceID: d, repositoryKey: k, label: "weather")
+        XCTAssertEqual(last.httpMethod, "POST")
+        XCTAssertEqual(last.url?.path, "/v1/agents/bindings")
+        XCTAssertEqual(body(last)["repositoryKey"] as? String, k.uuidString)
+        XCTAssertEqual(body(last)["deviceID"] as? String, d.uuidString)
+        XCTAssertEqual(binding.id, b)
+        reply(204, "")
+        try await client.revokeRunnerBinding(b)
+        XCTAssertEqual(last.httpMethod, "DELETE")
+        XCTAssertEqual(last.url?.path, "/v1/agents/bindings/\(b.uuidString.lowercased())")
+    }
+
+    /// „Befehl hinzufügen …“: the line is split like a shell would, but never run by one.
+    func testCommandLineIsSplitWithoutAShell() {
+        XCTAssertEqual(ThisMacCommand.split("swift test"), ["swift", "test"])
+        XCTAssertEqual(ThisMacCommand.split("  make   check VAR='a b' \"c d\" "), ["make", "check", "VAR=a b", "c d"])
+        XCTAssertEqual(ThisMacCommand.split("echo a\\ b"), ["echo", "a b"])
+        XCTAssertEqual(ThisMacCommand.split(""), [])
+        XCTAssertNil(ThisMacCommand.split("swift test 'offen"))
+        XCTAssertNil(ThisMacCommand.split("--clear"))
+        XCTAssertEqual(ThisMacCommand.join(["make", "a b", "c'd"]), "make 'a b' \"c'd\"")
+        XCTAssertEqual(ThisMacCommand.split(ThisMacCommand.join(["make", "a b", "c'd"])), ["make", "a b", "c'd"])
+    }
+
+    func testSnapshotCarriesTheApprovedFolderAndRepositoryKeys() throws {
+        let k = UUID(), b = UUID(), p = UUID()
+        let data = Data(#"{"accountsLevel":"gruen","diskLevel":"gruen","loadLevel":"gruen","events":[],"plannedStarts":false,"pCores":2,"powerLimit":true,"autostart":false,"signedIn":false,"signInState":"nicht angemeldet","approved":{"folder":"/tmp/weather","repositoryKey":"\#(k.uuidString.lowercased())"},"bindings":[{"id":"\#(b)","projectID":"\#(p)","label":"weather","repositoryKey":"\#(k.uuidString.lowercased())"}]}"#.utf8)
+        let snapshot = try ThisMacSnapshot.decode(data)
+        XCTAssertEqual(snapshot.approved?.repositoryKey, k)
+        XCTAssertEqual(snapshot.approved?.folder, "/tmp/weather")
+        XCTAssertEqual(snapshot.bindings?.first?.repositoryKey, k.uuidString.lowercased())
+    }
+
     func testRunnerPairingCode() async throws {
         let d = UUID()
         reply(#"{"deviceID":"\#(d)","code":"ABCD-1234","expiresAt":"2026-11-12T08:10:00Z"}"#)
