@@ -18470,7 +18470,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Er bekommt keine Aufträge mehr, und der Runner auf diesem Mac wird beendet."
+            "value": "Er bekommt keine Aufträge mehr, und der Runner wird beendet. Agenten, die gerade arbeiten, beendet das nicht: brich sie vorher ab."
           }
         },
         "en": {

@@ -162,6 +162,11 @@ final class ThisMacPageMacTests: XCTestCase {
         XCTAssertEqual(menu.actions, [.unpair])
     }
 
+    func testUnpairingWarnsThatRunningAgentsKeepGoing() {
+        // konzept.md: unpairing ends no running agent, so the question says to cancel first.
+        XCTAssertTrue(String(localized: "thismac.unpair.text").contains("vorher ab"))
+    }
+
     func testActionsMatchTheMenuBarsFormat() throws {
         func json(_ action: ThisMacAction) throws -> [String: String] {
             let object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(action))
