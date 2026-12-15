@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f; Nachforderung Runde 1 erledigt)
+
+- Soll/Ist gegen PWA (`origin/main` 6746bb65): gleich sind Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist, Freitext, „Alle zurücksetzen“, Leerzustand. Behoben: (1) Handy klappt die Menüs hinter „Filter“ mit Zahl; (2) „Gespeichert“ bleibt am Handy neben der Trefferzahl sichtbar (wie PWA); (3) Hinweis „Label/Meilenstein gibt es nicht mehr“ + „Filter entfernen“; (4) aufgeklappt umbrechen die Menüs statt zu scrollen, alle gesetzten sind sichtbar; (5) Zahl am Knopf in `onBrand` (dunkel lesbar).
+- Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
+- Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
+- Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
+
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 
 - `AttachmentGroups`: eine Datei mit `supersededAt` zählt nie als gültig, auch wenn das Review sie nennt; sie steht unter „Ältere Anhänge“ › „Überholt“, „Wieder gültig“ holt sie zurück. Die graue Beschriftung in der Zeile entfällt.
