@@ -385,12 +385,18 @@ final class Welle3Tests: XCTestCase {
         XCTAssertEqual(snapshot.bindings?.first?.repositoryKey, k.uuidString.lowercased())
     }
 
-    /// Before pairing the runner's "not paired" is the normal state, not a fault (and no Terminal hint).
-    func testAnUnpairedMacShowsNoRunnerFault() throws {
-        let data = Data(#"{"accountsLevel":"gruen","diskLevel":"gruen","loadLevel":"gruen","events":[],"plannedStarts":false,"pCores":2,"powerLimit":true,"autostart":false,"signedIn":false,"signInState":"nicht angemeldet","runner":{"paired":false,"runs":[]},"runnerError":"Nicht gekoppelt. `todo-runner pair <Server-URL> <Code>` ausführen."}"#.utf8)
-        let status = ThisMacStatus(snapshot: try ThisMacSnapshot.decode(data), offline: false)
-        XCTAssertNil(status.banner)
-        XCTAssertEqual(status.headline, .notSetUp)
+    /// Before pairing the runner's "not paired" check is the normal state: the page offers a button, not a Terminal command.
+    func testAnUnpairedMacShowsNoPairingFault() throws {
+        func status(_ checks: String) throws -> ThisMacStatus {
+            let data = Data(#"{"accountsLevel":"gruen","diskLevel":"gruen","loadLevel":"gruen","events":[],"plannedStarts":false,"pCores":2,"powerLimit":true,"autostart":false,"signedIn":false,"signInState":"nicht angemeldet","runner":{"paired":false,"runs":[]},"checks":[\#(checks)]}"#.utf8)
+            return ThisMacStatus(snapshot: try ThisMacSnapshot.decode(data), offline: false)
+        }
+        let pairing = #"{"level":"FEHLER","title":"Kopplung","detail":"Nicht gekoppelt. `todo-runner pair <Server-URL> <Code>` ausführen."}"#
+        XCTAssertNil(try status(pairing).banner)
+        XCTAssertEqual(try status(pairing).headline, .notSetUp)
+        // Anything else that is broken still shows before pairing.
+        let claude = #"{"level":"FEHLER","title":"claude-CLI","detail":"fehlt"}"#
+        XCTAssertEqual(try status(pairing + "," + claude).banner, .check("fehlt"))
     }
 
     func testRunnerPairingCode() async throws {

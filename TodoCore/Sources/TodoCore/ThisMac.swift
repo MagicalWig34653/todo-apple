@@ -85,12 +85,12 @@ public struct ThisMacStatus: Equatable, Sendable {
     public var banner: Banner?
 
     public init(snapshot s: ThisMacSnapshot?, offline: Bool) {
-        let failed = s?.checks?.first { $0.level == "FEHLER" }
+        // Unpaired, the runner's own "not paired" check is not a fault: the page offers „Mac koppeln“.
+        let failed = s?.checks?.first { $0.level == "FEHLER" && !($0.title == "Kopplung" && s?.runner?.paired == false) }
         if offline { banner = .offline }
         else if s?.diskLevel == "rot" { banner = .diskFull(s?.diskFreeGB ?? 0) }
         else if let failed { banner = .check(failed.detail) }
-        // Unpaired, the runner's error only says so (with a Terminal command): the page offers the button instead.
-        else if let problem = s?.runnerError, s?.runner?.paired != false { banner = .runner(problem) }
+        else if let problem = s?.runnerError { banner = .runner(problem) }
         else if s?.accountsLevel == "rot" { banner = .accounts }
         else if s?.pausedSince != nil { banner = .paused }
         else if s?.statusProblem != nil { banner = .stale }
