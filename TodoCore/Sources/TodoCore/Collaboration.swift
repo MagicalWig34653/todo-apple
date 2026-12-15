@@ -114,7 +114,7 @@ public struct AttachmentGroups: Equatable, Sendable {
         func once(_ files: [TaskAttachment]) -> [TaskAttachment] {
             files.filter { seen.insert($0.checksum.isEmpty ? $0.id.uuidString : $0.checksum).inserted }
         }
-        let chosen = once(named.compactMap { byID[$0] })
+        let chosen = once(named.compactMap { byID[$0] }.filter { $0.supersededAt == nil })
         let current = once(byName.filter { $0.supersededAt == nil })
         superseded = once(byName.filter { $0.supersededAt != nil })
         valid = named.isEmpty ? current : chosen

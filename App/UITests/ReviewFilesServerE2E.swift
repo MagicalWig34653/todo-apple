@@ -60,7 +60,7 @@ final class ReviewFilesServerE2E: XCTestCase {
         scroll(to: row("Entwurf-alt.pdf"))
         shot("anhaenge-offen")
 
-        // By hand, like in the PWA: a file is marked replaced and made valid again.
+        // By hand, like in the PWA: a file is marked replaced (leaves the valid ones, folds under "Überholt") and valid again.
         let more = app.buttons["attachment.more.Angebot-Stein.pdf"]
         app.terminate(); app.launch()
         XCTAssertTrue(tile.waitForExistence(timeout: 30))
@@ -68,13 +68,22 @@ final class ReviewFilesServerE2E: XCTestCase {
         more.tap()
         shot("menue")
         app.buttons["Als überholt markieren"].tap()
-        let marked = row("Angebot-Stein.pdf")
-        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Angebot-Stein.pdf' AND label CONTAINS 'Überholt'")).firstMatch.waitForExistence(timeout: 20), "the row says it is replaced")
-        XCTAssertTrue(marked.exists, "a file of the open review stays in sight")
+        let olderNow = app.buttons["attachments.older"]
+        scroll(to: olderNow)
+        XCTAssertEqual(olderNow.label, "Ältere Anhänge (3)", "the marked file joins the folded ones")
+        XCTAssertFalse(row("Angebot-Stein.pdf").exists, "it left the valid files")
+        olderNow.tap()
+        let folded = app.buttons["attachments.superseded"]
+        scroll(to: folded)
+        XCTAssertEqual(folded.label, "Überholt (2)", "next to the replaced result")
+        folded.tap()
+        XCTAssertTrue(row("Angebot-Stein.pdf").waitForExistence(timeout: 5))
+        scroll(to: row("Angebot-Stein.pdf"))
         shot("markiert")
-        more.tap()
+        app.buttons["attachment.more.Angebot-Stein.pdf"].tap()
         app.buttons["Wieder gültig"].tap()
-        wait(for: [expectation(for: NSPredicate(format: "NOT label CONTAINS 'Überholt'"), evaluatedWith: marked)], timeout: 20)
+        XCTAssertTrue(row("Angebot-Stein.pdf").waitForExistence(timeout: 20), "valid again")
+        XCTAssertEqual(app.buttons["attachments.older"].label, "Ältere Anhänge (2)", "back among the valid files")
     }
 
     private func row(_ prefix: String) -> XCUIElement {
