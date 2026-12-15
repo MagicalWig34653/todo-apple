@@ -311,6 +311,41 @@ final class PhoneAccountTests: XCTestCase {
         XCTAssertNil(call.failure)
     }
 
+    /// Card 6135A4BD: an answered call starts the conversation itself, the screen's `.task` then only joins it.
+    func testASecondStartJoinsTheFirst() async {
+        let backend = FakeBackend(streams: [FakeStream(), FakeStream()])
+        let call = PhoneCall(backend: backend, audio: FakeAudio())
+        async let first: Void = call.start()
+        async let second: Void = call.start()
+        _ = await (first, second)
+        await call.start()
+        let calls = await backend.calls
+        XCTAssertEqual(calls, ["start", "open"])
+        await call.end()
+    }
+
+    /// Card 6135A4BD: CallKit's call ends with the conversation, however it ends, and only once.
+    func testOnEndFiresOnceHoweverTheCallEnds() async {
+        var ended = 0
+        let (hungUp, _, _, _) = await running()
+        hungUp.onEnd = { ended += 1 }
+        await hungUp.end()
+        await hungUp.end()
+        XCTAssertEqual(ended, 1, "hung up")
+
+        let (byServer, _, stream, _) = await running()
+        byServer.onEnd = { ended += 1 }
+        await stream.push(.success(.ended("person")))
+        await wait("Ende vom Server") { ended == 2 }
+        await byServer.end()
+        XCTAssertEqual(ended, 2, "ended by the server")
+
+        let failing = PhoneCall(backend: FakeBackend(streams: [], startError: .notFound), audio: FakeAudio())
+        failing.onEnd = { ended += 1 }
+        await failing.start()
+        XCTAssertEqual(ended, 3, "never started")
+    }
+
     func testStartFailuresAreExplained() async {
         for (error, failure) in [(APIError.forbidden(reason: "voice_not_allowed"), PhoneFailure.notAllowed),
                                  (.conflict(reason: "no_route"), .noRoute), (.notFound, .serverTooOld),

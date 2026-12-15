@@ -6,11 +6,12 @@ import XCTest
 /// buttons, and `siri` runs Siri's "Brain mit Todolino anrufen" through the in-app intent handler. The system's ringing
 /// screen, the Phone app's recents and Siri's voice need a device (docs/STATUS.md).
 ///
-/// Until the T2-U conversation (48BD0E19) is on main, answering reports the call as missed, ends it and shows the call
-/// with its reason on top of the brain thread; the card promises nothing the app cannot keep (acceptance round 2, B5). The scripted calls come from
-/// `scripts/selection-proxy.py` (`calls-list`, `calls-get`), which also logs the outcome the app reports
-/// (`calls-outcome`); one test uses a real call of the backend. Needs `TODO_UITEST_SERVER`, `TODO_UITEST_TOKEN` and
-/// `TODO_UITEST_DELAY_PROXY` (`scripts/ui-tests.sh`); optional `TODO_TOUR_OUT` for the screenshots.
+/// Answering opens the conversation (card 6135A4BD, `TODO_UITEST_PHONE=1`: real server, OpenAI stand-in, silent audio).
+/// Without OpenAI on the server no conversation can start: the call is reported as missed and shown with its reason on top
+/// of the brain thread (the other tests). The scripted calls come from `scripts/selection-proxy.py` (`calls-list`,
+/// `calls-get`), which also logs the outcome the app reports (`calls-outcome`); one test uses a real call of the backend.
+/// Needs `TODO_UITEST_SERVER`, `TODO_UITEST_TOKEN` and `TODO_UITEST_DELAY_PROXY` (`scripts/ui-tests.sh`); optional
+/// `TODO_TOUR_OUT` for the screenshots.
 @MainActor
 final class IncomingCallUITests: XCTestCase {
     private var server = "", token = "", proxy = "", out: String?
@@ -29,7 +30,54 @@ final class IncomingCallUITests: XCTestCase {
 
     override func tearDownWithError() throws { app?.terminate() }
 
+    // MARK: Answering opens the conversation (card 6135A4BD)
+
+    func testAnsweredCallOpensTheConversationAndHangingUpEndsItLight() async throws { try await converses(dark: false) }
+    func testAnsweredCallOpensTheConversationAndHangingUpEndsItDark() async throws { try await converses(dark: true) }
+
+    /// The real `PhoneCall` against the test backend; only OpenAI is the stand-in (`TODO_UITEST_PHONE=1`).
+    private func converses(dark: Bool) async throws {
+        guard ProcessInfo.processInfo.environment["TODO_UITEST_PHONE"] == "1" else { throw XCTSkip("run scripts/ui-tests.sh with TODO_UITEST_PHONE=1") }
+        let look = dark ? "dunkel" : "hell", call = UUID()
+        let scripted: [String: Any] = ["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]]
+        try await control(scripted)
+        launch(dark: dark, push: call, action: "answer")
+        // The first time on this server nothing goes to OpenAI without the consent: the sheet of the existing entry asks.
+        let consent = element("phone.consent.accept")
+        let hangup = app.buttons["Gespräch beenden"].firstMatch
+        XCTAssertTrue(consent.waitForExistence(timeout: delay + 20) || hangup.exists, "answering opens the conversation's entry")
+        if consent.exists {
+            shot("anruf-zustimmung-\(look)")
+            consent.tap()
+            XCTAssertTrue(hangup.waitForExistence(timeout: 20), "after the consent the conversation runs")
+            app.terminate()
+            try await control(scripted)
+            launch(dark: dark, push: call, action: "answer")
+        }
+        XCTAssertTrue(hangup.waitForExistence(timeout: delay + 20), "answering starts the conversation")
+        try await expectOutcomes(["answered"], "answered once the conversation runs")
+        XCTAssertFalse(element("call.notice").exists, "no card about a call that did not happen")
+        shot("anruf-gespraech-\(look)")
+        hangup.tap()
+        let done = element("phone.done")
+        XCTAssertTrue(done.waitForExistence(timeout: 15), "hanging up ends the conversation")
+        XCTAssertFalse(hangup.exists)
+        shot("anruf-beendet-\(look)")
+        done.tap()
+        XCTAssertTrue(waitGone(done), "and closes it")
+        try await expectOutcomes(["answered"], "hanging up reports nothing else")
+    }
+
     // MARK: Answering without a conversation (B1, B3)
+
+    /// Without OpenAI on the server no conversation can start: the entry's explanation lies over the card and is closed.
+    private func explained() throws {
+        guard ProcessInfo.processInfo.environment["TODO_UITEST_PHONE"] != "1" else { throw XCTSkip("run without TODO_UITEST_PHONE") }
+        let close = element("phone.entry.close")
+        XCTAssertTrue(close.waitForExistence(timeout: delay + 20), "the explanation why no conversation starts")
+        close.tap()
+        XCTAssertTrue(waitGone(close))
+    }
 
     func testAnsweredCallShowsItsReasonAndReportsMissedLight() async throws { try await answered(dark: false) }
     func testAnsweredCallShowsItsReasonAndReportsMissedDark() async throws { try await answered(dark: true) }
@@ -38,11 +86,12 @@ final class IncomingCallUITests: XCTestCase {
         let call = UUID()
         try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]])
         launch(dark: dark, push: call, action: "answer")
+        try explained()
         XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20), "answering shows the call on top of the brain thread")
         expectLabel("call.notice.reason", contains: Self.reason)
         expectLabel("call.notice", contains: "Anruf vom Brain")
         // Calling does not work yet, a voice message does: the card says which is which and promises no answer.
-        expectLabel("call.notice", contains: "Telefonieren mit dem Brain geht noch nicht")
+        expectLabel("call.notice", contains: "Das Gespräch kam nicht zustande")
         expectLabel("call.notice", contains: "halte das Mikrofon gedrückt für eine Sprachnachricht")
         XCTAssertFalse(element("call.notice").label.contains("schreibt dir das Brain"), "no promise the app cannot keep")
         XCTAssertTrue(app.navigationBars.staticTexts["Brain"].firstMatch.isHittable, "the title Brain stays above the card")
@@ -82,13 +131,14 @@ final class IncomingCallUITests: XCTestCase {
         let call = UUID()
         try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]])
         launch(dark: dark, push: call, action: "answer", largeText: true)
+        try explained()
         XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
         XCTAssertTrue(element("call.notice.more").waitForExistence(timeout: 5), "a button says that there is more")
         frames("anruf-angenommen-grosse-schrift-\(dark ? "dunkel" : "hell")", ["call.notice.more"])
         expectLabel("call.notice.reason", contains: Self.reason)
         // Why the call ended and how to answer stays on the short card, not only behind the button.
         XCTAssertTrue(element("call.notice.shortHint").isHittable, "the short hint is on the screen")
-        expectLabel("call.notice.shortHint", contains: "Telefonieren geht noch nicht, darum ist der Anruf beendet")
+        expectLabel("call.notice.shortHint", contains: "Kein Gespräch zustande gekommen, darum ist der Anruf beendet")
         expectLabel("call.notice.shortHint", contains: "Nachricht oder Sprachnachricht")
         XCTAssertTrue(element("call.notice.close").isHittable, "close is reachable")
         XCTAssertTrue(element("call.notice.more").isHittable, "and is on the screen without scrolling inside the card")
@@ -96,7 +146,7 @@ final class IncomingCallUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Noch keine Nachrichten"].exists,
                        "no empty-thread text cut off between card and input; the card says what to do")
         element("call.notice.more").tap()
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Telefonieren mit dem Brain geht noch nicht")).firstMatch
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Das Gespräch kam nicht zustande")).firstMatch
             .waitForExistence(timeout: 10), "the hint is in the list")
         // The hint and Siri come first; at this size the calls start further down.
         for _ in 0..<6 where !row(Self.reason).exists { app.collectionViews.firstMatch.swipeUp() }
@@ -131,6 +181,7 @@ final class IncomingCallUITests: XCTestCase {
         let call = try await startRealCall(reason: reason)
         try await control([:])
         launch(dark: false, push: call, action: "answer")
+        try explained()
         XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
         expectLabel("call.notice.reason", contains: reason)
         element("call.notice.all").tap()
@@ -147,10 +198,11 @@ final class IncomingCallUITests: XCTestCase {
     private func siri(dark: Bool) async throws {
         try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]], "calls-outcome": ["body": [:]]])
         launch(dark: dark, push: nil, action: "siri")
+        try explained()
         XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20), "Siri's callback shows the latest call")
         expectLabel("call.notice", contains: "Rückruf ans Brain")
         expectLabel("call.notice.reason", contains: Self.reason)
-        expectLabel("call.notice", contains: "Telefonieren mit dem Brain geht noch nicht")
+        expectLabel("call.notice", contains: "Das Gespräch kam nicht zustande")
         expectLabel("call.notice", contains: "halte das Mikrofon gedrückt für eine Sprachnachricht")
         XCTAssertTrue(app.navigationBars.staticTexts["Brain"].firstMatch.isHittable, "the title Brain stays above the card")
         try await expectOutcomes([], "a callback reports nothing")
@@ -163,11 +215,12 @@ final class IncomingCallUITests: XCTestCase {
     private func callbackLargest(dark: Bool) async throws {
         try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: nil)]], "calls-outcome": ["body": [:]]])
         launch(dark: dark, push: nil, action: "siri", largeText: true)
+        try explained()
         XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
         expectLabel("call.notice", contains: "Rückruf ans Brain")
         XCTAssertTrue(element("call.notice.more").waitForExistence(timeout: 5))
         XCTAssertTrue(element("call.notice.shortHint").isHittable, "the short hint is on the screen")
-        expectLabel("call.notice.shortHint", contains: "Telefonieren geht noch nicht")
+        expectLabel("call.notice.shortHint", contains: "Kein Gespräch zustande gekommen")
         expectLabel("call.notice.shortHint", contains: "Nachricht oder Sprachnachricht")
         XCTAssertTrue(element("call.notice.more").isHittable)
         XCTAssertTrue(element("brain.composer").isHittable)
@@ -271,6 +324,7 @@ final class IncomingCallUITests: XCTestCase {
         if let action { app.launchEnvironment["TODO_DEBUG_VOIP_ACTION"] = action }
         if let siriName { app.launchEnvironment["TODO_DEBUG_SIRI_NAME"] = siriName }
         if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
+        app.launchEnvironment["TODO_DEBUG_PHONE_SILENT"] = "1"
         app.launchEnvironment["TODO_DEBUG_SIRI_STATUS"] = siriStatus
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
         if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }

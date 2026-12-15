@@ -29,6 +29,8 @@
 #   TODO_UITEST_RUNNER_BIN  todo-runner binary; starts scripts/assistant-runner-control.py (port TODO_UITEST_RUNNER_PORT,
 #                      default 28097) for AssistantUITests, with the stand-in scripts/assistant-fake-claude.py as claude
 #                      (TODO_UITEST_CLAUDE replaces it; TODO_UITEST_REAL_CLAUDE=1 tells the test the real CLI answers)
+#   TODO_UITEST_PHONE=1  the backend talks to scripts/telefon-openai-standin.py instead of OpenAI (port TODO_UITEST_AI_PORT, default
+#                      28098), for IncomingCallUITests' answered-call conversation
 #   TODO_UITEST_POST_CMD  shell command run after xcodebuild against the same backend (env TODO_UITEST_SERVER/TOKEN); its exit code is reported, not returned
 #   TODO_UITEST_TMP    scratch directory (default mktemp); TODO_UITEST_KEEP=1 keeps it
 set -euo pipefail
@@ -37,11 +39,12 @@ port="${TODO_UITEST_PORT:-28080}"
 base="http://127.0.0.1:$port"
 runtime="${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
 scratch="${TODO_UITEST_TMP:-$(mktemp -d)}"
-backend_pid="" sim_created="" helper_pid="" proxy_pid="" control_pid=""
+backend_pid="" sim_created="" helper_pid="" proxy_pid="" control_pid="" ai_pid=""
 
 die() { echo "ui-tests: $*" >&2; exit 2; }
 cleanup() {
   local code=$?
+  [[ -n "$ai_pid" ]] && kill "$ai_pid" 2>/dev/null && wait "$ai_pid" 2>/dev/null || true
   [[ -n "$control_pid" ]] && kill "$control_pid" 2>/dev/null && wait "$control_pid" 2>/dev/null || true
   [[ -n "$helper_pid" ]] && kill "$helper_pid" 2>/dev/null && wait "$helper_pid" 2>/dev/null || true
   [[ -n "$proxy_pid" ]] && kill "$proxy_pid" 2>/dev/null && wait "$proxy_pid" 2>/dev/null || true
@@ -67,6 +70,13 @@ fi
 
 mkdir -p "$scratch"
 export DATABASE_DRIVER=sqlite DB_NAME="$scratch/ui.sqlite" RP_ID=localhost RP_ORIGIN="http://localhost:$port" OAUTH_ISSUER="$base" BOOTSTRAP_TOKEN=dev-bootstrap-only
+if [[ "${TODO_UITEST_PHONE:-0}" == "1" ]]; then
+  ai_port="${TODO_UITEST_AI_PORT:-28098}"
+  nc -z 127.0.0.1 "$ai_port" 2>/dev/null && die "port $ai_port is already in use; stop it or set TODO_UITEST_AI_PORT"
+  python3 -I scripts/telefon-openai-standin.py "$ai_port" "$scratch/standin.log" >"$scratch/standin.out" 2>&1 & ai_pid=$!
+  export OPENAI_API_KEY="sk-uitest-standin" TODO_OPENAI_BASE_URL="http://127.0.0.1:$ai_port" TODO_TTS_MONTHLY_LIMIT_CENTS=500
+  export TEST_RUNNER_TODO_UITEST_PHONE=1
+fi
 "$bin" migrate --yes >"$scratch/migrate.log" 2>&1 || { cat "$scratch/migrate.log" >&2; die "migrate failed"; }
 "$bin" serve --hostname 127.0.0.1 --port "$port" >"$scratch/backend.log" 2>&1 & backend_pid=$!
 for _ in $(seq 1 60); do curl -fs "$base/health/ready" >/dev/null 2>&1 && break; kill -0 "$backend_pid" 2>/dev/null || { cat "$scratch/backend.log" >&2; die "backend exited"; }; sleep 1; done
