@@ -146,6 +146,7 @@ struct OverviewFilterBar: View {
         .accessibilityIdentifier("ofilter.toggle")
         .accessibilityValue(set > 0 ? Text("ofilter.toggle.set \(set)") : Text("ofilter.toggle.none"))
         .accessibilityAddTraits(.isButton)
+        .accessibilityHint(unfolded ? Text("ofilter.toggle.hint.open") : Text("ofilter.toggle.hint.closed"))
     }
 
     /// A saved filter can name a label or milestone that was deleted since: say so and offer to drop it (like the PWA).

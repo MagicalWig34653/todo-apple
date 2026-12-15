@@ -16416,6 +16416,26 @@
         }
       }
     },
+    "ofilter.toggle.hint.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgeklappt. Zum Einklappen tippen."
+          }
+        }
+      }
+    },
+    "ofilter.toggle.hint.closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt. Zum Aufklappen tippen."
+          }
+        }
+      }
+    },
     "ofilter.reset": {
       "localizations": {
         "de": {
