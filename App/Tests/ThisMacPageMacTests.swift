@@ -362,6 +362,19 @@ final class ThisMacPageMacTests: XCTestCase {
         try await render("einrichten", ThisMacPreviewData.model(ThisMacPreviewData.snapshot {
             $0["runner"] = ["paired": false, "runs": [Any]()]
         }, agents: ThisMacPreviewData.agents([])), dark: dark)
+        // While pairing: the button waits and a spinner says so.
+        let pairingModel = ThisMacPreviewData.model(ThisMacPreviewData.snapshot {
+            $0["runner"] = ["paired": false, "runs": [Any]()]
+        }, agents: ThisMacPreviewData.agents([]))
+        let slow = Task {
+            await pairingModel.pair(server: "https://todo.linolaske.de", name: "MacBook Pro",
+                                    issue: { _ in try await Task.sleep(for: .seconds(600)); throw CancellationError() },
+                                    discard: { _ in })
+        }
+        while !pairingModel.busy { await Task.yield() }
+        try await render("einrichten-koppelt", pairingModel, dark: dark)
+        slow.cancel()
+        _ = await slow.value
         // Setup without Terminal (package 4): after pairing, the empty folder list, after approving, the sheets.
         let weather: (inout [String: Any]) -> Void = {
             $0["bindings"] = [["id": ThisMacPreviewData.binding.uuidString, "projectID": ThisMacPreviewData.project.uuidString,
