@@ -123,6 +123,8 @@ public struct RunnerCLI: Sendable {
     Verwendung: todo-runner <Befehl>
       pair <Server-URL> <Code>           Gerät mit dem Einmalcode aus der App koppeln (Token landet im Schlüsselbund)
       approve <Ordner> [Repository-UUID] Ordner freigeben (gibt die Repository-UUID aus)
+      revoke <Repository-UUID>           Ordnerfreigabe und Validierungsbefehl auf diesem Mac entfernen
+      unpair                             Kopplung dieses Macs vergessen (Token und Konfiguration)
       bindings [--json]                  Bindings dieses Geräts beim Server anzeigen
       status [--json]                    Kopplung und lokale Läufe anzeigen
       pause | resume                     Annahme neuer Aufträge anhalten bzw. wieder starten
@@ -209,6 +211,14 @@ public struct RunnerCLI: Sendable {
             let key = try allowlist.approve(folder: URL(fileURLWithPath: args[1]),
                                             repositoryKey: args.count == 3 ? UUID(uuidString: args[2]) : nil)
             context.out("Ordner freigegeben. Repository-UUID: \(key.uuidString.lowercased())")
+        case "revoke":
+            guard args.count == 2, let key = UUID(uuidString: args[1]) else { throw RunnerError.invalidConfiguration }
+            try allowlist.revoke(key)
+            try LocalCommands(directory: context.directory).setValidation(nil, for: key)
+            context.out("Freigabe auf diesem Mac entfernt.")
+        case "unpair":
+            try RunnerConfig.delete(from: context.directory, secrets: context.secrets)
+            context.out("Kopplung auf diesem Mac entfernt.")
         case "bindings":
             let config = try loadConfig()
             let bindings = try await context.makeServer(config.baseURL, config.token).bindings()

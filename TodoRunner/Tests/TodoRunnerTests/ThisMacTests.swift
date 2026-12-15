@@ -85,6 +85,31 @@ import Testing
         #expect(try LocalStateStore.readRuns(in: f.state).first?.steps?.count == texts.count)
     }
 
+    @Test func revokeRemovesTheFolderAndItsCheck() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let cli = RunnerCLI(context: CLITests().context(f, CLITests.Output(), server: FakeServer(), provider: FakeProvider()))
+        let key = try f.allowlist.approve(folder: f.repo)
+        let commands = LocalCommands(directory: f.state)
+        try commands.setValidation(LocalCommand(argv: ["/usr/bin/true"], timeout: 5), for: key)
+        _ = try await cli.execute(["revoke", key.uuidString])
+        #expect(try f.allowlist.entries().isEmpty)
+        #expect(try commands.validation(for: key) == nil)
+        // An unknown key is no error: the server binding may already be gone.
+        #expect(try await cli.execute(["revoke", UUID().uuidString]) == 0)
+        await #expect(throws: RunnerError.invalidConfiguration) { try await cli.execute(["revoke", "nope"]) }
+    }
+
+    @Test func unpairForgetsTheDeviceAndItsToken() async throws {
+        let f = try Fixture(); defer { f.cleanup() }
+        let secrets = MemorySecretStore()
+        let cli = RunnerCLI(context: CLITests().context(f, CLITests.Output(), server: FakeServer(), provider: FakeProvider(), secrets: secrets))
+        _ = try await cli.execute(["pair", "https://todo.example", "GOOD-CODE"])
+        _ = try await cli.execute(["unpair"])
+        #expect(!RunnerConfig.exists(in: f.state))
+        #expect(try secrets.read(account: "device-token-11111111-1111-1111-1111-111111111111") == nil)
+        #expect(try await cli.execute(["unpair"]) == 0)
+    }
+
     @Test func cliDeliversStatusBindingsAndDoctorAsJSON() async throws {
         let (f, server, provider, job) = try await setUp(); defer { f.cleanup() }
         let output = CLITests.Output()
