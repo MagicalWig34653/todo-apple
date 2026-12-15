@@ -59,6 +59,22 @@ final class ReviewFilesServerE2E: XCTestCase {
         XCTAssertTrue(row("Entwurf-alt.pdf").waitForExistence(timeout: 5))
         scroll(to: row("Entwurf-alt.pdf"))
         shot("anhaenge-offen")
+
+        // By hand, like in the PWA: a file is marked replaced and made valid again.
+        let more = app.buttons["attachment.more.Angebot-Stein.pdf"]
+        app.terminate(); app.launch()
+        XCTAssertTrue(tile.waitForExistence(timeout: 30))
+        scroll(to: more)
+        more.tap()
+        shot("menue")
+        app.buttons["Als überholt markieren"].tap()
+        let marked = row("Angebot-Stein.pdf")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Angebot-Stein.pdf' AND label CONTAINS 'Überholt'")).firstMatch.waitForExistence(timeout: 20), "the row says it is replaced")
+        XCTAssertTrue(marked.exists, "a file of the open review stays in sight")
+        shot("markiert")
+        more.tap()
+        app.buttons["Wieder gültig"].tap()
+        wait(for: [expectation(for: NSPredicate(format: "NOT label CONTAINS 'Überholt'"), evaluatedWith: marked)], timeout: 20)
     }
 
     private func row(_ prefix: String) -> XCUIElement {

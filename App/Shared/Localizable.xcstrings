@@ -2457,6 +2457,30 @@
         }
       }
     },
+    "attachment.markSuperseded": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Als überholt markieren"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Mark as replaced"}}
+      }
+    },
+    "attachment.restore": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Wieder gültig"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Valid again"}}
+      }
+    },
+    "attachment.replaced": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Überholt"}},
+        "en": {"stringUnit": {"state": "translated", "value": "Replaced"}}
+      }
+    },
+    "attachment.more %@": {
+      "localizations": {
+        "de": {"stringUnit": {"state": "translated", "value": "Mehr zu %@"}},
+        "en": {"stringUnit": {"state": "translated", "value": "More for %@"}}
+      }
+    },
     "attachment.addFile": {
       "localizations": {
         "de": {

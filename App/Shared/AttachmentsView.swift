@@ -52,6 +52,15 @@ final class AttachmentsModel {
         } catch { await fail(error, app) }
     }
 
+    func setSuperseded(_ attachment: TaskAttachment, _ value: Bool, list: Binding<[TaskAttachment]>, _ app: AppModel) async {
+        guard let client = app.client else { return }
+        errorKey = nil
+        do {
+            let changed = try await client.setAttachmentSuperseded(attachment.id, value)
+            if let i = list.wrappedValue.firstIndex(where: { $0.id == changed.id }) { list.wrappedValue[i] = changed }
+        } catch { await fail(error, app) }
+    }
+
     func clearPreviewFiles() { Self.clearPreviewCache() }
 
     /// Page count of a PDF; the download lands with the previews, so sign-out removes it too.
@@ -179,13 +188,18 @@ struct AttachmentsSection: View {
     }
 
     private func row(_ a: TaskAttachment) -> some View {
+        HStack(spacing: Space.s) {
         Button { Task { await model.open(a, app) } } label: {
             HStack(spacing: Space.m) {
                 AttachmentThumbnail(attachment: a)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(verbatim: a.filename).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                    Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
-                        .font(.caption).foregroundStyle(Color.textSecondary)
+                    HStack(spacing: Space.xs) {
+                        Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
+                        // Also a file the open review names can be replaced; it stays in sight and says so.
+                        if a.supersededAt != nil { Text("attachment.replaced") }
+                    }
+                    .font(.caption).foregroundStyle(Color.textSecondary)
                 }
                 Spacer()
                 if model.openingID == a.id { ProgressView() }
@@ -194,6 +208,18 @@ struct AttachmentsSection: View {
         }
         .buttonStyle(.plain)
         .accessibilityHint(Text("attachment.open"))
+            Menu {
+                Button(a.supersededAt == nil ? "attachment.markSuperseded" : "attachment.restore",
+                       systemImage: a.supersededAt == nil ? "clock.arrow.circlepath" : "arrow.uturn.backward") {
+                    Task { await model.setSuperseded(a, a.supersededAt == nil, list: $attachments, app) }
+                }
+            } label: {
+                Image(systemName: "ellipsis").foregroundStyle(Color.textSecondary).tapTarget().contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("attachment.more \(a.filename)"))
+            .accessibilityIdentifier("attachment.more.\(a.filename)")
+        }
     }
 }
 
