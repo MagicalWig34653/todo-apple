@@ -2,6 +2,9 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 14.12.2026 | „Dieser Mac“, Abnahme Runde 2: Das Auftragsdetail hat keinen Knopf „Karte öffnen“ mehr; es zeigt wie Mockup S. 8 nur „Auftrag abbrechen …“. Zur Karte führen „Antworten“ und die Bereiche „Für dich“ und „Aufgaben“. | Mockups sind verbindlich (8.12.), eine Freigabe für den Zusatzknopf gab es nicht. |
+| 14.12.2026 | Mac-App Paket 3, Nachforderung f-ef8a7446: Abgebrochene und fehlgeschlagene Aufträge stehen in einer eigenen Gruppe „Nicht fertig“, nie unter „Fertig“. Ein wartender geplanter Auftrag zeigt seine geplante Zeit. „Jetzt prüfen“ bei veraltetem Stand schickt die neue feste Menü-Aktion `check`. Kommt ein Abbruch weder am Server noch bei der Menüleiste an, sagt die Seite das, statt auf „Wird abgebrochen“ zu bleiben. Laden zeigt Platzhalterzeilen (`SkeletonRows`): Linos Regel vom 14.12. geht der älteren Beschreibung im Konzept vor. | Abnahme-Befunde 1, 4, 5, 8, 10. |
+| 14.12.2026 | Mac-App Paket 3 (1A4018E5): „Dieser Mac“ ist die Mac-Ansicht von `AgentsView` (`ThisMacView`); iPhone und iPad zeigen weiter Geräte und Aufträge. Die App redet mit der Menüleiste über den vorhandenen Socket (Protokoll 3: `D` liefert den Stand als JSON, `A` + eine JSON-Zeile führt eine feste Aktion aus). Abbrechen stoppt den Auftrag am Server **und** beendet den Lauf auf diesem Mac über die Menüleiste (`todo-runner cancel`), damit es auch ohne Netz greift. „Annahme anhalten“ hält geplante Starts und die Warteschlange des Runners an (`todo-runner pause`). Der alte 10-Byte-Status und `WatchdogStatusSection` entfallen in der App. Koppeln und Ordner freigeben bleiben wie bisher (Paket 4): der Erststart nennt die zwei Terminalbefehle (`todo-runner pair`, `todo-runner approve`) und hat nur „Einstellungen öffnen“ (Code holen), die Ordnerliste ist nur lesbar. | Verbindliche Mockups in `design/waechter/`; die sandboxed App kann selbst weder Prozesse beenden noch den Runner-Zustand lesen. |
 | 15.12.2026 | Fremde Fragen (3319A097): `--safe-mode` steht fest in jedem Assistenten-Aufruf, keine Unterscheidung nach Konto. Beleg ist `AssistantSafeModeTests` mit der echten CLI gegen eine Schein-API; die CI installiert dafür eine feste CLI-Version. | Ein Weg für alle Fragen ist nicht zu verwechseln; der Schein-Test mit falschem `claude` belegt nur das Argument, nicht die Wirkung. |
 | 14.12.2026 | Datums-Regel (EDAE9C55): Serverdaten lesen und schreiben nur noch über `TodoCore/Sources/TodoDates/ISODate.swift` (`ISODate`, Dekoder-Strategie `.serverDate`: erst mit Millisekunden, dann ohne). Keine eigenen `ISO8601DateFormatter` mehr für Serverdaten. Die eingebauten `.iso8601`-Strategien der lokalen Speicher bleiben. | Vier Kopien derselben Regel in App und Runner. |
 | 14.12.2026 | `TodoRunner` bleibt ohne die Client-Bibliothek `TodoCore` und nutzt aus dem Paket nur das Produkt `TodoDates` (ohne Abhängigkeiten). `TodoCore` hängt dort nur am Testziel (eine Datums-Tabelle gegen beide Dekoder). `runner.yml` läuft deshalb auch bei `TodoCore/**`. | Bisher stand dafür kein Grund fest. Der Runner spricht eine eigene, kleine API (`/v1/runner`) und braucht weder Anmeldung noch Sync, SQLite oder UI-Modelle. |
@@ -130,9 +133,19 @@
 - 10.12.2026 `WatchdogPanel` bekommt den Leser als Parameter (Standard: `WatchdogConnection.send`). Grund: das Verschwinden der Fehler-/Veraltet-Anzeige nach einem gelungenen Einlesen ist so ohne zweite Panel-Logik und ohne Socket testbar (Upload-Tor, Karte B5558C70).
 - 13.12.2026 UI-Tests, die einen eigenen Seed brauchen, stehen in der Skip-Liste von `scripts/ui-tests.sh` (Zeit-Helfer, Review-Varianten;
   `ChatTabUITests` und `SidebarAttentionUITests` nur ohne `CHAT` bzw. `SIDEBAR` in `TODO_UITEST_SEEDS`). Grund: mit dem Demo-Seed sind sie zwangsläufig rot.
+- 14.12.2026 Ersetzt den Eintrag vom 10.12. zu `WatchdogPanel`: `ThisMacModel` bekommt den Austausch mit der Menüleiste als Parameter (Standard: `WatchdogConnection.send`), aus demselben Grund (Zustände ohne Socket testbar und darstellbar).
 
 ## Seitenzahl-Pille im geöffneten PDF bleibt (15.12.2026, Karte BE8064D1, Abnahme f-bd4b8bb0)
 
 - Entscheidung: Die Pille „n von m“ im geöffneten PDF ist Teil der Quick-Look-Vorschau des Systems und wird nicht verändert; wir bauen dafür keinen eigenen PDF-Betrachter.
 - Grund: Sie lässt sich per API weder verschieben noch ausblenden; ein eigener Betrachter wäre eine zweite Lösung für das, was die Systemvorschau schon kann (Teilen, Suchen, Markieren). Echte PDFs haben einen oberen Rand, der Test-PDF-Seitenrand bildet das nach.
 
+## Einrichten ohne Terminal auf „Dieser Mac“ (15.12.2026, Karte 1B8250E4, f-c0b1a5cf)
+
+- Die App holt den Kopplungscode selbst beim Server und reicht ihn an die Menüleiste weiter; niemand tippt ihn. Scheitert das Koppeln, wird das angelegte Gerät wieder entfernt.
+- Autostart: Die Menüleiste legt den Runner als launchd-Dienst an (eine vorhandene Plist bleibt, wie sie ist; beim Entkoppeln wird sie zu `.bak`) und meldet sich selbst als Anmeldeobjekt an.
+- Die App wählt den Ordner, die Menüleiste gibt ihn im Runner frei, die App verbindet ihn mit dem Projekt. Lehnt der Server ab, wird die Freigabe zurückgenommen.
+- „Freigabe entfernen“ löscht zuerst die Verbindung am Server; der Ordner bleibt auf dem Mac freigegeben, solange ein anderes Projekt ihn nutzt. Server-Endpunkt und -Vertrag gab es schon (1.86.0), dort keine Änderung.
+- Der Prüfbefehl wird ohne Shell in Wörter zerlegt (Anführungszeichen gelten), wie ihn der Runner ausführt.
+- Protokoll 4 zwischen App und Menüleiste; eine ältere Menüleiste meldet die Seite als veraltet.
+- Vor dem Koppeln zeigt die Seite die Prüfung „Kopplung“ nicht als Fehler (sie nennt Terminal-Befehle); andere Fehler bleiben sichtbar.

@@ -133,21 +133,14 @@ final class AgentsModel {
 struct AgentsView: View {
     @Environment(AppModel.self) private var app
     @State private var model: AgentsModel
-    #if DEBUG && os(macOS)
-    @Environment(\.watchdogSnapshot) private var watchdogSnapshot
-    #endif
 
     init(model: AgentsModel? = nil) { _model = State(initialValue: model ?? AgentsModel()) }
 
+    #if os(macOS)
+    var body: some View { ThisMacView(model: ThisMacModel(agents: model)) }
+    #else
     var body: some View {
         List {
-            #if os(macOS)
-            WatchdogStatusSection()
-            if model.offline {
-                NoticeBanner(symbol: "icloud.slash", text: model.devices.isEmpty && model.jobs.isEmpty
-                             ? "watchdog.serverOffline" : "watchdog.serverOfflineCached", tint: .dueTomorrow)
-            }
-            #endif
             Section {
                 ForEach(model.devices) { d in
                     VStack(alignment: .leading, spacing: Space.xs) {
@@ -172,7 +165,7 @@ struct AgentsView: View {
                     }
                     .padding(.vertical, Space.xxs)
                 }
-                if showsEmptyServerLists && model.devices.isEmpty {
+                if model.loaded && model.devices.isEmpty {
                     Text("runner.noDevices").font(.subheadline).foregroundStyle(Color.textSecondary)
                 }
             } header: { SectionHeaderLabel(title: "runner.devices") }
@@ -201,30 +194,25 @@ struct AgentsView: View {
                     .onTapGesture { if let t = app.tasks.first(where: { $0.id == item.job.taskID }) { app.path = [t] } }
                     .accessibilityAddTraits(.isButton)
                 }
-                if showsEmptyServerLists && model.jobs.isEmpty {
+                if model.loaded && model.jobs.isEmpty {
                     Text(model.forbidden ? "runner.jobsOwnerOnly" : "runner.noJobs").font(.subheadline).foregroundStyle(Color.textSecondary)
                 }
             } header: { SectionHeaderLabel(title: "runner.jobs") }
         }
         .taskListStyle()
-        #if !os(macOS)
         .overlay { if model.offline && !model.loaded { EmptyState(symbol: "icloud.slash", title: "error.network") } }
-        #endif
         .navigationTitle("view.runner")
         .refreshable { await model.load(app) }
-        .task {
-            #if DEBUG && os(macOS)
-            guard watchdogSnapshot == nil else { return }
-            #endif
-            await model.load(app)
-        }
+        .task { await model.load(app) }
     }
+    #endif
 
-    private var showsEmptyServerLists: Bool {
+    /// Name of the page in menus: on the Mac it is about this Mac.
+    static var label: some View {
         #if os(macOS)
-        model.loaded && !model.offline
+        Label("thismac.title", systemImage: "cpu")
         #else
-        model.loaded
+        Label("view.runner", systemImage: "terminal")
         #endif
     }
 

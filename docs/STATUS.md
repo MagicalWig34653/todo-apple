@@ -2,6 +2,18 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026 – Mac-App Paket 4: Einrichten ohne Terminal (1B8250E4, f-c0b1a5cf)
+
+- Mac, „Dieser Mac“: „Mac koppeln“, „Ordner wählen …“ (Projekt, optionaler Prüfbefehl), „Ändern …“, „Freigabe entfernen“ und „Entkoppeln“. Der Runner läuft danach als launchd-Dienst. Braucht „Todolino Wächter“ mit Protokoll 4 (Repo todolino-waechter, gleicher Zweigname) und einen neuen `todo-runner` (`scripts/install-runner.sh`).
+- Runner: neue Befehle `revoke <Repository-UUID>` und `unpair`. Server unverändert: `DELETE /v1/agents/bindings/{id}` gibt es seit 1.86.0.
+- Geprüft: `scripts/mac-watchdog-e2e.sh` vom ungekoppelten Mac bis zum ersten Auftrag und wieder zurück, alles per Klick (signierte App, Wächter, echter Runner als launchd-Dienst mit eigenem Testlabel, Testserver; nur der Agent ist ein Stellvertreter-Skript). Tests jeweils zuerst rot.
+
+## 14.12.2026 – Mac-App Paket 3: „Dieser Mac“ (1A4018E5, f-ef8a7446)
+
+- Mac: Seite „Dieser Mac“ (Aufträge, Ordner, Verlauf, Einstellungen; Anhalten, Abbrechen) ersetzt „Agenten & Runner“; braucht „Todolino Wächter“ mit Protokoll 3 (Repo todolino-waechter, gleicher Zweigname) und einen neuen `todo-runner` (`scripts/install-runner.sh`). Beides ist noch nicht installiert, kein TestFlight-Upload.
+- Geprüft: TodoCore 856, Runner 187, Mac 121 Tests, iOS-Build; Ende zu Ende mit signierter App, Menüleiste, echtem Runner und Testserver (`scripts/mac-watchdog-e2e.sh`), nur der Agent ist ein Stellvertreter-Skript.
+- Offen: Koppeln und Ordner freigeben in der Seite (Paket 4).
+- Nachforderung nach der Abnahme (Needs changes, Runde 1): Gruppe „Nicht fertig“, Stand veraltet mit „Jetzt prüfen“, Speicher knapp, nicht angekommener Abbruch, nur lesen ohne Änderungsknöpfe, Gestaltung nach Mockup. Koppeln und Ordner freigeben mit einem Klick fehlen weiter (Paket 4).
 ## 15.12.2026: iPhone-Bilder „PDF geöffnet“ neu (Auftrag f-888b2663, Karte `BE8064D1`)
 
 - `pdf-geoeffnet-hell.png` war mitten in der Öffnen-Animation aufgenommen (Überschrift verschwommen unter der Titelleiste). `ReviewFilesServerE2E` wartet jetzt 2 s vor dem Bild. Hell und dunkel zeigen „Angebot Eiche, Seite 1“ klar unter der Titelleiste. Die Pille „1 von 2“ ist Teil der System-Vorschau und blendet sich nach kurzer Zeit selbst aus; im dunklen Bild steht sie noch, ohne die Überschrift zu verdecken.

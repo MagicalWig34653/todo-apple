@@ -21,6 +21,12 @@ public enum RunPhase: String, Codable, Sendable {
     public var reservesFolder: Bool { self != .closed }
 }
 
+/// One thing that happened to a run, shown to the person ("Ansehen").
+public struct RunStep: Codable, Sendable, Equatable {
+    public var at: Date
+    public var text: String
+}
+
 /// Durable outbox step, sent in order and only while the lease is valid locally.
 public enum OutboxStep: Codable, Sendable, Equatable {
     case checkpoint(Checkpoint)
@@ -49,6 +55,8 @@ public struct LocalRun: Codable, Sendable, Equatable {
     public var deliveredQuestions: [UUID] = []
     public var resumePrompt: String?
     public var note: String
+    /// Optional so that state written by an older runner still loads.
+    public var steps: [RunStep]? = nil
 }
 
 /// Atomic JSON state guarded by a single-writer lock held for the runner lifetime.
@@ -134,6 +142,15 @@ public struct RunnerConfig: Sendable, Equatable {
         return RunnerConfig(baseURL: stored.baseURL, deviceID: stored.deviceID, token: token)
     }
 
+    /// Removes the pairing from this Mac (token and config.json). Without a pairing nothing happens.
+    public static func delete(from directory: URL, secrets: any SecretStore) throws {
+        guard exists(in: directory) else { return }
+        if let stored = try? JSONDecoder().decode(Stored.self, from: Data(contentsOf: file(directory))) {
+            try secrets.delete(account: account(stored.deviceID))
+        }
+        try FileManager.default.removeItem(at: file(directory))
+    }
+
     public func save(to directory: URL, secrets: any SecretStore) throws {
         try secrets.write(token, account: Self.account(deviceID))
         try LocalStateStore.write(try JSONEncoder().encode(Stored(baseURL: baseURL, deviceID: deviceID, token: nil)),
@@ -162,6 +179,13 @@ public struct FolderAllowlist: Sendable {
         guard url.path == path, FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory),
               isDirectory.boolValue else { throw RunnerError.unapprovedFolder }
         return url
+    }
+
+    /// Forgets the approval. An unknown key is no error.
+    public func revoke(_ repositoryKey: UUID) throws {
+        var values = try raw()
+        guard values.removeValue(forKey: repositoryKey.uuidString.lowercased()) != nil else { return }
+        try LocalStateStore.write(try JSONEncoder().encode(values), to: file)
     }
 
     public func entries() throws -> [UUID: String] {
