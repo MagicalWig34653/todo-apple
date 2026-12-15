@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f)
+
+- Soll/Ist gegen PWA (`origin/main` 6746bb65, `overviewFilter.ts`, `OverviewFilterBar.svelte`): Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist (Überfällig/Heute/7 Tage/Ohne), Freitext (ohne Groß/Klein und Akzente), „Alle zurücksetzen“, Leerzustand „Keine Karte passt“ sind gleich. Einzige Abweichung: PWA klappt die Menüs am Handy ein und zeigt die Zahl gesetzter Menüs; die App nicht. Behoben: iPhone (kompakte Breite) zeigt Suchfeld + Knopf „Filter“ mit Zahl, Menüs dahinter; iPad/Mac unverändert. Zahl: `OverviewFilter.menuCount` (fünf Menüs, ohne Text).
+- Nicht angeglichen, mit Grund: Filter-Links (`?who=…`) gibt es nur im Browser; „Gespeichert“ speichert wie in der PWA nur Text/Label/Status (Server-Karte 88FBA735 noch nicht im Backend-`main`, `discovery.yaml` ohne `assignee`/`milestoneID`/`due`); Hinweis „Label/Meilenstein gibt es nicht mehr“ der PWA fehlt in der App noch (App zeigt „?“ bzw. leere Treffer mit Zurücksetzen).
+- Geprüft: `menuCount`-Test und `testPhoneFiltersFoldAndShowHowManyAreSet` zuerst rot (Compilefehler bzw. „Filter button on the phone“), danach grün; TodoCore 856/0; `OverviewFilterUITests` 7/7 iPhone gegen Backend aus PWA-main 6746bb65; iPad-Lauf `testFilterCombine…` grün; Mac `OverviewFilterStatesMacTests` Leer/Meilenstein hell und dunkel grün. Bilder: `docs/screenshots/ueberblick-filter-5b836055/` (README mit „Hier prüfen“).
+- Kein TestFlight-Upload.
+
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 
 - `AttachmentGroups`: eine Datei mit `supersededAt` zählt nie als gültig, auch wenn das Review sie nennt; sie steht unter „Ältere Anhänge“ › „Überholt“, „Wieder gültig“ holt sie zurück. Die graue Beschriftung in der Zeile entfällt.
