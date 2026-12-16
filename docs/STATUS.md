@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 16.12.2026 – Angenommener Anruf sagt dem Server, welcher es war (`6B48648C`, f-83ac3706)
+
+- iPhone: „Annehmen“ gibt die `callID` mit an `POST /v1/voice/conversations`; das Brain kennt so den Anrufgrund (Server `77FD6EFF`). Rückruf, Knopf und das Gespräch nach einer Zustimmung ohne `callID`. Keine sichtbare Änderung; Mac unverändert.
+- Grenze: Beim allerersten Anruf (Zustimmung wird erst gefragt) kennt das Brain den Grund nicht.
+- Tests zuerst rot (`8ff821e`). `scripts/smoke-telefon.sh` prüft den angenommenen Anruf mit; der Stand-in meldet nur, ob der markierte Grund in den Anweisungen steht. Gegen einen Server ohne das Feld: `TODO_E2E_SERVER_WITHOUT_CALL_ID=1`.
+
 ## 16.12.2026 – Anrufkarte erst, wenn das Gespräch wirklich nicht zustande kommt (`EE26B1A2`, f-d485c92c)
 
 - iPhone: Während das Blatt „Gespräch über OpenAI“ fragt, steht dahinter keine Karte mehr. „Das Gespräch kam nicht zustande“ erscheint bei Ablehnung oder wenn das Gespräch danach nicht startet; nach einem geführten Gespräch gar nicht. Ein neuer Anruf schließt die Karte eines früheren.

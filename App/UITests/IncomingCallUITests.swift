@@ -38,7 +38,9 @@ final class IncomingCallUITests: XCTestCase {
     /// The real `PhoneCall` against the test backend; only OpenAI is the stand-in (`TODO_UITEST_PHONE=1`).
     private func converses(dark: Bool) async throws {
         guard ProcessInfo.processInfo.environment["TODO_UITEST_PHONE"] == "1" else { throw XCTSkip("run scripts/ui-tests.sh with TODO_UITEST_PHONE=1") }
-        let look = dark ? "dunkel" : "hell", call = UUID()
+        let look = dark ? "dunkel" : "hell"
+        // A call of this account: the server answers 404 to a conversation for any other one (card 6B48648C).
+        let call = try await startRealCall(reason: "Freigabe für den Deploy nötig")
         let scripted: [String: Any] = ["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]]
         try await control(scripted)
         // The first time on this server nothing goes to OpenAI without the consent: the sheet of the existing entry asks.
@@ -49,6 +51,8 @@ final class IncomingCallUITests: XCTestCase {
         consent.tap()
         if !hangup.waitForExistence(timeout: 20) { shot("debug-nach-zustimmung-\(look)") }
         XCTAssertTrue(hangup.exists, "after the consent the conversation runs")
+        // After the consent it starts like at the button (card EE26B1A2): the call already ended as missed.
+        try await expectConversationCalls([nil], "no call id after the consent")
         hangup.tap()
         XCTAssertTrue(element("phone.done").waitForExistence(timeout: 15))
         element("phone.done").tap()
@@ -59,6 +63,7 @@ final class IncomingCallUITests: XCTestCase {
         launch(dark: dark, push: call, action: "answer")
         XCTAssertTrue(hangup.waitForExistence(timeout: delay + 20), "answering starts the conversation")
         try await expectOutcomes(["answered"], "answered once the conversation runs")
+        try await expectConversationCalls([call.uuidString.lowercased()], "the answered call is handed to the server")
         XCTAssertFalse(element("call.notice").exists, "no card about a call that did not happen")
         shot("anruf-gespraech-\(look)")
         hangup.tap()
@@ -426,6 +431,15 @@ final class IncomingCallUITests: XCTestCase {
         let (data, _) = try await URLSession.shared.data(from: URL(string: proxy + "/__log")!)
         let log = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
         let sent = log.filter { $0["rule"] as? String == "calls-outcome" }.compactMap { ($0["request"] as? [String: Any])?["status"] as? String }
+        XCTAssertEqual(sent, expected, message, file: file, line: line)
+    }
+
+    /// The `callID` of each conversation the app started (`phone-start` in the proxy log; nil: none sent).
+    private func expectConversationCalls(_ expected: [String?], _ message: String, file: StaticString = #filePath, line: UInt = #line) async throws {
+        try await Task.sleep(for: .seconds(1.5))  // the proxy logs a request once it is answered
+        let (data, _) = try await URLSession.shared.data(from: URL(string: proxy + "/__log")!)
+        let log = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
+        let sent = log.filter { $0["rule"] as? String == "phone-start" }.map { ($0["request"] as? [String: Any])?["callID"] as? String }
         XCTAssertEqual(sent, expected, message, file: file, line: line)
     }
 
