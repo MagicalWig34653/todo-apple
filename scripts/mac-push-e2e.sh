@@ -26,7 +26,7 @@ WORK="$(mktemp -d /private/tmp/todo-mac-push.XXXXXX)"
 OUT="${TODO_WINDOW_OUT:-$WORK/shots}"
 mkdir -p "$OUT"
 BACKEND_PID=""
-cleanup() { [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null || true; [ "${KEEP:-0}" = 1 ] || rm -rf "$WORK"; }
+cleanup() { [ -n "${PROXY_PID:-}" ] && kill "$PROXY_PID" 2>/dev/null || true; [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null || true; [ "${KEEP:-0}" = 1 ] || rm -rf "$WORK"; }
 trap cleanup EXIT INT TERM
 
 export DATABASE_DRIVER=sqlite DB_NAME="$WORK/e2e.sqlite" OAUTH_ISSUER="$ORIGIN" BOOTSTRAP_TOKEN=dev-bootstrap-only
@@ -42,8 +42,15 @@ curl -fsS -o /dev/null "$ORIGIN/health/live" || { echo "backend did not start"; 
 TOKEN="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$WORK/seed.json")"
 
 python3 -I scripts/verify-mac-push.py prepare "$ORIGIN" "$TOKEN" "$WORK/pushes.json" "$OUT/expected.json"
+# The cold starts go through the test proxy, which holds back the chat messages: loading indicator first, then the message.
+PROXY_PORT=$((PORT + 1))
+nc -z 127.0.0.1 "$PROXY_PORT" 2>/dev/null && { echo "port $PROXY_PORT is in use"; exit 2; }
+python3 -I scripts/selection-proxy.py "$PROXY_PORT" "$PORT" >"$WORK/proxy.log" 2>&1 &
+PROXY_PID=$!
+for _ in $(seq 1 30); do nc -z 127.0.0.1 "$PROXY_PORT" 2>/dev/null && break; sleep 0.5; done
+curl -fsS -o /dev/null -X POST "http://127.0.0.1:$PROXY_PORT/__control" -d '{"project-comments":{"delay":6}}'
 for scheme in light dark; do
-  env TODO_DEBUG_SERVER="$ORIGIN" TODO_DEBUG_TOKEN="$TOKEN" TODO_DEBUG_WINDOW_SHOTS="$OUT" TODO_DEBUG_WINDOW_SCHEME="$scheme" \
+  env TODO_DEBUG_SERVER="http://127.0.0.1:$PROXY_PORT" TODO_DEBUG_TOKEN="$TOKEN" TODO_DEBUG_WINDOW_SHOTS="$OUT" TODO_DEBUG_WINDOW_SCHEME="$scheme" \
     TODO_DEBUG_COLD_PUSH="$WORK/cold-push.json" "$APP" >"$WORK/app-cold-$scheme.log" 2>&1 \
     || { echo "cold start ($scheme) exited with $?"; tail -20 "$WORK/app-cold-$scheme.log"; exit 1; }
 done
