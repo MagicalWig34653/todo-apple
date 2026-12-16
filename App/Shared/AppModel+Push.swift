@@ -86,6 +86,10 @@ extension AppModel {
             openAssistantPush(conversationID: conversationID, subjectID: subjectID)
         case .question(let id):
             openQuestionLink(id)
+        case .projectChat(let id):
+            // No access or gone: say so instead of landing silently on the project list.
+            if !projects.contains(where: { $0.id == id }) { noticeKey = "notice.chatPushMissing" }
+            openProjectChat(id)
         }
     }
 
