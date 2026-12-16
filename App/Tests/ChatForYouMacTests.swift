@@ -69,6 +69,31 @@ final class ChatForYouMacTests: XCTestCase {
         try shot(host, "ohne", false)
     }
 
+    /// A reload that fails or is aborted keeps what was last known; the next good answer without news removes the section.
+    func testSectionStaysWhenReloadingFailsAndGoesWithTheNextGoodAnswer() async throws {
+        unread(true)
+        let host = open(dark: false)
+        try await waitUntil("section") { self.shows(host, "Neue Nachrichten an dich") }
+
+        DeployStub.answer("unread", "{}", status: 500)
+        await app.refreshChatUnread()
+
+        unread(false)
+        DeployStub.hold("unread")
+        let reload = Task { await app.refreshChatUnread() }
+        try await waitUntil("reload under way") { DeployStub.asked("unread") }
+        reload.cancel()
+        await reload.value
+
+        XCTAssertEqual(app.chatUnread?.forYou.count, 2, "failed and aborted reloads keep the entries")
+        XCTAssertTrue(shows(host, "Neue Nachrichten an dich"), "still on screen: \(texts(host))")
+        XCTAssertTrue(shows(host, "Kuchen bestellen"))
+
+        DeployStub.release()
+        await app.refreshChatUnread()
+        try await waitUntil("section gone") { !self.shows(host, "Neue Nachrichten an dich") }
+    }
+
     func testOpenAsksForTheConversationAtTheCard() async throws {
         unread(true)
         let host = open(dark: false)
