@@ -40,9 +40,10 @@ final class ChatForYouUITests: XCTestCase {
         reveal(app.buttons[projectLabel])
         XCTAssertTrue(app.buttons[projectLabel].isHittable)
         bringToTop(title)
-        shot("6-grosse-schrift", "Große Schrift: Überschrift, Name, Nachricht und „Gespräch öffnen“ brechen um statt abzuschneiden.")
+        shot("6-grosse-schrift", "Große Schrift: Überschrift, Name und Nachricht brechen um, nichts ist abgeschnitten.")
         reveal(app.buttons[cardLabel])
         XCTAssertTrue(app.buttons[cardLabel].isHittable)
+        shot("7-grosse-schrift-knopf", "Große Schrift, weiter unten: „Gespräch öffnen“ steht ganz da und ist antippbar.")
     }
 
     private func run(_ look: String) throws {
