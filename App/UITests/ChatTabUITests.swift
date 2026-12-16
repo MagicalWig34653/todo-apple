@@ -96,6 +96,85 @@ final class ChatTabUITests: XCTestCase {
         shot("5-karte-offen", "Nach dem Tipp auf den Chip „Akzentfarbe je Nutzer“: die Karte ist geöffnet.")
     }
 
+    /// Card 76AB13D0: the chat tab and the card window show the content of a message with one component: the same `#` and
+    /// `@` chips and the same files. Reads only, so both looks run against one seed. It goes on after a failure, so that the
+    /// pictures of both places exist (before and after).
+    func testMessagesLight() throws { messages("hell") }
+    func testMessagesDark() throws { messages("dunkel") }
+
+    private func messages(_ look: String) {
+        self.look = look
+        continueAfterFailure = true
+        launch()
+        openProject("Todolino")
+        let tab = app.buttons["project.tab.chat"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.tap()
+
+        // References: the chat, then the window of the same card.
+        openConversation("Chat sichtbar machen")
+        XCTAssertTrue(app.staticTexts["Die Mockups sind fertig."].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.buttons["chat.ref.card"].waitForExistence(timeout: 10), "chat: the card reference is a chip")
+        XCTAssertTrue(element("chat.ref.person", in: app).exists, "chat: the mention is a chip")
+        shot("m1-chat-verweise", "Chat: Bobs Nachricht mit „@“ und „#“ als umrandete Chips.")
+        let card = openCardWindow()
+        shot("m2-karte-verweise", "Kartenfenster, dieselbe Unterhaltung: „@“ und „#“ als dieselben Chips wie im Chat.")
+        let chip = card.buttons["chat.ref.card"]
+        XCTAssertTrue(chip.exists, "card window: the card reference is a chip")
+        XCTAssertTrue(element("chat.ref.person", in: card).exists, "card window: the mention is a chip")
+        XCTAssertFalse(card.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'task:' OR label CONTAINS 'user:'")).firstMatch.exists, "no raw token")
+        if chip.exists {
+            XCTAssertEqual(chip.label, "Deploy: Vergleich lokal und Server")
+            chip.tap()
+            XCTAssertTrue(text("Bitte den Knopf umbenennen.", in: app).waitForExistence(timeout: 15), "the chip opens the card it names")
+        }
+        closeCardWindow()
+
+        // Files: the chat, then the window of the same card.
+        openConversation("Deploy: Vergleich")
+        XCTAssertTrue(app.staticTexts["Bitte den Knopf umbenennen."].waitForExistence(timeout: 15))
+        let messages = app.scrollViews["chat.messages"]
+        XCTAssertTrue(messages.staticTexts["entwurf.png"].waitForExistence(timeout: 10), "chat: the upload is a message")
+        shot("m3-chat-anhang", "Chat: die hochgeladene Datei „entwurf.png“ steht als Nachricht von Bob da.")
+        let deploy = openCardWindow()
+        XCTAssertTrue(text("entwurf.png", in: deploy).exists, "card window: the upload is a message")
+        shot("m4-karte-anhang", "Kartenfenster, dieselbe Unterhaltung: „entwurf.png“ sieht aus wie im Chat.")
+        closeCardWindow()
+    }
+
+    private func element(_ id: String, in root: XCUIElement) -> XCUIElement { root.descendants(matching: .any)[id].firstMatch }
+
+    /// From the list (iPhone: back first) into the conversation at a card.
+    private func openConversation(_ title: String) {
+        if !pad, app.buttons["chat.back"].exists { app.buttons["chat.back"].tap() }
+        let row = app.buttons.matching(NSPredicate(format: "identifier == 'chat.row.card' AND label BEGINSWITH %@", title)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.tap()
+    }
+
+    /// A bubble of the card window is one element for VoiceOver: its text is part of the label.
+    private func text(_ part: String, in root: XCUIElement) -> XCUIElement {
+        root.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    }
+
+    /// "Zur Karte", then down to the card's chat.
+    private func openCardWindow() -> XCUIElement {
+        app.buttons["chat.openCard"].tap()
+        XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 15), "the card window opened")
+        let conversation = app.descendants(matching: .any)["chat.task"].firstMatch
+        for _ in 0..<8 where !(conversation.exists && conversation.frame.maxY <= app.windows.firstMatch.frame.maxY - 80) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(conversation.exists, "the card's chat is there")
+        return conversation
+    }
+
+    private func closeCardWindow() {
+        let done = app.buttons["Fertig"].firstMatch
+        if done.exists { done.tap() }
+        XCTAssertTrue(app.buttons["chat.openCard"].waitForExistence(timeout: 15), "back in the chat")
+    }
+
     /// Abnahme f-f5d4c9d7, Nachforderung 2: with the role "Lesen" there is no field, but a way to ask for the role (as in the web app):
     /// "Kommentieren" at the card, "Bearbeiten" in the project chat. Seed `CHAT`: Bob's project "Vereinsfest", Alice reads.
     func testRoleRequestLight() throws { try roleRequest("hell") }
