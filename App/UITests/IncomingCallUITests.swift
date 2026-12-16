@@ -111,7 +111,10 @@ final class IncomingCallUITests: XCTestCase {
         accept.tap()
         let write = element("phone.write")
         XCTAssertTrue(write.waitForExistence(timeout: 20), "the conversation does not start")
+        try await Task.sleep(for: .seconds(1)) // the sheet is still sliding in
+        shot("anruf-fehlerblatt-nach-zustimmung-\(look)")
         write.tap()
+        XCTAssertTrue(waitGone(write), "the failure sheet stays")
         XCTAssertTrue(element("call.notice").waitForExistence(timeout: 10), "failed: the card shows")
         expectLabel("call.notice", contains: Self.failed)
         frames("anruf-fehlschlag-nach-zustimmung-\(look)", ["call.notice.all"])
