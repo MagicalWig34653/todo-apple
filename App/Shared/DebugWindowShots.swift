@@ -351,6 +351,10 @@ enum DebugWindowShots {
                       let json = try? JSONSerialization.data(withJSONObject: payload) else { continue }
                 model.path = []; model.confirmationFocus = nil; model.selection = .search
                 try? await Task.sleep(for: .seconds(1))
+                if name == "chat" {   // card 14B4D9C5: the state before the tap, for the before/after pair
+                    window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+                    _ = capture(window: window, name: "mac-push-chat-vorher-\(dark ? "dark" : "light").png", to: out, step: Step(key: "chat-vorher", item: nil, offset: nil) { _ in }, scheme: dark ? "dark" : "light")
+                }
                 DispatchQueue.global(qos: .userInitiated).async {
                     guard let info = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else { return }
                     DebugLaunch.deliver(info, only: "didReceive")
@@ -362,6 +366,7 @@ enum DebugWindowShots {
                 results.append([
                     "name": name, "file": png, "selection": String(describing: model.selection),
                     "task": model.path.last?.title ?? "", "taskID": model.path.last?.id.uuidString ?? "",
+                    "conversationRequestConsumed": model.projectConversationRequest == nil,
                 ])
             }
         }
