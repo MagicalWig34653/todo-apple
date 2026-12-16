@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – Widerspruchsfreie Hinweise in „Dieser Mac“ (1B8250E4, Abnahme Runde 2)
+
+- macOS 0.1.1 (69) aus `c37f956` (PR #93). Build-ID `6f2daf47-5192-482b-bbd1-bed39ee66f8f`. Enthält auch PR #92.
+- Über das Upload-Tor und `testflight-upload.sh` hochgeladen. `asc`: `VALID`, `usesNonExemptEncryption=false`, intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- „Anleitung öffnen“ führt auf `docs/DIESER-MAC-EINRICHTEN.md`; Runner und Wächter weiter nur per Terminal (Frage 11F266C4).
+- Nachweis `orchestrator/runtime/nachweise/todolino-apple-mac-69.json`.
+
 ## Upload 16.12.2026 – Anleitung bei fehlendem Runner oder veralteter Menüleiste (1B8250E4)
 
 - macOS 0.1.1 (68) aus `f699237` (PR #91). Build-ID `90e765b4-1e5b-4d5a-a5aa-f03cada6c47e`. Enthält PR #92 nicht (später gemergt).
