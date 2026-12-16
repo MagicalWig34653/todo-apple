@@ -306,7 +306,7 @@ final class PushTests: XCTestCase {
         XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [], initialDataLoaded: false), .wait)
         XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [], initialDataLoaded: true), .refresh)
         XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [pid], initialDataLoaded: true), .now)
-        XCTAssertNil(PushPayload(userInfo: info(kind: "chat")).link, "unknown destination opens nothing")
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "chat")).link, .forYou(requestID: nil), "no project: \"Für dich\" instead of a tap that does nothing")
         XCTAssertEqual(PushGrouping.threadIdentifier(for: payload), pid.uuidString)
         // Other kinds keep their destination.
         XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", task: tid, project: pid)).link, .task(taskID: tid, projectID: pid))

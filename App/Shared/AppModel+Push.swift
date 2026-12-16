@@ -90,6 +90,7 @@ extension AppModel {
             // No access or gone: say so instead of landing silently on the project list.
             if !projects.contains(where: { $0.id == id }) { noticeKey = "notice.chatPushMissing" }
             openProjectChat(id)
+            if projects.contains(where: { $0.id == id }) { projectConversationRequest = id }
         }
     }
 
