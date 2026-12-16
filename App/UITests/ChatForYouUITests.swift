@@ -46,6 +46,37 @@ final class ChatForYouUITests: XCTestCase {
         shot("7-grosse-schrift-knopf", "Große Schrift, weiter unten: „Gespräch öffnen“ steht ganz da und ist antippbar.")
     }
 
+    /// The project is deleted elsewhere while "Für dich" still shows the old entry (its reload fails): "Gespräch öffnen" says
+    /// that the chat is gone and shows the projects. Deletes the seeded project, so it runs on its own seed like the others.
+    func testProjectGone() throws {
+        guard let proxy = ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"] else {
+            throw XCTSkip("TODO_UITEST_DELAY_PROXY not set (run through scripts/ui-tests.sh)")
+        }
+        server = proxy
+        launch()
+        let title = app.staticTexts["chat.forYou.title"], project = app.buttons[projectLabel]
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the section is on Für dich")
+
+        let projects = try XCTUnwrap(try send("GET", "/v1/projects") as? [[String: Any]])
+        let garden = try XCTUnwrap(projects.first { $0["name"] as? String == "Gartenfest" }?["id"] as? String, "seed: Gartenfest")
+        addTeardownBlock { [self] in try send("POST", "/__control", [:]) }
+        try send("POST", "/__control", ["chat-unread": ["status": 500]])
+        try send("DELETE", "/v1/projects/\(garden)")
+        // The app takes the deletion over by itself; the list of new messages stays the old one.
+        app.tabBars.buttons["Projekte"].tap()
+        XCTAssertTrue(app.staticTexts["Gartenfest"].firstMatch.waitForNonExistence(timeout: 90), "the project is gone from the app")
+
+        openForYou()
+        reveal(project)
+        bringToTop(title)
+        shot("8-weg-vorher", "1. Das Projekt „Gartenfest“ wurde gerade gelöscht, der Eintrag steht noch da. Jetzt „Gespräch öffnen“ tippen.")
+        reveal(project)
+        project.tap()
+        let notice = app.staticTexts["Diesen Chat gibt es nicht mehr oder du hast keinen Zugriff darauf."]
+        XCTAssertTrue(notice.waitForExistence(timeout: 20), "a clear notice instead of nothing")
+        shot("9-weg-hinweis", "2. Nach „Gespräch öffnen“: Hinweis, dass es diesen Chat nicht mehr gibt, dahinter die Projektliste.")
+    }
+
     private func run(_ look: String) throws {
         self.look = look
         launch()
@@ -87,6 +118,25 @@ final class ChatForYouUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    @discardableResult
+    private func send(_ method: String, _ path: String, _ body: [String: Any]? = nil) throws -> Any? {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: server + path)))
+        request.httpMethod = method
+        request.setValue("Bearer \(ProcessInfo.processInfo.environment["TODO_UITEST_TOKEN"] ?? "")", forHTTPHeaderField: "Authorization")
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONSerialization.data(withJSONObject: body)
+        }
+        final class Box: @unchecked Sendable { var data: Data?, status = 0 }
+        let box = Box(), done = expectation(description: path)
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            box.data = data; box.status = (response as? HTTPURLResponse)?.statusCode ?? 0; done.fulfill()
+        }.resume()
+        wait(for: [done], timeout: 15)
+        XCTAssertTrue((200..<300).contains(box.status), "\(method) \(path): \(box.status)")
+        return box.data.flatMap { try? JSONSerialization.jsonObject(with: $0) }
+    }
 
     /// The message naming Alice; with the mention chip the bubble is not one plain static text.
     private var mention: XCUIElement { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Bierbänke'")).firstMatch }
