@@ -138,3 +138,8 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 - Neues macOS-XCTest-Target muss vom Aufrufer mit XcodeGen erzeugt werden. Ungebundene alte Tokens nicht migriert: erneute Anmeldung nötig. Brain-Manifest zusätzlich, bestehende Sync-/Outbox-Pfade unverändert.
 - `.workspace.local.json` fehlt hier; Originaldatei verweist auf veraltete Documents-Pfade. Hauptrepo unter `~/Development/PhpstormProjects/todo` gelesen.
 - Keine bekannten verbleibenden Implementierungsbefunde aus 1–9; Kompilierung, Testausführung, Gerät/Keychain/Sandbox bleiben ausdrücklich offen. Alle beauftragten Änderungen einschließlich Bericht werden lokal committet. Nächster Schritt: Aufrufer führt Befehle im Bericht und betroffene Apple-Builds aus.
+
+## „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2, 16.12.2026)
+
+- [x] Abschnitt und „Gespräch öffnen“ (iPhone, iPad, Mac), Tests erst rot, dann grün.
+- [ ] TestFlight-Build mit „Was testen“.

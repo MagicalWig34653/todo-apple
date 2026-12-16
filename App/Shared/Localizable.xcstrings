@@ -15606,6 +15606,76 @@
         }
       }
     },
+    "chat.forYou.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Nachrichten an dich"
+          }
+        }
+      }
+    },
+    "chat.forYou.explain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier stehen Gespräche, in denen dich jemand genannt hat oder in denen du dabei bist."
+          }
+        }
+      }
+    },
+    "chat.forYou.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch öffnen"
+          }
+        }
+      }
+    },
+    "chat.forYou.openNamed %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch öffnen: %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "chat.forYou.mention": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du wurdest genannt"
+          }
+        }
+      }
+    },
+    "chat.forYou.reply": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort in deinem Gespräch"
+          }
+        }
+      }
+    },
+    "chat.forYou.in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        }
+      }
+    },
     "chat.projectChat": {
       "localizations": {
         "de": {

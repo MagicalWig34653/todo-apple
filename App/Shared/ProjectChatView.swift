@@ -45,9 +45,9 @@ struct ProjectChatView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
         #endif
         .task { await model.load(app) }
-        // A tapped chat notification opens the project chat itself, not just the list.
+        // A tapped chat notification or "Gespräch öffnen" on "Für dich" opens the conversation itself, not just the list.
         .onChange(of: model.loaded, initial: true) { openRequestedConversation() }
-        .onChange(of: app.projectConversationRequest) { openRequestedConversation() }
+        .onChange(of: app.chatConversationRequest) { openRequestedConversation() }
         // Regular width starts with the project chat, as in the mock-up.
         .onChange(of: model.loaded) { _, loaded in
             if loaded, split, model.selectedKey == nil { model.selectedKey = ChatThread.projectKey }
@@ -58,9 +58,11 @@ struct ProjectChatView: View {
     }
 
     private func openRequestedConversation() {
-        guard model.loaded, app.projectConversationRequest == projectID else { return }
-        app.projectConversationRequest = nil
-        if model.projectThread != nil { model.selectedKey = ChatThread.projectKey }
+        guard model.loaded, let request = app.chatConversationRequest, request.projectID == projectID else { return }
+        app.chatConversationRequest = nil
+        model.selectedKey = request.key
+        // A chat that was already on screen may not list this conversation yet.
+        if model.selected == nil { Task { await model.load(app) } }
     }
 
     @ViewBuilder private var conversationOrHint: some View {
