@@ -129,6 +129,7 @@ final class AppModel {
     @ObservationIgnored var initialDataLoaded = false
     #if DEBUG
     @ObservationIgnored var debugLinks = 0 // links handed over by the system, for scripts/mac-link-handover.sh
+    @ObservationIgnored var debugOpenedConversation: UUID? // project whose chat a tap opened, for scripts/mac-push-e2e.sh
     #endif
     @ObservationIgnored var pushLinkRefreshing = false
     var today: [PlanningTask] = []

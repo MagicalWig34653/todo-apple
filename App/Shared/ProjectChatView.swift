@@ -60,7 +60,12 @@ struct ProjectChatView: View {
     private func openRequestedConversation() {
         guard model.loaded, app.projectConversationRequest == projectID else { return }
         app.projectConversationRequest = nil
-        if model.projectThread != nil { model.selectedKey = ChatThread.projectKey }
+        if model.projectThread != nil {
+            model.selectedKey = ChatThread.projectKey
+            #if DEBUG
+            app.debugOpenedConversation = projectID
+            #endif
+        }
     }
 
     @ViewBuilder private var conversationOrHint: some View {

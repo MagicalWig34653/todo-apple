@@ -2,7 +2,7 @@
 """Payloads and checks of scripts/mac-push-e2e.sh (card D97C4918).
 
   verify-mac-push.py prepare <origin> <token> <pushes.json> <expected.json>   payloads in the backend's format
-  verify-mac-push.py check <out dir>                                         compares report.json with expected.json
+  verify-mac-push.py check <out dir>                  compares report.json and report-cold-*.json with expected.json
 """
 import json
 import os
@@ -43,8 +43,43 @@ def prepare(origin, token, pushes_path, expected_path):
     ]
     with open(pushes_path, "w") as f:
         json.dump([{"name": n, "payload": p} for n, p, _, _ in pushes], f)
+    with open(os.path.join(os.path.dirname(pushes_path), "cold-push.json"), "w") as f:
+        json.dump(next(p for n, p, _, _ in pushes if n == "chat"), f)
     with open(expected_path, "w") as f:
         json.dump({n: {"selection": s, "task": t} for n, _, s, t in pushes}, f, indent=1)
+
+
+def normalized(selection):
+    """"Optional(Todo.SidebarItem.project(<uuid>))": compare the last case with its payload."""
+    if selection.startswith("Optional("):
+        selection = selection.removeprefix("Optional(").removesuffix(")")
+    return selection.split("SidebarItem.")[-1].upper()
+
+
+def check_cold(out, want):
+    """The app was not running: one fresh process per scheme, the tap arrives when launch has finished."""
+    fails = []
+    for scheme in ("light", "dark"):
+        path = os.path.join(out, f"report-cold-{scheme}.json")
+        if not os.path.exists(path):
+            fails.append(f"cold {scheme}: no report")
+            continue
+        got = json.load(open(path))
+        project = want["selection"].removeprefix("project(").removesuffix(")").upper()
+        checks = {
+            "window isolated": got["policyProhibited"] and not got["appActive"] and not got["windowOnScreen"],
+            "tap before sign-in": got["phaseAtDelivery"] != "signedIn",
+            "system delegate installed": got["delegateInstalled"],
+            "project selected": normalized(got["selection"]) == want["selection"].upper(),
+            "conversation opened": got["openedConversation"].upper() == project,
+            "no notice": got["notice"] == "",
+            "picture": os.path.exists(os.path.join(out, got["file"])) and os.path.getsize(os.path.join(out, got["file"])) > 10_000,
+        }
+        failed = [name for name, ok in checks.items() if not ok]
+        print(("ok   " if not failed else "FAIL ") + f"{got['file']}: cold start, {normalized(got['selection'])}")
+        if failed:
+            fails.append(f"cold {scheme}: {', '.join(failed)} ({got})")
+    return fails
 
 
 def check(out):
@@ -57,20 +92,19 @@ def check(out):
         fails.append(f"{len(report['pushes'])} deliveries, expected {2 * len(expected)}")
     for got in report["pushes"]:
         want = expected[got["name"]]
-        # "Optional(Todo.SidebarItem.project(<uuid>))": compare the last case with its payload.
-        selection = got["selection"].removeprefix("Optional(").removesuffix(")") if got["selection"].startswith("Optional(") else got["selection"]
-        selection = selection.split("SidebarItem.")[-1]
-        ok = selection.upper() == want["selection"].upper() and got["task"] == want["task"]
-        if got["name"] == "chat" and not got.get("conversationRequestConsumed"):
-            ok = False   # the open chat screen takes the request to open the conversation itself
+        selection = normalized(got["selection"])
+        ok = selection == want["selection"].upper() and got["task"] == want["task"]
+        if got["name"] == "chat" and not (got.get("conversationRequestConsumed") and got.get("openedConversation")):
+            ok = False   # the open chat screen takes the request and opens the conversation itself
         if not os.path.getsize(os.path.join(out, got["file"])) > 10_000:
             ok = False
         print(("ok   " if ok else "FAIL ") + f"{got['file']}: {selection} task={got['task']!r}")
         if not ok:
             fails.append(f"{got['file']}: expected {want}, got {selection} / {got['task']!r}")
+    fails += check_cold(out, expected["chat"])
     for fail in fails:
         print("FAIL:", fail)
-    print(f"mac-push: {len(report['pushes'])} deliveries, {len(fails)} failures")
+    print(f"mac-push: {len(report['pushes'])} deliveries + 2 cold starts, {len(fails)} failures")
     sys.exit(1 if fails else 0)
 
 

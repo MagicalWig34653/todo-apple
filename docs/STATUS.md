@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 16.12.2026 – Chat-Mitteilung am Mac, App beendet (`14B4D9C5`, f-7526ac44)
+
+- `scripts/mac-push-e2e.sh` hat den Fall „App war beendet“ (hell ohne, dunkel mit lokalem Cache); Gespräch „Projekt-Chat“ offen, Nachricht sichtbar. Kein App-Fehler gefunden.
+- Der warme Fall war bisher gegen einen veralteten Server grün, obwohl der Chat nicht lud; Prüfung verschärft (`openedConversation`).
+- Lauf: Mac-Debug mit `TODO_BUNDLE_ID_PREFIX=de.linolaske.todo.pushe2e` (Kopf des Skripts), `TODO_MAIN_REPO=<Ordner mit aktuellem .build/debug/App>`. Grenze: kein echter Tipp aus der Mitteilungszentrale und kein APNs.
+- Geprüft 16.12.: mac-push 14 Zustellungen + 2 Kaltstarts, 0 Fehler (Gegenprobe: App, die den Tipp vor der Anmeldung verwirft, fällt durch); Mac-Suite 136/0, TodoCore 869/0 (52 übersprungen), iPhone `PushDeepLinkUITests` 12/0. Bilder `docs/screenshots/chatpush/mac-5/6`.
+
 ## 15.12.2026 – Angenommener Anruf öffnet das Gespräch (6135A4BD, f-040788f2)
 
 - iPhone: Annehmen und Rückruf (Anrufliste, Siri) starten dasselbe Gespräch wie der Knopf „Mit dem Brain sprechen“; Auflegen (App oder System) beendet Gespräch und CallKit-Anruf. `answered` erst, wenn der Server redet.
