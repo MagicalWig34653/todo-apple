@@ -9,7 +9,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Lauf: Mac-Debug mit `TODO_BUNDLE_ID_PREFIX=de.linolaske.todo.pushe2e` (Kopf des Skripts), `TODO_MAIN_REPO=<Ordner mit aktuellem .build/debug/App>`. Grenze: kein echter Tipp aus der Mitteilungszentrale und kein APNs.
 - Geprüft 16.12.: mac-push 14 Zustellungen + 2 Kaltstarts, 0 Fehler (Gegenprobe: App, die den Tipp vor der Anmeldung verwirft, fällt durch); Mac-Suite 136/0, TodoCore 869/0 (52 übersprungen), iPhone `PushDeepLinkUITests` 12/0. Bilder `docs/screenshots/chatpush/mac-5/6`.
 - Ladezustand mitgeprüft (iPhone `testChatTapShowsLoadingUntilTheConversationIsThere`, Mac Kaltstart über den Testproxy): Kreisel „Nachrichten werden geladen …“ erscheint und verschwindet. Offen (Bestand, nicht geändert): dort steht Ladetext statt Platzhalter.
-- TestFlight 0.1.1 (70) iPhone und Mac archiviert aus `cf79a86`, Nachweise `orchestrator/runtime/nachweise/todolino-apple-70.json` und `todolino-apple-mac-70.json`, Upload nach Freigabe.
+- TestFlight 0.1.1 (70) iPhone und Mac archiviert aus `cf79a86`, Nachweise `orchestrator/runtime/nachweise/todolino-apple-70.json` und `todolino-apple-mac-70.json`. Hochgeladen, beide `VALID`, Gruppe „intern“, „Was testen“ de-DE gesetzt (docs/TESTFLIGHT.md).
+- Folgepunkt Karte `EE26B1A2`: Beim ersten angenommenen Anruf ohne Zustimmung steht „Gespräch kam nicht zustande“ schon hinter dem Zustimmungsblatt.
 
 ## 15.12.2026 – Angenommener Anruf öffnet das Gespräch (6135A4BD, f-040788f2)
 
