@@ -182,8 +182,12 @@ enum DebugWindowShots {
         return steps.filter { keys.contains($0.key) }
     }
 
+    private static var started = false
+
     static func run(model: AppModel) async {
-        guard let dir else { return }
+        // The harness window hosts its own `RootView`, whose `.task` calls `start()` again: only the first run drives the window.
+        guard let dir, !started else { return }
+        started = true
         let out = URL(fileURLWithPath: dir)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         // Card 5B57CF02: the link todolino://frage/<id>. COLD=1 hands it over before sign-in (app started by the link).
@@ -232,6 +236,11 @@ enum DebugWindowShots {
 
         if let file = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_PUSHES"] {
             await runPushes(file: file, model: model, window: window, out: out)
+            exit(0)
+        }
+
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_FORYOU"] == "1" {
+            await runForYou(model: model, window: window, out: out)
             exit(0)
         }
 
@@ -402,7 +411,7 @@ enum DebugWindowShots {
                 results.append([
                     "name": name, "file": png, "selection": String(describing: model.selection),
                     "task": model.path.last?.title ?? "", "taskID": model.path.last?.id.uuidString ?? "",
-                    "conversationRequestConsumed": model.projectConversationRequest == nil,
+                    "conversationRequestConsumed": model.chatConversationRequest == nil,
                     "openedConversation": model.debugOpenedConversation != nil,
                 ])
             }
@@ -411,6 +420,68 @@ enum DebugWindowShots {
             "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
             "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
             "pushes": results,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: out.appendingPathComponent("report.json"))
+        }
+    }
+
+    /// `TODO_DEBUG_WINDOW_FORYOU=1` (card 08ACA0F2, scripts/mac-foryou-e2e.sh): "Gespräch öffnen" of "Neue Nachrichten an dich" is
+    /// pressed in the real main window, twice (card conversation, project chat); `report.json` records after each press what the
+    /// window shows and what is left on "Für dich". One colour scheme per run, because the first run reads the messages.
+    private static func runForYou(model: AppModel, window: NSWindow, out: URL) async {
+        let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
+        window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
+        // SwiftUI builds its accessibility tree only for an assistive client.
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        var stages: [[String: Any]] = []
+
+        func record(_ stage: String, pressed: Bool = true) {
+            window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+            let png = "mac-foryou-\(stage)-\(scheme).png"
+            _ = capture(window: window, name: png, to: out, step: Step(key: stage, item: nil, offset: nil) { _ in }, scheme: scheme)
+            stages.append([
+                "stage": stage, "file": png, "pressed": pressed, "texts": window.contentView.map { allText($0) } ?? [],
+                "selection": String(describing: model.selection), "requestConsumed": model.chatConversationRequest == nil,
+                "forYou": (model.chatUnread?.forYou ?? []).map(\.key),
+            ])
+        }
+        func show(_ item: SidebarItem) async {
+            model.path = []; model.selection = item
+            try? await Task.sleep(for: .seconds(4))
+        }
+        func press(_ label: String) async -> Bool {
+            var seen: Set<ObjectIdentifier> = []
+            func find(_ any: Any, _ depth: Int) -> NSObject? {
+                guard depth < 60, let node = any as? NSObject, seen.insert(ObjectIdentifier(node)).inserted else { return nil }
+                func get(_ name: String) -> Any? { node.responds(to: Selector(name)) ? node.perform(Selector(name))?.takeUnretainedValue() : nil }
+                if get("accessibilityRole") as? String == "AXButton",
+                   get("accessibilityLabel") as? String == label || get("accessibilityTitle") as? String == label { return node }
+                let children = (get("accessibilityChildren") as? [Any]) ?? []
+                for child in children + ((node as? NSView)?.subviews ?? []) { if let found = find(child, depth + 1) { return found } }
+                return nil
+            }
+            guard let button = window.contentView.flatMap({ find($0, 0) }) else { return false }
+            _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+            try? await Task.sleep(for: .seconds(5))
+            return true
+        }
+
+        await show(.feed)
+        record("1-fuer-dich")
+        let card = await press("Gespräch öffnen: Kuchen bestellen in Gartenfest")
+        record("2-gespraech-karte", pressed: card)
+        await show(.feed)
+        record("3-fuer-dich-gelesen")
+        let project = await press("Gespräch öffnen: Projekt-Chat in Gartenfest")
+        record("4-projekt-chat", pressed: project)
+        await show(.feed)
+        record("5-fuer-dich-leer")
+
+        let report: [String: Any] = [
+            "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
+            "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
+            "stages": stages,
         ]
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
             try? data.write(to: out.appendingPathComponent("report.json"))

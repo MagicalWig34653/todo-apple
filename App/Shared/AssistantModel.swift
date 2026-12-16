@@ -400,6 +400,15 @@ extension AppModel {
         }
     }
 
+    /// The conversation itself (a tapped chat notification, "Gespräch öffnen" on "Für dich"): project, chat tab, `key`.
+    /// No access or gone: say so instead of landing silently on the project list.
+    func openConversation(projectID: UUID, key: String) {
+        let known = projects.contains { $0.id == projectID }
+        if !known { noticeKey = "notice.chatPushMissing" }
+        openProjectChat(projectID)
+        if known { chatConversationRequest = ChatConversationRequest(projectID: projectID, key: key) }
+    }
+
     /// "Zum Projekt-Chat": the chat of the project in view, without one the project list.
     func openProjectChat(_ projectID: UUID?) {
         path = []

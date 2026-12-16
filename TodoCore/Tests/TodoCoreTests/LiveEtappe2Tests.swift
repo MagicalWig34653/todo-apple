@@ -536,6 +536,16 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addComment(taskID: poster.id, body: "Der Entwurf liegt im Ordner.")
             for key in [ChatThread.projectKey, ChatThread.cardKey(poster.id)] { try await a.markChatRead(projectID: fest.id, key: key) }
         }
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_FORYOU"] == "1" {
+            // Card 08ACA0F2: "Neue Nachrichten an dich" lists what concerns Alice: an answer at a card she wrote at and a
+            // mention in the project chat (the newer one, so it comes first).
+            let garden = try await a.createProject(name: "Gartenfest")
+            _ = try await a.setGrant(projectID: garden.id, principalType: .person, principalID: f.bobUser.id, role: .edit)
+            let cake = try await a.createTask(projectID: garden.id, title: "Kuchen bestellen")
+            _ = try await a.addComment(taskID: cake.id, body: "Ich frage beim Bäcker an.")
+            _ = try await f.bob.addComment(taskID: cake.id, body: "Der Bäcker braucht die Anzahl bis Freitag.")
+            _ = try await f.bob.addProjectComment(garden.id, body: "@[\(f.adminUser.displayName)](user:\(f.adminUser.id.uuidString)) bringst du die Bierbänke mit?")
+        }
         let token = try XCTUnwrap(try f.adminStore.load())
         try JSONSerialization.data(withJSONObject: ["token": token, "displayName": f.adminUser.displayName]).write(to: URL(fileURLWithPath: out))
     }

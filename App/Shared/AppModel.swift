@@ -30,6 +30,12 @@ private final class SessionFence: @unchecked Sendable {
     }
 }
 
+/// One chat conversation of a project: `key` as the server names it (`project`, `task:<id>`).
+struct ChatConversationRequest: Equatable {
+    let projectID: UUID
+    let key: String
+}
+
 @MainActor @Observable
 final class AppModel {
     enum Phase { case launching, signedOut, signedIn }
@@ -99,8 +105,9 @@ final class AppModel {
     var assistant = AssistantModel()
     /// Project whose chat should show ("Zum Projekt-Chat"); the project page takes it and clears it.
     var projectChatRequest: UUID?
-    /// Project whose project chat (the conversation itself, not the list) should open: a tapped chat notification. `ProjectChatView` takes it and clears it.
-    var projectConversationRequest: UUID?
+    /// The conversation itself (not the list) that should open: a tapped chat notification or "Gespräch öffnen" on "Für dich".
+    /// `ProjectChatView` takes it and clears it.
+    var chatConversationRequest: ChatConversationRequest?
     /// Calls from the brain and the card after a call without a conversation (card 20B90D05, iPhone).
     let callLog = CallLog()
     /// True while the open task is shown as a sheet (compact width, iPad accessibility text sizes), false for the inspector.
@@ -465,7 +472,7 @@ final class AppModel {
         cachedUser = nil
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
-        assistant = AssistantModel(); projectChatRequest = nil
+        assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
