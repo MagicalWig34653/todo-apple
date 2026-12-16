@@ -8,6 +8,14 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Testhilfen: `TODO_DEBUG_PHONE_CONSENT=ask` (nur Debug), Proxy-Regel `phone-start`.
 - Zuerst rot: 5 neue Tests in `IncomingCallUITests` (Ablehnung hell/dunkel/Rückruf, Fehlschlag hell/dunkel), alle mit „no kam nicht zustande while the consent is asked“.
 
+## 16.12.2026 – „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2, L2, f-e74741dc)
+
+- iPhone, iPad, Mac: unter „Braucht dich“ stehen die Gespräche aus `ChatUnread.forYou` mit Grund, letzter Nachricht und „Gespräch öffnen“. Ohne neue Nachrichten gibt es den Abschnitt nicht; mit neuen Nachrichten entfallen „Nichts wartet auf dich“ und „Alles ruhig“.
+- „Gespräch öffnen“ und der Tipp auf eine Chat-Mitteilung nutzen denselben Weg (`AppModel.openConversation`, `ChatConversationRequest`); auch Kartengespräche.
+- Geprüft, erst rot, dann grün: `ChatForYouMacTests`, `ChatForYouUITests` (iPhone, hell und dunkel, echter Server), `scripts/mac-foryou-e2e.sh` (echtes Mac-Fenster, hell und dunkel), nach dem Einmischen von 14B4D9C5 erneut: `scripts/mac-push-e2e.sh` 14 Zustellungen und 2 Kaltstarts, 0 Fehler; Mac-Suite 141/0.
+- Nebenbei behoben: Das Mac-Fenster-Harness lief doppelt an (zweites `RootView` ruft `start()`); `DebugWindowShots.run` läuft jetzt nur einmal.
+- Nicht Teil: Zähler an den Reitern (L3, 135EF4F8), Ereigniszeilen (L4, 35024EC5).
+
 ## 16.12.2026 – Chat-Mitteilung am Mac, App beendet (`14B4D9C5`, f-7526ac44)
 
 - `scripts/mac-push-e2e.sh` hat den Fall „App war beendet“ (hell ohne, dunkel mit lokalem Cache); Gespräch „Projekt-Chat“ offen, Nachricht sichtbar. Kein App-Fehler gefunden.

@@ -3,7 +3,7 @@ import TodoCore
 @testable import TodoApp
 
 /// Card 14B4D9C5 (L1) on the Mac: a tapped chat notification goes through the same `PushResponseAction` and `AppModel.open`
-/// as on the iPhone. The real model, no stand-ins; the screen reads `projectChatRequest` / `projectConversationRequest`.
+/// as on the iPhone. The real model, no stand-ins; the screen reads `projectChatRequest` / `chatConversationRequest`.
 @MainActor
 final class ChatPushMacTests: XCTestCase {
     private let pid = UUID()
@@ -28,7 +28,7 @@ final class ChatPushMacTests: XCTestCase {
         tap(app, projectID: pid)
         XCTAssertEqual(app.selection, .project(pid))
         XCTAssertEqual(app.projectChatRequest, pid, "chat tab")
-        XCTAssertEqual(app.projectConversationRequest, pid, "the conversation itself")
+        XCTAssertEqual(app.chatConversationRequest, ChatConversationRequest(projectID: pid, key: ChatThread.projectKey), "the conversation itself")
         XCTAssertNil(app.noticeKey)
     }
 
@@ -37,7 +37,7 @@ final class ChatPushMacTests: XCTestCase {
         tap(app, projectID: UUID())
         XCTAssertEqual(app.noticeKey, "notice.chatPushMissing")
         XCTAssertEqual(app.selection, .projects)
-        XCTAssertNil(app.projectConversationRequest)
+        XCTAssertNil(app.chatConversationRequest)
     }
 
     func testChatTapWithoutAProjectOpensForYou() {
