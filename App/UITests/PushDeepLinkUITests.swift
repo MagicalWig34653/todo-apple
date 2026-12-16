@@ -60,6 +60,31 @@ final class PushDeepLinkUITests: XCTestCase {
         app.terminate()
     }
 
+    /// The tap on a slow connection: a loading indicator while the conversation is fetched, gone once the message is there.
+    /// Uses a project no other test opens the chat of, so nothing comes from the local cache.
+    func testChatTapShowsLoadingUntilTheConversationIsThere() throws {
+        guard let proxy = ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"] else {
+            throw XCTSkip("TODO_UITEST_DELAY_PROXY not set (run through scripts/ui-tests.sh)")
+        }
+        let projects = try XCTUnwrap(get("/v1/projects") as? [[String: Any]], "GET /v1/projects")
+        addTeardownBlock { [self] in try control(proxy, [:]) }
+        for (name, dark) in [("Umzug", false), ("Sport", true)] {
+            let projectID = try XCTUnwrap(projects.first { ($0["name"] as? String) == name }?["id"] as? String, "demo seed: \(name)")
+            _ = try post("/v1/projects/\(projectID.lowercased())/comments", ["body": Self.chatMessage])
+            try control(proxy, ["project-comments": ["delay": 8]])
+            let app = launch(chatPayload(projectID.uppercased()), delay: 10, dark: dark, server: proxy, select: "search")
+            XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+            settleAndShoot("laden-chat-vorher-\(look(dark))")
+            let loading = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'werden geladen'")).firstMatch
+            XCTAssertTrue(loading.waitForExistence(timeout: 30), "loading indicator while the messages are fetched")
+            settleAndShoot("laden-chat-waehrend-\(look(dark))")
+            XCTAssertTrue(app.staticTexts[Self.chatMessage].firstMatch.waitForExistence(timeout: 45), "the message arrived")
+            XCTAssertTrue(loading.waitForNonExistence(timeout: 10), "no loading indicator left behind")
+            settleAndShoot("laden-chat-nachher-\(look(dark))")
+            app.terminate()
+        }
+    }
+
     /// Chat notification about a project the account cannot see (or that is gone): a clear notice, then the project list.
     func testChatForAnUnknownProjectSaysSo() throws {
         let app = launch(chatPayload(UUID().uuidString), delay: 0, dark: false)

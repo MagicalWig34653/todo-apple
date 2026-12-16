@@ -66,6 +66,7 @@ def check_cold(out, want):
             continue
         got = json.load(open(path))
         project = want["selection"].removeprefix("project(").removesuffix(")").upper()
+        picture, loading = os.path.join(out, got["file"]), os.path.join(out, f"mac-push-chat-kalt-laden-{scheme}.png")
         checks = {
             "window isolated": got["policyProhibited"] and not got["appActive"] and not got["windowOnScreen"],
             "tap before sign-in": got["phaseAtDelivery"] != "signedIn",
@@ -73,7 +74,8 @@ def check_cold(out, want):
             "project selected": normalized(got["selection"]) == want["selection"].upper(),
             "conversation opened": got["openedConversation"].upper() == project,
             "no notice": got["notice"] == "",
-            "picture": os.path.exists(os.path.join(out, got["file"])) and os.path.getsize(os.path.join(out, got["file"])) > 10_000,
+            "picture": os.path.exists(picture) and os.path.getsize(picture) > 10_000,
+            "loading picture differs from the loaded one": os.path.exists(loading) and os.path.exists(picture) and open(loading, "rb").read() != open(picture, "rb").read(),
         }
         failed = [name for name, ok in checks.items() if not ok]
         print(("ok   " if not failed else "FAIL ") + f"{got['file']}: cold start, {normalized(got['selection'])}")

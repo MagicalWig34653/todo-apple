@@ -2,6 +2,12 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – Build 70 iOS und macOS (14B4D9C5, f-7526ac44)
+
+- 0.1.1 (70) aus `cf79a86`: Chat-Mitteilung antippen öffnet den Projekt-Chat (auch bei beendeter App); iOS zusätzlich seit 65: angenommener Anruf öffnet das Gespräch (6135A4BD).
+- Über das Upload-Tor und `testflight-upload.sh` hochgeladen (der Aufruf nach `--` muss direkt `xcodebuild -exportArchive` sein, `sparsam` gehört davor). `asc`: beide `VALID`, `usesNonExemptEncryption=false`, intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen. Build-IDs iOS `684f1838-139d-48ff-8c96-980758d9cc56`, macOS `83c2f813-4bc3-4293-a10a-08dee7d1ef8d`.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-70.json`, `todolino-apple-mac-70.json`, Ordner `todolino-apple-70/`.
+
 ## Upload 16.12.2026 – Widerspruchsfreie Hinweise in „Dieser Mac“ (1B8250E4, Abnahme Runde 2)
 
 - macOS 0.1.1 (69) aus `c37f956` (PR #93). Build-ID `6f2daf47-5192-482b-bbd1-bed39ee66f8f`. Enthält auch PR #92.

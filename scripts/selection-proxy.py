@@ -10,7 +10,7 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions)
+                  up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, chat-threads, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions)
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
                 A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
@@ -50,6 +50,10 @@ def rule_name(method, path):
         return "deploy-github" if method == "GET" else "deploy-compare"
     if method == "GET" and path.startswith("/v1/projects/") and path.endswith("/assignees"):
         return "assignees"
+    if method == "GET" and path.startswith("/v1/projects/") and path.endswith("/chat/threads"):
+        return "chat-threads"
+    if method == "GET" and path.startswith("/v1/projects/") and path.endswith("/comments"):
+        return "project-comments"  # the messages of the project chat
     if method == "PUT" and path.endswith("/assignee"):
         return "assign"
     if method == "PUT" and path.startswith("/v1/me/favorites/"):

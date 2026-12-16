@@ -360,7 +360,11 @@ enum DebugWindowShots {
         let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
         window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
         for _ in 0..<300 where model.debugOpenedConversation == nil { try? await Task.sleep(for: .milliseconds(100)) }
-        try? await Task.sleep(for: .seconds(4))
+        // The test delays the chat messages: one picture while they are still loading, one when they are there.
+        try? await Task.sleep(for: .seconds(1))
+        window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+        _ = capture(window: window, name: "mac-push-chat-kalt-laden-\(scheme).png", to: out, step: Step(key: "chat-kalt-laden", item: nil, offset: nil) { _ in }, scheme: scheme)
+        try? await Task.sleep(for: .seconds(12))
         window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
         let png = "mac-push-chat-kalt-\(scheme).png"
         _ = capture(window: window, name: png, to: out, step: Step(key: "chat-kalt", item: nil, offset: nil) { _ in }, scheme: scheme)
