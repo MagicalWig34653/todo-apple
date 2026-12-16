@@ -523,9 +523,12 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addProjectComment(todolino.id, body: "Zu \(ChatRefs.cardToken(title: accent.title, id: accent.id)): Kann ich die neuen Farben schon sehen?")
             _ = try await a.addComment(taskID: deploy.id, body: "Bitte den Knopf umbenennen.")
             _ = try await f.bob.addComment(taskID: deploy.id, body: "Mache ich.")
+            // Card 76AB13D0: an upload of a person is an entry of the card's conversation, in the chat tab too.
+            _ = try await f.bob.uploadAttachment(taskID: deploy.id, filename: "entwurf.png", mediaType: "image/png",
+                data: Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")!)
             _ = try await f.bob.addComment(taskID: accent.id, body: "Danke, passt.")
             _ = try await f.bob.addComment(taskID: chat.id, body: "Die Mockups sind fertig.")
-            _ = try await f.bob.addComment(taskID: chat.id, body: "Magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
+            _ = try await f.bob.addComment(taskID: chat.id, body: "\(ChatRefs.userToken(name: f.adminUser.displayName, id: f.adminUser.id)) magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
             _ = try await a.askQuestion(taskID: chat.id, prompt: "Soll der Chat auch auf dem Mac im Reiter liegen?", options: ["Ja", "Nein"], blocking: false, agentName: "Claude")
             for key in [ChatThread.projectKey, ChatThread.cardKey(deploy.id), ChatThread.cardKey(accent.id)] { try await a.markChatRead(projectID: todolino.id, key: key) }
             // Abnahme f-f5d4c9d7 (Rollenanfrage): Bob owns "Vereinsfest", Alice may only read there: no field, but a way to ask for the role.

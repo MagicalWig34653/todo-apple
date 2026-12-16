@@ -74,11 +74,7 @@ private struct MarkdownInline: View {
     let font: Font
 
     var body: some View {
-        if ChatRefs.parse(text).contains(where: { if case .text = $0 { false } else { true } }) {
-            ChatRefText(raw: text, markdown: true, font: font)
-        } else {
-            MarkdownText(text).font(font).fixedSize(horizontal: false, vertical: true)
-        }
+        ChatRefText(raw: text, markdown: true, font: font).fixedSize(horizontal: false, vertical: true)
     }
 }
 

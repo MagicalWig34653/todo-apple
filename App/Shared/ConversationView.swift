@@ -216,27 +216,14 @@ struct ChatBubble: View {
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
         // Leave room on the other side so the sides stay readable; at accessibility sizes use the full width.
         .padding(mine ? .leading : .trailing, typeSize.isAccessibilitySize ? 0 : Space.xxl)
-        .accessibilityElement(children: .combine)
+        // A combined element would swallow the card chips: only a message with references stays a container.
+        .accessibilityElement(children: !comment.isAttachment && ChatRefs.hasReferences(comment.body) ? .contain : .combine)
         .accessibilityIdentifier(agent ? "chat.bubble.agent" : mine ? "chat.bubble.mine" : "chat.bubble.other")
     }
 
-    @ViewBuilder private var content: some View {
-        if comment.isAttachment {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                let files = comment.attachments ?? []
-                if files.isEmpty {
-                    Label { Text(verbatim: comment.body) } icon: { Image(systemName: "paperclip") }
-                } else {
-                    ForEach(files) { a in
-                        Label { Text(verbatim: a.filename).lineLimit(typeSize.isAccessibilitySize ? nil : 2) } icon: {
-                            Image(systemName: a.isImage ? "photo" : "doc.richtext")
-                        }
-                    }
-                }
-            }
-        } else {
-            MarkdownText(comment.body)
-        }
+    private var content: some View {
+        let message = ChatMessage(comment)
+        return ChatMessageContent(text: message.body, files: message.files, markdown: true)
     }
 }
 

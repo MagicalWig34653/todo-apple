@@ -117,10 +117,13 @@ public struct ChatMessage: Sendable, Equatable, Identifiable {
     public let agentName: String?
     public let body: String
     public let createdAt: Date?
+    /// Not nil: the entry of an upload (only on cards); `body` is the file name then, shown when the file is gone.
+    public let files: [CommentAttachment]?
 
-    public init(id: UUID, authorID: UUID, authorName: String?, isAgent: Bool, agentName: String?, body: String, createdAt: Date?) {
+    public init(id: UUID, authorID: UUID, authorName: String?, isAgent: Bool, agentName: String?, body: String, createdAt: Date?,
+                files: [CommentAttachment]? = nil) {
         self.id = id; self.authorID = authorID; self.authorName = authorName; self.isAgent = isAgent
-        self.agentName = agentName; self.body = body; self.createdAt = createdAt
+        self.agentName = agentName; self.body = body; self.createdAt = createdAt; self.files = files
     }
 
     public init(_ c: ProjectComment) {
@@ -130,7 +133,8 @@ public struct ChatMessage: Sendable, Equatable, Identifiable {
     public init(_ c: Comment) {
         let label = c.authorLabel?.trimmingCharacters(in: .whitespacesAndNewlines)
         self.init(id: c.id, authorID: c.authorID, authorName: c.authorName, isAgent: c.isAgent,
-                  agentName: label?.isEmpty == false ? label : nil, body: c.isAttachment ? "" : c.body, createdAt: c.createdAt)
+                  agentName: label?.isEmpty == false ? label : nil, body: c.body, createdAt: c.createdAt,
+                  files: c.isAttachment ? c.attachments ?? [] : nil)
     }
 
     /// An agent may write with the person's own token: the same `authorID` alone does not make it "you".
@@ -257,6 +261,10 @@ public enum ChatRefs {
         }
         text(to: ns.length)
         return out
+    }
+
+    public static func hasReferences(_ body: String) -> Bool {
+        parse(body).contains { if case .text = $0 { false } else { true } }
     }
 
     /// One line without tokens, for previews: `#Titel`, `@Name`.

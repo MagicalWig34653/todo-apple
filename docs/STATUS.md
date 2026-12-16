@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 16.12.2026 – Eine Nachrichten-Darstellung für Kartenfenster und Chat (`76AB13D0`, f-0e22d4f8)
+
+- `ChatMessageContent` (Text mit Verweisen oder Dateiliste) zeichnet den Inhalt im Kartenfenster, im Chat und in der Zeile „wird gesendet“. Blasen, Namen und Zeiten bleiben je Ansicht.
+- Sichtbar sind nur die zwei Lücken der Karte: Kartenfenster zeigt `#`/`@` als Chips, der Chat zeigt Datei-Nachrichten. Beim Senden stehen keine Rohkürzel mehr.
+- Zuerst rot (`272a79f`), dann grün (`06b8179`). Bilder vorher/nachher: `docs/screenshots/nachrichten/`; die 24 Mac-Zustandsbilder unterscheiden sich nur in Uhrzeiten.
+- Geprüft: TodoCore 882/0 (52 übersprungen), Mac 142/0, iPhone-UI Chat (6/0), Todo und Push (32 grün, 8 übersprungen, 1 Wackler im zweiten Lauf grün), ChatForYou je Test mit frischem Stand. Volle iPhone-UI-Suite nicht gefahren.
+
 ## 16.12.2026 – Messwerte je Wortwechsel aus dem Gespräch (`017E91CF`, f-33742ffe)
 
 - App (iPhone; Logik in TodoCore) meldet je beantwortetem Wortwechsel Sprechende → erster gespielter Ton und Aussetzer an `POST /v1/voice/conversations/{id}/turns`; nur Zahlen. Keine sichtbare Änderung. Regeln und Grenzen: `docs/entscheidungen.md`.
