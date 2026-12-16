@@ -293,6 +293,8 @@ public protocol PhoneBackend: Sendable {
     func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws
     func endPhoneCall(_ id: UUID) async throws
+    /// Times of the turn just answered (`POST …/turns`, concept T2 4.3).
+    func reportPhoneTurn(call: UUID, timing: PhoneTurnTiming) async throws
 }
 
 @MainActor public protocol PhoneAudio: AnyObject {
@@ -301,6 +303,12 @@ public protocol PhoneBackend: Sendable {
     func play(_ pcm: Data)
     func flush()
     func stop()
+    /// From handing over a buffer to hearing it (speaker or Bluetooth).
+    var outputLatency: Duration { get }
+}
+
+public extension PhoneAudio {
+    var outputLatency: Duration { .zero }
 }
 
 /// Speech detection on the microphone stream, only to stop the brain's voice at once (barge-in, concept 1.4, card 484EFAA9).
@@ -380,6 +388,7 @@ public struct PhoneBargeIn: Sendable {
     /// When the voice handed to the speaker is played out (24 kHz PCM16 lasts `bytes / 48000` s). The server reports Z2 when the
     /// answer is generated, not when it has been heard, so „the brain is speaking“ is decided here, not by the phase alone.
     private var playbackEnd: ContinuousClock.Instant?
+    private var meter = PhoneTurnMeter()
 
     /// `bargeGuard`: how long the phone drops the old voice when the server does not confirm the interruption with `stop`.
     public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2), focus: PhoneFocus? = nil, callID: UUID? = nil,
@@ -397,8 +406,9 @@ public struct PhoneBargeIn: Sendable {
 
     private func run() async {
         // Microphone first: without it no call is opened (and nothing is billed).
-        let (chunks, feed) = AsyncStream.makeStream(of: Data.self, bufferingPolicy: .bufferingNewest(50))
-        do { try await audio.start { feed.yield($0) } }
+        // The time of capture travels along: the sender may be behind.
+        let (chunks, feed) = AsyncStream.makeStream(of: (Data, ContinuousClock.Instant).self, bufferingPolicy: .bufferingNewest(50))
+        do { try await audio.start { feed.yield(($0, .now)) } }
         catch { return fail(.microphone) }
         // Hung up while the microphone came up: nothing starts, the microphone goes off again.
         guard !ending else { return audio.stop() }
@@ -413,8 +423,9 @@ public struct PhoneBargeIn: Sendable {
             return fail(Self.failure(for: error))
         }
         sender = Task { [weak self] in
-            for await chunk in chunks {
+            for await (chunk, captured) in chunks {
                 guard let self, !self.state.muted, self.state.phase != .reconnecting else { continue }
+                self.meter.heard(chunk, end: captured)
                 self.listenForBargeIn(chunk)
                 // A broken socket is noticed by the receive loop.
                 try? await self.stream?.send(.audio(chunk))
@@ -461,7 +472,7 @@ public struct PhoneBargeIn: Sendable {
                 heard = true
                 switch event {
                 case let .audio(pcm): play(pcm)
-                case .stop: dropPlaybackUntil = nil; playbackEnd = nil; audio.flush()
+                case .stop: dropPlaybackUntil = nil; playbackEnd = nil; audio.flush(); reportTurn()
                 case .error: failure = .actionFailed
                 case let .ended(reason) where reason == "fehler":
                     // Only the server knows why: it could not reach OpenAI. Without this the call just looked „beendet“.
@@ -471,6 +482,8 @@ public struct PhoneBargeIn: Sendable {
                     state.apply(event)
                     // A new answer begins: whatever the interruption dropped belongs to the old one.
                     if case let .state(code) = event, ["Z2", "Z3", "Z5", "Z6"].contains(code) { dropPlaybackUntil = nil }
+                    // The answer is generated (Z2, Z9) or interrupted (Z6): all of its voice has arrived.
+                    if case let .state(code) = event, ["Z2", "Z6", "Z9"].contains(code) { reportTurn() }
                 }
                 // Only `ended` stops listening: the final state (Z8, Z11) arrives before it, with the reason after.
                 if case .ended = event { break }
@@ -482,6 +495,7 @@ public struct PhoneBargeIn: Sendable {
                 // Konzept Z10: try again for about 10 s, then end.
                 audio.flush()
                 dropPlaybackUntil = nil; playbackEnd = nil
+                reportTurn()
                 if heard { state.apply(.state("Z10")) }
                 await stream?.close()
                 stream = nil
@@ -510,7 +524,17 @@ public struct PhoneBargeIn: Sendable {
             if state.phase == .listening { state.apply(.state("Z3")) }
         }
         audio.play(pcm)
-        playbackEnd = max(ContinuousClock.now, playbackEnd ?? .now) + .seconds(Double(pcm.count) / 48_000)
+        let start = max(ContinuousClock.now, playbackEnd ?? .now)
+        let duration = Duration.seconds(Double(pcm.count) / 48_000)
+        meter.play(from: start + audio.outputLatency, duration: duration)
+        playbackEnd = start + duration
+    }
+
+    /// Tells the server the times of the turn just answered. Nothing waits for it; a measurement that gets lost is lost.
+    private func reportTurn() {
+        guard let timing = meter.finish(), let id = info?.id else { return }
+        let backend = backend
+        Task { try? await backend.reportPhoneTurn(call: id, timing: timing) }
     }
 
     /// Something of the brain's voice is still to be heard.
@@ -525,6 +549,7 @@ public struct PhoneBargeIn: Sendable {
         detector.reset()
         audio.flush()
         playbackEnd = nil
+        reportTurn()
         // Only while the server still sends the old answer is there something on its way to drop; after Z2 the next sound is a new answer.
         guard generating else { return }
         dropPlaybackUntil = .now + bargeGuard
@@ -535,6 +560,7 @@ public struct PhoneBargeIn: Sendable {
     public func closeAnswer() { state.answer = nil }
 
     public func control(_ action: PhoneControl) async {
+        meter.forget()
         do { try await stream?.send(.control(action)) } catch { failure = .actionFailed }
     }
 
@@ -555,6 +581,7 @@ public struct PhoneBargeIn: Sendable {
     private func propose(option: String?, text: String?) async {
         guard let info, let item = state.item else { return }
         failure = nil
+        meter.forget()
         do {
             let sentence = try await backend.proposePhoneAnswer(call: info.id, kind: item.kind, item: item.id, option: option, text: text)
             if state.item?.id == item.id { state.apply(.proposed(sentence)) }
@@ -565,6 +592,7 @@ public struct PhoneBargeIn: Sendable {
     public func confirm() async {
         guard let info, let item = state.item, state.proposal != nil else { return }
         failure = nil
+        meter.forget()
         do {
             try await backend.confirmPhoneAnswer(call: info.id, kind: item.kind, item: item.id)
             state.apply(.saved(id: item.id, answer: nil))
@@ -590,6 +618,7 @@ public struct PhoneBargeIn: Sendable {
     }
 
     private func finish() async {
+        reportTurn()
         ending = true
         audio.stop()
         sender?.cancel()
@@ -637,6 +666,29 @@ extension APIClient: PhoneBackend {
 
     public func endPhoneCall(_ id: UUID) async throws {
         try await sendNoContent("POST", "v1/voice/conversations/\(id.uuidString.lowercased())/end")
+    }
+
+    /// The server numbers the turns (it counts the pauses it detects) and does not send the number over the stream; the
+    /// existing table has it. `from` keeps the table to the conversations of the last day.
+    public func reportPhoneTurn(call: UUID, timing: PhoneTurnTiming) async throws {
+        let from = ISO8601DateFormatter().string(from: Date(timeIntervalSinceNow: -86_400))
+        let table = try await performWithStatus(makeRequest("GET", "v1/voice/metrics/turns.csv",
+            query: [URLQueryItem(name: "from", value: from)], body: nil, auth: true)).0
+        guard let nr = Self.openPhoneTurn(csv: String(decoding: table, as: UTF8.self), call: call) else { return }
+        struct Body: Encodable { let nr, answerToneMs, gaps: Int }
+        try await sendNoContent("POST", "v1/voice/conversations/\(call.uuidString.lowercased())/turns",
+                                body: Body(nr: nr, answerToneMs: timing.firstToneMs, gaps: timing.gaps))
+    }
+
+    /// Number of the current turn: the last row of this conversation in `turns.csv`. `nil` when it already has times, or
+    /// when its number occurs twice (the server counts from 1 again after a reconnect and could only fill the older row).
+    static func openPhoneTurn(csv: String, call: UUID) -> Int? {
+        let lines = csv.split(whereSeparator: \.isNewline).map { $0.split(separator: ",", omittingEmptySubsequences: false) }
+        guard let header = lines.first, let id = header.firstIndex(of: "gespraech_id"), let nr = header.firstIndex(of: "nr"),
+              let tone = header.firstIndex(of: "erster_ton_ms") else { return nil }
+        let rows = lines.dropFirst().filter { $0.count == header.count && String($0[id]).lowercased() == call.uuidString.lowercased() }
+        guard let last = rows.last, last[tone].isEmpty, rows.filter({ $0[nr] == last[nr] }).count == 1 else { return nil }
+        return Int(last[nr])
     }
 
     /// WebSocket request on this server only: the session token never goes to another host.

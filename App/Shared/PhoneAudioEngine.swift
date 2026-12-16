@@ -67,6 +67,8 @@ import TodoCore
         if !player.isPlaying { player.play() }
     }
 
+    var outputLatency: Duration { .seconds(AVAudioSession.sharedInstance().outputLatency) }
+
     func flush() {
         guard running else { return }
         player.stop()

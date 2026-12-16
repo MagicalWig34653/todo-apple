@@ -81,8 +81,11 @@ final class PhoneE2ETests: XCTestCase {
         XCTAssertEqual(agenda.items.map(\.status), ["open", "open"])
 
         // Free question (card 691C652C): spoken → the server looks it up → answer on screen and in #brain.
-        audio.speak?(Data(repeating: 0, count: 4800))
+        // 400 ms of speech (a square wave): its end is what the app measures from.
+        let speech = (0..<9_600).map { Int16($0 % 2 == 0 ? 8_000 : -8_000) }
+        audio.speak?(speech.withUnsafeBufferPointer { Data(buffer: $0) })
         await wait("free answer") { call.state.answer == "Eine Frage wartet auf dich." }
+        try await timesOfTheTurn(admin, info.id)
 
         // Weiter → item card, then propose (option A) → sentence to repeat, nothing saved yet.
         await call.control(.next)
@@ -122,6 +125,32 @@ final class PhoneE2ETests: XCTestCase {
         XCTAssertTrue(audio.stopped)
 
         try await answeredCall(admin)
+    }
+
+    /// Card 017E91CF: the app reports first heard tone and dropouts; the server's `turns.csv` has both in the row of the turn.
+    private func timesOfTheTurn(_ admin: APIClient, _ call: UUID) async throws {
+        var row: [String: String] = [:]
+        for _ in 0..<100 {
+            let data = try await admin.performWithStatus(
+                admin.makeRequest("GET", "v1/voice/metrics/turns.csv", query: [], body: nil, auth: true)).0
+            let lines = String(decoding: data, as: UTF8.self).split(separator: "\n")
+                .map { $0.split(separator: ",", omittingEmptySubsequences: false).map(String.init) }
+            if let last = lines.dropFirst().last(where: { $0.first?.lowercased() == call.uuidString.lowercased() }) {
+                row = Dictionary(uniqueKeysWithValues: zip(lines[0], last))
+                if row["erster_ton_ms"]?.isEmpty == false {
+                    print("turns.csv\n" + String(decoding: data, as: UTF8.self))
+                    break
+                }
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let firstTone = try XCTUnwrap(row["erster_ton_ms"].flatMap(Int.init), "no time in turns.csv: \(row)")
+        XCTAssertGreaterThanOrEqual(firstTone, 400, "the stand-in thinks for 0.4 s")
+        XCTAssertLessThan(firstTone, 3_000)
+        XCTAssertEqual(row["antwort_ton_ms"], row["erster_ton_ms"])
+        XCTAssertEqual(row["aussetzer_anzahl"], "1", "the stand-in leaves one hole of 0.6 s")
+        XCTAssertEqual(row["nr"], "1", "the server's own row, not a second one")
+        XCTAssertNotEqual(row["server_erster_ton_ms"], "", "the server's own value stays")
     }
 
     /// Card 6B48648C: the brain rings, the answered call starts the conversation with its `callID`, and the server tells

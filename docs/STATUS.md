@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 16.12.2026 – Messwerte je Wortwechsel aus dem Gespräch (`017E91CF`, f-33742ffe)
+
+- App (iPhone und Mac-Gesprächsweg in TodoCore) meldet je beantwortetem Wortwechsel Sprechende → erster gespielter Ton und Aussetzer an `POST /v1/voice/conversations/{id}/turns`; nur Zahlen. Keine sichtbare Änderung. Regeln und Grenzen: `docs/entscheidungen.md`.
+- Tests zuerst rot (9 Tests, 10 Fehlschläge an Hüllen), dann grün. TodoCore 880/0 (52 übersprungen), Runner grün.
+- E2E `scripts/smoke-telefon.sh` (Stand-in mit 0,4 s Denkpause und 0,6 s Loch): `turns.csv` mit `erster_ton_ms` 611–619 (Server selbst 592–605) und `aussetzer_anzahl` 1.
+- Offen (Server, nicht diese Karte): `conversations.csv` füllt `aussetzer_anzahl`/`aussetzer_ms` nicht; die Summe je Gespräch steht in `turns.csv`. Gemessen wird erst im Gerätetest am echten iPhone.
+
 ## 16.12.2026 – Angenommener Anruf sagt dem Server, welcher es war (`6B48648C`, f-83ac3706)
 
 - iPhone: „Annehmen“ gibt die `callID` mit an `POST /v1/voice/conversations`; das Brain kennt so den Anrufgrund (Server `77FD6EFF`). Rückruf, Knopf und das Gespräch nach einer Zustimmung ohne `callID`. Keine sichtbare Änderung; Mac unverändert.
