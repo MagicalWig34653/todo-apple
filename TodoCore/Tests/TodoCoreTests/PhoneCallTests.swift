@@ -156,6 +156,8 @@ private actor FakeBackend: PhoneBackend {
     }
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws { calls.append("confirm") }
     func endPhoneCall(_ id: UUID) async throws { calls.append("end") }
+    var reports: [PhoneTurnTiming] = []
+    func reportPhoneTurn(call: UUID, timing: PhoneTurnTiming) async throws { reports.append(timing) }
 }
 
 @MainActor private final class FakeAudio: PhoneAudio {
@@ -849,5 +851,152 @@ final class PhoneBargeInRecordedSpeechTests: XCTestCase {
         for _ in 0..<400 where audio.flushes == 0 { try await Task.sleep(for: .milliseconds(5)) }
         XCTAssertEqual(audio.flushes, 1, "recorded speech reaches the detector the way the microphone delivers it")
         await call.end()
+    }
+}
+
+// MARK: Times per turn (concept T2 4.3, card 017E91CF)
+
+/// 24 kHz PCM16: `loud` ms of speech followed by `quiet` ms of silence.
+private func voice(loud: Int, quiet: Int = 0) -> Data {
+    var samples = (0..<(loud * 24)).map { Int16($0 % 2 == 0 ? 8_000 : -8_000) }
+    samples += [Int16](repeating: 0, count: quiet * 24)
+    return samples.withUnsafeBufferPointer { Data(buffer: $0) }
+}
+
+final class PhoneTurnMeterTests: XCTestCase {
+    private let t0 = ContinuousClock.now
+    private func at(_ ms: Int) -> ContinuousClock.Instant { t0 + .milliseconds(ms) }
+
+    func testFirstToneCountsFromTheEndOfSpeechNotFromTheEndOfTheChunk() {
+        var meter = PhoneTurnMeter()
+        meter.heard(voice(loud: 400, quiet: 600), end: at(1_000))   // speech ended at 400 ms
+        meter.play(from: at(1_600), duration: .milliseconds(500))
+        XCTAssertEqual(meter.finish(), PhoneTurnTiming(firstToneMs: 1_200, gaps: 0))
+        XCTAssertNil(meter.finish(), "one turn is told once")
+    }
+
+    func testOnlyHolesOfMoreThan200MsAreGaps() {
+        var meter = PhoneTurnMeter()
+        meter.heard(voice(loud: 400), end: at(400))
+        meter.play(from: at(1_000), duration: .milliseconds(500))   // until 1500
+        meter.play(from: at(1_500), duration: .milliseconds(100))   // queued, until 1600
+        meter.play(from: at(1_800), duration: .milliseconds(100))   // 200 ms: not yet, until 1900
+        meter.play(from: at(2_101), duration: .milliseconds(100))   // 201 ms
+        meter.play(from: at(3_000), duration: .milliseconds(100))
+        XCTAssertEqual(meter.finish(), PhoneTurnTiming(firstToneMs: 600, gaps: 2))
+    }
+
+    func testVoiceWithoutSpeechBeforeItIsNoTurn() {
+        var meter = PhoneTurnMeter()
+        meter.heard(voice(loud: 40, quiet: 500), end: at(540))      // a click
+        meter.play(from: at(1_000), duration: .milliseconds(100))
+        XCTAssertNil(meter.finish())
+    }
+
+    func testSpeechIsForgottenAfterAButtonOrWhenItIsTooOld() {
+        var meter = PhoneTurnMeter()
+        meter.heard(voice(loud: 400), end: at(400))
+        meter.forget()
+        meter.play(from: at(1_000), duration: .milliseconds(100))
+        XCTAssertNil(meter.finish())
+        meter.heard(voice(loud: 400), end: at(2_000))
+        meter.play(from: at(33_000), duration: .milliseconds(100))
+        XCTAssertNil(meter.finish(), "31 s later this is not the answer")
+    }
+
+    func testAnAnswerNotYetPlayedIsKeptWhenTheServerFinishesWithoutVoice() {
+        var meter = PhoneTurnMeter()
+        meter.heard(voice(loud: 400), end: at(400))
+        XCTAssertNil(meter.finish(), "the server looks something up first")
+        meter.play(from: at(2_400), duration: .milliseconds(100))
+        XCTAssertEqual(meter.finish()?.firstToneMs, 2_000)
+    }
+}
+
+final class PhoneTurnNumberTests: XCTestCase {
+    private let header = "gespraech_id,nr,weg,art,sprechdauer_ms,erster_ton_ms,aussetzer_anzahl"
+    private let other = "33333333-3333-3333-3333-333333333333"
+
+    private func open(_ rows: [String]) -> Int? {
+        APIClient.openPhoneTurn(csv: ([header] + rows).joined(separator: "\n") + "\n", call: callID)
+    }
+
+    func testTheLastRowOfThisConversationIsTheCurrentTurn() {
+        let id = callID.uuidString
+        XCTAssertEqual(open(["\(id),1,openai,antwort,,900,0", "\(id),2,openai,antwort,,,0", "\(other),9,openai,antwort,,,0"]), 2)
+        XCTAssertNil(open([]))
+        XCTAssertNil(open(["\(id),1,openai,antwort,,900,0"]), "already told: never overwritten")
+        XCTAssertNil(open(["\(id),1,openai,antwort,,,0", "\(id),1,openai,antwort,,,0"]),
+                     "after a reconnect the server counts from 1 again and cannot tell the two apart")
+    }
+}
+
+@MainActor final class PhoneTurnCallTests: XCTestCase {
+    private func wait(_ what: String, _ condition: () async -> Bool) async {
+        for _ in 0..<400 { if await condition() { return }; try? await Task.sleep(for: .milliseconds(5)) }
+        XCTFail("Zeit abgelaufen: \(what)")
+    }
+
+    private func started() async -> (PhoneCall, FakeBackend, FakeStream, FakeAudio) {
+        let stream = FakeStream(), audio = FakeAudio()
+        let backend = FakeBackend(streams: [stream])
+        let call = PhoneCall(backend: backend, audio: audio)
+        await call.start()
+        await stream.push(.success(.state("Z2")))
+        await wait("hört zu") { call.state.phase == .listening }
+        return (call, backend, stream, audio)
+    }
+
+    private func say(_ audio: FakeAudio, _ stream: FakeStream) async {
+        let chunk = voice(loud: 400)
+        audio.onChunk?(chunk)
+        await wait("gesagt") { await stream.sent.contains(.audio(chunk)) }
+    }
+
+    /// 100 ms of voice.
+    private let answer = Data(count: 4_800)
+
+    func testAFinishedAnswerIsReportedWithFirstToneAndGaps() async {
+        let (call, backend, stream, audio) = await started()
+        await say(audio, stream)
+        try? await Task.sleep(for: .milliseconds(150))
+        await stream.push(.success(.state("Z3")))
+        await stream.push(.success(.state("Z2")))        // looked something up, no voice yet
+        await stream.push(.success(.state("Z5")))
+        await stream.push(.success(.audio(answer)))
+        await wait("erster Ton") { audio.played.count == 1 }
+        try? await Task.sleep(for: .milliseconds(450))   // 100 ms of voice, then a hole of 350 ms
+        await stream.push(.success(.audio(answer)))
+        await stream.push(.success(.state("Z2")))
+        await wait("gemeldet") { await backend.reports.count == 1 }
+        let report = await backend.reports.first
+        XCTAssertEqual(report?.gaps, 1)
+        XCTAssertGreaterThanOrEqual(report?.firstToneMs ?? 0, 150)
+        XCTAssertLessThan(report?.firstToneMs ?? .max, 2_000)
+        await call.end()
+        let after = await backend.reports.count
+        XCTAssertEqual(after, 1, "hanging up tells nothing twice")
+    }
+
+    func testAnAnswerCutByHangingUpIsStillReported() async {
+        let (call, backend, stream, audio) = await started()
+        await say(audio, stream)
+        await stream.push(.success(.state("Z3")))
+        await stream.push(.success(.audio(answer)))
+        await wait("erster Ton") { audio.played.count == 1 }
+        await call.end()
+        await wait("gemeldet") { await backend.reports.count == 1 }
+    }
+
+    func testVoiceAfterAButtonIsNoAnswer() async {
+        let (call, backend, stream, audio) = await started()
+        await say(audio, stream)
+        await call.control(.next)
+        await stream.push(.success(.audio(answer)))
+        await wait("Ton") { audio.played.count == 1 }
+        await call.end()
+        try? await Task.sleep(for: .milliseconds(50))
+        let reports = await backend.reports
+        XCTAssertEqual(reports, [])
     }
 }

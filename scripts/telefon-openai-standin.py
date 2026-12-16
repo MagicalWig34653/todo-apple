@@ -4,9 +4,10 @@
 Mirrors the stand-in of the server tests (RealtimeProxyTests.testEndToEndOverRealWebSocketsWithTheKeyFromTheEnvironmentOnly):
 a WebSocket on loopback that closes on the beta header (like the GA service), answers session.update, turns every
 input_audio_buffer.append into a transcript and every response.create into an audio delta plus response.done with usage.
+The spoken answer to the free question comes after 0.4 s and has a 0.6 s hole (times per turn, card 017E91CF).
 Standard library only. Usage: telefon-openai-standin.py PORT [LOGFILE]   (LOGFILE gets event types only, never contents)
 """
-import base64, hashlib, json, socketserver, struct, sys, threading
+import base64, hashlib, json, socketserver, struct, sys, threading, time
 
 GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
@@ -115,7 +116,12 @@ class Handler(socketserver.BaseRequestHandler):
                     responses += 1
                     rid = f"r{responses}"
                     self.send({"type": "response.created", "response": {"id": rid}})
+                    if answer_next:  # thinking time, so the app's time to the first tone has a floor the test can check
+                        time.sleep(0.4)
                     self.send({"type": "response.audio.delta", "response_id": rid, "delta": "UklGRg=="})
+                    if answer_next:  # a hole of more than 200 ms in the voice: one dropout for the app to count
+                        time.sleep(0.6)
+                        self.send({"type": "response.audio.delta", "response_id": rid, "delta": "UklGRg=="})
                     if answer_next:
                         answer_next = False
                         self.send({"type": "response.output_audio_transcript.done", "response_id": rid,

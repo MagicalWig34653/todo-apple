@@ -90,6 +90,7 @@ private struct PreviewBackend: PhoneBackend {
     }
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws {}
     func endPhoneCall(_ id: UUID) async throws {}
+    func reportPhoneTurn(call: UUID, timing: PhoneTurnTiming) async throws {}
 }
 
 @MainActor final class SilentAudio: PhoneAudio {

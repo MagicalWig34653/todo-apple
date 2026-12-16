@@ -73,6 +73,7 @@ private actor RecordingBackend: PhoneBackend {
     func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String { "" }
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws {}
     func endPhoneCall(_ id: UUID) async throws {}
+    func reportPhoneTurn(call: UUID, timing: PhoneTurnTiming) async throws {}
 }
 
 @MainActor private final class QuietAudio: PhoneAudio {
