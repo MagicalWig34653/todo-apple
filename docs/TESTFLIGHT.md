@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2)
+
+- iOS und macOS 0.1.1 (71) aus `bb83d3c` (PR #97). Build-IDs: iOS `d355ac62-9544-40d6-b85b-416a14768856`, macOS `74a9c4d6-95b8-44d2-be34-c720d738ab79`.
+- Über das Upload-Tor (Bildsichtung Brain) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 71, `codesign --verify` ok, App-Icon, Verschlüsselungsangabe; Mac arm64 und x86_64 mit Sandbox.
+- `asc`: beide `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-71.json` und `todolino-apple-mac-71.json`.
+
 ## Upload 16.12.2026 – Build 70 iOS und macOS (14B4D9C5, f-7526ac44)
 
 - 0.1.1 (70) aus `cf79a86`: Chat-Mitteilung antippen öffnet den Projekt-Chat (auch bei beendeter App); iOS zusätzlich seit 65: angenommener Anruf öffnet das Gespräch (6135A4BD).
