@@ -362,7 +362,8 @@ public struct PushPayload: Equatable, Sendable {
         case .assistant:
             return .assistant(conversationID: threadID.flatMap { UUID(uuidString: $0) }, subjectID: subjectID)
         case .chat:
-            return projectID.map(PushLink.projectChat)
+            // Without a project there is no chat to open: "Für dich" is the fallback, never a tap that does nothing.
+            return projectID.map(PushLink.projectChat) ?? .forYou(requestID: nil)
         case .test, nil:
             return nil
         }

@@ -99,6 +99,8 @@ final class AppModel {
     var assistant = AssistantModel()
     /// Project whose chat should show ("Zum Projekt-Chat"); the project page takes it and clears it.
     var projectChatRequest: UUID?
+    /// Project whose project chat (the conversation itself, not the list) should open: a tapped chat notification. `ProjectChatView` takes it and clears it.
+    var projectConversationRequest: UUID?
     /// Calls from the brain and the card after a call without a conversation (card 20B90D05, iPhone).
     let callLog = CallLog()
     /// True while the open task is shown as a sheet (compact width, iPad accessibility text sizes), false for the inspector.
