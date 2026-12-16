@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – Anrufkarte erst, wenn das Gespräch nicht zustande kommt (EE26B1A2, f-d485c92c)
+
+- iOS 0.1.1 (72) aus `7ed7a25` (App-Code gleich main nach PR #98). Build-ID `15deb5fd-8de3-4502-8007-287c2f4b8802`. Kein Mac-Build (CallKit nur iOS).
+- Über das Upload-Tor (Bildsichtung Brain) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 72, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- `asc`: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-72.json`.
+
 ## Upload 16.12.2026 – „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2)
 
 - iOS und macOS 0.1.1 (71) aus `bb83d3c` (PR #97). Build-IDs: iOS `d355ac62-9544-40d6-b85b-416a14768856`, macOS `74a9c4d6-95b8-44d2-be34-c720d738ab79`.

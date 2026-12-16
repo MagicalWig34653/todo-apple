@@ -9,6 +9,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Zuerst rot: 5 neue Tests in `IncomingCallUITests` (Ablehnung hell/dunkel/Rückruf, Fehlschlag hell/dunkel), alle mit „no kam nicht zustande while the consent is asked“.
 - Unverändert: Der CallKit-Anruf endet während der Frage sofort und gilt als verpasst.
 - Geprüft: Anruf-Tests mit Gesprächsdienst (`TODO_UITEST_PHONE=1`) 14/0 und die Fehlschlag-Tests 2/0, TodoCore 869/0 (52 übersprungen), iPhone-UI-Suite in Teilläufen durch, Mac-Suite 142/0. Tests mit eigenem Datenstand (`ChatForYou`, `ReviewFiles`) mit diesem grün, `testDetailChats…` einzeln grün.
+- TestFlight 0.1.1 (72) iOS aus `7ed7a25`, PR #98; Details in `docs/TESTFLIGHT.md`. Offen: Gerätetest (Lino), Bildschirmsperre und echter Anruf sind im Simulator nicht prüfbar.
 - Rot bleibt `PlanControlsUITests/testLargestTextKeepsListAndCalendarReachable`: auch mit dem App-Code von main, eigene Karte.
 - `NewProjectAccessTour` und `ProjectGroupsTour` brauchen eigene Datenstände und wurden nicht mit diesen gefahren (Bildtouren).
 
