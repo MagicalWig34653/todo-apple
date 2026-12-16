@@ -112,7 +112,29 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(c.sender(me: me), .person("Vaty"))
     }
 
+    /// An upload of a card is a message too: the chat keeps its files and the file name (shown when the file is gone).
+    func testUploadEntryKeepsItsFiles() throws {
+        let json = """
+        [{"id":"\(UUID())","taskID":"\(taskID)","authorID":"\(userID)","body":"entwurf.png","version":1,"kind":"attachment",
+          "attachments":[{"id":"\(UUID())","filename":"entwurf.png","mediaType":"image/png","size":2048}]},
+         {"id":"\(UUID())","taskID":"\(taskID)","authorID":"\(userID)","body":"weg.pdf","version":1,"kind":"attachment"},
+         {"id":"\(UUID())","taskID":"\(taskID)","authorID":"\(userID)","body":"Hallo","version":1}]
+        """
+        let messages = try JSONDecoder().decode([Comment].self, from: Data(json.utf8)).map(ChatMessage.init)
+        XCTAssertEqual(messages.map(\.body), ["entwurf.png", "weg.pdf", "Hallo"])
+        XCTAssertEqual(messages[0].files?.map(\.filename), ["entwurf.png"])
+        XCTAssertEqual(messages[1].files, [], "deleted file: still an upload entry")
+        XCTAssertNil(messages[2].files)
+    }
+
     // MARK: Verweise
+
+    func testHasReferences() {
+        XCTAssertTrue(ChatRefs.hasReferences("Siehe #[Deploy](task:\(taskID))."))
+        XCTAssertTrue(ChatRefs.hasReferences("@[Vaty](user:\(userID))"))
+        XCTAssertFalse(ChatRefs.hasReferences("# Überschrift, #[x](task:kurz), [Link](https://example.com)"))
+        XCTAssertFalse(ChatRefs.hasReferences(""))
+    }
 
     func testParseCardAndUserTokens() {
         let body = "Zu #[Akzentfarbe je Nutzer](task:\(taskID)) fragt @[Vaty](user:\(userID)) nach."

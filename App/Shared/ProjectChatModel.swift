@@ -116,7 +116,7 @@ final class ChatConversationModel {
     private var taskID: UUID? { key.hasPrefix("task:") ? UUID(uuidString: String(key.dropFirst(5))) : nil }
 
     private func fetch(_ client: APIClient) async throws -> [ChatMessage] {
-        if let taskID { return try await client.comments(taskID: taskID).filter { !$0.isAttachment }.map(ChatMessage.init) }
+        if let taskID { return try await client.comments(taskID: taskID).map(ChatMessage.init) }
         return try await client.projectComments(projectID).map(ChatMessage.init)
     }
 
