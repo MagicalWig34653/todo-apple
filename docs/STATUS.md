@@ -8,7 +8,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Grenze: Beim allerersten Anruf (Zustimmung wird erst gefragt) kennt das Brain den Grund nicht.
 - Tests zuerst rot (`8ff821e`). `scripts/smoke-telefon.sh` prüft den angenommenen Anruf mit; der Stand-in meldet nur, ob der markierte Grund in den Anweisungen steht. Gegen einen Server ohne das Feld: `TODO_E2E_SERVER_WITHOUT_CALL_ID=1`.
 - Geprüft: TodoCore 871/0 (52 übersprungen), Runner 190/0, Mac 142/0, E2E gegen Server `1db45679` und gegen `ea292dae` (ohne Feld) grün, `IncomingCallUITests` 23/23 über die Läufe mit und ohne `TODO_UITEST_PHONE=1`; Gegenprobe ohne Weitergabe rot.
-- Volle iPhone-UI-Suite: nach 90 min Zeitlimit bei `PushDeepLinkUITests` abgebrochen (93 grün, 77 übersprungen). Rot: `ChatForYou` (eigener Datenstand), `PlanControls` (bekannt rot), 4 `IncomingCall` (leerer Brain-Verlauf fehlt nach anderen Tests; einzeln grün), `Geruest`/`Pipeline*` (kein berührter Code).
+- Volle iPhone-UI-Suite in zwei Läufen: Lauf 1 nach 90 min am Zeitlimit beendet (93 grün, 77 übersprungen), Lauf 2 mit den offenen Klassen (62 grün, 23 übersprungen, 3 rot). Rot aus Lauf 1: `ChatForYou` (braucht eigenen Datenstand, hier nicht damit gefahren), `PlanControls` (bekannt rot), 4 `IncomingCall` (leerer Brain-Verlauf fehlt nach anderen Tests; einzeln grün), `Geruest`/`Pipeline*` (in Lauf 2 grün). Rot aus Lauf 2: `testDetailChats…` und `testRecurrenceScreenshotsLightAndDark` einzeln grün.
+- Wacklig: `RecurrenceUITests/testWeekdaysBasisAndMonthDayAreSetInTheDetail` (auf diesem Stand 3-mal rot, 2-mal grün; davor 1-mal grün; Lastmittel dabei über 80). `openCard` (Zeile 95) tippt die Zeile nach 3 s ein zweites Mal an, auch wenn die Detailansicht sie schon verdeckt. Kein Code dieser Karte, nicht geändert.
+- TestFlight 0.1.1 (73) iOS aus `0b28da8`, PR #99; Details in `docs/TESTFLIGHT.md`. Offen: Gerätetest (Lino) nach dem Server-Deploy.
 
 ## 16.12.2026 – Anrufkarte erst, wenn das Gespräch wirklich nicht zustande kommt (`EE26B1A2`, f-d485c92c)
 

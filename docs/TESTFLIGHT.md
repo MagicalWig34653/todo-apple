@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – Angenommener Anruf sagt dem Server, welcher es war (6B48648C, f-83ac3706)
+
+- iOS 0.1.1 (73) aus `0b28da8` (main nach PR #99, darüber nur der Buildzähler). Build-ID `01d955ab-9b36-4871-bddb-7d3674d5b6d5`. Kein Mac-Build (CallKit nur iOS).
+- Über das Upload-Tor (Freigabe Brain, keine sichtbare Änderung) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 73, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- `asc`: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht. „Was testen“ `de-DE` gesetzt und zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-73.json`.
+
 ## Upload 16.12.2026 – Anrufkarte erst, wenn das Gespräch nicht zustande kommt (EE26B1A2, f-d485c92c)
 
 - iOS 0.1.1 (72) aus `7ed7a25` (App-Code gleich main nach PR #98). Build-ID `15deb5fd-8de3-4502-8007-287c2f4b8802`. Kein Mac-Build (CallKit nur iOS).
