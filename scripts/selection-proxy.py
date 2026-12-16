@@ -10,7 +10,7 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions)
+                  up-next, deploy-targets, deploy-github, deploy-compare, admin-settings, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start)
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
                 A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
@@ -34,7 +34,7 @@ RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/sett
          ("GET", "/v1/feed"): "feed", ("GET", "/v1/command-center"): "command-center",
          ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/me/chat/unread"): "chat-unread", ("GET", "/v1/questions"): "questions", ("GET", "/v1/planning/milestones"): "milestones", ("GET", "/v1/filters"): "filters", ("GET", "/v1/planning/up-next"): "up-next", ("GET", "/v1/admin/settings"): "admin-settings",
          ("GET", "/v1/assistant/status"): "assistant-status", ("POST", "/v1/assistant/messages"): "assistant-send",
-         ("POST", "/v1/action-requests/decide"): "decide"}
+         ("POST", "/v1/action-requests/decide"): "decide", ("POST", "/v1/voice/conversations"): "phone-start"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []
 

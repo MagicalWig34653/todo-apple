@@ -25,6 +25,8 @@ final class PhoneEntry {
 
     private var focus: PhoneFocus?
     private var consented = false
+    /// The card of an answered call that waits for the consent question (card EE26B1A2).
+    private var waitingCard: (() -> Void)?
     private var shown: PhoneCall?
     private let consent = UserDefaultsVoiceConsentStore()
 
@@ -44,6 +46,14 @@ final class PhoneEntry {
     /// Own consent: unlike voice messages (processed on the Mac), a call goes to OpenAI.
     private func consentServer(_ app: AppModel) -> String { "\(app.client?.baseURL.absoluteString ?? "")|gespraech2" }
 
+    private func consentGiven(_ user: UUID, _ app: AppModel) -> Bool {
+        #if DEBUG
+        // UI tests: a given consent stays on the simulator; `TODO_DEBUG_PHONE_CONSENT=ask` shows the sheet again.
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_PHONE_CONSENT"] == "ask" { return false }
+        #endif
+        return consent.isGranted(account: user, server: consentServer(app))
+    }
+
     func load(_ app: AppModel) async {
         let status: PhoneAccount? = if let testStatus { testStatus } else { try? await app.client?.phoneAccount() }
         guard let status else { return }
@@ -57,7 +67,7 @@ final class PhoneEntry {
         Task { await load(app) }
         guard state == .ready else { explain = state; return }
         guard let user = testAccount ?? app.user?.id else { return }
-        if consent.isGranted(account: user, server: consentServer(app)) { begin(app) } else { askConsent = true }
+        if consentGiven(user, app) { begin(app) } else { askConsent = true }
     }
 
     func accept(_ app: AppModel) {
@@ -67,18 +77,37 @@ final class PhoneEntry {
         consented = true
     }
 
+    /// Shows the card of a call without a conversation. While the consent is still being asked nothing has failed
+    /// yet: the card then comes only if it is refused or the conversation cannot start (card EE26B1A2).
+    func showWhenFailed(_ card: @escaping () -> Void) {
+        if askConsent { waitingCard = card } else { card() }
+    }
+
     /// The call starts after the consent sheet is gone; two presentations cannot overlap.
     func sheetClosed(_ app: AppModel) {
-        guard consented else { return }
+        let card = waitingCard
+        waitingCard = nil
+        guard consented else { card?(); return }
         consented = false
-        Task { try? await Task.sleep(for: .milliseconds(600)); begin(app) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            begin(app)
+            guard let card else { return }
+            if let phone = call {
+                await phone.start()  // joins the start of the screen
+                while phone.state.phase == .connecting { try? await Task.sleep(for: .milliseconds(100)) }
+                guard phone.failure != nil else { return }
+            }
+            card()
+        }
     }
 
     /// May a conversation start without another tap: the right is there, the limit not reached, the consent given.
     /// Otherwise `open` shows what the button would show (consent sheet or explanation). For an answered call (card 6135A4BD).
     func ready(_ app: AppModel) async -> Bool {
         await load(app)
-        if state == .ready, let user = testAccount ?? app.user?.id ?? app.cachedUser?.id, consent.isGranted(account: user, server: consentServer(app)) { return true }
+        app.callLog.dismiss()  // a new call replaces the card of an earlier one
+        if state == .ready, let user = testAccount ?? app.user?.id ?? app.cachedUser?.id, consentGiven(user, app) { return true }
         open(app)
         return false
     }

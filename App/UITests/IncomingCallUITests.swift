@@ -41,19 +41,22 @@ final class IncomingCallUITests: XCTestCase {
         let look = dark ? "dunkel" : "hell", call = UUID()
         let scripted: [String: Any] = ["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]]]
         try await control(scripted)
-        launch(dark: dark, push: call, action: "answer")
         // The first time on this server nothing goes to OpenAI without the consent: the sheet of the existing entry asks.
+        launch(dark: dark, push: call, action: "answer", askConsent: true)
         let consent = element("phone.consent.accept")
         let hangup = app.buttons["Gespräch beenden"].firstMatch
-        XCTAssertTrue(consent.waitForExistence(timeout: delay + 20) || hangup.exists, "answering opens the conversation's entry")
-        if consent.exists {
-            shot("anruf-zustimmung-\(look)")
-            consent.tap()
-            XCTAssertTrue(hangup.waitForExistence(timeout: 20), "after the consent the conversation runs")
-            app.terminate()
-            try await control(scripted)
-            launch(dark: dark, push: call, action: "answer")
-        }
+        XCTAssertTrue(consent.waitForExistence(timeout: delay + 20), "answering asks for the consent")
+        consent.tap()
+        if !hangup.waitForExistence(timeout: 20) { shot("debug-nach-zustimmung-\(look)") }
+        XCTAssertTrue(hangup.exists, "after the consent the conversation runs")
+        hangup.tap()
+        XCTAssertTrue(element("phone.done").waitForExistence(timeout: 15))
+        element("phone.done").tap()
+        XCTAssertTrue(waitGone(element("phone.done")))
+        XCTAssertFalse(element("call.notice").exists, "the conversation took place: no card says it did not")
+        app.terminate()
+        try await control(scripted)
+        launch(dark: dark, push: call, action: "answer")
         XCTAssertTrue(hangup.waitForExistence(timeout: delay + 20), "answering starts the conversation")
         try await expectOutcomes(["answered"], "answered once the conversation runs")
         XCTAssertFalse(element("call.notice").exists, "no card about a call that did not happen")
@@ -66,6 +69,61 @@ final class IncomingCallUITests: XCTestCase {
         done.tap()
         XCTAssertTrue(waitGone(done), "and closes it")
         try await expectOutcomes(["answered"], "hanging up reports nothing else")
+    }
+
+    // MARK: While the consent is asked nothing has failed yet (card EE26B1A2)
+
+    private static let failed = "kam nicht zustande"
+
+    func testConsentQuestionShowsNoFailureAndDecliningShowsItLight() async throws { try await declines(dark: false, siri: false) }
+    func testConsentQuestionShowsNoFailureAndDecliningShowsItDark() async throws { try await declines(dark: true, siri: false) }
+    func testConsentQuestionOfACallbackShowsNoFailureAndDecliningShowsIt() async throws { try await declines(dark: false, siri: true) }
+
+    private func declines(dark: Bool, siri: Bool) async throws {
+        guard ProcessInfo.processInfo.environment["TODO_UITEST_PHONE"] == "1" else { throw XCTSkip("run scripts/ui-tests.sh with TODO_UITEST_PHONE=1") }
+        let look = dark ? "dunkel" : "hell", call = UUID()
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: siri ? nil : call)]], "calls-outcome": ["body": [:]]])
+        launch(dark: dark, push: siri ? nil : call, action: siri ? "siri" : "answer", askConsent: true)
+        let decline = element("phone.consent.decline")
+        XCTAssertTrue(element("phone.consent.accept").waitForExistence(timeout: delay + 20), "answering asks for the consent")
+        try await Task.sleep(for: .seconds(2))  // the outcome is reported and the card would be there by now
+        expectNoFailure("while the consent is asked")
+        if !siri { frames("anruf-zustimmung-\(look)", ["phone.consent.accept", "phone.consent.decline"]) }
+        decline.tap()
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: 10), "declined: the card shows")
+        expectLabel("call.notice", contains: Self.failed)
+        if !siri { frames("anruf-abgelehnte-zustimmung-\(look)", ["call.notice.all"]) }
+    }
+
+    func testConversationThatFailsAfterTheConsentShowsTheFailureLight() async throws { try await failsAfterConsent(dark: false) }
+    func testConversationThatFailsAfterTheConsentShowsTheFailureDark() async throws { try await failsAfterConsent(dark: true) }
+
+    private func failsAfterConsent(dark: Bool) async throws {
+        guard ProcessInfo.processInfo.environment["TODO_UITEST_PHONE"] == "1" else { throw XCTSkip("run scripts/ui-tests.sh with TODO_UITEST_PHONE=1") }
+        let look = dark ? "dunkel" : "hell", call = UUID()
+        try await control(["calls-list": ["body": ["items": Self.sampleCalls(ringing: call)]], "calls-outcome": ["body": [:]],
+                           "phone-start": ["status": 500]])
+        launch(dark: dark, push: call, action: "answer", askConsent: true)
+        let accept = element("phone.consent.accept")
+        XCTAssertTrue(accept.waitForExistence(timeout: delay + 20), "answering asks for the consent")
+        try await Task.sleep(for: .seconds(2))
+        expectNoFailure("while the consent is asked")
+        accept.tap()
+        let write = element("phone.write")
+        XCTAssertTrue(write.waitForExistence(timeout: 20), "the conversation does not start")
+        try await Task.sleep(for: .seconds(1)) // the sheet is still sliding in
+        shot("anruf-fehlerblatt-nach-zustimmung-\(look)")
+        write.tap()
+        XCTAssertTrue(waitGone(write), "the failure sheet stays")
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: 10), "failed: the card shows")
+        expectLabel("call.notice", contains: Self.failed)
+        frames("anruf-fehlschlag-nach-zustimmung-\(look)", ["call.notice.all"])
+    }
+
+    private func expectNoFailure(_ when: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertFalse(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", Self.failed)).firstMatch.exists,
+                       "no „\(Self.failed)“ \(when)", file: file, line: line)
+        XCTAssertFalse(element("call.notice").exists, "no card \(when)", file: file, line: line)
     }
 
     // MARK: Answering without a conversation (B1, B3)
@@ -315,7 +373,7 @@ final class IncomingCallUITests: XCTestCase {
     }
 
     private func launch(dark: Bool, push call: UUID?, action: String?, siriName: String? = nil, select: String? = nil, largeText: Bool = false,
-                        siriStatus: String = "notDetermined") {
+                        siriStatus: String = "notDetermined", askConsent: Bool = false) {
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
@@ -325,6 +383,7 @@ final class IncomingCallUITests: XCTestCase {
         if let siriName { app.launchEnvironment["TODO_DEBUG_SIRI_NAME"] = siriName }
         if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
         app.launchEnvironment["TODO_DEBUG_PHONE_SILENT"] = "1"
+        if askConsent { app.launchEnvironment["TODO_DEBUG_PHONE_CONSENT"] = "ask" }
         app.launchEnvironment["TODO_DEBUG_SIRI_STATUS"] = siriStatus
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
         if largeText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
