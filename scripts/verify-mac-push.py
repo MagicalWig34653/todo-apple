@@ -21,6 +21,10 @@ def prepare(origin, token, pushes_path, expected_path):
     task = next(t for t in get("/v1/tasks") if t["projectID"] == project["id"] and t["title"] == "Design-Review vorbereiten")
     request_id = get("/v1/feed")["confirmations"][-1]["id"]
     pid, tid = project["id"].upper(), task["id"].upper()
+    # The message the chat push is about, so the picture shows it.
+    post = urllib.request.Request(origin + f"/v1/projects/{project['id'].lower()}/comments", data=json.dumps({"body": "Die neuen Entwürfe sind im Ordner, bitte einmal drüberschauen."}).encode(),
+                                  headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"}, method="POST")
+    urllib.request.urlopen(post, timeout=15).read()
 
     def payload(kind, category, **ids):
         return {"aps": {"alert": {"title": "Todolino", "body": "Etwas wartet."}, "category": category, "badge": 1}, "kind": kind, **ids}
@@ -34,6 +38,8 @@ def prepare(origin, token, pushes_path, expected_path):
         ("review", payload("review", "TODO_REVIEW", subjectID=subject, **ids), f"project({pid})", task["title"]),
         ("action_request", payload("action_request", "TODO_CONFIRMATION", subjectID=request_id.upper()), "feed", ""),
         ("daily_brief", payload("daily_brief", "TODO_DAILY_BRIEF"), "commandCenter", ""),
+        # Card 14B4D9C5: a chat message lands in the project chat of that project (no task).
+        ("chat", {**payload("chat", "TODO_CHAT", projectID=pid), "aps": {**payload("chat", "TODO_CHAT")["aps"], "thread-id": pid}}, f"project({pid})", ""),
     ]
     with open(pushes_path, "w") as f:
         json.dump([{"name": n, "payload": p} for n, p, _, _ in pushes], f)
@@ -55,6 +61,8 @@ def check(out):
         selection = got["selection"].removeprefix("Optional(").removesuffix(")") if got["selection"].startswith("Optional(") else got["selection"]
         selection = selection.split("SidebarItem.")[-1]
         ok = selection.upper() == want["selection"].upper() and got["task"] == want["task"]
+        if got["name"] == "chat" and not got.get("conversationRequestConsumed"):
+            ok = False   # the open chat screen takes the request to open the conversation itself
         if not os.path.getsize(os.path.join(out, got["file"])) > 10_000:
             ok = False
         print(("ok   " if ok else "FAIL ") + f"{got['file']}: {selection} task={got['task']!r}")
