@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – Messwerte je Wortwechsel aus dem Gespräch (017E91CF, f-33742ffe)
+
+- iOS 0.1.1 (74) aus `bd8dc75` (main nach PR #100, darüber nur der Buildzähler). Build-ID `ea35a33a-6d67-4b29-a7ca-58b6de1214e7`. Kein Mac-Build (Telefonton nur iOS).
+- Über das Upload-Tor (Freigabe Brain, keine sichtbare Änderung) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 74, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- `asc`: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-74.json`.
+
 ## Upload 16.12.2026 – Angenommener Anruf sagt dem Server, welcher es war (6B48648C, f-83ac3706)
 
 - iOS 0.1.1 (73) aus `0b28da8` (main nach PR #99, darüber nur der Buildzähler). Build-ID `01d955ab-9b36-4871-bddb-7d3674d5b6d5`. Kein Mac-Build (CallKit nur iOS).
