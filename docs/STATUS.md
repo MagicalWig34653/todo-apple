@@ -6,7 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - iPhone, iPad, Mac: unter „Braucht dich“ stehen die Gespräche aus `ChatUnread.forYou` mit Grund, letzter Nachricht und „Gespräch öffnen“. Ohne neue Nachrichten gibt es den Abschnitt nicht; mit neuen Nachrichten entfallen „Nichts wartet auf dich“ und „Alles ruhig“.
 - „Gespräch öffnen“ und der Tipp auf eine Chat-Mitteilung nutzen denselben Weg (`AppModel.openConversation`, `ChatConversationRequest`); auch Kartengespräche.
-- Geprüft, erst rot, dann grün: `ChatForYouMacTests`, `ChatForYouUITests` (iPhone, hell und dunkel, echter Server), `scripts/mac-foryou-e2e.sh` (echtes Mac-Fenster, hell und dunkel), `scripts/mac-push-e2e.sh` 14/14.
+- Geprüft, erst rot, dann grün: `ChatForYouMacTests`, `ChatForYouUITests` (iPhone, hell und dunkel, echter Server), `scripts/mac-foryou-e2e.sh` (echtes Mac-Fenster, hell und dunkel), nach dem Einmischen von 14B4D9C5 erneut: `scripts/mac-push-e2e.sh` 14 Zustellungen und 2 Kaltstarts, 0 Fehler; Mac-Suite 141/0.
 - Nebenbei behoben: Das Mac-Fenster-Harness lief doppelt an (zweites `RootView` ruft `start()`); `DebugWindowShots.run` läuft jetzt nur einmal.
 - Nicht Teil: Zähler an den Reitern (L3, 135EF4F8), Ereigniszeilen (L4, 35024EC5).
 
