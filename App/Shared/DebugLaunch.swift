@@ -107,6 +107,23 @@ enum DebugLaunch {
         }
     }
 
+    #if os(macOS)
+    /// What `deliverLaunchPushIfRequested` saw when it handed the tap over.
+    static var launchPushState: (delegateInstalled: Bool, phase: String)?
+
+    /// `TODO_DEBUG_COLD_PUSH=<payload file>` (card 14B4D9C5): the app was not running and the tap on a notification
+    /// started it. As launch finishes (the earliest the system hands a tap over) it goes to the delegate the notification
+    /// center has by then; a delegate installed later would lose it. Handed over on the main thread, so the app handles it
+    /// while sign-in is still waiting for the server: before sign-in in every run, however busy the machine is.
+    static func deliverLaunchPushIfRequested() {
+        guard let file = env["TODO_DEBUG_COLD_PUSH"], let data = FileManager.default.contents(atPath: file) else { return }
+        launchPushState = (UNUserNotificationCenter.current().delegate === NotificationDelegate.shared,
+                           PushCoordinator.shared.model.map { String(describing: $0.phase) } ?? "no model")
+        guard let info = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+        deliver(info, only: "didReceive")
+    }
+    #endif
+
     #if os(iOS)
     /// `TODO_DEBUG_VOIP_PUSH=<payload JSON>` (server format `{"callID":…,"callerName":…}`): after `TODO_DEBUG_VOIP_DELAY`
     /// seconds (default 3) hands it to the same entry the PushKit delegate uses (simulators get no VoIP pushes, card

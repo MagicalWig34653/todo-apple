@@ -194,10 +194,14 @@ enum DebugWindowShots {
         let link = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_LINK"].flatMap(URL.init(string:))
         let cold = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_LINK_COLD"] == "1"
         if let link, cold { model.openExternal(link) }
-        for _ in 0..<150 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
-        guard model.phase == .signedIn else { fputs("window shots: not signed in\n", stderr); exit(3) }
-        await model.reload()
-        await model.reloadTeams()
+        // A cold start by a notification tap: the window is there from the start, as the `WindowGroup`'s is.
+        let coldPush = ProcessInfo.processInfo.environment["TODO_DEBUG_COLD_PUSH"] != nil
+        if !coldPush {
+            for _ in 0..<150 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
+            guard model.phase == .signedIn else { fputs("window shots: not signed in\n", stderr); exit(3) }
+            await model.reload()
+            await model.reloadTeams()
+        }
 
         let size = CGSize(width: 1280, height: 820)
         // TODO_DEBUG_WINDOW_ACTIVE=1: draw the controls as in a window the user works in. The never-key offscreen window otherwise
@@ -222,6 +226,11 @@ enum DebugWindowShots {
 
         if let link {
             await runLink(link, cold: cold, model: model, window: window, out: out)
+            exit(0)
+        }
+
+        if coldPush {
+            await runColdPush(model: model, window: window, out: out)
             exit(0)
         }
 
@@ -346,6 +355,28 @@ enum DebugWindowShots {
         }
     }
 
+    /// The app was started by the tap (`DebugLaunch.deliverLaunchPushIfRequested`): wait until the chat is open, record it.
+    private static func runColdPush(model: AppModel, window: NSWindow, out: URL) async {
+        let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
+        window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
+        for _ in 0..<300 where model.debugOpenedConversation == nil { try? await Task.sleep(for: .milliseconds(100)) }
+        try? await Task.sleep(for: .seconds(4))
+        window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+        let png = "mac-push-chat-kalt-\(scheme).png"
+        _ = capture(window: window, name: png, to: out, step: Step(key: "chat-kalt", item: nil, offset: nil) { _ in }, scheme: scheme)
+        let report: [String: Any] = [
+            "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
+            "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
+            "delegateInstalled": DebugLaunch.launchPushState?.delegateInstalled ?? false,
+            "phaseAtDelivery": DebugLaunch.launchPushState?.phase ?? "not delivered",
+            "selection": String(describing: model.selection), "openedConversation": model.debugOpenedConversation?.uuidString ?? "",
+            "notice": model.noticeKey ?? "", "file": png,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: out.appendingPathComponent("report-cold-\(scheme).json"))
+        }
+    }
+
     /// `TODO_DEBUG_WINDOW_PUSHES=<json file>` (card D97C4918): `[{"name":..,"payload":{server push payload}}]`. Each push is
     /// handed to the real `NotificationDelegate` while the window shows the search screen; `report.json` records where the
     /// model ended up and the window is captured once per push and colour scheme.
@@ -359,6 +390,7 @@ enum DebugWindowShots {
                 guard let name = entry["name"] as? String, let payload = entry["payload"] as? [String: Any],
                       let json = try? JSONSerialization.data(withJSONObject: payload) else { continue }
                 model.path = []; model.confirmationFocus = nil; model.selection = .search
+                model.debugOpenedConversation = nil
                 try? await Task.sleep(for: .seconds(1))
                 if name == "chat" {   // card 14B4D9C5: the state before the tap, for the before/after pair
                     window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
@@ -376,6 +408,7 @@ enum DebugWindowShots {
                     "name": name, "file": png, "selection": String(describing: model.selection),
                     "task": model.path.last?.title ?? "", "taskID": model.path.last?.id.uuidString ?? "",
                     "conversationRequestConsumed": model.chatConversationRequest == nil,
+                    "openedConversation": model.debugOpenedConversation != nil,
                 ])
             }
         }

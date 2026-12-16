@@ -61,8 +61,13 @@ struct ProjectChatView: View {
         guard model.loaded, let request = app.chatConversationRequest, request.projectID == projectID else { return }
         app.chatConversationRequest = nil
         model.selectedKey = request.key
-        // A chat that was already on screen may not list this conversation yet.
-        if model.selected == nil { Task { await model.load(app) } }
+        Task {
+            // A chat that was already on screen may not list this conversation yet.
+            if model.selected == nil { await model.load(app) }
+            #if DEBUG
+            if model.selected != nil { app.debugOpenedConversation = projectID }
+            #endif
+        }
     }
 
     @ViewBuilder private var conversationOrHint: some View {
