@@ -287,7 +287,8 @@ public protocol PhoneStream: Sendable {
 }
 
 public protocol PhoneBackend: Sendable {
-    func startPhoneCall(focus: PhoneFocus?) async throws -> PhoneStart
+    /// `callID`: the answered server call this conversation belongs to (nil: button or callback from the recents).
+    func startPhoneCall(focus: PhoneFocus?, callID: UUID?) async throws -> PhoneStart
     func openPhoneStream(_ path: String) async throws -> any PhoneStream
     func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws
@@ -380,7 +381,7 @@ public struct PhoneBargeIn: Sendable {
     private var playbackEnd: ContinuousClock.Instant?
 
     /// `bargeGuard`: how long the phone drops the old voice when the server does not confirm the interruption with `stop`.
-    public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2), focus: PhoneFocus? = nil,
+    public init(backend: any PhoneBackend, audio: any PhoneAudio, retryDelay: Duration = .seconds(2), focus: PhoneFocus? = nil, callID: UUID? = nil,
                 bargeIn: PhoneBargeIn = PhoneBargeIn(), bargeGuard: Duration = .milliseconds(1_500)) {
         self.backend = backend; self.audio = audio; self.retryDelay = retryDelay; self.focus = focus
         self.detector = bargeIn; self.bargeGuard = bargeGuard
@@ -401,7 +402,7 @@ public struct PhoneBargeIn: Sendable {
         // Hung up while the microphone came up: nothing starts, the microphone goes off again.
         guard !ending else { return audio.stop() }
         do {
-            let info = try await backend.startPhoneCall(focus: focus)
+            let info = try await backend.startPhoneCall(focus: focus, callID: nil)
             self.info = info
             state.usage = info.usage
             guard !ending else { try? await backend.endPhoneCall(info.id); return }
@@ -607,7 +608,7 @@ extension APIClient: PhoneBackend {
         try await send("GET", "v1/me/voice-conversation")
     }
 
-    public func startPhoneCall(focus: PhoneFocus? = nil) async throws -> PhoneStart {
+    public func startPhoneCall(focus: PhoneFocus? = nil, callID: UUID? = nil) async throws -> PhoneStart {
         struct Body: Encodable { let client: String; let focus: PhoneFocus? }
         #if os(macOS)
         let client = "mac_app"

@@ -99,6 +99,16 @@ final class CallTests: XCTestCase {
         XCTAssertNil(call.reason); XCTAssertNotNil(call.outcomeAt)
     }
 
+    /// Card 6B48648C: the conversation after "Annehmen" carries the call; without one the body has no such key, as before.
+    func testStartingTheConversationSendsTheCallIDOnlyAfterACall() async throws {
+        reply(201, #"{"id":"\#(UUID())","streamPath":"/v1/voice/conversations/x/stream"}"#)
+        _ = try await client.startPhoneCall(callID: callID)
+        XCTAssertEqual(last.url?.path, "/v1/voice/conversations")
+        XCTAssertEqual((body(last) as? [String: String])?["callID"], callID.uuidString.lowercased())
+        _ = try await client.startPhoneCall()
+        XCTAssertEqual((body(last) as? [String: String])?.keys.sorted(), ["client"])
+    }
+
     func testOutcomeAfterTheCallEndedIsAConflict() async {
         reply(409, #"{"error":true,"reason":"call_not_ringing"}"#)
         do { _ = try await client.reportCallOutcome(callID, .declined); XCTFail("409 expected") }
