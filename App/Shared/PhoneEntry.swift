@@ -112,9 +112,10 @@ final class PhoneEntry {
         return false
     }
 
-    func begin(_ app: AppModel, systemAudio: Bool = false) {
+    /// `callID`: the answered server call (card 6B48648C); the button has none.
+    func begin(_ app: AppModel, systemAudio: Bool = false, callID: UUID? = nil) {
         if let testCall { call = testCall(focus) }
-        else if let client = app.client { call = PhoneCall(backend: client, audio: audio(systemAudio), focus: focus) }
+        else if let client = app.client { call = PhoneCall(backend: client, audio: audio(systemAudio), focus: focus, callID: callID) }
         shown = call
     }
 

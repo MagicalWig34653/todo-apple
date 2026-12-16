@@ -93,6 +93,9 @@ class Handler(socketserver.BaseRequestHandler):
                 kind = json.loads(data).get("type")
                 self.log(f"event {kind}")
                 if kind == "session.update":
+                    # A flag, never the text: did the server put the marked reason of a call into the instructions?
+                    instructions = json.loads(data).get("session", {}).get("instructions", "")
+                    self.log(f"instructions call-reason={'yes' if 'E2E-Anrufgrund' in instructions else 'no'}")
                     self.send({"type": "session.updated", "session": {}})
                 elif kind == "input_audio_buffer.append":
                     if heard:

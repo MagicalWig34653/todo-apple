@@ -120,6 +120,43 @@ final class PhoneE2ETests: XCTestCase {
         XCTAssertEqual(brain.items.compactMap(\.text).contains { $0.contains("Per Telefon gefragt: „Wie steht es?“") }, true,
                        "\(brain.items.compactMap(\.text))")
         XCTAssertTrue(audio.stopped)
+
+        try await answeredCall(admin)
+    }
+
+    /// Card 6B48648C: the brain rings, the answered call starts the conversation with its `callID`, and the server tells
+    /// the voice why it called (the stand-in only logs whether the reason's marker is in the instructions).
+    /// `TODO_E2E_SERVER_WITHOUT_CALL_ID=1`: a server from before the field; the conversation then runs as before.
+    private func answeredCall(_ admin: APIClient) async throws {
+        let env = ProcessInfo.processInfo.environment
+        let old = env["TODO_E2E_SERVER_WITHOUT_CALL_ID"] == "1"
+        let log = try XCTUnwrap(env["TODO_E2E_STANDIN_LOG"], "scripts/smoke-telefon.sh sets it")
+        func flags() -> [String] {
+            ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "").split(separator: "\n")
+                .filter { $0.hasPrefix("instructions ") }.map(String.init)
+        }
+        XCTAssertEqual(flags(), ["instructions call-reason=no"], "the conversation from the button knows no call")
+
+        struct Ring: Decodable { let id: UUID }
+        let ring: Ring
+        do { ring = try await admin.send("POST", "v1/calls", body: ["reason": "E2E-Anrufgrund: Deploy freigeben"]) }
+        catch APIError.conflict(reason: "quiet_hours") { throw XCTSkip("server quiet hours: no call can be started now") }
+
+        let audio = Audio()
+        let call = PhoneCall(backend: admin, audio: audio, callID: ring.id)
+        await call.start()
+        XCTAssertNil(call.failure, "\(String(describing: call.failure))")
+        await wait("server state arrives") { call.state.phase != .connecting }
+        await wait("instructions of the answered call") { flags().count == 2 }
+        XCTAssertEqual(flags().last, "instructions call-reason=\(old ? "no" : "yes")")
+        await call.end()
+
+        // The server really reads it: a call that is not yours starts nothing. An older server ignores the field.
+        do {
+            let info = try await admin.startPhoneCall(callID: UUID())
+            XCTAssertTrue(old, "an unknown call must not start a conversation")
+            try await admin.endPhoneCall(info.id)
+        } catch { XCTAssertEqual(error as? APIError, .notFound, "\(error)"); XCTAssertFalse(old) }
     }
 
     func testWithoutKeyTheServerAnswers409() async throws {

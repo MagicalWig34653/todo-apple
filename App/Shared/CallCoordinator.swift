@@ -19,7 +19,7 @@ import TodoCore
 }
 
 /// The conversation of an answered call or a callback (card 6135A4BD): the same `PhoneCall` and screen as the button
-/// "Mit dem Brain sprechen". The server call of the push is not handed over: the contract has no field for it yet.
+/// "Mit dem Brain sprechen". An answered call hands its `callID` to the server, so the brain knows why it called.
 @MainActor final class PhoneCallConversation: CallConversationStarting {
     private var current: UUID?
     private var running: PhoneCall?
@@ -34,7 +34,7 @@ import TodoCore
         for _ in 0..<100 where !audioActive { try await Task.sleep(for: .milliseconds(100)) }
         // Hung up meanwhile: nothing opens.
         guard audioActive, current == call else { throw CancellationError() }
-        app.phone.begin(app, systemAudio: true)
+        app.phone.begin(app, systemAudio: true, callID: callID)
         guard let phone = app.phone.call else { throw CancellationError() }
         running = phone
         phone.onEnd = { [weak phone] in CallCoordinator.shared.conversationEnded(call: call, failed: phone?.failure != nil) }
