@@ -7,6 +7,10 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - iPhone: Während das Blatt „Gespräch über OpenAI“ fragt, steht dahinter keine Karte mehr. „Das Gespräch kam nicht zustande“ erscheint bei Ablehnung oder wenn das Gespräch danach nicht startet; nach einem geführten Gespräch gar nicht. Ein neuer Anruf schließt die Karte eines früheren.
 - Testhilfen: `TODO_DEBUG_PHONE_CONSENT=ask` (nur Debug), Proxy-Regel `phone-start`.
 - Zuerst rot: 5 neue Tests in `IncomingCallUITests` (Ablehnung hell/dunkel/Rückruf, Fehlschlag hell/dunkel), alle mit „no kam nicht zustande while the consent is asked“.
+- Unverändert: Der CallKit-Anruf endet während der Frage sofort und gilt als verpasst.
+- Geprüft: Anruf-Tests mit Gesprächsdienst (`TODO_UITEST_PHONE=1`) 14/0 und die Fehlschlag-Tests 2/0, TodoCore 869/0 (52 übersprungen), iPhone-UI-Suite in Teilläufen durch, Mac-Suite 142/0. Tests mit eigenem Datenstand (`ChatForYou`, `ReviewFiles`) mit diesem grün, `testDetailChats…` einzeln grün.
+- Rot bleibt `PlanControlsUITests/testLargestTextKeepsListAndCalendarReachable`: auch mit dem App-Code von main, eigene Karte.
+- `NewProjectAccessTour` und `ProjectGroupsTour` brauchen eigene Datenstände und wurden nicht mit diesen gefahren (Bildtouren).
 
 ## 16.12.2026 – „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2, L2, f-e74741dc)
 
@@ -25,7 +29,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Geprüft 16.12.: mac-push 14 Zustellungen + 2 Kaltstarts, 0 Fehler (Gegenprobe: App, die den Tipp vor der Anmeldung verwirft, fällt durch); Mac-Suite 136/0, TodoCore 869/0 (52 übersprungen), iPhone `PushDeepLinkUITests` 12/0. Bilder `docs/screenshots/chatpush/mac-5/6`.
 - Ladezustand mitgeprüft (iPhone `testChatTapShowsLoadingUntilTheConversationIsThere`, Mac Kaltstart über den Testproxy): Kreisel „Nachrichten werden geladen …“ erscheint und verschwindet. Offen (Bestand, nicht geändert): dort steht Ladetext statt Platzhalter.
 - TestFlight 0.1.1 (70) iPhone und Mac archiviert aus `cf79a86`, Nachweise `orchestrator/runtime/nachweise/todolino-apple-70.json` und `todolino-apple-mac-70.json`. Hochgeladen, beide `VALID`, Gruppe „intern“, „Was testen“ de-DE gesetzt (docs/TESTFLIGHT.md).
-- Folgepunkt Karte `EE26B1A2`: Beim ersten angenommenen Anruf ohne Zustimmung steht „Gespräch kam nicht zustande“ schon hinter dem Zustimmungsblatt.
+- Folgepunkt Karte `EE26B1A2`: Beim ersten angenommenen Anruf ohne Zustimmung steht „Gespräch kam nicht zustande“ schon hinter dem Zustimmungsblatt (erledigt, siehe oben).
 
 ## 15.12.2026 – Angenommener Anruf öffnet das Gespräch (6135A4BD, f-040788f2)
 
