@@ -294,6 +294,24 @@ final class PushTests: XCTestCase {
         XCTAssertNil(PushPayload(userInfo: info(kind: "test")).link, "test still opens nothing")
     }
 
+    /// Karte 14B4D9C5 (L1): a chat notification opens the project chat; without a project there is nothing to open.
+    func testChatPayloadOpensTheProjectChat() throws {
+        let json = #"{"aps":{"alert":{"body":"Neue Nachricht","title":"Chat"},"category":"TODO_CHAT","mutable-content":1,"thread-id":"\#(pid.uuidString)"},"kind":"chat","projectID":"\#(pid.uuidString)"}"#
+        let userInfo = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [AnyHashable: Any])
+        let payload = PushPayload(userInfo: userInfo)
+        XCTAssertEqual(payload.kind, .chat)
+        XCTAssertEqual(payload.link, .projectChat(pid))
+        XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.systemDefault, payload: payload), .open(.projectChat(pid)))
+        XCTAssertEqual(PushLink.projectChat(pid).requiredProjectID, pid)
+        XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [], initialDataLoaded: false), .wait)
+        XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [], initialDataLoaded: true), .refresh)
+        XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [pid], initialDataLoaded: true), .now)
+        XCTAssertNil(PushPayload(userInfo: info(kind: "chat")).link, "unknown destination opens nothing")
+        XCTAssertEqual(PushGrouping.threadIdentifier(for: payload), pid.uuidString)
+        // Other kinds keep their destination.
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", task: tid, project: pid)).link, .task(taskID: tid, projectID: pid))
+    }
+
     func testPayloadIsTolerant() {
         let p = PushPayload(userInfo: ["kind": "future", "taskID": "not-a-uuid", "aps": ["badge": "x"]])
         XCTAssertNil(p.kind); XCTAssertNil(p.taskID); XCTAssertNil(p.badge); XCTAssertNil(p.link)

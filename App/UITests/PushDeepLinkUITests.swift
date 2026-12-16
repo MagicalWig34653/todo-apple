@@ -10,7 +10,7 @@ final class PushDeepLinkUITests: XCTestCase {
     private struct Target { let taskID: String, taskTitle: String, projectID: String, projectName: String; var subjectID: String? = nil }
 
     private enum Kind: String, CaseIterable {
-        case reminder, question, review, comment
+        case reminder, question, review, comment, chat
         case actionRequest = "action_request"
         case dailyBrief = "daily_brief"
 
@@ -44,6 +44,8 @@ final class PushDeepLinkUITests: XCTestCase {
     func testReviewOpensTheCardInItsProject() throws { try coldAndWarm(.review) }
     func testDailyBriefOpensTheCommandCenterWithoutATask() throws { try coldAndWarm(.dailyBrief) }
     func testActionRequestOpensForYouWithTheRequestCard() throws { try coldAndWarm(.actionRequest) }
+    /// Card 14B4D9C5: a chat notification opens the chat tab of its project, with the app quit (cold) and running (warm).
+    func testChatOpensTheProjectChat() throws { try coldAndWarm(.chat) }
 
     /// Largest accessibility sizes: the iPad shows the detail as a sheet, the destination stays the same.
     func testLargeTextReachesTheSameDestinations() throws {
@@ -168,6 +170,13 @@ final class PushDeepLinkUITests: XCTestCase {
             XCTAssertTrue(header.waitForExistence(timeout: 15), "\(kind): project page of \(target.projectName)", file: file, line: line)
             XCTAssertFalse(app.buttons["cc.scope.project"].exists, "\(kind): not the command center", file: file, line: line)
             if !isPad || app.launchArguments.contains(Self.largeText) { settleAndShoot(name.map { $0 + "-ziel" }) }
+        case .chat:
+            let list = app.descendants(matching: .any).matching(identifier: "chat.list").firstMatch
+            XCTAssertTrue(list.waitForExistence(timeout: 45), "chat: the chat list of the project is open", file: file, line: line)
+            let header = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", target.projectName)).firstMatch
+            XCTAssertTrue(header.waitForExistence(timeout: 15), "chat: project page of \(target.projectName)", file: file, line: line)
+            XCTAssertFalse(app.textFields["task.title"].exists, "chat: no task opened", file: file, line: line)
+            settleAndShoot(name)
         case .dailyBrief:
             let scope = app.staticTexts["cc.scope.account"]
             XCTAssertTrue(scope.waitForExistence(timeout: 45), "account-wide command center", file: file, line: line)
@@ -291,6 +300,7 @@ final class PushDeepLinkUITests: XCTestCase {
         switch kind {
         case .dailyBrief: return "{\(aps)},\"kind\":\"daily_brief\"}"
         case .actionRequest: return "{\(aps)},\"kind\":\"action_request\",\"subjectID\":\"\(id)\"}"
+        case .chat: return "{\(aps),\"thread-id\":\"\(target.projectID.uppercased())\"},\"kind\":\"chat\",\"projectID\":\"\(target.projectID.uppercased())\"}"
         default:
             let subjectPart = kind == .reminder ? "" : ",\"subjectID\":\"\(id)\""
             return "{\(aps),\"thread-id\":\"\(target.projectID.uppercased())\"},\"kind\":\"\(kind.rawValue)\",\"projectID\":\"\(target.projectID.uppercased())\"\(subjectPart),\"taskID\":\"\(target.taskID.uppercased())\"}"
