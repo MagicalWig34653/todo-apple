@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 16.12.2026 – Anrufkarte erst, wenn das Gespräch wirklich nicht zustande kommt (`EE26B1A2`, f-d485c92c)
+
+- iPhone: Während das Blatt „Gespräch über OpenAI“ fragt, steht dahinter keine Karte mehr. „Das Gespräch kam nicht zustande“ erscheint bei Ablehnung oder wenn das Gespräch danach nicht startet; nach einem geführten Gespräch gar nicht. Ein neuer Anruf schließt die Karte eines früheren.
+- Testhilfen: `TODO_DEBUG_PHONE_CONSENT=ask` (nur Debug), Proxy-Regel `phone-start`.
+- Zuerst rot: 5 neue Tests in `IncomingCallUITests` (Ablehnung hell/dunkel/Rückruf, Fehlschlag hell/dunkel), alle mit „no kam nicht zustande while the consent is asked“.
+
 ## 16.12.2026 – Chat-Mitteilung am Mac, App beendet (`14B4D9C5`, f-7526ac44)
 
 - `scripts/mac-push-e2e.sh` hat den Fall „App war beendet“ (hell ohne, dunkel mit lokalem Cache); Gespräch „Projekt-Chat“ offen, Nachricht sichtbar. Kein App-Fehler gefunden.

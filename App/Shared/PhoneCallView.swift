@@ -26,6 +26,7 @@ struct PhoneConsentSheet: View {
             Button(action: accept) { Text("phone.consent.accept").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.consent.accept")
             Button(action: decline) { Text("voice.consent.decline").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
+                .accessibilityIdentifier("phone.consent.decline")
                 .buttonStyle(.bordered)
         }
         .controlSize(.large)

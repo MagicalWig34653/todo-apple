@@ -252,9 +252,11 @@ final class CallCoordinator: NSObject {
             provider.reportOutgoingCall(with: call, connectedAt: nil)
         case .showCall(let callID):
             guard let model else { break }
-            model.path = []
-            model.selection = .brain
-            model.callLog.show(callID: callID, app: model)
+            model.phone.showWhenFailed {
+                model.path = []
+                model.selection = .brain
+                model.callLog.show(callID: callID, app: model)
+            }
         }
         perform(rest, pushCompletion: pushCompletion)
     }
