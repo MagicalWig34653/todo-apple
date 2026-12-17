@@ -212,7 +212,7 @@ final class AppModel {
             if ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil,
                initialURL.map({ ServerIdentity.origin($0) }) == ServerIdentity.origin(url) { return debugStore }
             #endif
-            return KeychainTokenStore(account: ServerIdentity.origin(url))
+            return SessionStores.forServer(ServerIdentity.origin(url))
         }
         fence.current = sessionGeneration
     }
@@ -252,7 +252,6 @@ final class AppModel {
     }
 
     var tree: [ProjectNode] { ProjectTree.build(projects) }
-    var visibleTasks: [TodoTask] { tasks.filter { $0.projectID == selectedProjectID } }
 
     func start() async {
         PushCoordinator.shared.model = self

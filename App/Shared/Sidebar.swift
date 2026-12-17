@@ -27,11 +27,9 @@ struct SidebarList: View {
     @State private var projectsExpanded = true
     @State private var favoritesExpanded = true
     @State private var teamsExpanded = true
-    @State private var planExpanded = true
     @State private var openProjects: Set<UUID> = []
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
 
-    private var inboxCount: Int { model.tasks.filter { !$0.isDone && !meta.isSubtask($0.id) && meta.planning(for: $0.id)?.dueAt == nil }.count }
     private var openCounts: [UUID: Int] {
         Dictionary(grouping: model.tasks.filter { !$0.isDone }, by: \.projectID).mapValues(\.count)
     }

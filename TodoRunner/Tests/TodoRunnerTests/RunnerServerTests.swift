@@ -108,6 +108,40 @@ final class MockURLProtocol: URLProtocol, @unchecked Sendable {
         #expect(RunnerServerError.gone("").isOwnershipLoss && RunnerServerError.conflict("").isOwnershipLoss && !RunnerServerError.unauthorized.isOwnershipLoss)
     }
 
+    /// Card 7755AFE4: the REST runner and the voice runner answer the same HTTP status with the same error
+    /// (before and after the two copies became one function). Reason from the body, empty when it has none.
+    private static let statusTable: [(Int, RunnerServerError)] = [
+        (400, .badRequest("r")), (401, .unauthorized), (404, .notFound),
+        (409, .conflict("r")), (410, .gone("r")), (500, .http(500, "r")), (429, .http(429, "r")), (502, .http(502, "r")),
+    ]
+
+    @Test(arguments: statusTable) func runnerPathMapsStatusToError(status: Int, expected: RunnerServerError) async {
+        let s = server { _, _ in (status, Data(#"{"error":true,"reason":"r"}"#.utf8)) }
+        await #expect(throws: expected) { try await s.heartbeat(runID: UUID(), generation: 1) }
+    }
+
+    @Test(arguments: statusTable) func voicePathMapsStatusToTheSameError(status: Int, expected: RunnerServerError) async {
+        MockURLProtocol.handler = { _, _ in (status, Data(#"{"error":true,"reason":"r"}"#.utf8)) }; MockURLProtocol.seen = []
+        let configuration = URLSessionConfiguration.ephemeral; configuration.protocolClasses = [MockURLProtocol.self]
+        let s = URLSessionVoiceServer(baseURL: base, token: "secret-token", session: URLSession(configuration: configuration))
+        await #expect(throws: expected) { try await s.heartbeat(capabilities: []) }
+    }
+
+    @Test(arguments: [400, 401, 404, 409, 410, 500]) func bothPathsWithoutAReasonInTheBody(status: Int) async {
+        let runner = server { _, _ in (status, Data("not json".utf8)) }
+        let configuration = URLSessionConfiguration.ephemeral; configuration.protocolClasses = [MockURLProtocol.self]
+        let voice = URLSessionVoiceServer(baseURL: base, token: "t", session: URLSession(configuration: configuration))
+        var runnerError: RunnerServerError?, voiceError: RunnerServerError?
+        do { _ = try await runner.heartbeat(runID: UUID(), generation: 1) } catch { runnerError = error as? RunnerServerError }
+        do { _ = try await voice.heartbeat(capabilities: []) } catch { voiceError = error as? RunnerServerError }
+        #expect(runnerError != nil && runnerError == voiceError)
+    }
+
+    /// The one mapping both paths call (card 7755AFE4).
+    @Test(arguments: statusTable) func oneFunctionMapsStatusToError(status: Int, expected: RunnerServerError) {
+        #expect(RunnerServerError(status: status, reason: "r") == expected)
+    }
+
     @Test func transportAndGarbageResponsesAreErrors() async throws {
         var s = server { _, _ in throw URLError(.notConnectedToInternet) }
         await #expect(throws: RunnerServerError.self) { try await s.jobs() }

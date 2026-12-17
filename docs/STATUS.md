@@ -1,5 +1,17 @@
 # Apple – Status
 
+## 17.12.2026 – Keine Schlüsselbund-Abfragen mehr durch Agenten-Builds (162EDA41, f-b69e3867)
+
+- Debug-Mac-App: Sitzung nur im Speicher (`SessionStores.forServer`); nach jedem Neustart der Debug-App neu anmelden. Release/TestFlight und iOS unverändert.
+- Runner: Debug-Build nimmt Datei-Secrets (`defaultSecretStore`), `realKeychainRoundTrip` läuft nur auf GitHub.
+- Test zuerst rot: `SessionStoreTests.testTheAppNeverBuildsAKeychainStoreItself` (AppModel, PushDelegate).
+- Nicht geprüft: Linos Bestätigung am Bildschirm, dass kein Dialog mehr kommt.
+
+## 17.12.2026 – Aufräumen und eine Fehler-Zuordnung im Runner (DB61795D, 7755AFE4, f-e0c116fc)
+
+- Entfernt: `visibleTasks`, `planExpanded`, `inboxCount`, `associatedDomainPlaceholder` (samt veraltetem TODO), `resumePrompt` und 24 Texte aus `Localizable.xcstrings` (`attachment.replaced` erst nach dem Merge: PR #86 hatte seine einzige Verwendung entfernt). Vorher je Name gesucht, auch zusammengesetzt.
+- `RunnerServerError(status:reason:)` ersetzt die zwei Kopien in `RunnerServer.swift` und `Voice/VoiceServer.swift`; Verhalten unverändert (Tabellentest beider Wege, vorher und nachher grün).
+
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
 ## 16.12.2026 – Eine Nachrichten-Darstellung für Kartenfenster und Chat (`76AB13D0`, f-0e22d4f8)

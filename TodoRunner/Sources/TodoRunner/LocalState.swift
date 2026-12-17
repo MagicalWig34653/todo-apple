@@ -53,7 +53,6 @@ public struct LocalRun: Codable, Sendable, Equatable {
     public var stopRequested = false
     public var contextRevision: Int
     public var deliveredQuestions: [UUID] = []
-    public var resumePrompt: String?
     public var note: String
     /// Optional so that state written by an older runner still loads.
     public var steps: [RunStep]? = nil
