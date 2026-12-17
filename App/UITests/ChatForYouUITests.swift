@@ -126,7 +126,10 @@ final class ChatForYouUITests: XCTestCase {
 
         openForYou()
         XCTAssertTrue(title.waitForNonExistence(timeout: 20), "nothing new: the section is gone")
-        if !pad { XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], ""), "all read: no number at Projekte") }
+        if !pad {
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], ""), "all read: no number at Für dich")
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], ""), "all read: no number at Projekte")
+        }
         for _ in 0..<4 { app.swipeDown() }
         shot("5-fuer-dich-leer", "Alles gelesen: „Neue Nachrichten an dich“ ist ganz weg.")
     }

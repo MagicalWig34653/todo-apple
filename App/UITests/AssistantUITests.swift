@@ -137,6 +137,12 @@ final class AssistantUITests: XCTestCase {
         // Next to the long way back the bar has no room for "Assistent"; it was cut to "Assi…". The page has its own heading.
         if UIDevice.current.userInterfaceIdiom == .phone { XCTAssertFalse(app.navigationBars.staticTexts["Assistent"].exists, "no cut-off title") }
         shot("9-gespraeche", "Frühere Gespräche: erste Frage, Datum, Bezug, Zahl der Nachrichten, „Löschen“ je Gespräch.")
+        app.buttons["assistant.history"].tap()
+        XCTAssertTrue(element("assistant.answer").waitForExistence(timeout: 15), "back in the conversation")
+        XCTAssertFalse(app.buttons.matching(identifier: "assistant.conversation.row").firstMatch.exists)
+        shot("11-zurueck", "Nach „‹ Zurück zum Gespräch“: wieder das Gespräch, in dem man war.")
+        app.buttons["assistant.history"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "assistant.conversation.row").firstMatch.waitForExistence(timeout: 15))
         app.buttons["Neues Gespräch"].tap()
         XCTAssertTrue(empty.waitForExistence(timeout: 15))
         closeAssistant()
