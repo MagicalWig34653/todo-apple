@@ -1057,6 +1057,7 @@ struct TaskDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityValue(Text(showActivity ? "now.block.expanded" : "now.block.collapsed"))
                 if showActivity {
                     ForEach(model.activity) { a in
                         HStack(alignment: .top, spacing: Space.s) {

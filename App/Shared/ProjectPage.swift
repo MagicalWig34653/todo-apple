@@ -356,6 +356,7 @@ struct ProjectListView: View {
                         .tapTarget()
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(Text(doneExpanded || options.showCompleted ? "now.block.expanded" : "now.block.collapsed"))
                 }
             }
         }
