@@ -22,8 +22,12 @@ final class ChatAnnouncementMacTests: XCTestCase {
 
     override func tearDown() async throws { DeployStub.reset() }
 
+    /// The id follows the text, so a message keeps it over reloads.
     private func comments(_ bodies: [(UUID, String)], extra: String) {
-        let list = bodies.map { #"{"id":"\#(UUID(uuidString: "00000000-0000-0000-0000-\#(String(format: "%012d", $0.1.count))")!)","authorID":"\#($0.0)","authorName":"Bob","body":"\#($0.1)","version":1,\#(extra)}"# }
+        let list = bodies.map { author, body in
+            let id = "00000000-0000-0000-0000-" + String(format: "%012d", body.count)
+            return #"{"id":"\#(id)","authorID":"\#(author)","authorName":"Bob","body":"\#(body)","version":1,\#(extra)}"#
+        }
         DeployStub.answer("comments", "[\(list.joined(separator: ","))]")
     }
 
