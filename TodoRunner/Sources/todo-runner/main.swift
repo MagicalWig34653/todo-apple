@@ -27,8 +27,7 @@ private func probe(_ executable: URL, _ arguments: [String]) async -> String? {
         let environment = ProcessInfo.processInfo.environment
         let directory = environment["TODO_RUNNER_HOME"].map { URL(fileURLWithPath: $0, isDirectory: true) }
             ?? LocalStateStore.defaultDirectory
-        let secrets: any SecretStore = environment["TODO_RUNNER_SECRETS"] == "file"
-            ? FileSecretStore(directory: directory) : KeychainSecretStore()
+        let secrets = defaultSecretStore(environment: environment, directory: directory)
         let claude = environment["TODO_RUNNER_CLAUDE"].map { URL(fileURLWithPath: $0) }
             ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".local/bin/claude")
         let executable = URL(fileURLWithPath: CommandLine.arguments[0]).standardizedFileURL.path

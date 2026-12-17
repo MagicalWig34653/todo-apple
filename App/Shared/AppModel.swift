@@ -212,7 +212,7 @@ final class AppModel {
             if ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil,
                initialURL.map({ ServerIdentity.origin($0) }) == ServerIdentity.origin(url) { return debugStore }
             #endif
-            return KeychainTokenStore(account: ServerIdentity.origin(url))
+            return SessionStores.forServer(ServerIdentity.origin(url))
         }
         fence.current = sessionGeneration
     }

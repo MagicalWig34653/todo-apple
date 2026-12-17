@@ -23,7 +23,7 @@ Zurücknehmen: `todo-runner revoke <Repository-UUID>` entfernt eine Ordnerfreiga
 
 Weitere Befehle: `validation` und `budget` (siehe Abschnitt Pipeline), `status` (Kopplung, Läufe, eingerichtete Befehle; `--json` für Rohdaten, funktioniert auch während der Runner läuft), `logs [-n 50]`, `release <Lauf-UUID>`, `bindings`, `pause`/`resume` (keine neuen Aufträge annehmen; laufende arbeiten zu Ende), `cancel <Lauf-UUID>` (der laufende Runner beendet den Auftrag). `status`, `bindings` und `doctor` liefern mit `--json` die Daten für die Mac-Seite „Dieser Mac“; `status --json` ist ein Objekt (`paired`, `pausedSince`, `runs` mit `steps`), keine Liste mehr.
 
-Umgebungsvariablen: `TODO_RUNNER_HOME` (Zustandsordner, Standard `~/Library/Application Support/TodoRunner`), `TODO_RUNNER_CLAUDE` (Pfad der claude-CLI, Standard `~/.local/bin/claude`), `TODO_RUNNER_INTERVAL`, `TODO_RUNNER_SECRETS=file` (Token als 0600-Datei statt im Schlüsselbund, nur für Tests und Headless-Umgebungen).
+Umgebungsvariablen: `TODO_RUNNER_HOME` (Zustandsordner, Standard `~/Library/Application Support/TodoRunner`), `TODO_RUNNER_CLAUDE` (Pfad der claude-CLI, Standard `~/.local/bin/claude`), `TODO_RUNNER_INTERVAL`, `TODO_RUNNER_SECRETS=file` (Token als 0600-Datei statt im Schlüsselbund, nur für Tests und Headless-Umgebungen). Ein Debug-Build (`swift build` ohne `-c release`) nimmt immer die Datei und fasst den Schlüsselbund nie an.
 
 ## Ablauf eines Laufs
 

@@ -49,8 +49,8 @@ public struct KeychainSecretStore: SecretStore {
     }
 }
 
-/// 0600 files in the state directory. Only for tests and headless setups without a login keychain
-/// (selected explicitly with TODO_RUNNER_SECRETS=file); the default is the Keychain.
+/// 0600 files in the state directory. For tests, debug builds and headless setups without a login keychain
+/// (TODO_RUNNER_SECRETS=file); a release build defaults to the Keychain.
 public struct FileSecretStore: SecretStore {
     public let directory: URL
     public init(directory: URL) { self.directory = directory }
@@ -64,6 +64,16 @@ public struct FileSecretStore: SecretStore {
         try LocalStateStore.write(Data(secret.utf8), to: file(account))
     }
     public func delete(account: String) throws { try? FileManager.default.removeItem(at: file(account)) }
+}
+
+/// The store of the command line tool. A debug build is an agent's build: it uses files and never the login keychain
+/// (card 162EDA41); the installed runner (release, scripts/install-runner.sh) keeps using the keychain.
+public func defaultSecretStore(environment: [String: String], directory: URL) -> any SecretStore {
+    #if DEBUG
+    return FileSecretStore(directory: directory)
+    #else
+    return environment["TODO_RUNNER_SECRETS"] == "file" ? FileSecretStore(directory: directory) : KeychainSecretStore()
+    #endif
 }
 
 /// Test double.

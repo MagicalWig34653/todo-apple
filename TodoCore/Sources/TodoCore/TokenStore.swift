@@ -53,6 +53,31 @@ public struct KeychainTokenStore: TokenStore {
     }
 }
 
+/// The one place the app gets its session store from.
+///
+/// Debug builds on the Mac keep the session in memory: to macOS every new build is a new app, so reading the login
+/// keychain asked the user for permission on every agent build and test run (card 162EDA41). They ask to sign in
+/// again after a restart. Release builds (TestFlight) and iOS (the simulator has its own keychain) use the keychain.
+public enum SessionStores {
+    #if DEBUG && os(macOS)
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var memory: [String: InMemoryTokenStore] = [:]
+    #endif
+
+    public static func forServer(_ account: String) -> any TokenStore {
+        #if DEBUG && os(macOS)
+        return lock.withLock {
+            if let store = memory[account] { return store }
+            let store = InMemoryTokenStore()
+            memory[account] = store
+            return store
+        }
+        #else
+        return KeychainTokenStore(account: account)
+        #endif
+    }
+}
+
 /// Non-persistent store for tests and previews.
 public final class InMemoryTokenStore: TokenStore, @unchecked Sendable {
     private let lock = NSLock()
