@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 77 iOS – VoiceOver sagt die Reiter-Zahl (A3A7ACFA, f-a9326835), noch nicht hochgeladen
+
+- 0.1.1 (77) aus `9614939` (PR #109) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Reiter nur iPhone).
+- Wartet auf das Upload-Tor (Sichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-77.json`, Archiv `/private/tmp/todolino-tf-a3a7/Todo-iOS.xcarchive`.
+
 ## Upload 17.12.2026 – Vier Chat-Lücken zur Web-App (135EF4F8, E98B659A, BD823DC0, 6086C2C7, f-4250ec25)
 
 - iOS und macOS 0.1.1 (76) aus `5b06d8a` (PR #106; danach im PR nur noch ein Mac-Test). iOS-Build-ID `45ab1eb1-a578-49c0-9847-fdfe01d1de26`.

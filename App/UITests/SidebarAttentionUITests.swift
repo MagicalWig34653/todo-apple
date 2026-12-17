@@ -141,10 +141,11 @@ final class SidebarAttentionUITests: XCTestCase {
             shot(name, caption, [row("Für dich")])
         } else {
             let tab = app.tabBars.buttons["Für dich"]
-            // "⚠︎" is one character with a variation selector: look for the scalar.
-            let warns = { (tab.value as? String ?? "").unicodeScalars.contains("\u{26A0}") }
+            // Card A3A7ACFA: the spoken words of the PWA, not the "⚠︎" of the drawn number.
+            let warns = { (tab.value as? String ?? "").contains("blockierend") }
             let end = Date().addingTimeInterval(20)
-            while warns() != blocking && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+            while (warns() != blocking || !(tab.value as? String ?? "").contains("warten auf dich")) && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
+            XCTAssertTrue((tab.value as? String ?? "").contains("warten auf dich"), "tab Für dich: '\(String(describing: tab.value))'")
             XCTAssertEqual(warns(), blocking, "tab Für dich: label '\(tab.label)', value '\(String(describing: tab.value))'")
             shot(name, caption, [tab, app.tabBars.buttons["Aufgaben"]], oneFrame: true)
         }

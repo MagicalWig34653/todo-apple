@@ -6472,7 +6472,29 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Warten auf dich: %1$lld, davon %2$lld blockierend"
+            "value": "%#@total@, davon %2$lld blockierend"
+          },
+          "substitutions": {
+            "total": {
+              "argNum": 1,
+              "formatSpecifier": "lld",
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg wartet auf dich"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%arg warten auf dich"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

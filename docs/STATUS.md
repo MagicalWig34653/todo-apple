@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 18.12.2026 – VoiceOver sagt die Reiter-Zahl wie die Web-App (A3A7ACFA, f-a9326835)
+
+- „Für dich“: „n warten auf dich“ (bei blockierenden „, davon m blockierend“), „Projekte“: „n neu“. Ab iOS 18 über die Tab-API, iOS 17 unverändert. Sichtbar ändert sich nichts.
+- Test zuerst rot (`b0ebde7`, „2 Objekte“), dann grün (`cb56d0f`, `ChatForYouUITests` hell/dunkel, `SidebarAttentionUITests` hell/dunkel).
+- Nicht geprüft: VoiceOver am echten Gerät, iPad, iOS 17 (kein Simulator da).
+
 ## 17.12.2026 – Vier Chat-Lücken zur Web-App (135EF4F8, E98B659A, BD823DC0, 6086C2C7, f-4250ec25)
 
 - Zähler: „Für dich“ zählt Gespräche mit, der Reiter „Projekte“ zeigt „n neu“.
