@@ -103,6 +103,8 @@ final class ChatConversationModel {
     var lastSent: Date?
     var loaded = false
     var loadFailed = false
+    /// True after the first successful read: only what arrives after that is announced.
+    @ObservationIgnored private var read = false
     /// No connection: the last read or send did not reach the server. Messages already on the screen stay.
     var offline = false
     /// Waits between the automatic tries to send what is waiting; the last one repeats.
@@ -125,7 +127,11 @@ final class ChatConversationModel {
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
         do {
             let new = try await fetch(client)
-            if new != messages { messages = new }
+            if new != messages {
+                if read, let said = ChatWording.announceNew(known: messages, next: new, me: app.user?.id) { app.announce(said) }
+                messages = new
+            }
+            read = true
             loadFailed = false
             offline = false
             if let taskID {
