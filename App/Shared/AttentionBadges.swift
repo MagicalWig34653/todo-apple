@@ -105,27 +105,22 @@ extension Color {
 struct TabBadgeColors: UIViewRepresentable {
     /// Badge colour by tab index; tabs not named keep the system's.
     let colors: [Int: Color]
-    /// What VoiceOver reads instead of a bare badge number ("3 neu"), by tab index.
-    let spoken: [Int: String?]
     /// Changes whenever SwiftUI may have rebuilt the items.
     let refresh: String
 
     func makeUIView(context: Context) -> Probe { Probe() }
     func updateUIView(_ view: Probe, context: Context) {
         view.colors = colors.mapValues { UIColor($0) }
-        view.spoken = spoken
         view.apply()
     }
 
     final class Probe: UIView {
         var colors: [Int: UIColor] = [:]
-        var spoken: [Int: String?] = [:]
         override func didMoveToWindow() { super.didMoveToWindow(); apply() }
         func apply() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let root = window?.rootViewController, let items = Self.tabs(in: root)?.tabBar.items else { return }
                 for (i, color) in colors where i < items.count { items[i].badgeColor = color }
-                for (i, words) in spoken where i < items.count { items[i].accessibilityValue = words }
             }
         }
         private static func tabs(in c: UIViewController) -> UITabBarController? {

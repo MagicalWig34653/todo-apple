@@ -351,7 +351,6 @@ struct PhoneTabs: View {
         #if os(iOS)
         .background(TabBadgeColors(colors: [0: model.attentionMark.blocking > 0 ? Color.attentionBlocking : Color(rgb: AttentionPalette.quietFill),
                                             2: Color(rgb: AttentionPalette.quietFill)],
-                                   spoken: [2: model.chatUnread.flatMap { ChatWording.newLabel($0.total) }],
                                    refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count) \(model.chatUnread?.total ?? 0)"))
         #endif
         .onAppear { syncFromSelection(model.selection) }

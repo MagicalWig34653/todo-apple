@@ -93,9 +93,9 @@ final class ChatForYouUITests: XCTestCase {
         if pad {
             XCTAssertEqual(app.descendants(matching: .any)["sidebar.forYou"].value as? String, "2 warten auf dich")
         } else {
-            // iOS reads a bare number as "2 Objekte".
+            // iOS reads a bare number on a tab as "2 Objekte"; a value or label of our own is not taken over.
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], "2 Objekte"), "\(String(describing: app.tabBars.buttons["Für dich"].value))")
-            XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], "3 neu"), "\(String(describing: app.tabBars.buttons["Projekte"].value))")
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], "3 Objekte"), "\(String(describing: app.tabBars.buttons["Projekte"].value))")
         }
         bringToTop(title)
         shot("1-fuer-dich", "Für dich: „Neue Nachrichten an dich“ mit zwei Gesprächen (Projekt-Chat, Karte), je „Gespräch öffnen“.")
