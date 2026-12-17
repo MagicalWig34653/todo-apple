@@ -241,7 +241,6 @@ final class AppModel {
     }
 
     var tree: [ProjectNode] { ProjectTree.build(projects) }
-    var visibleTasks: [TodoTask] { tasks.filter { $0.projectID == selectedProjectID } }
 
     func start() async {
         PushCoordinator.shared.model = self

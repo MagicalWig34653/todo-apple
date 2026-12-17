@@ -2437,16 +2437,6 @@
         }
       }
     },
-    "agenda.upcomingEmpty": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nichts Anstehendes"
-          }
-        }
-      }
-    },
     "app.title": {
       "localizations": {
         "de": {
@@ -2723,16 +2713,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ohne Spalte"
-          }
-        }
-      }
-    },
-    "browse.title": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Durchsuchen"
           }
         }
       }
@@ -3825,26 +3805,6 @@
         }
       }
     },
-    "comment.new": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kommentar schreiben"
-          }
-        }
-      }
-    },
-    "comment.send": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kommentar senden"
-          }
-        }
-      }
-    },
     "display.board": {
       "localizations": {
         "de": {
@@ -4525,16 +4485,6 @@
         }
       }
     },
-    "login.other": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Andere Anmeldemethode"
-          }
-        }
-      }
-    },
     "login.passkey": {
       "localizations": {
         "de": {
@@ -4815,16 +4765,6 @@
         }
       }
     },
-    "notice.quickAddOffline": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Aufgabe ist angelegt. Datum, Priorität und Labels kannst du setzen, sobald du wieder online bist."
-          }
-        }
-      }
-    },
     "notice.planningUnavailable": {
       "localizations": {
         "de": {
@@ -5087,16 +5027,6 @@
         }
       }
     },
-    "project.comments": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kommentare"
-          }
-        }
-      }
-    },
     "project.delete": {
       "localizations": {
         "de": {
@@ -5203,26 +5133,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aus Favoriten entfernen"
-          }
-        }
-      }
-    },
-    "projectComments.empty": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Kommentare"
-          }
-        }
-      }
-    },
-    "projectComments.emptyHint": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schreibe den ersten Kommentar zu diesem Projekt."
           }
         }
       }
@@ -5427,16 +5337,6 @@
         }
       }
     },
-    "runner.info": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lokale Mac-Runner führen Claude-Code-Aufträge aus. Die Verwaltung in der App folgt; bis dahin werden Runner über die Kommandozeile gekoppelt."
-          }
-        }
-      }
-    },
     "runner.jobs": {
       "localizations": {
         "de": {
@@ -5483,16 +5383,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Widerrufen"
-          }
-        }
-      }
-    },
-    "runner.title": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agenten & Runner"
           }
         }
       }
@@ -5757,16 +5647,6 @@
         }
       }
     },
-    "task.comments": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kommentare"
-          }
-        }
-      }
-    },
     "task.completed": {
       "localizations": {
         "de": {
@@ -5837,16 +5717,6 @@
         }
       }
     },
-    "task.planned": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geplant"
-          }
-        }
-      }
-    },
     "task.planning": {
       "localizations": {
         "de": {
@@ -5863,26 +5733,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Priorität"
-          }
-        }
-      }
-    },
-    "task.project": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Projekt"
-          }
-        }
-      }
-    },
-    "task.quickAdd": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Aufgabe …"
           }
         }
       }
@@ -5933,16 +5783,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Admin"
-          }
-        }
-      }
-    },
-    "teams.all": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Teams"
           }
         }
       }
@@ -6153,16 +5993,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Filter und Etiketten"
-          }
-        }
-      }
-    },
-    "view.more": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mehr"
           }
         }
       }
@@ -6457,16 +6287,6 @@
         }
       }
     },
-    "comment.empty": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noch keine Kommentare."
-          }
-        }
-      }
-    },
     "quickAdd.preview.due %@": {
       "localizations": {
         "de": {
@@ -6695,26 +6515,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gehe zu"
-          }
-        }
-      }
-    },
-    "a11y.expanded": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ausgeklappt"
-          }
-        }
-      }
-    },
-    "a11y.collapsed": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eingeklappt"
           }
         }
       }
@@ -9580,16 +9380,6 @@
         }
       }
     },
-    "now.noWorker": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Bearbeiter gemeldet"
-          }
-        }
-      }
-    },
     "now.progress %lld": {
       "localizations": {
         "de": {
@@ -9706,26 +9496,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ereignis (%@)"
-          }
-        }
-      }
-    },
-    "now.a11y.expanded": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "aufgeklappt"
-          }
-        }
-      }
-    },
-    "now.a11y.collapsed": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "zugeklappt"
           }
         }
       }

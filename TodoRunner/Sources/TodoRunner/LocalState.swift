@@ -47,7 +47,6 @@ public struct LocalRun: Codable, Sendable, Equatable {
     public var stopRequested = false
     public var contextRevision: Int
     public var deliveredQuestions: [UUID] = []
-    public var resumePrompt: String?
     public var note: String
 }
 
