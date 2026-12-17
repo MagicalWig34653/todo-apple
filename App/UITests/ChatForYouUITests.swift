@@ -93,7 +93,8 @@ final class ChatForYouUITests: XCTestCase {
         if pad {
             XCTAssertEqual(app.descendants(matching: .any)["sidebar.forYou"].value as? String, "2 warten auf dich")
         } else {
-            XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], "2"), "\(String(describing: app.tabBars.buttons["Für dich"].value))")
+            // iOS reads a bare number as "2 Objekte".
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], "2 Objekte"), "\(String(describing: app.tabBars.buttons["Für dich"].value))")
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], "3 neu"), "\(String(describing: app.tabBars.buttons["Projekte"].value))")
         }
         bringToTop(title)
