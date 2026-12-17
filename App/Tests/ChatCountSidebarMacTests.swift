@@ -27,40 +27,45 @@ final class ChatCountSidebarMacTests: XCTestCase {
         DeployStub.reset()
     }
 
-    private func unread(_ entries: Bool) {
+    /// 0: nothing new; 1: the mention in the project chat; 2: that and the answers at a card.
+    private func unread(_ conversations: Int) {
         let at = "2026-12-16T08:31:00Z"
-        let list = !entries ? "" : """
+        let mention = """
         {"projectID":"\(pid)","projectName":"Gartenfest","key":"project","title":"Gartenfest","unread":1,"reason":"mention",
-         "lastMessage":{"authorName":"Bob","authorKind":"person","body":"a","createdAt":"\(at)"}},
+         "lastMessage":{"authorName":"Bob","authorKind":"person","body":"a","createdAt":"\(at)"}}
+        """
+        let reply = """
         {"projectID":"\(pid)","projectName":"Gartenfest","key":"task:\(card.uuidString)","taskID":"\(card)","title":"Kuchen bestellen","unread":2,"reason":"reply",
          "lastMessage":{"authorName":"Bob","authorKind":"person","body":"b","createdAt":"\(at)"}}
         """
-        let projects = entries ? #"{"projectID":"\#(pid)","unread":3}"# : ""
-        DeployStub.answer("unread", #"{"total":\#(entries ? 3 : 0),"projects":[\#(projects)],"forYou":[\#(list)]}"#)
+        let total = [0, 1, 3][conversations]
+        let projects = total > 0 ? #"{"projectID":"\#(pid)","unread":\#(total)}"# : ""
+        let list = [mention, reply].prefix(conversations).joined(separator: ",")
+        DeployStub.answer("unread", #"{"total":\#(total),"projects":[\#(projects)],"forYou":[\#(list)]}"#)
     }
 
     func testSidebarCountsLight() async throws { try await counted(dark: false) }
     func testSidebarCountsDark() async throws { try await counted(dark: true) }
 
     private func counted(dark: Bool) async throws {
-        unread(false)
+        unread(1)
         let host = open(dark: dark)
         await app.refreshChatUnread()
         try await settle()
-        XCTAssertEqual(app.attentionMark.count, 0)
-        try shot(host, "1-ohne", dark, "Mac-Seitenleiste ohne neue Nachrichten: keine Zahl bei „Für dich“ und „Gartenfest“.")
+        XCTAssertEqual(app.attentionMark.count, 1)
+        try shot(host, "1-alte-zahl", dark, "Vorher: ein Gespräch für dich, „1“ bei „Für dich“, „1 neu“ bei „Gartenfest“.")
 
-        unread(true)
+        unread(2)
         await app.refreshChatUnread()
         try await settle()
         XCTAssertEqual(app.attentionMark.count, 2, "two conversations concern me")
         XCTAssertEqual(app.chatUnread?.unread(forProject: pid), 3)
-        try shot(host, "2-mit-zahl", dark, "Zwei Gespräche für dich: „2“ bei „Für dich“, „3 neu“ beim Projekt „Gartenfest“.")
+        try shot(host, "2-neue-zahl", dark, "Neue Nachrichten: „2“ bei „Für dich“, „3 neu“ bei „Gartenfest“.")
 
         // A failed and an aborted reload keep the numbers.
         DeployStub.answer("unread", "{}", status: 500)
         await app.refreshChatUnread()
-        unread(false)
+        unread(0)
         DeployStub.hold("unread")
         let reload = Task { await app.refreshChatUnread() }
         while !DeployStub.asked("unread") { try await Task.sleep(for: .milliseconds(20)) }
@@ -75,7 +80,7 @@ final class ChatCountSidebarMacTests: XCTestCase {
         try await settle()
         XCTAssertEqual(app.attentionMark.count, 0)
         XCTAssertNil(app.chatUnread?.tabBadge)
-        try shot(host, "3-wieder-weg", dark, "Alles gelesen: beide Zahlen sind wieder weg.")
+        try shot(host, "3-weg", dark, "Alles gelesen: beide Zahlen sind weg.")
     }
 
     private func open(dark: Bool) -> NSHostingView<AnyView> {
