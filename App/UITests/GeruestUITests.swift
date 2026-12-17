@@ -337,6 +337,13 @@ final class PlanControlsUITests: XCTestCase {
         XCTAssertGreaterThan(mode.frame.height, 40, "not a sliver")
         XCTAssertTrue(labels.exists && labels.isHittable, "Filter und Etiketten reachable")
         XCTAssertFalse(mode.frame.intersects(labels.frame), "the two do not overlap")
+        // The floating call bar must not cover the link (card 152847DF), and tapping it opens the screen.
+        let bar = app.buttons["phone.entry"]
+        if !isPad { XCTAssertLessThanOrEqual(labels.frame.maxY, bar.frame.minY, "call bar does not cover Filter und Etiketten") }
+        labels.tap()
+        XCTAssertTrue(app.navigationBars["Filter und Etiketten"].waitForExistence(timeout: 10), "Filter und Etiketten opens")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(mode.waitForExistence(timeout: 10))
         mode.tap()
         let calendar = app.buttons["Kalender"]
         XCTAssertTrue(calendar.waitForExistence(timeout: 5), "Kalender is offered")

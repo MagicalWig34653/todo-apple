@@ -40,7 +40,8 @@ final class DisclosureStateUITests: XCTestCase {
         app.tabBars.buttons["Projekte"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20), "project row")
-        for _ in 0..<12 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        // "Hittable" is not enough: the call bar floats over the lower rows and would take the tap.
+        for _ in 0..<12 where !row.isHittable || row.frame.maxY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
         row.tap()
 
         let completed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Erledigt'")).firstMatch
@@ -53,7 +54,7 @@ final class DisclosureStateUITests: XCTestCase {
         XCTAssertTrue(finished.waitForExistence(timeout: 10), "finished task listed")
         finished.tap()
         let activity = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Aktivität'")).firstMatch
-        for _ in 0..<12 where !(activity.exists && activity.isHittable) { app.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !(activity.exists && activity.isHittable && activity.frame.maxY < app.frame.height * 0.7) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(activity.exists, "Aktivität")
         expect(activity, "eingeklappt")
         activity.tap()

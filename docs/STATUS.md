@@ -2,13 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
-## 17.12.2026 – Bedienungshilfen: Aufklapper-Zustand und größte Schrift (C98E4DD3, 152847DF, f-dbf2bcf3) – in Arbeit
+## 17.12.2026 – Bedienungshilfen: Aufklapper-Zustand und größte Schrift (C98E4DD3, 152847DF, f-dbf2bcf3)
 
-- Zweig `k4/a11y-1217`, noch nicht gemergt.
-- C98E4DD3 umgesetzt: „Erledigt“ (Projektseite) und „Aktivität“ (Kartenfenster) melden VoiceOver „ausgeklappt“/„eingeklappt“ (vorhandene Texte `now.block.*`). Test zuerst rot (`0f3da3a`, `DisclosureStateMacTests`), dann grün (`992e92f`). TodoCore 885/0 (52 übersprungen), Mac 145/0, Runner 195/0.
-- Offen: `DisclosureStateUITests` (iPhone) ist geschrieben, noch nie gelaufen; nur die Server-Schritte sind geprüft.
-- Offen: 152847DF („Filter und Etiketten“ bei größter Schrift) noch nicht untersucht, Bilder, TestFlight.
-- Blocker: Xcode wurde am 17.12. auf 27.3 aktualisiert, die System-Komponenten fehlen (`xcodebuild -checkFirstLaunchStatus` = 69, CoreSimulator 1174.21 statt 1215.3). Simulator-Befehle hängen; Mac-Tests laufen. Braucht Admin-Rechte (ans Brain gemeldet).
+- C98E4DD3: „Erledigt“ (Projektseite) und „Aktivität“ (Kartenfenster) melden VoiceOver „ausgeklappt“/„eingeklappt“ (vorhandene Texte `now.block.*`). Test zuerst rot (`0f3da3a` Mac, `DisclosureStateMacTests`), dann grün (`992e92f`); iPhone `DisclosureStateUITests` ebenfalls ohne Fix rot, mit Fix grün.
+- 152847DF: Ursache war die Anruf-Leiste, die bei größter Schrift „Filter und Etiketten“ verdeckte. Ihre Schrift wächst jetzt nur bis `accessibility1` (Entscheidung 17.12.). `PlanControlsUITests` zuerst rot, dann grün (prüft Überdeckung und Antippen).
+- Geprüft: TodoCore 885/0 (52 übersprungen), Mac 145/0, Runner 195/0, iPhone-UI 72 Tests der betroffenen Klassen, 23 übersprungen, 0 Fehler (nicht die volle UI-Suite).
+- Nicht geprüft: VoiceOver-Ansage am echten Gerät, iPad.
 - Nebenbefund, nicht geändert: Steht „Erledigte anzeigen“ an (Standard), ist der Abschnitt immer offen und der Klappknopf „Erledigt“ bewirkt nichts.
 
 ## 17.12.2026 – Keine Schlüsselbund-Abfragen mehr durch Agenten-Builds (162EDA41, f-b69e3867)
