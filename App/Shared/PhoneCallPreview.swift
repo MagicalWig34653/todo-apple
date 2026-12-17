@@ -40,7 +40,7 @@ private struct PreviewBackend: PhoneBackend {
     /// A conversation about one question only (card 18ADA170): the agenda has exactly one entry.
     var focused = false
 
-    func startPhoneCall(focus: PhoneFocus?) async throws -> PhoneStart {
+    func startPhoneCall(focus: PhoneFocus?, callID _: UUID?) async throws -> PhoneStart {
         if scene == "connecting" { try await Task.sleep(for: .seconds(600)) }
         if scene == "failure" { throw APIError.notFound }
         if scene == "notallowed" { throw APIError.forbidden(reason: nil) }
@@ -90,9 +90,10 @@ private struct PreviewBackend: PhoneBackend {
     }
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws {}
     func endPhoneCall(_ id: UUID) async throws {}
+    func reportPhoneTurn(call: UUID, timing: PhoneTurnTiming) async throws {}
 }
 
-@MainActor private final class SilentAudio: PhoneAudio {
+@MainActor final class SilentAudio: PhoneAudio {
     func start(onChunk: @escaping @Sendable (Data) -> Void) async throws {}
     func play(_ pcm: Data) {}
     func flush() {}

@@ -1,4 +1,5 @@
 import Foundation
+import TodoDates
 
 public struct HealthResponse: Codable, Sendable, Equatable {
     public let status: String
@@ -181,15 +182,7 @@ public struct APIClient: Sendable {
 
     static let decoder: JSONDecoder = {
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .custom { decoder in
-            let raw = try decoder.singleValueContainer().decode(String.self)
-            let plain = ISO8601DateFormatter()
-            let fractional = ISO8601DateFormatter()
-            fractional.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            // Fractional first: the plain formatter may accept a fractional string and silently drop the fraction (message order needs milliseconds).
-            if let date = fractional.date(from: raw) ?? plain.date(from: raw) { return date }
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "bad date \(raw)"))
-        }
+        decoder.dateDecodingStrategy = .serverDate
         return decoder
     }()
 

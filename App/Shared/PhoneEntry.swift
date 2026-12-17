@@ -25,6 +25,8 @@ final class PhoneEntry {
 
     private var focus: PhoneFocus?
     private var consented = false
+    /// The card of an answered call that waits for the consent question (card EE26B1A2).
+    private var waitingCard: (() -> Void)?
     private var shown: PhoneCall?
     private let consent = UserDefaultsVoiceConsentStore()
 
@@ -44,6 +46,14 @@ final class PhoneEntry {
     /// Own consent: unlike voice messages (processed on the Mac), a call goes to OpenAI.
     private func consentServer(_ app: AppModel) -> String { "\(app.client?.baseURL.absoluteString ?? "")|gespraech2" }
 
+    private func consentGiven(_ user: UUID, _ app: AppModel) -> Bool {
+        #if DEBUG
+        // UI tests: a given consent stays on the simulator; `TODO_DEBUG_PHONE_CONSENT=ask` shows the sheet again.
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_PHONE_CONSENT"] == "ask" { return false }
+        #endif
+        return consent.isGranted(account: user, server: consentServer(app))
+    }
+
     func load(_ app: AppModel) async {
         let status: PhoneAccount? = if let testStatus { testStatus } else { try? await app.client?.phoneAccount() }
         guard let status else { return }
@@ -57,7 +67,7 @@ final class PhoneEntry {
         Task { await load(app) }
         guard state == .ready else { explain = state; return }
         guard let user = testAccount ?? app.user?.id else { return }
-        if consent.isGranted(account: user, server: consentServer(app)) { begin(app) } else { askConsent = true }
+        if consentGiven(user, app) { begin(app) } else { askConsent = true }
     }
 
     func accept(_ app: AppModel) {
@@ -67,17 +77,54 @@ final class PhoneEntry {
         consented = true
     }
 
-    /// The call starts after the consent sheet is gone; two presentations cannot overlap.
-    func sheetClosed(_ app: AppModel) {
-        guard consented else { return }
-        consented = false
-        Task { try? await Task.sleep(for: .milliseconds(600)); begin(app) }
+    /// Shows the card of a call without a conversation. While the consent is still being asked nothing has failed
+    /// yet: the card then comes only if it is refused or the conversation cannot start (card EE26B1A2).
+    func showWhenFailed(_ card: @escaping () -> Void) {
+        if askConsent { waitingCard = card } else { card() }
     }
 
-    func begin(_ app: AppModel) {
+    /// The call starts after the consent sheet is gone; two presentations cannot overlap.
+    func sheetClosed(_ app: AppModel) {
+        let card = waitingCard
+        waitingCard = nil
+        guard consented else { card?(); return }
+        consented = false
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))
+            begin(app)
+            guard let card else { return }
+            if let phone = call {
+                await phone.start()  // joins the start of the screen
+                while phone.state.phase == .connecting { try? await Task.sleep(for: .milliseconds(100)) }
+                guard phone.failure != nil else { return }
+            }
+            card()
+        }
+    }
+
+    /// May a conversation start without another tap: the right is there, the limit not reached, the consent given.
+    /// Otherwise `open` shows what the button would show (consent sheet or explanation). For an answered call (card 6135A4BD).
+    func ready(_ app: AppModel) async -> Bool {
+        await load(app)
+        app.callLog.dismiss()  // a new call replaces the card of an earlier one
+        if state == .ready, let user = testAccount ?? app.user?.id ?? app.cachedUser?.id, consentGiven(user, app) { return true }
+        open(app)
+        return false
+    }
+
+    /// `callID`: the answered server call (card 6B48648C); the button has none.
+    func begin(_ app: AppModel, systemAudio: Bool = false, callID: UUID? = nil) {
         if let testCall { call = testCall(focus) }
-        else if let client = app.client { call = PhoneCall(backend: client, audio: PhoneAudioEngine(), focus: focus) }
+        else if let client = app.client { call = PhoneCall(backend: client, audio: audio(systemAudio), focus: focus, callID: callID) }
         shown = call
+    }
+
+    private func audio(_ systemAudio: Bool) -> any PhoneAudio {
+        #if DEBUG
+        // UI tests against a real server: the simulator's audio unit times out and aborts the app.
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_PHONE_SILENT"] == "1" { return SilentAudio() }
+        #endif
+        return PhoneAudioEngine(systemManaged: systemAudio)
     }
 
     /// Konzept Szene 05: after a call that hit the limit, #brain says so above the text field.
@@ -229,7 +276,7 @@ struct PhoneEntryExplanation: View {
             Button(action: write) { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
                 .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.entry.write")
             Button(action: close) { Text("phone.entry.close").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
-                .buttonStyle(.bordered)
+                .buttonStyle(.bordered).accessibilityIdentifier("phone.entry.close")
         }
         .controlSize(.large)
         .padding(Space.l)

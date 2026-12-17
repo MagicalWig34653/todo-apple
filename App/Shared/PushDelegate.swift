@@ -186,6 +186,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotificationDelegate.shared.install()
+        #if DEBUG
+        DebugLaunch.deliverLaunchPushIfRequested()
+        #endif
     }
 
     func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

@@ -1,4 +1,5 @@
 import Foundation
+import TodoDates
 
 // MARK: Log file
 
@@ -27,7 +28,7 @@ public final class RunnerLogFile: @unchecked Sendable {
             if !FileManager.default.fileExists(atPath: url.path) {
                 FileManager.default.createFile(atPath: url.path, contents: nil, attributes: [.posixPermissions: 0o600])
             }
-            let line = "\(ISO8601DateFormatter().string(from: date)) \(redactor.redact(message).replacingOccurrences(of: "\n", with: " "))\n"
+            let line = "\(ISODate.string(date)) \(redactor.redact(message).replacingOccurrences(of: "\n", with: " "))\n"
             guard let handle = try? FileHandle(forWritingTo: url) else { return }
             defer { try? handle.close() }
             _ = try? handle.seekToEnd()
@@ -122,12 +123,16 @@ public struct RunnerCLI: Sendable {
     Verwendung: todo-runner <Befehl>
       pair <Server-URL> <Code>           Gerät mit dem Einmalcode aus der App koppeln (Token landet im Schlüsselbund)
       approve <Ordner> [Repository-UUID] Ordner freigeben (gibt die Repository-UUID aus)
-      bindings                           Bindings dieses Geräts beim Server anzeigen
+      revoke <Repository-UUID>           Ordnerfreigabe und Validierungsbefehl auf diesem Mac entfernen
+      unpair                             Kopplung dieses Macs vergessen (Token und Konfiguration)
+      bindings [--json]                  Bindings dieses Geräts beim Server anzeigen
       status [--json]                    Kopplung und lokale Läufe anzeigen
+      pause | resume                     Annahme neuer Aufträge anhalten bzw. wieder starten
+      cancel <Lauf-UUID>                 Laufenden oder unklaren Lauf auf diesem Mac abbrechen
       run                                Runner dauerhaft starten (Abfrage, Heartbeat, Claude-Start)
       run-once                           Höchstens einen Auftrag annehmen, abarbeiten und beenden
       logs [-n Anzahl]                   Letzte Zeilen des Runner-Logs anzeigen
-      doctor                             Einrichtung prüfen (claude-CLI, Kopplung, Server, Ordner)
+      doctor [--json]                    Einrichtung prüfen (claude-CLI, Kopplung, Server, Ordner)
       launchd-plist [--label L]          LaunchAgent-Plist ausgeben (wird nicht installiert)
       release <Lauf-UUID>                Unklaren Lauf nach manueller Prüfung freigeben
       validation <Repository-UUID|Ordner> [--timeout Sekunden] -- <Programm> [Argumente…]
@@ -206,9 +211,18 @@ public struct RunnerCLI: Sendable {
             let key = try allowlist.approve(folder: URL(fileURLWithPath: args[1]),
                                             repositoryKey: args.count == 3 ? UUID(uuidString: args[2]) : nil)
             context.out("Ordner freigegeben. Repository-UUID: \(key.uuidString.lowercased())")
+        case "revoke":
+            guard args.count == 2, let key = UUID(uuidString: args[1]) else { throw RunnerError.invalidConfiguration }
+            try allowlist.revoke(key)
+            try LocalCommands(directory: context.directory).setValidation(nil, for: key)
+            context.out("Freigabe auf diesem Mac entfernt.")
+        case "unpair":
+            try RunnerConfig.delete(from: context.directory, secrets: context.secrets)
+            context.out("Kopplung auf diesem Mac entfernt.")
         case "bindings":
             let config = try loadConfig()
             let bindings = try await context.makeServer(config.baseURL, config.token).bindings()
+            if args.contains("--json") { try printJSON(try report(bindings)); break }
             if bindings.isEmpty { context.out("Keine Bindings für dieses Gerät.") }
             for binding in bindings {
                 context.out("\(binding.id.uuidString.lowercased())\t\(binding.repositoryKey.uuidString.lowercased())\t\(binding.label)")
@@ -216,6 +230,16 @@ public struct RunnerCLI: Sendable {
         case "validation": try configureValidation(Array(args.dropFirst()))
         case "budget": try configureBudget(Array(args.dropFirst()))
         case "status": try status(json: args.contains("--json"))
+        case "pause":
+            try LocalControl(directory: context.directory).pause()
+            context.out("Annahme angehalten. Laufende Aufträge arbeiten zu Ende.")
+        case "resume":
+            try LocalControl(directory: context.directory).resume()
+            context.out("Neue Aufträge werden wieder angenommen.")
+        case "cancel":
+            guard args.count == 2, let id = UUID(uuidString: args[1]) else { throw RunnerError.invalidConfiguration }
+            try LocalControl(directory: context.directory).requestCancel(id)
+            context.out("Abbruch vorgemerkt; der laufende Runner beendet den Auftrag.")
         case "run":
             let config = try loadConfig()
             let runner = try makeRunner(config: config)
@@ -254,7 +278,7 @@ public struct RunnerCLI: Sendable {
         case "voice-status": return await voiceStatus()
         case "voice-once": return try await voiceOnce(Array(args.dropFirst()))
         case "assistant-once": return try await assistantOnce(Array(args.dropFirst()))
-        case "doctor": return await doctor()
+        case "doctor": return try await doctor(json: args.contains("--json"))
         case "launchd-plist":
             var label = "de.todo.runner"
             if let index = args.firstIndex(of: "--label") {
@@ -385,17 +409,13 @@ public struct RunnerCLI: Sendable {
     }
 
     private func status(json: Bool) throws {
-        if json {
-            let encoder = JSONEncoder(); encoder.outputFormatting = [.prettyPrinted, .sortedKeys]; encoder.dateEncodingStrategy = .iso8601
-            let runs = try LocalStateStore.readRuns(in: context.directory)
-            context.out(String(decoding: try encoder.encode(runs), as: UTF8.self))
-            return
-        }
+        if json { try printJSON(statusReport()); return }
         if RunnerConfig.exists(in: context.directory), let config = try? RunnerConfig.load(from: context.directory, secrets: context.secrets) {
             context.out("Gekoppelt mit \(config.baseURL.absoluteString) als Gerät \(config.deviceID.uuidString.lowercased()).")
         } else {
             context.out("Nicht gekoppelt (oder Token fehlt). `todo-runner pair <Server-URL> <Code>` ausführen.")
         }
+        if LocalControl(directory: context.directory).pausedSince != nil { context.out("Annahme angehalten (`todo-runner resume`).") }
         context.out("Fähigkeit assistent: \(assistantCapabilities().isEmpty ? "wird NICHT gemeldet (claude-CLI fehlt)" : "wird gemeldet")")
         guard FileManager.default.fileExists(atPath: context.directory.path) else { return }
         let runs = try LocalStateStore.readRuns(in: context.directory).sorted { $0.runID.uuidString < $1.runID.uuidString }
@@ -407,6 +427,40 @@ public struct RunnerCLI: Sendable {
         for (key, command) in try commands.validations().sorted(by: { $0.key.uuidString < $1.key.uuidString }) {
             let name = entries[key].map { URL(fileURLWithPath: $0).lastPathComponent } ?? key.uuidString.lowercased()
             context.out("Validierung (\(name)): \(Self.commandText(command))")
+        }
+    }
+
+    // MARK: JSON
+
+    private func printJSON(_ value: some Encodable) throws {
+        let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]; encoder.dateEncodingStrategy = .iso8601
+        context.out(String(decoding: try encoder.encode(value), as: UTF8.self))
+    }
+
+    private func statusReport() throws -> StatusReport {
+        // No Keychain access needed: URL and device ID are in config.json.
+        let config = RunnerConfig.exists(in: context.directory)
+            ? try? RunnerConfig.load(from: context.directory, secrets: context.secrets) : nil
+        let runs = try LocalStateStore.readRuns(in: context.directory)
+        func text(_ id: UUID) -> String { id.uuidString.lowercased() }
+        return StatusReport(
+            paired: config != nil, server: config?.baseURL.absoluteString, deviceID: config.map { text($0.deviceID) },
+            pausedSince: LocalControl(directory: context.directory).pausedSince,
+            runs: runs.sorted { $0.leaseUntil > $1.leaseUntil }.prefix(50).map { run in
+                StatusReport.RunReport(runID: text(run.runID), jobID: text(run.job.id), taskID: text(run.job.taskID),
+                                       projectID: text(run.job.projectID), bindingID: text(run.job.bindingID),
+                                       phase: run.phase.rawValue, folder: run.folder, note: run.note,
+                                       leaseUntil: run.leaseUntil, steps: run.steps ?? [])
+            })
+    }
+
+    private func report(_ bindings: [Binding]) throws -> [BindingReport] {
+        let folders = (try? allowlist.entries()) ?? [:]
+        let validations = (try? commands.validations()) ?? [:]
+        return bindings.map {
+            BindingReport(id: $0.id.uuidString.lowercased(), projectID: $0.projectID.uuidString.lowercased(),
+                          repositoryKey: $0.repositoryKey.uuidString.lowercased(), label: $0.label,
+                          folder: folders[$0.repositoryKey], validation: validations[$0.repositoryKey]?.argv.joined(separator: " "))
         }
     }
 
@@ -492,8 +546,13 @@ public struct RunnerCLI: Sendable {
         return checks
     }
 
-    private func doctor() async -> Int32 {
+    private func doctor(json: Bool) async throws -> Int32 {
         let checks = await runChecks()
+        if json {
+            struct Report: Encodable { var level, title, detail: String }
+            try printJSON(checks.map { Report(level: $0.level.rawValue, title: $0.title, detail: $0.detail) })
+            return checks.contains { $0.level == .error } ? 1 : 0
+        }
         for check in checks { context.out("[\(check.level.rawValue)] \(check.title): \(check.detail)") }
         let errors = checks.filter { $0.level == .error }.count, warnings = checks.filter { $0.level == .warning }.count
         context.out(errors == 0 ? "Ergebnis: bereit (\(warnings) Warnung(en))." : "Ergebnis: \(errors) Fehler, \(warnings) Warnung(en).")

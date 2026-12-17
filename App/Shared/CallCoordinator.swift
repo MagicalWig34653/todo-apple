@@ -6,18 +6,58 @@ import Intents
 import PushKit
 import TodoCore
 
-/// Seam to the T2-U conversation (card 48BD0E19). When this was built the conversation lived on the branch
-/// k8/t2u-app-fragen and was not on main; it connects here by setting `CallCoordinator.shared.conversation`.
-/// Until then answering reports the call as missed (so the brain writes its matter as text), ends it and shows the call
-/// with its reason on top of the brain thread; calling back shows the latest call there (docs/STATUS.md).
+/// Seam between CallKit and the conversation (`PhoneCallConversation`). If it throws, the call is reported as missed
+/// (so the brain writes its matter as text), ended and shown with its reason on top of the brain thread.
 @MainActor protocol CallConversationStarting: AnyObject {
     /// Starts the conversation with the brain. `callID` is the server call that rang (nil: callback from the recents);
     /// the conversation hands it to the server (Frage 686E9F8C). Throws if it cannot start.
     func startConversation(call: UUID, callID: UUID?) async throws
     /// The person hung up (or CallKit reset).
     func endConversation(call: UUID) async
-    /// CallKit activated the call's audio session: only now may the conversation start its audio engine.
-    func audioSessionDidActivate()
+    /// CallKit activated (deactivated) the call's audio session: only while active may the conversation start its audio engine.
+    func audioSession(active: Bool)
+}
+
+/// The conversation of an answered call or a callback (card 6135A4BD): the same `PhoneCall` and screen as the button
+/// "Mit dem Brain sprechen". An answered call hands its `callID` to the server, so the brain knows why it called.
+@MainActor final class PhoneCallConversation: CallConversationStarting {
+    private var current: UUID?
+    private var running: PhoneCall?
+    private var audioActive = false
+
+    func startConversation(call: UUID, callID: UUID?) async throws {
+        current = call
+        // A push may have launched the app without a window: the stored session is enough, no need to wait for one.
+        guard let app = CallCoordinator.shared.model, app.client != nil else { throw CancellationError() }
+        await app.phone.call?.end()   // one conversation at a time
+        guard await app.phone.ready(app) else { throw CancellationError() }
+        for _ in 0..<100 where !audioActive { try await Task.sleep(for: .milliseconds(100)) }
+        // Hung up meanwhile: nothing opens.
+        guard audioActive, current == call else { throw CancellationError() }
+        app.phone.begin(app, systemAudio: true, callID: callID)
+        guard let phone = app.phone.call else { throw CancellationError() }
+        running = phone
+        phone.onEnd = { [weak phone] in CallCoordinator.shared.conversationEnded(call: call, failed: phone?.failure != nil) }
+        // Started here, not only by the screen: on a locked iPhone no screen appears.
+        await phone.start()
+        // "answered" counts only once the server talks.
+        for _ in 0..<300 where phone.state.phase == .connecting { try await Task.sleep(for: .milliseconds(100)) }
+        guard phone.state.phase != .connecting, phone.state.phase != .ended else {
+            if phone.failure == nil { await phone.end() }
+            throw CancellationError()
+        }
+    }
+
+    func endConversation(call: UUID) async {
+        guard current == call else { return }
+        current = nil
+        guard let phone = running else { return }
+        running = nil
+        await phone.end()
+        if let entry = CallCoordinator.shared.model?.phone, entry.call === phone { entry.call = nil }
+    }
+
+    func audioSession(active: Bool) { audioActive = active }
 }
 
 /// PushKit and CallKit around the pure `CallKitLedger` (TodoCore, card 20B90D05): registers the VoIP token with the
@@ -28,8 +68,7 @@ final class CallCoordinator: NSObject {
 
     /// Set by `TodoApp` before any VoIP push can arrive (a VoIP push may launch the app in the background).
     weak var model: AppModel?
-    /// The T2-U conversation; nil until 48BD0E19 is on main (see `CallConversationStarting`).
-    var conversation: (any CallConversationStarting)?
+    let conversation: any CallConversationStarting = PhoneCallConversation()
 
     private(set) var ledger = CallKitLedger()
     private var registration = PushRegistrationState()
@@ -114,12 +153,20 @@ final class CallCoordinator: NSObject {
     #if DEBUG
     /// `TODO_DEBUG_VOIP_ACTION` (simulator UI tests): rings without CallKit, then answers or declines through the same
     /// ledger transitions as `CXAnswerCallAction` / `CXEndCallAction`; anything else leaves it ringing until the timeout.
+    func debugCallBack(handle: String?) {
+        simulatesCallKit = true
+        conversation.audioSession(active: true)
+        callBack(handle: handle)
+    }
+
     func debugRing(_ dictionary: [AnyHashable: Any], action: String) {
         simulatesCallKit = true
         let call = UUID()
         perform(ledger.voipPush(VoIPCallPayload(dictionary: dictionary), call: call)[...])
         switch action {
-        case "answer": perform((ledger.answer(call, canConverse: conversation != nil) ?? [])[...])
+        case "answer":
+            conversation.audioSession(active: true)  // no CallKit, so nobody else activates it
+            perform((ledger.answer(call) ?? [])[...])
         case "decline": perform((ledger.end(call) ?? [])[...])
         default: break
         }
@@ -135,7 +182,7 @@ final class CallCoordinator: NSObject {
     }
 
     func callBack(handle: String?) {
-        guard let effects = ledger.callback(handle: handle, call: UUID(), canConverse: conversation != nil) else { return }
+        guard let effects = ledger.callback(handle: handle, call: UUID()) else { return }
         perform(effects[...])
     }
 
@@ -182,33 +229,39 @@ final class CallCoordinator: NSObject {
             Task { await startConversation(call: call, callID: callID) }
         case .endConversation(let call):
             cancelTimeout(call)
-            if let conversation { Task { await conversation.endConversation(call: call) } }
+            Task { await conversation.endConversation(call: call) }
         case .requestStart(let call, let handle):
+            #if DEBUG
+            if simulatesCallKit { perform((ledger.startOutgoing(call) ?? [])[...]); break }
+            #endif
             let action = CXStartCallAction(call: call, handle: CXHandle(type: .generic, value: handle))
             controller.request(CXTransaction(action: action)) { error in
                 guard error != nil else { return }
                 Task { @MainActor in self.perform((self.ledger.end(call) ?? [])[...]) }
             }
         case .reportOutgoing(let call, let callerName):
+            #if DEBUG
+            if simulatesCallKit { break }
+            #endif
             provider.reportCall(with: call, updated: update(callerName: callerName))
             provider.reportOutgoingCall(with: call, startedConnectingAt: nil)
         case .reportConnected(let call):
+            #if DEBUG
+            if simulatesCallKit { break }
+            #endif
             provider.reportOutgoingCall(with: call, connectedAt: nil)
         case .showCall(let callID):
             guard let model else { break }
-            model.path = []
-            model.selection = .brain
-            model.callLog.show(callID: callID, app: model)
+            model.phone.showWhenFailed {
+                model.path = []
+                model.selection = .brain
+                model.callLog.show(callID: callID, app: model)
+            }
         }
         perform(rest, pushCompletion: pushCompletion)
     }
 
     private func startConversation(call: UUID, callID: UUID?) async {
-        guard let conversation else {
-            // The conversation went away between answering and starting: same as failing to start (missed, shows the call).
-            perform(ledger.conversationEnded(call, failed: true)[...])
-            return
-        }
         do {
             try await conversation.startConversation(call: call, callID: callID)
             perform(ledger.conversationStarted(call)[...])
@@ -272,7 +325,7 @@ extension CallCoordinator: CXProviderDelegate {
     }
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
-        MainActor.assumeIsolated { fulfil(action, ledger.answer(action.callUUID, canConverse: conversation != nil)) }
+        MainActor.assumeIsolated { fulfil(action, ledger.answer(action.callUUID)) }
     }
 
     nonisolated func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
@@ -284,7 +337,11 @@ extension CallCoordinator: CXProviderDelegate {
     }
 
     nonisolated func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
-        MainActor.assumeIsolated { conversation?.audioSessionDidActivate() }
+        MainActor.assumeIsolated { conversation.audioSession(active: true) }
+    }
+
+    nonisolated func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+        MainActor.assumeIsolated { conversation.audioSession(active: false) }
     }
 
     private func fulfil(_ action: CXCallAction, _ effects: [CallKitEffect]?) {

@@ -44,6 +44,16 @@ enum DebugWindowShots {
             try? await Task.sleep(for: .milliseconds(500))
             if let t = m.tasks.first(where: { $0.projectID == m.selectedProjectID }) ?? m.tasks.first { m.path = [t] }
         },
+        // Card BE8064D1 (review files on the Mac): the task "Angebot Küche" of LiveReviewFilesTests.testSeedReviewFiles; run with
+        // TODO_DEBUG_WINDOW_ONLY=reviewfiles and VERIFY_SCREENS=reviewfiles (scripts/mac-review-files-e2e.sh).
+        Step(key: "reviewfiles", item: nil, offset: nil) { m in
+            m.path = []; m.selection = .search
+            try? await Task.sleep(for: .milliseconds(500))
+            if let p = m.projects.first(where: { $0.name == "Küche" }) { m.selectedProjectID = p.id }
+            try? await Task.sleep(for: .seconds(1))
+            if let t = m.tasks.first(where: { $0.title == "Angebot Küche" }) { m.path = [t] }
+            try? await Task.sleep(for: .seconds(3))
+        },
         // Card 9D7426AB (tab Chat); seed TODO_LIVE_SEED_CHAT, run with TODO_DEBUG_WINDOW_ONLY=chat and TODO_DEBUG_PROJECT_TAB=chat
         Step(key: "chat", item: nil, offset: nil) { m in
             m.path = []; m.selection = .search
@@ -132,45 +142,12 @@ enum DebugWindowShots {
         // Card 5483B935 (filter of the project overview); run with TODO_DEBUG_WINDOW_ONLY=ueberblick,ueberblick-leer
         Step(key: "ueberblick", item: nil, offset: nil) { m in await overview(m, OverviewFilter(status: "open")) },
         Step(key: "ueberblick-leer", item: nil, offset: nil) { m in await overview(m, OverviewFilter(due: .today, text: "gibt es nicht")) },
-        // Card 65124E26 (time display like the PWA); seed `LiveZeitanzeigeTests.testSeedZeitanzeige`, run with TODO_DEBUG_WINDOW_ONLY=zeit-board
-        Step(key: "zeit-board", item: nil, offset: nil) { m in
-            m.path = []; m.selection = .search
-            try? await Task.sleep(for: .milliseconds(500))
-            if let p = m.projects.first(where: { $0.name == "Zeitanzeige" }) { m.selectedProjectID = p.id }
-        },
     ]
 
     private static func overview(_ m: AppModel, _ filter: OverviewFilter) async {
         guard let p = m.projects.first(where: { $0.name == "Website-Relaunch" }) ?? m.tree.first?.project else { return }
         m.path = []; m.overviewFilters[p.id] = filter; m.selection = .projectCommandCenter(p.id)
         try? await Task.sleep(for: .seconds(2))
-    }
-
-    /// `TODO_DEBUG_ZEIT_DETAIL=<dir>` (card 65124E26): the real task detail (a sheet in the app, which the window render does not
-    /// capture) of the seeded cards, in an off-screen hosting window, light and dark.
-    private static func renderDetails(model: AppModel, dir: String) async {
-        let out = URL(fileURLWithPath: dir)
-        try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
-        for (key, title) in [("frage", "Frage beantwortet"), ("review", "Review offen")] {
-            guard let task = model.tasks.first(where: { $0.title == title }) else { continue }
-            for dark in [false, true] {
-                let view = NavigationStack { TaskDetailView(task: task) }
-                    .environment(model).environment(TaskMeta()).tint(.brand)
-                    .environment(\.colorScheme, dark ? .dark : .light).preferredColorScheme(dark ? .dark : .light)
-                let host = NSHostingView(rootView: view)
-                host.frame = CGRect(x: 0, y: 0, width: 560, height: 900)
-                let window = NSWindow(contentRect: host.frame, styleMask: [.titled], backing: .buffered, defer: false)
-                window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
-                window.contentView = host
-                host.layoutSubtreeIfNeeded()
-                try? await Task.sleep(for: .seconds(5))
-                host.layoutSubtreeIfNeeded()
-                guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { continue }
-                host.cacheDisplay(in: host.bounds, to: rep)
-                try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent("mac-detail-\(key)-\(dark ? "dunkel" : "hell").png"))
-                window.contentView = nil
-            }
-        }
     }
 
     /// A new conversation in the column of the project "Todolino"; with a question it waits until its message matches.
@@ -200,29 +177,38 @@ enum DebugWindowShots {
 
     /// `TODO_DEBUG_WINDOW_ONLY=a,b`: only these steps.
     private static var activeSteps: [Step] {
-        // "zeit-board" needs its own seed (LiveZeitanzeigeTests): without it the step only repeats "Suche" under another name.
-        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { $0.key != "zeit-board" && !$0.key.hasPrefix("assistant") && !$0.key.hasPrefix("ueberblick") } }
+        guard let only = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ONLY"] else { return steps.filter { !$0.key.hasPrefix("assistant") && !$0.key.hasPrefix("ueberblick") && $0.key != "reviewfiles" } }
         let keys = only.split(separator: ",").map(String.init)
         return steps.filter { keys.contains($0.key) }
     }
 
+    private static var started = false
+
     static func run(model: AppModel) async {
-        guard let dir else { return }
+        // The harness window hosts its own `RootView`, whose `.task` calls `start()` again: only the first run drives the window.
+        guard let dir, !started else { return }
+        started = true
         let out = URL(fileURLWithPath: dir)
         try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
         // Card 5B57CF02: the link todolino://frage/<id>. COLD=1 hands it over before sign-in (app started by the link).
         let link = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_LINK"].flatMap(URL.init(string:))
         let cold = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_LINK_COLD"] == "1"
         if let link, cold { model.openExternal(link) }
-        for _ in 0..<150 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
-        guard model.phase == .signedIn else { fputs("window shots: not signed in\n", stderr); exit(3) }
-        await model.reload()
-        await model.reloadTeams()
-
-        if let dir = ProcessInfo.processInfo.environment["TODO_DEBUG_ZEIT_DETAIL"] { await renderDetails(model: model, dir: dir); exit(0) }
+        // A cold start by a notification tap: the window is there from the start, as the `WindowGroup`'s is.
+        let coldPush = ProcessInfo.processInfo.environment["TODO_DEBUG_COLD_PUSH"] != nil
+        if !coldPush {
+            for _ in 0..<150 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
+            guard model.phase == .signedIn else { fputs("window shots: not signed in\n", stderr); exit(3) }
+            await model.reload()
+            await model.reloadTeams()
+        }
 
         let size = CGSize(width: 1280, height: 820)
-        let controller = NSHostingController(rootView: RootView().environment(model).frame(width: size.width, height: size.height))
+        // TODO_DEBUG_WINDOW_ACTIVE=1: draw the controls as in a window the user works in. The never-key offscreen window otherwise
+        // renders them in the inactive style (grey "Wählen", "Fertig", "Assistent"), which is not what the running app looks like.
+        let active = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ACTIVE"] == "1"
+        let root = RootView().environment(model).environment(\.controlActiveState, active ? .key : .inactive).frame(width: size.width, height: size.height)
+        let controller = NSHostingController(rootView: root)
         let window = OffscreenWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.contentViewController = controller
         window.isReleasedWhenClosed = false
@@ -243,8 +229,18 @@ enum DebugWindowShots {
             exit(0)
         }
 
+        if coldPush {
+            await runColdPush(model: model, window: window, out: out)
+            exit(0)
+        }
+
         if let file = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_PUSHES"] {
             await runPushes(file: file, model: model, window: window, out: out)
+            exit(0)
+        }
+
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_FORYOU"] == "1" {
+            await runForYou(model: model, window: window, out: out)
             exit(0)
         }
 
@@ -359,6 +355,32 @@ enum DebugWindowShots {
         }
     }
 
+    /// The app was started by the tap (`DebugLaunch.deliverLaunchPushIfRequested`): wait until the chat is open, record it.
+    private static func runColdPush(model: AppModel, window: NSWindow, out: URL) async {
+        let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
+        window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
+        for _ in 0..<300 where model.debugOpenedConversation == nil { try? await Task.sleep(for: .milliseconds(100)) }
+        // The test delays the chat messages: one picture while they are still loading, one when they are there.
+        try? await Task.sleep(for: .seconds(1))
+        window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+        _ = capture(window: window, name: "mac-push-chat-kalt-laden-\(scheme).png", to: out, step: Step(key: "chat-kalt-laden", item: nil, offset: nil) { _ in }, scheme: scheme)
+        try? await Task.sleep(for: .seconds(12))
+        window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+        let png = "mac-push-chat-kalt-\(scheme).png"
+        _ = capture(window: window, name: png, to: out, step: Step(key: "chat-kalt", item: nil, offset: nil) { _ in }, scheme: scheme)
+        let report: [String: Any] = [
+            "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
+            "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
+            "delegateInstalled": DebugLaunch.launchPushState?.delegateInstalled ?? false,
+            "phaseAtDelivery": DebugLaunch.launchPushState?.phase ?? "not delivered",
+            "selection": String(describing: model.selection), "openedConversation": model.debugOpenedConversation?.uuidString ?? "",
+            "notice": model.noticeKey ?? "", "file": png,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: out.appendingPathComponent("report-cold-\(scheme).json"))
+        }
+    }
+
     /// `TODO_DEBUG_WINDOW_PUSHES=<json file>` (card D97C4918): `[{"name":..,"payload":{server push payload}}]`. Each push is
     /// handed to the real `NotificationDelegate` while the window shows the search screen; `report.json` records where the
     /// model ended up and the window is captured once per push and colour scheme.
@@ -372,7 +394,12 @@ enum DebugWindowShots {
                 guard let name = entry["name"] as? String, let payload = entry["payload"] as? [String: Any],
                       let json = try? JSONSerialization.data(withJSONObject: payload) else { continue }
                 model.path = []; model.confirmationFocus = nil; model.selection = .search
+                model.debugOpenedConversation = nil
                 try? await Task.sleep(for: .seconds(1))
+                if name == "chat" {   // card 14B4D9C5: the state before the tap, for the before/after pair
+                    window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+                    _ = capture(window: window, name: "mac-push-chat-vorher-\(dark ? "dark" : "light").png", to: out, step: Step(key: "chat-vorher", item: nil, offset: nil) { _ in }, scheme: dark ? "dark" : "light")
+                }
                 DispatchQueue.global(qos: .userInitiated).async {
                     guard let info = (try? JSONSerialization.jsonObject(with: json)) as? [String: Any] else { return }
                     DebugLaunch.deliver(info, only: "didReceive")
@@ -384,6 +411,8 @@ enum DebugWindowShots {
                 results.append([
                     "name": name, "file": png, "selection": String(describing: model.selection),
                     "task": model.path.last?.title ?? "", "taskID": model.path.last?.id.uuidString ?? "",
+                    "conversationRequestConsumed": model.chatConversationRequest == nil,
+                    "openedConversation": model.debugOpenedConversation != nil,
                 ])
             }
         }
@@ -391,6 +420,68 @@ enum DebugWindowShots {
             "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
             "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
             "pushes": results,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: out.appendingPathComponent("report.json"))
+        }
+    }
+
+    /// `TODO_DEBUG_WINDOW_FORYOU=1` (card 08ACA0F2, scripts/mac-foryou-e2e.sh): "Gespräch öffnen" of "Neue Nachrichten an dich" is
+    /// pressed in the real main window, twice (card conversation, project chat); `report.json` records after each press what the
+    /// window shows and what is left on "Für dich". One colour scheme per run, because the first run reads the messages.
+    private static func runForYou(model: AppModel, window: NSWindow, out: URL) async {
+        let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
+        window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
+        // SwiftUI builds its accessibility tree only for an assistive client.
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        var stages: [[String: Any]] = []
+
+        func record(_ stage: String, pressed: Bool = true) {
+            window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+            let png = "mac-foryou-\(stage)-\(scheme).png"
+            _ = capture(window: window, name: png, to: out, step: Step(key: stage, item: nil, offset: nil) { _ in }, scheme: scheme)
+            stages.append([
+                "stage": stage, "file": png, "pressed": pressed, "texts": window.contentView.map { allText($0) } ?? [],
+                "selection": String(describing: model.selection), "requestConsumed": model.chatConversationRequest == nil,
+                "forYou": (model.chatUnread?.forYou ?? []).map(\.key),
+            ])
+        }
+        func show(_ item: SidebarItem) async {
+            model.path = []; model.selection = item
+            try? await Task.sleep(for: .seconds(4))
+        }
+        func press(_ label: String) async -> Bool {
+            var seen: Set<ObjectIdentifier> = []
+            func find(_ any: Any, _ depth: Int) -> NSObject? {
+                guard depth < 60, let node = any as? NSObject, seen.insert(ObjectIdentifier(node)).inserted else { return nil }
+                func get(_ name: String) -> Any? { node.responds(to: Selector(name)) ? node.perform(Selector(name))?.takeUnretainedValue() : nil }
+                if get("accessibilityRole") as? String == "AXButton",
+                   get("accessibilityLabel") as? String == label || get("accessibilityTitle") as? String == label { return node }
+                let children = (get("accessibilityChildren") as? [Any]) ?? []
+                for child in children + ((node as? NSView)?.subviews ?? []) { if let found = find(child, depth + 1) { return found } }
+                return nil
+            }
+            guard let button = window.contentView.flatMap({ find($0, 0) }) else { return false }
+            _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+            try? await Task.sleep(for: .seconds(5))
+            return true
+        }
+
+        await show(.feed)
+        record("1-fuer-dich")
+        let card = await press("Gespräch öffnen: Kuchen bestellen in Gartenfest")
+        record("2-gespraech-karte", pressed: card)
+        await show(.feed)
+        record("3-fuer-dich-gelesen")
+        let project = await press("Gespräch öffnen: Projekt-Chat in Gartenfest")
+        record("4-projekt-chat", pressed: project)
+        await show(.feed)
+        record("5-fuer-dich-leer")
+
+        let report: [String: Any] = [
+            "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
+            "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
+            "stages": stages,
         ]
         if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
             try? data.write(to: out.appendingPathComponent("report.json"))

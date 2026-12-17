@@ -90,6 +90,18 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(MockURLProtocol.seen.last?.url?.path, "/v1/attachments/\(aid)")
     }
 
+    func testMarkSupersededAndValidAgain() async throws {
+        MockURLProtocol.handler = { _ in (200, Data(self.attachmentJSON.utf8)) }
+        for value in [true, false] {
+            let done = try await client.setAttachmentSuperseded(aid, value)
+            XCTAssertEqual(done.filename, "a.png")
+            let sent = try XCTUnwrap(MockURLProtocol.seen.last)
+            XCTAssertEqual(sent.httpMethod, "POST")
+            XCTAssertEqual(sent.url?.path, "/v1/attachments/\(aid)/superseded")
+            XCTAssertEqual(json(sent)["superseded"] as? Bool, value)
+        }
+    }
+
     func testPut502IsRetriedOnce() async throws {
         var puts = 0
         MockURLProtocol.handler = { r in

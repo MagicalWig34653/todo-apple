@@ -523,9 +523,12 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addProjectComment(todolino.id, body: "Zu \(ChatRefs.cardToken(title: accent.title, id: accent.id)): Kann ich die neuen Farben schon sehen?")
             _ = try await a.addComment(taskID: deploy.id, body: "Bitte den Knopf umbenennen.")
             _ = try await f.bob.addComment(taskID: deploy.id, body: "Mache ich.")
+            // Card 76AB13D0: an upload of a person is an entry of the card's conversation, in the chat tab too.
+            _ = try await f.bob.uploadAttachment(taskID: deploy.id, filename: "entwurf.png", mediaType: "image/png",
+                data: Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")!)
             _ = try await f.bob.addComment(taskID: accent.id, body: "Danke, passt.")
             _ = try await f.bob.addComment(taskID: chat.id, body: "Die Mockups sind fertig.")
-            _ = try await f.bob.addComment(taskID: chat.id, body: "Magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
+            _ = try await f.bob.addComment(taskID: chat.id, body: "\(ChatRefs.userToken(name: f.adminUser.displayName, id: f.adminUser.id)) magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
             _ = try await a.askQuestion(taskID: chat.id, prompt: "Soll der Chat auch auf dem Mac im Reiter liegen?", options: ["Ja", "Nein"], blocking: false, agentName: "Claude")
             for key in [ChatThread.projectKey, ChatThread.cardKey(deploy.id), ChatThread.cardKey(accent.id)] { try await a.markChatRead(projectID: todolino.id, key: key) }
             // Abnahme f-f5d4c9d7 (Rollenanfrage): Bob owns "Vereinsfest", Alice may only read there: no field, but a way to ask for the role.
@@ -535,6 +538,16 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addProjectComment(fest.id, body: "Wer druckt die Plakate bis Freitag?")
             _ = try await f.bob.addComment(taskID: poster.id, body: "Der Entwurf liegt im Ordner.")
             for key in [ChatThread.projectKey, ChatThread.cardKey(poster.id)] { try await a.markChatRead(projectID: fest.id, key: key) }
+        }
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_FORYOU"] == "1" {
+            // Card 08ACA0F2: "Neue Nachrichten an dich" lists what concerns Alice: an answer at a card she wrote at and a
+            // mention in the project chat (the newer one, so it comes first).
+            let garden = try await a.createProject(name: "Gartenfest")
+            _ = try await a.setGrant(projectID: garden.id, principalType: .person, principalID: f.bobUser.id, role: .edit)
+            let cake = try await a.createTask(projectID: garden.id, title: "Kuchen bestellen")
+            _ = try await a.addComment(taskID: cake.id, body: "Ich frage beim Bäcker an.")
+            _ = try await f.bob.addComment(taskID: cake.id, body: "Der Bäcker braucht die Anzahl bis Freitag.")
+            _ = try await f.bob.addProjectComment(garden.id, body: "@[\(f.adminUser.displayName)](user:\(f.adminUser.id.uuidString)) bringst du die Bierbänke mit?")
         }
         let token = try XCTUnwrap(try f.adminStore.load())
         try JSONSerialization.data(withJSONObject: ["token": token, "displayName": f.adminUser.displayName]).write(to: URL(fileURLWithPath: out))

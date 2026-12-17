@@ -87,6 +87,9 @@ struct SidebarList: View {
                     row(.tasks, "view.plan", "checklist", .tileGreen, count: model.today.count + meta.overdue.count, id: "sidebar.tasks")
                     row(.projects, "view.projects", "folder.fill", .tileOrange, id: "sidebar.projects")
                     row(.search, "view.search", "magnifyingglass", .tileGray, id: "sidebar.search")
+                    #if os(macOS)
+                    row(.runner, "thismac.title", "cpu", .brand, id: "sidebar.thismac")
+                    #endif
                 }
             }
             if !favoriteProjects.isEmpty {
@@ -320,7 +323,7 @@ struct AccountMenuItems: View {
             Label(model.teamInvitations.isEmpty ? String(localized: "view.teams") : String(localized: "notifications.invitations \(model.teamInvitations.count)"),
                   systemImage: model.teamInvitations.isEmpty ? "person.2" : "person.2.badge.plus")
         }
-        Button { model.selection = .runner } label: { Label("view.runner", systemImage: "terminal") }
+        Button { model.selection = .runner } label: { AgentsView.label }
         Button { showHelp = true } label: { Label("help.title", systemImage: "questionmark.circle") }
         Divider()
         Button("logout", role: .destructive) { Task { await model.logout() } }

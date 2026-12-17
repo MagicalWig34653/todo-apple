@@ -1,3 +1,4 @@
+import TodoDates
 import XCTest
 @testable import TodoCore
 
@@ -108,13 +109,7 @@ final class FeedTests: XCTestCase {
 private extension JSONDecoder {
     static var feed: JSONDecoder {
         let d = JSONDecoder()
-        d.dateDecodingStrategy = .custom { decoder in
-            let raw = try decoder.singleValueContainer().decode(String.self)
-            let f = ISO8601DateFormatter(); f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-            let g = ISO8601DateFormatter()
-            if let date = f.date(from: raw) ?? g.date(from: raw) { return date }
-            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: raw))
-        }
+        d.dateDecodingStrategy = .serverDate
         return d
     }
 }

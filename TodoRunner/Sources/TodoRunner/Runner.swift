@@ -101,6 +101,32 @@ public actor Runner {
     private func persist() throws { try store.save(Array(runs.values)) }
     private var now: Date { settings.now() }
 
+    private var control: LocalControl { LocalControl(directory: store.directory) }
+
+    /// Keeps the newest 100 steps; repeating the last text adds nothing.
+    private func step(_ id: UUID, _ text: String) {
+        guard runs[id] != nil, runs[id]?.steps?.last?.text != text else { return }
+        let entry = RunStep(at: now, text: text)
+        mutate(id) { $0.steps = Array((($0.steps ?? []) + [entry]).suffix(100)) }
+    }
+
+    /// `todo-runner cancel` (also the app's "Auftrag abbrechen" on this Mac). Unclear runs are only released
+    /// once their process is verifiably gone.
+    private func serviceCancelRequests() async {
+        for id in control.cancelRequests() {
+            guard let run = runs[id], run.phase != .closed else { control.clearCancel(id); continue }
+            do {
+                if run.phase == .needsReconciliation {
+                    try await release(runID: id)
+                    step(id, "Abgebrochen")
+                } else if !run.stopRequested {
+                    try await stop(runID: id)
+                }
+                control.clearCancel(id)
+            } catch { lastError = "Cancel deferred: \(error)" }
+        }
+    }
+
     private func mutate(_ id: UUID, _ change: (inout LocalRun) -> Void) {
         guard var run = runs[id] else { return }
         let oldNote = run.note, oldPhase = run.phase
@@ -164,6 +190,7 @@ public actor Runner {
         defer { ticking = false }
         tickBudget = nil
         if !startupDone || !startupPending.isEmpty { try await reconcileAtStart() }
+        await serviceCancelRequests()
         for id in runs.keys.sorted(by: { $0.uuidString < $1.uuidString }) { await service(id) }
         if claim { try await claimNext() }
         updateActivity()
@@ -351,7 +378,9 @@ public actor Runner {
         guard !aggregate.isEmpty, now.timeIntervalSince(progressSent[id] ?? .distantPast) >= settings.progressInterval,
               let current = runs[id], current.phase == .running else { return }
         do {
-            adopt(id, try await server.progress(runID: id, generation: current.generation, text: aggregate.render()))
+            let text = aggregate.render()
+            step(id, aggregate.stepText())
+            adopt(id, try await server.progress(runID: id, generation: current.generation, text: text))
             progressState[id] = ProgressAggregator(); progressSent[id] = now
         } catch let error as RunnerServerError where error.isOwnershipLoss {
             await handleOwnershipLoss(id)
@@ -427,6 +456,13 @@ public actor Runner {
                 }
                 adopt(id, remote)
                 mutate(id) { if $0.outbox.first == step { $0.outbox.removeFirst() } }
+                switch step {
+                case .question: self.step(id, "Wartet auf deine Antwort")
+                case .submit, .submitStep: self.step(id, "Ergebnis gemeldet")
+                case .fail: self.step(id, "Fehlgeschlagen")
+                case .stop: self.step(id, "Abgebrochen")
+                case .checkpoint: break
+                }
             } catch let error as RunnerServerError where error.isOwnershipLoss {
                 await loseLease(id, reason: "Publish rejected (\(error)).")
                 return
@@ -446,7 +482,7 @@ public actor Runner {
     // MARK: Claim and launch
 
     private func claimNext() async throws {
-        guard startupDone, startupPending.isEmpty else { return }
+        guard startupDone, startupPending.isEmpty, control.pausedSince == nil else { return }
         let busy = Set(runs.values.filter { $0.phase.reservesFolder }.map(\.folder))
         let jobs = try await server.jobs().filter { $0.state == .queued }
         guard !jobs.isEmpty else { return }
@@ -673,6 +709,7 @@ public actor Runner {
         }
         mutate(id) { $0.phase = .running; $0.note = isCommand($0) ? "Validation command running." : "Agent process running." }
         watch(id, process)
+        step(id, isCommand(runs[id]!) ? "Prüfung läuft" : (runs[id]?.steps?.isEmpty == false ? "Läuft weiter" : "Gestartet"))
         if let r = runs[id] {
             progressSent[id] = now
             _ = try? await server.progress(runID: id, generation: r.generation, text: progress)

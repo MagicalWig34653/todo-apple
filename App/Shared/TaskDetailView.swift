@@ -586,7 +586,7 @@ struct TaskDetailView: View {
                 }
                 propertiesCard
                 subtasksCard
-                AttachmentsSection(taskID: model.task.id, attachments: $model.attachments)
+                AttachmentsSection(taskID: model.task.id, attachments: $model.attachments, named: model.context?.review?.namedAttachmentIDs ?? [])
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .cardSurface()
                 ConversationView(model: model.chat, title: "chat.title.task")

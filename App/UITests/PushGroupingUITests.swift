@@ -59,6 +59,6 @@ final class PushGroupingUITests: XCTestCase {
     func testEveryCategoryHasASummaryLine() throws {
         let app = try launchSnoozing(thread: projectID)
         let label = probeLabel(app, containing: "summaries=")
-        XCTAssertTrue(label.contains("summaries=7/7"), label)
+        XCTAssertTrue(label.contains("summaries=8/8"), label)
     }
 }

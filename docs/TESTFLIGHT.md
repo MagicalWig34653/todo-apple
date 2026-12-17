@@ -2,6 +2,62 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 16.12.2026 – Messwerte je Wortwechsel aus dem Gespräch (017E91CF, f-33742ffe)
+
+- iOS 0.1.1 (74) aus `bd8dc75` (main nach PR #100, darüber nur der Buildzähler). Build-ID `ea35a33a-6d67-4b29-a7ca-58b6de1214e7`. Kein Mac-Build (Telefonton nur iOS).
+- Über das Upload-Tor (Freigabe Brain, keine sichtbare Änderung) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 74, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- `asc`: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-74.json`.
+
+## Upload 16.12.2026 – Angenommener Anruf sagt dem Server, welcher es war (6B48648C, f-83ac3706)
+
+- iOS 0.1.1 (73) aus `0b28da8` (main nach PR #99, darüber nur der Buildzähler). Build-ID `01d955ab-9b36-4871-bddb-7d3674d5b6d5`. Kein Mac-Build (CallKit nur iOS).
+- Über das Upload-Tor (Freigabe Brain, keine sichtbare Änderung) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 73, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- `asc`: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht. „Was testen“ `de-DE` gesetzt und zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-73.json`.
+
+## Upload 16.12.2026 – Anrufkarte erst, wenn das Gespräch nicht zustande kommt (EE26B1A2, f-d485c92c)
+
+- iOS 0.1.1 (72) aus `7ed7a25` (App-Code gleich main nach PR #98). Build-ID `15deb5fd-8de3-4502-8007-287c2f4b8802`. Kein Mac-Build (CallKit nur iOS).
+- Über das Upload-Tor (Bildsichtung Brain) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 72, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- `asc`: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-72.json`.
+
+## Upload 16.12.2026 – „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2)
+
+- iOS und macOS 0.1.1 (71) aus `bb83d3c` (PR #97). Build-IDs: iOS `d355ac62-9544-40d6-b85b-416a14768856`, macOS `74a9c4d6-95b8-44d2-be34-c720d738ab79`.
+- Über das Upload-Tor (Bildsichtung Brain) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 71, `codesign --verify` ok, App-Icon, Verschlüsselungsangabe; Mac arm64 und x86_64 mit Sandbox.
+- `asc`: beide `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-71.json` und `todolino-apple-mac-71.json`.
+
+## Upload 16.12.2026 – Build 70 iOS und macOS (14B4D9C5, f-7526ac44)
+
+- 0.1.1 (70) aus `cf79a86`: Chat-Mitteilung antippen öffnet den Projekt-Chat (auch bei beendeter App); iOS zusätzlich seit 65: angenommener Anruf öffnet das Gespräch (6135A4BD).
+- Über das Upload-Tor und `testflight-upload.sh` hochgeladen (der Aufruf nach `--` muss direkt `xcodebuild -exportArchive` sein, `sparsam` gehört davor). `asc`: beide `VALID`, `usesNonExemptEncryption=false`, intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen. Build-IDs iOS `684f1838-139d-48ff-8c96-980758d9cc56`, macOS `83c2f813-4bc3-4293-a10a-08dee7d1ef8d`.
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-70.json`, `todolino-apple-mac-70.json`, Ordner `todolino-apple-70/`.
+
+## Upload 16.12.2026 – Widerspruchsfreie Hinweise in „Dieser Mac“ (1B8250E4, Abnahme Runde 2)
+
+- macOS 0.1.1 (69) aus `c37f956` (PR #93). Build-ID `6f2daf47-5192-482b-bbd1-bed39ee66f8f`. Enthält auch PR #92.
+- Über das Upload-Tor und `testflight-upload.sh` hochgeladen. `asc`: `VALID`, `usesNonExemptEncryption=false`, intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- „Anleitung öffnen“ führt auf `docs/DIESER-MAC-EINRICHTEN.md`; Runner und Wächter weiter nur per Terminal (Frage 11F266C4).
+- Nachweis `orchestrator/runtime/nachweise/todolino-apple-mac-69.json`.
+
+## Upload 16.12.2026 – Anleitung bei fehlendem Runner oder veralteter Menüleiste (1B8250E4)
+
+- macOS 0.1.1 (68) aus `f699237` (PR #91). Build-ID `90e765b4-1e5b-4d5a-a5aa-f03cada6c47e`. Enthält PR #92 nicht (später gemergt).
+- Über das Upload-Tor und `testflight-upload.sh` hochgeladen. `asc`: `VALID`, `usesNonExemptEncryption=false`, intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ `de-DE` gesetzt und wortgleich zurückgelesen.
+- Vor dem Test im Terminal Wächter und Runner neu installieren (steht in „Was testen“). Per Klick geht das noch nicht (Frage 11F266C4).
+- Nachweis `orchestrator/runtime/nachweise/todolino-apple-mac-68.json`.
+
+## Upload 15.12.2026 – Einrichten ohne Terminal (1B8250E4)
+
+- macOS 0.1.1 (67) aus `86eb5bd` (PR #90 `de2e286`). Build-ID `57efcb68-e2b2-45f2-8601-c4ce2ac77b7c`. Nummer 66 wurde archiviert, aber nicht hochgeladen (Text der Rückfrage beim Entkoppeln danach ergänzt).
+- Nach Bildsichtung des Brain über das Upload-Tor und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 67, arm64 und x86_64, `codesign --verify` ok, Sandbox und App-Gruppe, App-Icon, Verschlüsselungsangabe, kein `--watchdog-probe`.
+- App Store Connect per `asc` geprüft: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“ (`IN_BETA_TESTING`, bekommt jeden Build von selbst), extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ für `de-DE` gesetzt und zurückgelesen.
+- Für den Mac-Test braucht es Todolino Wächter ab PR #9 und den Runner aus diesem Stand (`scripts/install-runner.sh`).
+- Nachweis `orchestrator/runtime/nachweise/todolino-apple-mac-67.json`.
+
 ## Upload 11.12.2026 – Markdown im Assistenz-Chat (F5347950)
 
 - iOS und macOS 0.1.1 (60) aus `843fe4b` (Merge PR #76 `b7769c4` plus Zähler-Commit). Build-IDs: iOS `88e1929e-ad14-4fe6-8709-3a4444adb9e6`, macOS `46874108-fc52-471b-b4a0-65d42517da67`.

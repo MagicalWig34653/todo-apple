@@ -1,4 +1,5 @@
 import Foundation
+import TodoDates
 
 // MARK: Channel #brain (contracts/voice.yaml, ADR 0030)
 //
@@ -138,7 +139,7 @@ extension APIClient {
     public func brainMessages(limit: Int = 50, cursor: String? = nil, since: Date? = nil) async throws -> BrainMessagePage {
         var query = [URLQueryItem(name: "limit", value: String(limit))]
         if let cursor { query.append(URLQueryItem(name: "cursor", value: cursor)) }
-        if let since { query.append(URLQueryItem(name: "since", value: Self.sinceString(since))) }
+        if let since { query.append(URLQueryItem(name: "since", value: ISODate.string(since, milliseconds: true))) }
         return try await send("GET", "v1/channels/brain/messages", query: query)
     }
 
@@ -159,10 +160,4 @@ extension APIClient {
         return BrainPostResult(message: message, created: status == 201)
     }
 
-    /// ISO 8601 with milliseconds in UTC, as the server rounds `createdAt` to milliseconds.
-    private static func sinceString(_ date: Date) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.string(from: date)
-    }
 }

@@ -10,7 +10,7 @@ final class PushDeepLinkUITests: XCTestCase {
     private struct Target { let taskID: String, taskTitle: String, projectID: String, projectName: String; var subjectID: String? = nil }
 
     private enum Kind: String, CaseIterable {
-        case reminder, question, review, comment
+        case reminder, question, review, comment, chat
         case actionRequest = "action_request"
         case dailyBrief = "daily_brief"
 
@@ -23,6 +23,7 @@ final class PushDeepLinkUITests: XCTestCase {
         }
     }
 
+    private static let chatMessage = "Die neuen Entwürfe sind im Ordner, bitte einmal drüberschauen."
     private static let largeText = "UICTContentSizeCategoryAccessibilityXXXL"
     private var server = "", token = "", out: String?
 
@@ -44,6 +45,72 @@ final class PushDeepLinkUITests: XCTestCase {
     func testReviewOpensTheCardInItsProject() throws { try coldAndWarm(.review) }
     func testDailyBriefOpensTheCommandCenterWithoutATask() throws { try coldAndWarm(.dailyBrief) }
     func testActionRequestOpensForYouWithTheRequestCard() throws { try coldAndWarm(.actionRequest) }
+    /// Card 14B4D9C5: a chat notification opens the chat tab of its project, with the app quit (cold) and running (warm).
+    func testChatOpensTheProjectChat() throws {
+        try coldAndWarm(.chat)
+        // Both looks for both ways of arriving (the picture pairs for the card): cold dark, warm light.
+        let target = try seededTarget()
+        var app = launch(payload(.chat, target), delay: 0, dark: true)
+        assertDestination(app, .chat, target, shot: "kalt-chat-dunkel")
+        app.terminate()
+        app = launch(payload(.chat, target), delay: 10, dark: false, select: "search")
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
+        settleAndShoot("warm-chat-vorher-hell")
+        assertDestination(app, .chat, target, shot: "warm-chat-hell")
+        app.terminate()
+    }
+
+    /// The tap on a slow connection: a loading indicator while the conversation is fetched, gone once the message is there.
+    /// Uses a project no other test opens the chat of, so nothing comes from the local cache.
+    func testChatTapShowsLoadingUntilTheConversationIsThere() throws {
+        guard let proxy = ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"] else {
+            throw XCTSkip("TODO_UITEST_DELAY_PROXY not set (run through scripts/ui-tests.sh)")
+        }
+        let projects = try XCTUnwrap(get("/v1/projects") as? [[String: Any]], "GET /v1/projects")
+        addTeardownBlock { [self] in try control(proxy, [:]) }
+        for (name, dark) in [("Umzug", false), ("Sport", true)] {
+            let projectID = try XCTUnwrap(projects.first { ($0["name"] as? String) == name }?["id"] as? String, "demo seed: \(name)")
+            _ = try post("/v1/projects/\(projectID.lowercased())/comments", ["body": Self.chatMessage])
+            try control(proxy, ["project-comments": ["delay": 8]])
+            let app = launch(chatPayload(projectID.uppercased()), delay: 10, dark: dark, server: proxy, select: "search")
+            XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+            settleAndShoot("laden-chat-vorher-\(look(dark))")
+            let loading = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'werden geladen'")).firstMatch
+            XCTAssertTrue(loading.waitForExistence(timeout: 30), "loading indicator while the messages are fetched")
+            settleAndShoot("laden-chat-waehrend-\(look(dark))")
+            XCTAssertTrue(app.staticTexts[Self.chatMessage].firstMatch.waitForExistence(timeout: 45), "the message arrived")
+            XCTAssertTrue(loading.waitForNonExistence(timeout: 10), "no loading indicator left behind")
+            settleAndShoot("laden-chat-nachher-\(look(dark))")
+            app.terminate()
+        }
+    }
+
+    /// Chat notification about a project the account cannot see (or that is gone): a clear notice, then the project list.
+    func testChatForAnUnknownProjectSaysSo() throws {
+        let app = launch(chatPayload(UUID().uuidString), delay: 0, dark: false)
+        let notice = app.alerts.firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 60), "notice for the unknown chat")
+        XCTAssertTrue(notice.staticTexts["Diesen Chat gibt es nicht mehr oder du hast keinen Zugriff darauf."].exists)
+        settleAndShoot("kalt-chat-unbekannt-hell")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
+    /// Chat notification without a project: "Für dich" opens instead of a tap that does nothing.
+    func testChatWithoutAProjectOpensForYou() throws {
+        let app = launch(chatPayload(nil), delay: 0, dark: true)
+        XCTAssertTrue(app.otherElements["debug.pushProbe"].waitForExistence(timeout: 60))
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(app.buttons["Für dich"].firstMatch.isSelected || app.navigationBars["Für dich"].exists || app.staticTexts["Für dich"].exists, "Für dich is open")
+        XCTAssertFalse(app.textFields["task.title"].exists)
+        XCTAssertEqual(app.alerts.count, 0)
+        settleAndShoot("kalt-chat-ohneprojekt-dunkel")
+    }
+
+    private func chatPayload(_ projectID: String?) -> String {
+        let aps = "\"aps\":{\"alert\":{\"body\":\"Neue Nachricht\",\"title\":\"Chat\"},\"badge\":1,\"category\":\"TODO_CHAT\",\"mutable-content\":1,\"sound\":\"default\""
+        guard let projectID else { return "{\(aps)},\"kind\":\"chat\"}" }
+        return "{\(aps),\"thread-id\":\"\(projectID.uppercased())\"},\"kind\":\"chat\",\"projectID\":\"\(projectID.uppercased())\"}"
+    }
 
     /// Largest accessibility sizes: the iPad shows the detail as a sheet, the destination stays the same.
     func testLargeTextReachesTheSameDestinations() throws {
@@ -104,6 +171,8 @@ final class PushDeepLinkUITests: XCTestCase {
     private func coldAndWarm(_ kind: Kind) throws {
         // Question and review pushes point at a real open question / pending review (B3: a made-up id ends in "nicht mehr offen").
         let target = kind == .question || kind == .review ? try openCardTarget(kind) : try seededTarget()
+        // A chat push is about a message: it has to be there when the conversation opens (and is read in the picture).
+        if kind == .chat { _ = try post("/v1/projects/\(target.projectID.lowercased())/comments", ["body": Self.chatMessage]) }
         let request = kind == .actionRequest ? try pendingConfirmation() : nil
         // Cold: the response arrives while the app is still signing in and loading.
         var app = launch(payload(kind, target, subject: request?.id ?? target.subjectID), delay: 0, dark: false)
@@ -113,6 +182,7 @@ final class PushDeepLinkUITests: XCTestCase {
         app = launch(payload(kind, target, subject: request?.id ?? target.subjectID), delay: 10, dark: true, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
         XCTAssertFalse(app.textFields["task.title"].exists, "no task open before the tap")
+        if kind == .chat { settleAndShoot("warm-chat-vorher-dunkel") }
         assertDestination(app, kind, target, summary: request?.summary, shot: "warm-\(kind.rawValue)-dunkel")
         app.terminate()
     }
@@ -168,6 +238,15 @@ final class PushDeepLinkUITests: XCTestCase {
             XCTAssertTrue(header.waitForExistence(timeout: 15), "\(kind): project page of \(target.projectName)", file: file, line: line)
             XCTAssertFalse(app.buttons["cc.scope.project"].exists, "\(kind): not the command center", file: file, line: line)
             if !isPad || app.launchArguments.contains(Self.largeText) { settleAndShoot(name.map { $0 + "-ziel" }) }
+        case .chat:
+            // The conversation itself is open (its message list), not only the list of conversations (Abnahme f-210e1286, Befund 1).
+            let messages = app.descendants(matching: .any).matching(identifier: "chat.messages").firstMatch
+            XCTAssertTrue(messages.waitForExistence(timeout: 45), "chat: the project chat conversation is open", file: file, line: line)
+            // On the iPhone the open conversation fills the screen (the project head steps aside), so the title says where we are.
+            XCTAssertTrue(app.staticTexts[Self.chatMessage].firstMatch.waitForExistence(timeout: 20), "chat: the new message is in the conversation", file: file, line: line)
+            XCTAssertTrue(app.staticTexts["Projekt-Chat"].firstMatch.waitForExistence(timeout: 15), "chat: titled \"Projekt-Chat\"", file: file, line: line)
+            XCTAssertFalse(app.textFields["task.title"].exists, "chat: no task opened", file: file, line: line)
+            settleAndShoot(name)
         case .dailyBrief:
             let scope = app.staticTexts["cc.scope.account"]
             XCTAssertTrue(scope.waitForExistence(timeout: 45), "account-wide command center", file: file, line: line)
@@ -291,6 +370,7 @@ final class PushDeepLinkUITests: XCTestCase {
         switch kind {
         case .dailyBrief: return "{\(aps)},\"kind\":\"daily_brief\"}"
         case .actionRequest: return "{\(aps)},\"kind\":\"action_request\",\"subjectID\":\"\(id)\"}"
+        case .chat: return "{\(aps),\"thread-id\":\"\(target.projectID.uppercased())\"},\"kind\":\"chat\",\"projectID\":\"\(target.projectID.uppercased())\"}"
         default:
             let subjectPart = kind == .reminder ? "" : ",\"subjectID\":\"\(id)\""
             return "{\(aps),\"thread-id\":\"\(target.projectID.uppercased())\"},\"kind\":\"\(kind.rawValue)\",\"projectID\":\"\(target.projectID.uppercased())\"\(subjectPart),\"taskID\":\"\(target.taskID.uppercased())\"}"

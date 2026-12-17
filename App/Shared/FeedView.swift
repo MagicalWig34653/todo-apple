@@ -35,6 +35,8 @@ struct FeedView: View {
         return needs.filter { $0.kind != "due" && $0.kind != "overdue" }
     }
 
+    private var hasMessagesForYou: Bool { !(app.chatUnread?.forYou.isEmpty ?? true) }
+
     private var todayTasks: [TodoTask] {
         let overdue = meta.overdue.map(\.task)
         let today = app.today.sorted { ($0.planning.dueAt ?? .distantFuture) < ($1.planning.dueAt ?? .distantFuture) }.map(\.task)
@@ -48,8 +50,10 @@ struct FeedView: View {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if showsSystemStatus { SystemStatusBar() }
                 if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
-                // "Nothing waits for you" would contradict the open confirmations right below it.
-                if !Self.debugPostsOnly, forMe.phase != .empty || model.decisionCards.isEmpty { ForMeSection(model: forMe) { await reload() } }
+                // "Nothing waits for you" would contradict open confirmations or new messages right below it.
+                if !Self.debugPostsOnly, forMe.phase != .empty || !app.assistant.requests.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou) {
+                    ForMeSection(model: forMe) { await reload() }
+                }
                 if showsAgentOverview { AgentOverviewCard() }
                 // Part of "Für mich"; on its own only where that section is not shown.
                 if !app.assistant.requests.isEmpty, forMe.phase == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
@@ -58,11 +62,12 @@ struct FeedView: View {
                 } else if !model.state.loaded {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
                     else { SkeletonRows(count: 5) }
-                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty {
+                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && !hasMessagesForYou {
                     EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
                 } else {
                     if !model.decisionCards.isEmpty, !Self.debugPostsOnly { confirmations }
                     if !needsYouItems.isEmpty, !Self.debugPostsOnly { needsYou }
+                    if !Self.debugPostsOnly { ChatForYouSection() }
                     if !today.isEmpty { todaySection(today) }
                     if !model.state.posts.isEmpty { posts }
                 }

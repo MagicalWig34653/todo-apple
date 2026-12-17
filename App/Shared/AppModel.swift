@@ -30,6 +30,12 @@ private final class SessionFence: @unchecked Sendable {
     }
 }
 
+/// One chat conversation of a project: `key` as the server names it (`project`, `task:<id>`).
+struct ChatConversationRequest: Equatable {
+    let projectID: UUID
+    let key: String
+}
+
 @MainActor @Observable
 final class AppModel {
     enum Phase { case launching, signedOut, signedIn }
@@ -99,6 +105,9 @@ final class AppModel {
     var assistant = AssistantModel()
     /// Project whose chat should show ("Zum Projekt-Chat"); the project page takes it and clears it.
     var projectChatRequest: UUID?
+    /// The conversation itself (not the list) that should open: a tapped chat notification or "Gespräch öffnen" on "Für dich".
+    /// `ProjectChatView` takes it and clears it.
+    var chatConversationRequest: ChatConversationRequest?
     /// Calls from the brain and the card after a call without a conversation (card 20B90D05, iPhone).
     let callLog = CallLog()
     /// True while the open task is shown as a sheet (compact width, iPad accessibility text sizes), false for the inspector.
@@ -127,6 +136,7 @@ final class AppModel {
     @ObservationIgnored var initialDataLoaded = false
     #if DEBUG
     @ObservationIgnored var debugLinks = 0 // links handed over by the system, for scripts/mac-link-handover.sh
+    @ObservationIgnored var debugOpenedConversation: UUID? // project whose chat a tap opened, for scripts/mac-push-e2e.sh
     #endif
     @ObservationIgnored var pushLinkRefreshing = false
     var today: [PlanningTask] = []
@@ -230,7 +240,8 @@ final class AppModel {
     }()
 
     /// Last signed-in account, so a launch without network can still open the local store.
-    private var cachedUser: User? {
+    /// Also read by an answered call before the session is open (card 6135A4BD).
+    private(set) var cachedUser: User? {
         get { UserDefaults.standard.data(forKey: "cachedUser." + serverURL).flatMap { try? JSONDecoder().decode(User.self, from: $0) } }
         set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "cachedUser." + serverURL) }
     }
@@ -460,7 +471,7 @@ final class AppModel {
         cachedUser = nil
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
-        assistant = AssistantModel(); projectChatRequest = nil
+        assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }

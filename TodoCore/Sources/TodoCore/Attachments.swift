@@ -105,6 +105,11 @@ extension APIClient {
         try await send("POST", "v1/attachments/\(id.uuidString)/complete")
     }
 
+    /// Marks a completed file replaced (greyed out and folded away) or valid again; reversible, so nothing asks.
+    public func setAttachmentSuperseded(_ id: UUID, _ superseded: Bool) async throws -> TaskAttachment {
+        try await send("POST", "v1/attachments/\(id.uuidString)/superseded", body: ["superseded": superseded])
+    }
+
     /// Voice memo without a task (contracts/attachments.yaml 1.2.0): role `voice`, no `taskID`. Only the owner reads it.
     public func beginVoiceAttachment(filename: String, mediaType: String, size: Int, checksum: String) async throws -> AttachmentUploadCapability {
         try await send(

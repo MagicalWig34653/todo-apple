@@ -86,6 +86,8 @@ extension AppModel {
             openAssistantPush(conversationID: conversationID, subjectID: subjectID)
         case .question(let id):
             openQuestionLink(id)
+        case .projectChat(let id):
+            openConversation(projectID: id, key: ChatThread.projectKey)
         }
     }
 

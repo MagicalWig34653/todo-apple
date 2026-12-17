@@ -30,6 +30,18 @@ final class QuestionLinkUITests: XCTestCase {
         shoot("laeuft-hell-3-nachher")
     }
 
+    /// Card DA5A63AE: the app is running but not in front; the link brings it back and opens the card.
+    func testBackgroundedAppOpensTheOpenQuestion() throws {
+        let ask = try newQuestion("Soll das Kontaktformular ein Pflichtfeld Telefon bekommen?")
+        let app = launch(dark: false, select: "search")
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.wait(for: .runningBackgroundSuspended, timeout: 10), "in the background")
+        open(app, ask)
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 20), "the link brings the app back")
+        assertOpenCard(app)
+    }
+
     func testClosedAppIsStartedAndOpensTheOpenQuestion() throws {
         let ask = try newQuestion("Welche Farbe bekommt der Knopf auf der Startseite?")
         let app = launch(dark: true, select: nil, start: false)

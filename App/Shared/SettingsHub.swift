@@ -246,7 +246,7 @@ struct SettingsHubSections: View {
             Button("settings.runner.pair") { Task { await model.pair(label: runnerLabel, app) } }
                 .disabled(model.busy || runnerLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("settings.runner.pair")
-            Button { app.selection = .runner } label: { Label("view.runner", systemImage: "terminal") }
+            Button { app.selection = .runner } label: { AgentsView.label }
         } header: { Text("settings.runner") } footer: { Text("settings.runner.hint") }
         .alert("settings.passkeys.add", isPresented: $askPasskeyName) {
             TextField(accessible: "settings.passkeys.name", text: $newPasskeyName)

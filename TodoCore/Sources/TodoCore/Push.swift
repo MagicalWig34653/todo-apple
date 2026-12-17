@@ -262,6 +262,8 @@ public enum PushLink: Equatable, Sendable {
     case assistant(conversationID: UUID?, subjectID: UUID?)
     /// `todolino://frage/<id>` from outside (`QuestionLink`): only the question is known, the app looks up its card.
     case question(id: UUID)
+    /// Chat notification (card 14B4D9C5): the chat tab of that project.
+    case projectChat(UUID)
 }
 
 /// What to bring up on an opened card; nil = the open question or pending review, whichever the id (older server) names.
@@ -286,7 +288,7 @@ extension PushLink {
     public var requiredProjectID: UUID? {
         switch self {
         case .task(_, let projectID), .commandCenter(_, let projectID), .card(_, let projectID, _): projectID
-        case .project(let id): id
+        case .project(let id), .projectChat(let id): id
         case .forYou, .assistant, .question: nil
         }
     }
@@ -310,6 +312,8 @@ public struct PushPayload: Equatable, Sendable {
         case dailyBrief = "daily_brief"
         /// Chat 10b: answer, access request or its decision.
         case assistant
+        /// Chat message in a project (card 14B4D9C5): opens the project chat.
+        case chat
     }
 
     public let kind: Kind?
@@ -357,6 +361,9 @@ public struct PushPayload: Equatable, Sendable {
             return .commandCenter(taskID: nil, projectID: nil)
         case .assistant:
             return .assistant(conversationID: threadID.flatMap { UUID(uuidString: $0) }, subjectID: subjectID)
+        case .chat:
+            // Without a project there is no chat to open: "Für dich" is the fallback, never a tap that does nothing.
+            return projectID.map(PushLink.projectChat) ?? .forYou(requestID: nil)
         case .test, nil:
             return nil
         }

@@ -2447,6 +2447,70 @@
         }
       }
     },
+    "attachment.markSuperseded": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als überholt markieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark as replaced"
+          }
+        }
+      }
+    },
+    "attachment.restore": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wieder gültig"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valid again"
+          }
+        }
+      }
+    },
+    "attachment.replaced": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überholt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaced"
+          }
+        }
+      }
+    },
+    "attachment.more %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr zu %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More for %@"
+          }
+        }
+      }
+    },
     "attachment.addFile": {
       "localizations": {
         "de": {
@@ -4821,6 +4885,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Öffnet die Aufgabe"
+          }
+        }
+      }
+    },
+    "notice.chatPushMissing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Chat gibt es nicht mehr oder du hast keinen Zugriff darauf."
           }
         }
       }
@@ -14787,7 +14861,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren mit dem Brain geht noch nicht. Schreib dem Brain hier eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
+            "value": "Das Gespräch kam nicht zustande. Schreib dem Brain hier eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
           }
         }
       }
@@ -14827,7 +14901,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren mit dem Brain geht noch nicht, darum ist der Anruf schon beendet. Antworte hier: Schreib eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
+            "value": "Das Gespräch kam nicht zustande, darum ist der Anruf schon beendet. Antworte hier: Schreib eine Nachricht oder halte das Mikrofon gedrückt für eine Sprachnachricht."
           }
         }
       }
@@ -15167,7 +15241,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren geht noch nicht, darum ist der Anruf beendet. Antworte unten mit einer Nachricht oder Sprachnachricht."
+            "value": "Kein Gespräch zustande gekommen, darum ist der Anruf beendet. Antworte unten mit einer Nachricht oder Sprachnachricht."
           }
         }
       }
@@ -15177,7 +15251,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Telefonieren geht noch nicht. Antworte unten mit einer Nachricht oder Sprachnachricht."
+            "value": "Kein Gespräch zustande gekommen. Antworte unten mit einer Nachricht oder Sprachnachricht."
           }
         }
       }
@@ -15298,6 +15372,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chat"
+          }
+        }
+      }
+    },
+    "chat.forYou.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Nachrichten an dich"
+          }
+        }
+      }
+    },
+    "chat.forYou.explain": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier stehen Gespräche, in denen dich jemand genannt hat oder in denen du dabei bist."
+          }
+        }
+      }
+    },
+    "chat.forYou.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch öffnen"
+          }
+        }
+      }
+    },
+    "chat.forYou.openNamed %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespräch öffnen: %1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "chat.forYou.mention": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du wurdest genannt"
+          }
+        }
+      }
+    },
+    "chat.forYou.reply": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort in deinem Gespräch"
+          }
+        }
+      }
+    },
+    "chat.forYou.in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
           }
         }
       }
@@ -17065,87 +17209,147 @@
         }
       }
     },
-    "watchdog.check": {
+    "thismac.title": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Jetzt prüfen"
+            "value": "Dieser Mac"
           }
         }
       }
     },
-    "watchdog.checkedAt %@": {
+    "thismac.tab.jobs": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stand: %@"
+            "value": "Aufträge"
           }
         }
       }
     },
-    "watchdog.claudeCritical": {
+    "thismac.tab.folders": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude hat gerade kein Kontingent frei. Warte auf neues Kontingent und lies den Status danach neu ein."
+            "value": "Ordner"
           }
         }
       }
     },
-    "watchdog.claudeLow": {
+    "thismac.tab.history": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Für Claude ist nur noch wenig Kontingent frei."
+            "value": "Verlauf"
           }
         }
       }
     },
-    "watchdog.codexLow": {
+    "thismac.tab.settings": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Codex wartet gerade auf freies Kontingent."
+            "value": "Einstellungen"
           }
         }
       }
     },
-    "watchdog.dataHint": {
+    "thismac.back": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Es fehlen Daten zum Stand. Prüfe in einem Moment erneut."
+            "value": "Zurück"
           }
         }
       }
     },
-    "watchdog.diskCritical": {
+    "thismac.connect": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicher fast voll. Verschiebe oder lösche große Dateien und lies den Status danach neu ein."
+            "value": "Jetzt verbinden"
           }
         }
       }
     },
-    "watchdog.diskLow": {
+    "thismac.resume": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Speicher wird knapp. Schaffe Platz, bevor neue Aufträge starten."
+            "value": "Wieder annehmen"
           }
         }
       }
     },
-    "watchdog.green": {
+    "thismac.pause": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annahme anhalten"
+          }
+        }
+      }
+    },
+    "thismac.head.checking": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird geprüft"
+          }
+        }
+      }
+    },
+    "thismac.head.notSetUp": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht eingerichtet"
+          }
+        }
+      }
+    },
+    "thismac.head.paused %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angehalten seit %@"
+          }
+        }
+      }
+    },
+    "thismac.head.offlineAt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline · letzter Stand %@"
+          }
+        }
+      }
+    },
+    "thismac.head.offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        }
+      }
+    },
+    "thismac.head.ok": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -17155,97 +17359,17 @@
         }
       }
     },
-    "watchdog.installHint": {
+    "thismac.head.attention": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Installation steht in der Testanleitung auf der Karte „Mac-App Paket 1“."
+            "value": "Achtung"
           }
         }
       }
     },
-    "watchdog.invalidHint": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todolino Wächter konnte seinen Stand nicht vollständig lesen. Prüfe in einem Moment erneut."
-          }
-        }
-      }
-    },
-    "watchdog.lastAt %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Letzte Prüfung: %@"
-          }
-        }
-      }
-    },
-    "watchdog.lastStatus %@": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Letzter Stand: %@"
-          }
-        }
-      }
-    },
-    "watchdog.loading": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Status wird gelesen …"
-          }
-        }
-      }
-    },
-    "watchdog.missing": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todolino Wächter fehlt"
-          }
-        }
-      }
-    },
-    "watchdog.open": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnen"
-          }
-        }
-      }
-    },
-    "watchdog.openHint": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffne Todolino Wächter, um seinen Stand zu sehen."
-          }
-        }
-      }
-    },
-    "watchdog.outdated": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Todolino Wächter braucht ein Update"
-          }
-        }
-      }
-    },
-    "watchdog.red": {
+    "thismac.head.needsYou": {
       "localizations": {
         "de": {
           "stringUnit": {
@@ -17255,112 +17379,1778 @@
         }
       }
     },
-    "watchdog.refresh": {
+    "thismac.head.stale": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Status neu einlesen"
+            "value": "Stand veraltet"
           }
         }
       }
     },
-    "watchdog.retryHint": {
+    "thismac.checkedAt %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Versuche es erneut oder starte Todolino Wächter neu."
+            "value": "geprüft um %@"
           }
         }
       }
     },
-    "watchdog.serverOffline": {
+    "thismac.guide": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server ist gerade nicht erreichbar. Geräte und Aufträge können nicht geladen werden."
+            "value": "Anleitung öffnen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the guide"
           }
         }
       }
     },
-    "watchdog.serverOfflineCached": {
+    "thismac.menu.missing": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Server ist gerade nicht erreichbar. Geräte und Aufträge zeigen den letzten Stand."
+            "value": "Die Menüleiste fehlt"
           }
         }
       }
     },
-    "watchdog.staleHint": {
+    "thismac.menu.missingText": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der letzte Stand ist zu alt. Prüfe, ob inzwischen ein neuer Stand vorliegt."
+            "value": "Installiere „Todolino Wächter“. Das geht heute noch im Terminal, die Anleitung zeigt wie. Ohne sie nimmt dieser Mac keine Aufträge an."
           }
         }
       }
     },
-    "watchdog.stopped": {
+    "thismac.menu.outdated": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todolino Wächter ist geschlossen"
+            "value": "Die Menüleiste ist veraltet"
           }
         }
       }
     },
-    "watchdog.title": {
+    "thismac.menu.outdatedText": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todolino Wächter"
+            "value": "Installiere die neue Version von „Todolino Wächter“. Das geht heute noch im Terminal, die Anleitung zeigt wie."
           }
         }
       }
     },
-    "watchdog.unavailable": {
+    "thismac.menu.stopped": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Todolino Wächter antwortet nicht"
+            "value": "Die Menüleiste läuft nicht"
           }
         }
       }
     },
-    "watchdog.unknown": {
+    "thismac.menu.stoppedText": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein aktueller Stand"
+            "value": "Ohne sie nimmt dieser Mac keine Aufträge an."
           }
         }
       }
     },
-    "watchdog.updateHint": {
+    "thismac.menu.open": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installiere die Fassung aus der Testanleitung auf der Karte „Mac-App Paket 1“ und prüfe erneut."
+            "value": "Öffnen"
           }
         }
       }
     },
-    "watchdog.yellow": {
+    "thismac.menu.silent": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Achtung"
+            "value": "Die Menüleiste antwortet nicht"
+          }
+        }
+      }
+    },
+    "thismac.menu.silentText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beende „Todolino Wächter“ und öffne die App neu."
+          }
+        }
+      }
+    },
+    "thismac.menu.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut prüfen"
+          }
+        }
+      }
+    },
+    "thismac.readOnly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur ansehen"
+          }
+        }
+      }
+    },
+    "thismac.readOnlyText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen, koppeln und Ordner freigeben darf nur, wer Agenten starten darf."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only people who may start agents can cancel, pair or approve folders."
+          }
+        }
+      }
+    },
+    "thismac.offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung zu Todolino"
+          }
+        }
+      }
+    },
+    "thismac.offline.running %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der laufende Auftrag arbeitet bis %@ weiter. Kommt bis dahin keine Verbindung, hört er auf. Die Änderungen bleiben im Ordner."
+          }
+        }
+      }
+    },
+    "thismac.offline.idle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufträge kommen wieder, sobald die Verbindung da ist."
+          }
+        }
+      }
+    },
+    "thismac.paused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Aufträge werden nicht angenommen"
+          }
+        }
+      }
+    },
+    "thismac.pausedText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laufende Aufträge arbeiten noch zu Ende."
+          }
+        }
+      }
+    },
+    "thismac.diskFull %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher fast voll: nur noch %lld GB frei"
+          }
+        }
+      }
+    },
+    "thismac.diskFullText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Aufträge starten erst wieder ab 50 GB frei."
+          }
+        }
+      }
+    },
+    "thismac.diskOpen": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher öffnen"
+          }
+        }
+      }
+    },
+    "thismac.diskLowText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Aufträge starten erst wieder ab 50 GB frei."
+          }
+        }
+      }
+    },
+    "thismac.accounts": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Claude-Konto nutzbar"
+          }
+        }
+      }
+    },
+    "thismac.accountsText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufträge warten, bis wieder ein Konto frei ist."
+          }
+        }
+      }
+    },
+    "thismac.check": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf diesem Mac fehlt etwas"
+          }
+        }
+      }
+    },
+    "thismac.runnerProblem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Runner hat ein Problem"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runner has a problem"
+          }
+        }
+      }
+    },
+    "thismac.chip.account": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**1** Claude-Konto nutzbar"
+          }
+        }
+      }
+    },
+    "thismac.chip.accounts %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**%lld** Claude-Konten nutzbar"
+          }
+        }
+      }
+    },
+    "thismac.chip.disk %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "**%lld GB frei**"
+          }
+        }
+      }
+    },
+    "thismac.chip.load %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner **%lld %% Last**"
+          }
+        }
+      }
+    },
+    "thismac.level.bad": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Problem"
+          }
+        }
+      }
+    },
+    "thismac.level.warn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hinweis"
+          }
+        }
+      }
+    },
+    "thismac.level.ok": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Ordnung"
+          }
+        }
+      }
+    },
+    "thismac.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufträge werden geladen"
+          }
+        }
+      }
+    },
+    "thismac.jobs.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Auftrag"
+          }
+        }
+      }
+    },
+    "thismac.jobs.emptyText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starte an einer Karte einen Agenten, dann erscheint er hier."
+          }
+        }
+      }
+    },
+    "thismac.section.running": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft"
+          }
+        }
+      }
+    },
+    "thismac.section.waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf dich"
+          }
+        }
+      }
+    },
+    "thismac.section.waitingDisk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf Speicher"
+          }
+        }
+      }
+    },
+    "thismac.section.queued": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet"
+          }
+        }
+      }
+    },
+    "thismac.runnerProblemText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. Die Anleitung zeigt, was du tun kannst – heute noch im Terminal."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@. The guide shows what you can do, which still takes Terminal today."
+          }
+        }
+      }
+    },
+    "thismac.section.done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "thismac.show": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansehen"
+          }
+        }
+      }
+    },
+    "thismac.answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten"
+          }
+        }
+      }
+    },
+    "thismac.line.cancelling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wird abgebrochen"
+          }
+        }
+      }
+    },
+    "thismac.line.until %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arbeitet noch bis %@"
+          }
+        }
+      }
+    },
+    "thismac.line.lastSeen %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "zuletzt gemeldet %@"
+          }
+        }
+      }
+    },
+    "thismac.line.unclear": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keine Meldung"
+          }
+        }
+      }
+    },
+    "thismac.line.answer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wartet auf deine Antwort"
+          }
+        }
+      }
+    },
+    "thismac.line.answerOffline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antworten geht erst wieder mit Verbindung"
+          }
+        }
+      }
+    },
+    "thismac.line.queued": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in der Warteschlange"
+          }
+        }
+      }
+    },
+    "thismac.line.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "thismac.line.cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abgebrochen"
+          }
+        }
+      }
+    },
+    "thismac.line.doneAt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fertig %@"
+          }
+        }
+      }
+    },
+    "thismac.line.done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fertig"
+          }
+        }
+      }
+    },
+    "thismac.line.review": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review angefragt"
+          }
+        }
+      }
+    },
+    "thismac.line.failedAt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "fehlgeschlagen %@"
+          }
+        }
+      }
+    },
+    "thismac.line.cancelledAt %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "abgebrochen %@"
+          }
+        }
+      }
+    },
+    "thismac.minute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Minute"
+          }
+        }
+      }
+    },
+    "thismac.minutes %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Minuten"
+          }
+        }
+      }
+    },
+    "thismac.justStarted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gerade gestartet"
+          }
+        }
+      }
+    },
+    "thismac.sinceMinute": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seit 1 Minute"
+          }
+        }
+      }
+    },
+    "thismac.sinceMinutes %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seit %lld Minuten"
+          }
+        }
+      }
+    },
+    "thismac.sinceHours %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "seit %lld Stunden"
+          }
+        }
+      }
+    },
+    "thismac.silentSince %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seit %@ keine Meldung"
+          }
+        }
+      }
+    },
+    "thismac.silentText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Läuft kein Agent mehr, kannst du abbrechen."
+          }
+        }
+      }
+    },
+    "thismac.cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag abbrechen …"
+          }
+        }
+      }
+    },
+    "thismac.cancelNow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag abbrechen"
+          }
+        }
+      }
+    },
+    "thismac.confirm.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag abbrechen?"
+          }
+        }
+      }
+    },
+    "thismac.confirm.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Agent wird beendet. Was er schon geändert hat, bleibt im Ordner liegen."
+          }
+        }
+      }
+    },
+    "thismac.cancelling": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird abgebrochen. Der Mac beendet gerade den Agenten."
+          }
+        }
+      }
+    },
+    "thismac.cancelled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag abgebrochen"
+          }
+        }
+      }
+    },
+    "thismac.cancelledText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Ordner nimmt wieder Aufträge an. Neu starten geht an der Karte."
+          }
+        }
+      }
+    },
+    "thismac.actionFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das hat auf diesem Mac nicht geklappt."
+          }
+        }
+      }
+    },
+    "thismac.folders.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur hier darf dein Mac arbeiten."
+          }
+        }
+      }
+    },
+    "thismac.folders.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Ordner"
+          }
+        }
+      }
+    },
+    "thismac.folders.emptyText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib den Ordner eines Projekts frei, dann kann dein Mac dort arbeiten."
+          }
+        }
+      }
+    },
+    "thismac.folders.unknown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner unbekannt"
+          }
+        }
+      }
+    },
+    "thismac.folders.checked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "mit Prüfbefehl"
+          }
+        }
+      }
+    },
+    "thismac.folders.unchecked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ohne Prüfbefehl"
+          }
+        }
+      }
+    },
+    "thismac.history.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nichts passiert"
+          }
+        }
+      }
+    },
+    "thismac.history.emptyText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier steht, was dieser Mac zuletzt getan hat."
+          }
+        }
+      }
+    },
+    "thismac.history.more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Tage anzeigen"
+          }
+        }
+      }
+    },
+    "thismac.today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        }
+      }
+    },
+    "thismac.yesterday": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestern"
+          }
+        }
+      }
+    },
+    "thismac.settings.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einstellungen gerade nicht da"
+          }
+        }
+      }
+    },
+    "thismac.settings.emptyText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sie kommen aus der Menüleiste. Öffne sie, dann erscheinen sie hier."
+          }
+        }
+      }
+    },
+    "thismac.pairedAs %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekoppelt als „%@“"
+          }
+        }
+      }
+    },
+    "thismac.paired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekoppelt"
+          }
+        }
+      }
+    },
+    "thismac.pairedText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufträge kommen auf diesen Mac."
+          }
+        }
+      }
+    },
+    "thismac.unpair": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entkoppeln …"
+          }
+        }
+      }
+    },
+    "thismac.unpair.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Mac entkoppeln?"
+          }
+        }
+      }
+    },
+    "thismac.unpair.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er bekommt keine Aufträge mehr. Agenten, die gerade arbeiten, beendet das nicht: brich sie vorher ab."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It gets no more jobs. Agents that are working right now are not stopped: cancel them first."
+          }
+        }
+      }
+    },
+    "thismac.unpair.confirm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entkoppeln"
+          }
+        }
+      }
+    },
+    "thismac.planned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Karten starten"
+          }
+        }
+      }
+    },
+    "thismac.plannedText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch nachts, nur mit Erlaubnis an der Karte."
+          }
+        }
+      }
+    },
+    "thismac.planned.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplante Karten starten?"
+          }
+        }
+      }
+    },
+    "thismac.planned.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac startet dann von selbst Agenten für Karten mit Erlaubnis, auch nachts."
+          }
+        }
+      }
+    },
+    "thismac.planned.confirm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einschalten"
+          }
+        }
+      }
+    },
+    "thismac.disk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher"
+          }
+        }
+      }
+    },
+    "thismac.diskText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Knapp unter 50 GB, fast voll unter 25 GB."
+          }
+        }
+      }
+    },
+    "thismac.cores": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kerne für Builds"
+          }
+        }
+      }
+    },
+    "thismac.coresText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr ist schneller, aber lauter."
+          }
+        }
+      }
+    },
+    "thismac.power": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "40-W-Grenze"
+          }
+        }
+      }
+    },
+    "thismac.powerText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Builds warten, wenn der Mac darüber liegt."
+          }
+        }
+      }
+    },
+    "thismac.login": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beim Anmelden starten"
+          }
+        }
+      }
+    },
+    "thismac.loginText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Symbol in der Menüleiste."
+          }
+        }
+      }
+    },
+    "thismac.menuSignedIn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleiste angemeldet"
+          }
+        }
+      }
+    },
+    "thismac.menuSignedOut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menüleiste abgemeldet"
+          }
+        }
+      }
+    },
+    "thismac.menuSignInText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Braucht sie für geplante Karten und Benachrichtigungen."
+          }
+        }
+      }
+    },
+    "thismac.signIn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden"
+          }
+        }
+      }
+    },
+    "thismac.signOut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abmelden"
+          }
+        }
+      }
+    },
+    "thismac.setup.intro": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Schritte, dann arbeitet dieser Mac Aufträge aus deinen Projekten ab."
+          }
+        }
+      }
+    },
+    "thismac.setup.pair": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diesen Mac koppeln"
+          }
+        }
+      }
+    },
+    "thismac.setup.pairText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Klick. Du bist schon angemeldet, ein Code ist nicht nötig."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One click. You are already signed in, no code needed."
+          }
+        }
+      }
+    },
+    "thismac.setup.pairButton": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac koppeln"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pair This Mac"
+          }
+        }
+      }
+    },
+    "thismac.setup.folder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projektordner freigeben"
+          }
+        }
+      }
+    },
+    "thismac.setup.folderText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur in freigegebenen Ordnern darf gearbeitet werden."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Work happens only in approved folders."
+          }
+        }
+      }
+    },
+    "thismac.disk.value %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld GB frei"
+          }
+        }
+      }
+    },
+    "thismac.diskLow %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speicher wird knapp: noch %lld GB frei"
+          }
+        }
+      }
+    },
+    "thismac.stale": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand veraltet"
+          }
+        }
+      }
+    },
+    "thismac.staleText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letzte Prüfung um %@. Die Werte können falsch sein."
+          }
+        }
+      }
+    },
+    "thismac.check.now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt prüfen"
+          }
+        }
+      }
+    },
+    "thismac.section.stopped": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht fertig"
+          }
+        }
+      }
+    },
+    "thismac.line.planned %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "geplant %@"
+          }
+        }
+      }
+    },
+    "thismac.steps.none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Schritte gespeichert. Das Ergebnis steht an der Karte."
+          }
+        }
+      }
+    },
+    "thismac.cancelUnreached": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen ist nicht angekommen"
+          }
+        }
+      }
+    },
+    "thismac.cancelUnreachedText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weder Todolino noch die Menüleiste haben geantwortet. Der Agent kann noch laufen. Versuch es noch einmal."
+          }
+        }
+      }
+    },
+    "thismac.cancelReadOnly": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen darf nur, wer Agenten starten darf."
+          }
+        }
+      }
+    },
+    "review.variants.openPdf": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PDF öffnen"
+          }
+        }
+      }
+    },
+    "review.variants.openFile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei öffnen"
+          }
+        }
+      }
+    },
+    "attachment.older %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ältere Anhänge (%lld)"
+          }
+        }
+      }
+    },
+    "attachment.superseded %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überholt (%lld)"
+          }
+        }
+      }
+    },
+    "files.pages %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Seite"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Seiten"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "fold.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ausgeklappt"
+          }
+        }
+      }
+    },
+    "fold.closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "eingeklappt"
+          }
+        }
+      }
+    },
+    "thismac.setup.chooseFolder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner wählen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose Folder …"
+          }
+        }
+      }
+    },
+    "thismac.setup.later": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schritt 2 wird aktiv, sobald der Mac gekoppelt ist."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Step 2 becomes active once this Mac is paired."
+          }
+        }
+      }
+    },
+    "thismac.folder.add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner hinzufügen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Folder …"
+          }
+        }
+      }
+    },
+    "thismac.folder.change": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ändern …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change …"
+          }
+        }
+      }
+    },
+    "thismac.folder.approveTitle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner freigeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve Folder"
+          }
+        }
+      }
+    },
+    "thismac.folder.approve": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ordner freigeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approve Folder"
+          }
+        }
+      }
+    },
+    "thismac.folder.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Project"
+          }
+        }
+      }
+    },
+    "thismac.folder.command": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfbefehl (freiwillig)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check command (optional)"
+          }
+        }
+      }
+    },
+    "thismac.folder.noCommand": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
+    "thismac.folder.addCommand": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Befehl hinzufügen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add Command …"
+          }
+        }
+      }
+    },
+    "thismac.folder.commandExample": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "z. B. swift test"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "e.g. swift test"
+          }
+        }
+      }
+    },
+    "thismac.folder.openQuote": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Anführungszeichen ist nicht geschlossen oder die Zeile beginnt mit „-“."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A quote is not closed, or the line starts with “-”."
+          }
+        }
+      }
+    },
+    "thismac.folder.save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sichern"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save"
+          }
+        }
+      }
+    },
+    "thismac.folder.cancel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abbrechen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "thismac.folder.remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe entfernen …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Access …"
+          }
+        }
+      }
+    },
+    "thismac.folder.removeTitle %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe für „%@“ entfernen?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove access to “%@”?"
+          }
+        }
+      }
+    },
+    "thismac.folder.removeText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für %@ nimmt dein Mac dann keine Aufträge mehr an. Ordner und Dateien bleiben."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac will no longer take jobs for %@. Folder and files stay."
+          }
+        }
+      }
+    },
+    "thismac.folder.removeConfirm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe entfernen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Access"
+          }
+        }
+      }
+    },
+    "thismac.folder.added %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist freigegeben"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is approved"
+          }
+        }
+      }
+    },
+    "thismac.folder.addedText %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac nimmt jetzt Aufträge für %@ an."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac now takes jobs for %@."
+          }
+        }
+      }
+    },
+    "thismac.folder.panel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wähle den Ordner eines Projekts."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a project's folder."
           }
         }
       }

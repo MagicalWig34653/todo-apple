@@ -69,7 +69,7 @@ Ausnahme: Brand dunkel auf 10-%-Tönung 4,4:1 (knapp unter 4,5); weiter aufhelle
 - Handoff/`NSUserActivity` für geöffnete Aufgabe.
 
 ## Verifikation
-Siehe Abschnitt "Checkpoint 31.10.2026 HIG" in `docs/STATUS.md`.
+Siehe Abschnitt "Checkpoint 31.10.2026 HIG" in `docs/archiv/STATUS-bis-2026-12-10.md`.
 
 ## Nachtrag 31.10.2026: Board und Steuerzentrale
 Board und Steuerzentrale folgen dem Designsystem (Spacing/Radius/Typo, Karten, Zaehler-Kapseln, TextSecondary, 44 pt, sensoryFeedback, Reduce Motion, Skeleton, Leerzustaende, VoiceOver-Header und Verschieben-Aktionen als Drag-Alternative). Screenshots `board2-*`, `cc2-*`. Offen: Steuerzentrale-Kopf bei AX5 (nimmt viel Platz), Gesten-Drag am Geraet, VoiceOver real.
@@ -77,4 +77,4 @@ Board und Steuerzentrale folgen dem Designsystem (Spacing/Radius/Typo, Karten, Z
 ## Nachtrag 31.10.2026: Detail-Audit (Hit-Area)
 - Befund: Der Kopf der Aktivitaets-Karte im Aufgabendetail ("Aktivitaet, n", Auf-/Zuklappen) hatte keine Mindesthoehe (Text ca. 20 pt) und war als Button zu klein; Fix: `frame(minHeight: 44)` + `contentShape`, Trait Ueberschrift.
 - Der Befund trat je nach Geraet/Zeitpunkt auf (iPad Pro, iPhone 18 Pro Max), nicht auf iPhone 18 Pro. Zusaetzlich las der Audit waehrend der Sheet-/Inspector-Animation Zwischenframes ("too small"/ohne Label); der Test wartet jetzt 2 s bis die Praesentation steht (Audit selbst unveraendert, Bericht enthaelt Frame, bei Fehlern Screenshot und Hierarchie als Anhang).
-- Erledigt 25.11.2026 (Karte ADD2CA8B, Ursache und Fix: STATUS, Nachtrag 25.11.): Detail-Audit iPad. Frueherer Stand: iPad (13-Zoll): Detail-Audit bleibt vereinzelt rot mit "Element appears to display text..." ohne Element (keine Zuordnung moeglich); QuickAdd mit eingeblendeter iPad-Tastatur: Tastenkappen ohne Element, im Test nur dann ausgenommen, wenn die Tastatur sichtbar ist. Ursache fuer das Detail damals ungeklaert; iPad-Audits laufen weiter nicht im Standardlauf (iPhone 18 Pro), sondern mit `TODO_UITEST_DEVICE`.
+- Erledigt 25.11.2026 (Karte ADD2CA8B, Ursache und Fix: `docs/archiv/STATUS-bis-2026-12-10.md`, Nachtrag 25.11.): Detail-Audit iPad. Frueherer Stand: iPad (13-Zoll): Detail-Audit bleibt vereinzelt rot mit "Element appears to display text..." ohne Element (keine Zuordnung moeglich); QuickAdd mit eingeblendeter iPad-Tastatur: Tastenkappen ohne Element, im Test nur dann ausgenommen, wenn die Tastatur sichtbar ist. Ursache fuer das Detail damals ungeklaert; iPad-Audits laufen weiter nicht im Standardlauf (iPhone 18 Pro), sondern mit `TODO_UITEST_DEVICE`.

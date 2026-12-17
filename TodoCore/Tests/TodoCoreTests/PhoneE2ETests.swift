@@ -81,8 +81,11 @@ final class PhoneE2ETests: XCTestCase {
         XCTAssertEqual(agenda.items.map(\.status), ["open", "open"])
 
         // Free question (card 691C652C): spoken → the server looks it up → answer on screen and in #brain.
-        audio.speak?(Data(repeating: 0, count: 4800))
+        // 400 ms of speech (a square wave): its end is what the app measures from.
+        let speech = (0..<9_600).map { Int16($0 % 2 == 0 ? 8_000 : -8_000) }
+        audio.speak?(speech.withUnsafeBufferPointer { Data(buffer: $0) })
         await wait("free answer") { call.state.answer == "Eine Frage wartet auf dich." }
+        try await timesOfTheTurn(admin, info.id)
 
         // Weiter → item card, then propose (option A) → sentence to repeat, nothing saved yet.
         await call.control(.next)
@@ -120,6 +123,69 @@ final class PhoneE2ETests: XCTestCase {
         XCTAssertEqual(brain.items.compactMap(\.text).contains { $0.contains("Per Telefon gefragt: „Wie steht es?“") }, true,
                        "\(brain.items.compactMap(\.text))")
         XCTAssertTrue(audio.stopped)
+
+        try await answeredCall(admin)
+    }
+
+    /// Card 017E91CF: the app reports first heard tone and dropouts; the server's `turns.csv` has both in the row of the turn.
+    private func timesOfTheTurn(_ admin: APIClient, _ call: UUID) async throws {
+        var row: [String: String] = [:]
+        for _ in 0..<100 {
+            let data = try await admin.performWithStatus(
+                admin.makeRequest("GET", "v1/voice/metrics/turns.csv", query: [], body: nil, auth: true)).0
+            let lines = String(decoding: data, as: UTF8.self).split(separator: "\n")
+                .map { $0.split(separator: ",", omittingEmptySubsequences: false).map(String.init) }
+            if let last = lines.dropFirst().last(where: { $0.first?.lowercased() == call.uuidString.lowercased() }) {
+                row = Dictionary(uniqueKeysWithValues: zip(lines[0], last))
+                if row["erster_ton_ms"]?.isEmpty == false {
+                    print("turns.csv\n" + String(decoding: data, as: UTF8.self))
+                    break
+                }
+            }
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let firstTone = try XCTUnwrap(row["erster_ton_ms"].flatMap(Int.init), "no time in turns.csv: \(row)")
+        XCTAssertGreaterThanOrEqual(firstTone, 400, "the stand-in thinks for 0.4 s")
+        XCTAssertLessThan(firstTone, 3_000)
+        XCTAssertEqual(row["antwort_ton_ms"], row["erster_ton_ms"])
+        XCTAssertEqual(row["aussetzer_anzahl"], "1", "the stand-in leaves one hole of 0.6 s")
+        XCTAssertEqual(row["nr"], "1", "the server's own row, not a second one")
+        XCTAssertNotEqual(row["server_erster_ton_ms"], "", "the server's own value stays")
+    }
+
+    /// Card 6B48648C: the brain rings, the answered call starts the conversation with its `callID`, and the server tells
+    /// the voice why it called (the stand-in only logs whether the reason's marker is in the instructions).
+    /// `TODO_E2E_SERVER_WITHOUT_CALL_ID=1`: a server from before the field; the conversation then runs as before.
+    private func answeredCall(_ admin: APIClient) async throws {
+        let env = ProcessInfo.processInfo.environment
+        let old = env["TODO_E2E_SERVER_WITHOUT_CALL_ID"] == "1"
+        let log = try XCTUnwrap(env["TODO_E2E_STANDIN_LOG"], "scripts/smoke-telefon.sh sets it")
+        func flags() -> [String] {
+            ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "").split(separator: "\n")
+                .filter { $0.hasPrefix("instructions ") }.map(String.init)
+        }
+        XCTAssertEqual(flags(), ["instructions call-reason=no"], "the conversation from the button knows no call")
+
+        struct Ring: Decodable { let id: UUID }
+        let ring: Ring
+        do { ring = try await admin.send("POST", "v1/calls", body: ["reason": "E2E-Anrufgrund: Deploy freigeben"]) }
+        catch APIError.conflict(reason: "quiet_hours") { throw XCTSkip("server quiet hours: no call can be started now") }
+
+        let audio = Audio()
+        let call = PhoneCall(backend: admin, audio: audio, callID: ring.id)
+        await call.start()
+        XCTAssertNil(call.failure, "\(String(describing: call.failure))")
+        await wait("server state arrives") { call.state.phase != .connecting }
+        await wait("instructions of the answered call") { flags().count == 2 }
+        XCTAssertEqual(flags().last, "instructions call-reason=\(old ? "no" : "yes")")
+        await call.end()
+
+        // The server really reads it: a call that is not yours starts nothing. An older server ignores the field.
+        do {
+            let info = try await admin.startPhoneCall(callID: UUID())
+            XCTAssertTrue(old, "an unknown call must not start a conversation")
+            try await admin.endPhoneCall(info.id)
+        } catch { XCTAssertEqual(error as? APIError, .notFound, "\(error)"); XCTAssertFalse(old) }
     }
 
     func testWithoutKeyTheServerAnswers409() async throws {
