@@ -102,6 +102,9 @@ final class AppModel {
     var newProjectRequests = 0
     /// Detail navigation path (task details pushed on the detail stack).
     var path: [TodoTask] = []
+    /// Cards behind a `#` reference that this account may not read ("Karte ohne Zugriff"); asked once per card and session.
+    private(set) var deniedCards: Set<UUID> = []
+    @ObservationIgnored private var checkedCards: Set<UUID> = []
     /// VoiceOver announcement of new chat messages; tests replace it to read what was said.
     @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     /// Assistant of this session (`AssistantModel`).
@@ -472,7 +475,7 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; deniedCards = []; checkedCards = []; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
         path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
@@ -884,6 +887,15 @@ final class AppModel {
 
     /// Lage-Ampel of the watcher (bar on "Für dich" and in the sidebar).
     let systemStatus = SystemStatusModel()
+
+    /// Offline or a server error keeps the chip and asks again next time.
+    func checkCardAccess(_ id: UUID) async {
+        guard let client, checkedCards.insert(id).inserted else { return }
+        let generation = sessionGeneration
+        let answer = await client.mayReadCard(taskID: id)
+        guard generation == sessionGeneration else { return }
+        if answer == false { deniedCards.insert(id) } else if answer == nil { checkedCards.remove(id) }
+    }
 
     /// "Für dich" as a whole: everything that waits, with the blocking questions among it, and the conversations with news.
     var attentionMark: AttentionMark {
