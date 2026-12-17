@@ -332,19 +332,7 @@ struct PhoneTabs: View {
     }
 
     var body: some View {
-        TabView(selection: $tab) {
-            stack(.forYou) { FeedView(showsAgentOverview: true, showsSystemStatus: true) }
-                .tabItem { Label("view.feed", systemImage: "sparkles") }.tag(PhoneTab.forYou)
-                .badge(model.attentionMark.tabBadge.map { Text(verbatim: $0) })
-            stack(.tasks) { PlanView() }
-                .tabItem { Label("view.plan", systemImage: "checklist") }.tag(PhoneTab.tasks)
-                .badge(model.today.count + meta.overdue.count)
-            stack(.projects) { ProjectsHome() }
-                .tabItem { Label("view.projects", systemImage: "folder") }.tag(PhoneTab.projects)
-                .badge(model.chatUnread?.tabBadge.map { Text(verbatim: $0) })
-            stack(.search) { SearchView() }
-                .tabItem { Label("view.search", systemImage: "magnifyingglass") }.tag(PhoneTab.search)
-        }
+        tabView
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SyncStatusBar()
         }
@@ -357,6 +345,65 @@ struct PhoneTabs: View {
         .onChange(of: model.selection) { _, new in syncFromSelection(new) }
         .onChange(of: tab) { _, new in reportSelection(of: new) }
         .onChange(of: paths) { _, _ in reportSelection(of: tab) }
+    }
+
+    /// The iOS 18 tab API, only for VoiceOver (card A3A7ACFA): a `tabItem` takes no value of its own and iOS reads the bare
+    /// number as "2 Objekte". iOS 17 has no other way and keeps that.
+    @ViewBuilder private var tabView: some View {
+        if #available(iOS 18, macOS 15, *) {
+            TabView(selection: $tab) {
+                spokenTab(.forYou, "view.feed", "sparkles")
+                spokenTab(.tasks, "view.plan", "checklist")
+                spokenTab(.projects, "view.projects", "folder")
+                spokenTab(.search, "view.search", "magnifyingglass")
+            }
+        } else {
+            TabView(selection: $tab) {
+                itemTab(.forYou, "view.feed", "sparkles")
+                itemTab(.tasks, "view.plan", "checklist")
+                itemTab(.projects, "view.projects", "folder")
+                itemTab(.search, "view.search", "magnifyingglass")
+            }
+        }
+    }
+
+    @available(iOS 18, macOS 15, *)
+    private func spokenTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some TabContent<PhoneTab> {
+        Tab(title, systemImage: symbol, value: t) { screen(t) }
+            .badge(badge(t))
+            .accessibilityValue(Text(verbatim: spoken(t) ?? ""), isEnabled: spoken(t) != nil)
+    }
+
+    private func itemTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some View {
+        screen(t).tabItem { Label(title, systemImage: symbol) }.tag(t).badge(badge(t))
+    }
+
+    @ViewBuilder private func screen(_ t: PhoneTab) -> some View {
+        switch t {
+        case .forYou: stack(t) { FeedView(showsAgentOverview: true, showsSystemStatus: true) }
+        case .tasks: stack(t) { PlanView() }
+        case .projects: stack(t) { ProjectsHome() }
+        case .search: stack(t) { SearchView() }
+        }
+    }
+
+    private func badge(_ t: PhoneTab) -> Text? {
+        let number: String? = switch t {
+        case .forYou: model.attentionMark.tabBadge
+        case .tasks: model.today.count + meta.overdue.count > 0 ? (model.today.count + meta.overdue.count).formatted() : nil
+        case .projects: model.chatUnread?.tabBadge
+        case .search: nil
+        }
+        return number.map { Text(verbatim: $0) }
+    }
+
+    /// The words of the PWA's tabs ("2 warten auf dich", "3 neu"). The PWA has no number at "Aufgaben", so iOS words that one.
+    private func spoken(_ t: PhoneTab) -> String? {
+        switch t {
+        case .forYou: model.attentionMark.count > 0 ? AttentionBadges.words(model.attentionMark, total: true) : nil
+        case .projects: ChatWording.newLabel(model.chatUnread?.total ?? 0)
+        case .tasks, .search: nil
+        }
     }
 
     private func stack<Root: View>(_ t: PhoneTab, @ViewBuilder root: () -> Root) -> some View {
