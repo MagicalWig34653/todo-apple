@@ -2479,22 +2479,6 @@
         }
       }
     },
-    "attachment.replaced": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Überholt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replaced"
-          }
-        }
-      }
-    },
     "attachment.more %@": {
       "localizations": {
         "de": {
