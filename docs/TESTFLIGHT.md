@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 17.12.2026 – Bedienungshilfen: Aufklapper-Zustand und größte Schrift (C98E4DD3, 152847DF, f-dbf2bcf3)
+
+- iOS und macOS 0.1.1 (75) aus `296c52a` (PR #104; Buildzähler im PR enthalten).
+- Über das Upload-Tor (Bildsichtung Brain) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 75, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`, Mac arm64 und x86_64 mit Sandbox.
+- „Was testen“ `de-DE` setzt das Brain nach der Verarbeitung (Texte in `orchestrator/runtime/nachweise/todolino-apple-75/`).
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-75.json` und `todolino-apple-mac-75.json`.
+
 ## Upload 16.12.2026 – Messwerte je Wortwechsel aus dem Gespräch (017E91CF, f-33742ffe)
 
 - iOS 0.1.1 (74) aus `bd8dc75` (main nach PR #100, darüber nur der Buildzähler). Build-ID `ea35a33a-6d67-4b29-a7ca-58b6de1214e7`. Kein Mac-Build (Telefonton nur iOS).
