@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 17.12.2026 – Vier Chat-Lücken zur Web-App (135EF4F8, E98B659A, BD823DC0, 6086C2C7, f-4250ec25)
+
+- Zähler: „Für dich“ zählt Gespräche mit, der Reiter „Projekte“ zeigt „n neu“.
+- `#`-Verweis auf eine Karte ohne Leserecht: „Karte ohne Zugriff“, ohne Titel und Link.
+- VoiceOver sagt neue Nachrichten in offenen Gesprächen an (Chat-Reiter und Kartenfenster).
+- Rückweg aus früheren Assistent-Gesprächen: „‹ Zurück zum Gespräch“. Auf dem iPhone entfällt in „Frühere Gespräche“ der Titel „Assistent“ (er wurde zu „Assi…“ gekürzt).
+- Test zuerst rot (`27d244b`), dann je Karte ein Fix (`8ed5ebd`, `9271c7d`, `90734d5`, `cfbd767`).
+- Nicht geprüft: VoiceOver am echten Gerät, iPad.
+
 ## 17.12.2026 – Bedienungshilfen: Aufklapper-Zustand und größte Schrift (C98E4DD3, 152847DF, f-dbf2bcf3)
 
 - C98E4DD3: „Erledigt“ (Projektseite) und „Aktivität“ (Kartenfenster) melden VoiceOver „ausgeklappt“/„eingeklappt“ (vorhandene Texte `now.block.*`). Test zuerst rot (`0f3da3a` Mac, `DisclosureStateMacTests`), dann grün (`992e92f`); iPhone `DisclosureStateUITests` ebenfalls ohne Fix rot, mit Fix grün.

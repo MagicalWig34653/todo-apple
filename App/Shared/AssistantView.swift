@@ -34,7 +34,8 @@ struct AssistantPanel: View {
             case .sheet:
                 NavigationStack {
                     content
-                        .navigationTitle("assistant.title")
+                        // The long way back fills the bar ("Assistent" was cut to "Assi…"); the page has its own heading.
+                        .navigationTitle(ready && assistant.showsHistory ? Text(verbatim: "") : Text("assistant.title"))
                         #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
                         #endif

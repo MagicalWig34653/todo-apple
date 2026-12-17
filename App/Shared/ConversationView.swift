@@ -13,6 +13,8 @@ final class ConversationModel {
     var draft = ""
     var loaded = false
     var failed = false
+    /// True after the first successful read: only what arrives after that is announced.
+    @ObservationIgnored private var read = false
     var sending = false
     /// Runs after a message was sent or deleted (for example to refresh the activity list).
     @ObservationIgnored var onChange: (@MainActor () async -> Void)?
@@ -34,8 +36,7 @@ final class ConversationModel {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.refresh(app) }
         do {
-            let list = try await client.comments(taskID: taskID, thread: thread)
-            if list != items { items = list }
+            adopt(try await client.comments(taskID: taskID, thread: thread), app)
             failed = false
         } catch APIError.transport {
             failed = true
@@ -52,8 +53,18 @@ final class ConversationModel {
     func refresh(_ app: AppModel) async {
         guard loaded, !sending, let client = app.client,
               let list = try? await client.comments(taskID: taskID, thread: thread) else { return }
-        if list != items { items = list }
+        adopt(list, app)
         failed = false
+    }
+
+    private func adopt(_ list: [Comment], _ app: AppModel) {
+        if list != items {
+            if read, let said = ChatWording.announceNew(known: items.map { ChatMessage($0) }, next: list.map { ChatMessage($0) }, me: app.user?.id) {
+                app.announce(said)
+            }
+            items = list
+        }
+        read = true
     }
 
     func send(_ app: AppModel) async {

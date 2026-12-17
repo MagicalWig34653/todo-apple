@@ -341,6 +341,7 @@ struct PhoneTabs: View {
                 .badge(model.today.count + meta.overdue.count)
             stack(.projects) { ProjectsHome() }
                 .tabItem { Label("view.projects", systemImage: "folder") }.tag(PhoneTab.projects)
+                .badge(model.chatUnread?.tabBadge.map { Text(verbatim: $0) })
             stack(.search) { SearchView() }
                 .tabItem { Label("view.search", systemImage: "magnifyingglass") }.tag(PhoneTab.search)
         }
@@ -348,9 +349,9 @@ struct PhoneTabs: View {
             SyncStatusBar()
         }
         #if os(iOS)
-        .background(TabBadgeColors(blocking: model.attentionMark.blocking > 0,
-                                   refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count)",
-                                   tabs: [0]))
+        .background(TabBadgeColors(colors: [0: model.attentionMark.blocking > 0 ? Color.attentionBlocking : Color(rgb: AttentionPalette.quietFill),
+                                            2: Color(rgb: AttentionPalette.quietFill)],
+                                   refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count) \(model.chatUnread?.total ?? 0)"))
         #endif
         .onAppear { syncFromSelection(model.selection) }
         .onChange(of: model.selection) { _, new in syncFromSelection(new) }

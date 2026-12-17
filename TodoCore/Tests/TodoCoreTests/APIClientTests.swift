@@ -58,6 +58,17 @@ final class APIClientTests: XCTestCase {
     }
 
     private func json(_ s: String) -> Data { Data(s.utf8) }
+
+    /// Card E98B659A: only a clear refusal (403/404) means "Karte ohne Zugriff", like `mayReadCard` of the PWA.
+    func testMayReadCardOnlyRefusesOnForbiddenOrNotFound() async {
+        let card = UUID()
+        for (status, expected) in [(200, true), (403, false), (404, false), (500, nil), (-1, nil)] as [(Int, Bool?)] {
+            MockURLProtocol.handler = { _ in (status, Data("{}".utf8)) }
+            let answer = await client.mayReadCard(taskID: card)
+            XCTAssertEqual(answer, expected, "status \(status)")
+        }
+        XCTAssertEqual(MockURLProtocol.seen.first?.url?.path, "/v1/planning/tasks/\(card.uuidString)")
+    }
     private func body(_ r: URLRequest) -> [String: Any] {
         (try? JSONSerialization.jsonObject(with: r.httpBody ?? Data())) as? [String: Any] ?? [:]
     }

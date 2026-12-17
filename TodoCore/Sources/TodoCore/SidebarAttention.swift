@@ -78,6 +78,19 @@ public enum AttentionPalette {
     }
 }
 
+extension AttentionMark {
+    /// "Für dich" (`forYouTotal` of the PWA): the conversations that concern the person count next to questions and
+    /// reviews; only questions block.
+    public static func forYou(attention: Int, blocking: Int, unread: ChatUnread?) -> AttentionMark {
+        AttentionMark(count: attention + (unread?.forYou.count ?? 0), blocking: min(blocking, attention))
+    }
+}
+
+extension ChatUnread {
+    /// Badge of the "Projekte" tab: the new messages over all projects, nil without any (`tab-chat-new` of the PWA).
+    public var tabBadge: String? { total > 0 ? AttentionMark.capped(total, max: 99) : nil }
+}
+
 extension CommandSummary {
     /// Projects without anything open are left out.
     public var attentionByProject: [UUID: AttentionMark] {

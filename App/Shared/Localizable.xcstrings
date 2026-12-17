@@ -2,6 +2,16 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "chat.ref.denied": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte ohne Zugriff"
+          }
+        }
+      }
+    },
     "phone.button.question": {
       "localizations": {
         "de": {
@@ -167,7 +177,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "‹ Zurück"
+            "value": "‹ Zurück zum Gespräch"
           }
         }
       }

@@ -167,6 +167,16 @@ public enum ChatWording {
         return "\(who): \(ChatRefs.plainText(last.body))"
     }
 
+    /// What VoiceOver says for messages that arrived in an open conversation (`announceNew` of the PWA); nil for none
+    /// or only own ones. An agent writing with the person's token is not the person and is announced.
+    public static func announceNew(known: [ChatMessage], next: [ChatMessage], me: UUID?) -> String? {
+        let seen = Set(known.map(\.id))
+        let fresh = next.filter { !seen.contains($0.id) && $0.sender(me: me) != .me }
+        guard let first = fresh.first else { return nil }
+        if fresh.count > 1 { return "\(fresh.count) neue Nachrichten" }
+        return "Neue Nachricht von \(askerName(type: first.isAgent ? "Agent" : "Person", label: first.agentName, name: first.isAgent ? nil : first.authorName))"
+    }
+
     /// Who asked: people by name, everything else (run, integration) as "Name (Agent)".
     public static func askerName(type: String, label: String?, name: String?) -> String {
         let clean = { (v: String?) -> String? in

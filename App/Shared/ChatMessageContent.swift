@@ -93,6 +93,10 @@ struct ChatRefText: View {
         else { Text(verbatim: raw).font(font).textSelection(.enabled) }
     }
 
+    private var cardIDs: [UUID] {
+        pieces.compactMap { if case .card(_, _, let id) = $0 { id } else { nil } }
+    }
+
     private var flow: some View {
         ChatFlowLayout(spacing: wordGap, lineSpacing: 4, centered: markdown) {
             ForEach(pieces) { piece in
@@ -101,6 +105,12 @@ struct ChatRefText: View {
                     // Punctuation sticks to what stands before it ("… Chip." without a gap).
                     Text(w).font(font).layoutValue(key: ChatGlue.self, value: w.characters.first.map { ".,;:!?)".contains($0) } ?? false)
                 case .lineBreak: Color.clear.frame(width: 0, height: 0).layoutValue(key: ChatLineBreak.self, value: true)
+                case .card(_, _, let id) where app.deniedCards.contains(id):
+                    // Like the PWA: no title somebody else typed, and no link.
+                    Text("chat.ref.denied").font(.footnote.weight(.semibold)).foregroundStyle(Color.textSecondary)
+                        .padding(.horizontal, Space.s).padding(.vertical, 3).frame(minHeight: 26)
+                        .background(Color.textSecondary.opacity(0.12), in: Capsule())
+                        .accessibilityIdentifier("chat.ref.denied")
                 case .card(_, let title, let id):
                     Button { app.open(.task(taskID: id, projectID: app.tasks.first { $0.id == id }?.projectID)) } label: { chip("#", title) }
                         .buttonStyle(.plain).focusEffectDisabled().accessibilityLabel(Text(verbatim: title)).accessibilityHint(Text("chat.ref.hint"))
@@ -110,6 +120,7 @@ struct ChatRefText: View {
                 }
             }
         }
+        .task(id: cardIDs) { for id in cardIDs { await app.checkCardAccess(id) } }
     }
 
     private func chip(_ mark: String, _ title: String) -> some View {

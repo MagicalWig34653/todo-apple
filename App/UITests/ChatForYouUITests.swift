@@ -89,6 +89,14 @@ final class ChatForYouUITests: XCTestCase {
         XCTAssertTrue(project.exists, "the mention in the project chat is listed")
         reveal(card)
         XCTAssertTrue(card.exists, "the answer at the card is listed")
+        // Card 135EF4F8: the tabs (iPad: the sidebar row) count like the PWA: two conversations concern Alice, three messages are new.
+        if pad {
+            XCTAssertEqual(app.descendants(matching: .any)["sidebar.forYou"].value as? String, "2 warten auf dich")
+        } else {
+            // iOS reads a bare number on a tab as "2 Objekte"; a value or label of our own is not taken over.
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], "2 Objekte"), "\(String(describing: app.tabBars.buttons["Für dich"].value))")
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], "3 Objekte"), "\(String(describing: app.tabBars.buttons["Projekte"].value))")
+        }
         bringToTop(title)
         shot("1-fuer-dich", "Für dich: „Neue Nachrichten an dich“ mit zwei Gesprächen (Projekt-Chat, Karte), je „Gespräch öffnen“.")
 
@@ -109,15 +117,29 @@ final class ChatForYouUITests: XCTestCase {
         reveal(project)
         project.tap()
         XCTAssertTrue(mention.waitForExistence(timeout: 20), "the project chat itself")
+        // Card E98B659A: the chip of the card Alice may not read says so; the other one stays a link.
+        XCTAssertTrue(app.staticTexts["chat.ref.denied"].waitForExistence(timeout: 15), "Karte ohne Zugriff")
+        XCTAssertEqual(app.staticTexts["chat.ref.denied"].label, "Karte ohne Zugriff")
+        XCTAssertFalse(app.buttons["Geschenkliste"].exists, "no title and no link for a card without access")
+        XCTAssertTrue(app.buttons["chat.ref.card"].firstMatch.exists, "the readable card keeps its chip")
         shot("4-projekt-chat", "Nach „Gespräch öffnen“ beim Projekt-Chat: die Nachricht mit deiner Erwähnung.")
 
         openForYou()
         XCTAssertTrue(title.waitForNonExistence(timeout: 20), "nothing new: the section is gone")
+        if !pad {
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], ""), "all read: no number at Für dich")
+            XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], ""), "all read: no number at Projekte")
+        }
         for _ in 0..<4 { app.swipeDown() }
         shot("5-fuer-dich-leer", "Alles gelesen: „Neue Nachrichten an dich“ ist ganz weg.")
     }
 
     // MARK: Helpers
+
+    private func waitForValue(_ element: XCUIElement, _ value: String) -> Bool {
+        let matches = NSPredicate { e, _ in ((e as? XCUIElement)?.value as? String ?? "") == value }
+        return XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: matches, object: element)], timeout: 20) == .completed
+    }
 
     @discardableResult
     private func send(_ method: String, _ path: String, _ body: [String: Any]? = nil) throws -> Any? {
