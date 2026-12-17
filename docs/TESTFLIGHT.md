@@ -2,6 +2,13 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Upload 17.12.2026 – Vier Chat-Lücken zur Web-App (135EF4F8, E98B659A, BD823DC0, 6086C2C7, f-4250ec25)
+
+- iOS und macOS 0.1.1 (76) aus `5b06d8a` (PR #106; danach im PR nur noch ein Mac-Test). iOS-Build-ID `45ab1eb1-a578-49c0-9847-fdfe01d1de26`.
+- Über das Upload-Tor (Bildsichtung Brain, eine Nachforderung) und `testflight-upload.sh` hochgeladen. Archivprüfung: Version 76, `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- „Was testen“ `de-DE` setzt das Brain nach der Verarbeitung (Texte in `orchestrator/runtime/nachweise/todolino-apple-76/`).
+- Nachweise `orchestrator/runtime/nachweise/todolino-apple-76.json` und `todolino-apple-mac-76.json`.
+
 ## Upload 17.12.2026 – Bedienungshilfen: Aufklapper-Zustand und größte Schrift (C98E4DD3, 152847DF, f-dbf2bcf3)
 
 - iOS und macOS 0.1.1 (75) aus `296c52a` (PR #104; Buildzähler im PR enthalten).
