@@ -47,6 +47,16 @@ final class LiveChatTests: XCTestCase {
         XCTAssertEqual(named.map { $0.lowercased() }, [f.bobUser.id.uuidString.lowercased()], "the server hands the token back as written")
         let unread = try await bob.chatUnread()
         XCTAssertEqual(unread.unread(forProject: project.id), 2)
+        // Card E98B659A: Bob may read the shared card, not one in a project of Alice's alone, and an unknown id neither.
+        let hidden = try await alice.createTask(projectID: try await alice.createProject(name: "Nur Alice \(f.suffix)").id, title: "Geheim")
+        let readable = await bob.mayReadCard(taskID: card.id), refused = await bob.mayReadCard(taskID: hidden.id)
+        let unknown = await bob.mayReadCard(taskID: UUID())
+        XCTAssertEqual(readable, true)
+        XCTAssertEqual(refused, false)
+        XCTAssertEqual(unknown, false)
+        // Card BD823DC0: what arrived since Bob looked is what gets announced.
+        XCTAssertEqual(ChatWording.announceNew(known: [], next: messages, me: f.bobUser.id), "Neue Nachricht von \(f.adminUser.displayName)")
+        XCTAssertNil(ChatWording.announceNew(known: messages, next: messages, me: f.bobUser.id))
 
         // Reading a conversation sets the read state of Bob's account only.
         try await bob.markChatRead(projectID: project.id, key: cardThread.key)

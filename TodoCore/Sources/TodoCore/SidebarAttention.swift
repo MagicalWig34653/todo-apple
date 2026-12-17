@@ -78,6 +78,16 @@ public enum AttentionPalette {
     }
 }
 
+extension AttentionMark {
+    public static func forYou(attention: Int, blocking: Int, unread: ChatUnread?) -> AttentionMark {
+        AttentionMark(count: attention, blocking: min(blocking, attention))
+    }
+}
+
+extension ChatUnread {
+    public var tabBadge: String? { nil }
+}
+
 extension CommandSummary {
     /// Projects without anything open are left out.
     public var attentionByProject: [UUID: AttentionMark] {

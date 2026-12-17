@@ -19,6 +19,15 @@ final class AppWordingTests: XCTestCase {
         XCTAssertEqual(hits.sorted(), [])
     }
 
+    /// Card 6086C2C7: in "Frühere Gespräche" the way back says where it leads (`assistantChat.history.back` of the PWA).
+    func testWayBackFromEarlierConversationsNamesTheConversation() throws {
+        let url = URL(fileURLWithPath: #filePath).appendingPathComponent("../../../../App/Shared/Localizable.xcstrings").standardized
+        let root = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any])
+        let strings = try XCTUnwrap(root["strings"] as? [String: Any])
+        let german = (((strings["assistant.history.back"] as? [String: Any])?["localizations"] as? [String: Any])?["de"] as? [String: Any])
+        XCTAssertEqual((german?["stringUnit"] as? [String: Any])?["value"] as? String, "‹ Zurück zum Gespräch")
+    }
+
     /// Card DB61795D: texts nobody asks for any more are deleted from the catalog (searched in the code first,
     /// composed keys included); they must not come back.
     func testCatalogHasNoTextsWithoutAUse() throws {

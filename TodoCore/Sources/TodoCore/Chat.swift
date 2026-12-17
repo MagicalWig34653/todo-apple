@@ -167,6 +167,8 @@ public enum ChatWording {
         return "\(who): \(ChatRefs.plainText(last.body))"
     }
 
+    public static func announceNew(known: [ChatMessage], next: [ChatMessage], me: UUID?) -> String? { nil }
+
     /// Who asked: people by name, everything else (run, integration) as "Name (Agent)".
     public static func askerName(type: String, label: String?, name: String?) -> String {
         let clean = { (v: String?) -> String? in

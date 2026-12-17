@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import TodoCore
 
 enum SidebarItem: Hashable {
@@ -101,6 +102,8 @@ final class AppModel {
     var newProjectRequests = 0
     /// Detail navigation path (task details pushed on the detail stack).
     var path: [TodoTask] = []
+    /// VoiceOver announcement of new chat messages; tests replace it to read what was said.
+    @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     /// Assistant of this session (`AssistantModel`).
     var assistant = AssistantModel()
     /// Project whose chat should show ("Zum Projekt-Chat"); the project page takes it and clears it.

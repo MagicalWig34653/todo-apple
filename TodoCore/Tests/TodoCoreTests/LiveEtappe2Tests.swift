@@ -547,6 +547,10 @@ final class LiveEtappe2Tests: XCTestCase {
             let cake = try await a.createTask(projectID: garden.id, title: "Kuchen bestellen")
             _ = try await a.addComment(taskID: cake.id, body: "Ich frage beim Bäcker an.")
             _ = try await f.bob.addComment(taskID: cake.id, body: "Der Bäcker braucht die Anzahl bis Freitag.")
+            // Card E98B659A: one card Alice may read and one in a project of Bob's that she may not.
+            let own = try await f.bob.createProject(name: "Bobs Privates")
+            let secret = try await f.bob.createTask(projectID: own.id, title: "Geschenkliste")
+            _ = try await f.bob.addProjectComment(garden.id, body: "Dazu passen \(ChatRefs.cardToken(title: cake.title, id: cake.id)) und \(ChatRefs.cardToken(title: secret.title, id: secret.id))")
             _ = try await f.bob.addProjectComment(garden.id, body: "@[\(f.adminUser.displayName)](user:\(f.adminUser.id.uuidString)) bringst du die Bierbänke mit?")
         }
         let token = try XCTUnwrap(try f.adminStore.load())

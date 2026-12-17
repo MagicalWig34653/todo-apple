@@ -43,6 +43,28 @@ final class SidebarAttentionTests: XCTestCase {
     }
 }
 
+/// Card 135EF4F8: the chat counts at the tabs, like the PWA (`forYouTotal`, `tab-chat-new`).
+final class AttentionChatCountTests: XCTestCase {
+    private func unread(total: Int, forYou: Int) throws -> ChatUnread {
+        let entry = { (n: Int) in #"{"projectID":"\#(UUID())","projectName":"Gartenfest","key":"project","title":"Gartenfest","unread":2,"reason":"mention"}"# }
+        let json = #"{"total":\#(total),"projects":[],"forYou":[\#((0..<forYou).map(entry).joined(separator: ","))]}"#
+        return try APIClient.decoder.decode(ChatUnread.self, from: Data(json.utf8))
+    }
+
+    func testForYouAddsTheConversationsThatConcernThePerson() throws {
+        let two = try unread(total: 5, forYou: 2)
+        XCTAssertEqual(AttentionMark.forYou(attention: 3, blocking: 1, unread: two), AttentionMark(count: 5, blocking: 1))
+        XCTAssertEqual(AttentionMark.forYou(attention: 0, blocking: 0, unread: two), AttentionMark(count: 2), "conversations alone, never blocking")
+        XCTAssertEqual(AttentionMark.forYou(attention: 3, blocking: 9, unread: nil), AttentionMark(count: 3, blocking: 3))
+    }
+
+    func testProjectsTabCountsAllNewMessages() throws {
+        XCTAssertEqual(try unread(total: 5, forYou: 2).tabBadge, "5")
+        XCTAssertEqual(try unread(total: 120, forYou: 0).tabBadge, "99+")
+        XCTAssertNil(try unread(total: 0, forYou: 0).tabBadge)
+    }
+}
+
 /// Acceptance round 1: phone tab badge follows the row rule; the quiet colour is readable (WCAG 1.4.3).
 final class AttentionStyleTests: XCTestCase {
     func testTabBadgeShowsWarningOnlyWhileSomethingBlocks() {

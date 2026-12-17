@@ -133,6 +133,7 @@ final class AssistantUITests: XCTestCase {
 
         app.buttons["assistant.history"].tap()
         XCTAssertTrue(app.buttons.matching(identifier: "assistant.conversation.row").firstMatch.waitForExistence(timeout: 15))
+        XCTAssertEqual(app.buttons["assistant.history"].label, "‹ Zurück zum Gespräch")
         shot("9-gespraeche", "Frühere Gespräche: erste Frage, Datum, Bezug, Zahl der Nachrichten, „Löschen“ je Gespräch.")
         app.buttons["Neues Gespräch"].tap()
         XCTAssertTrue(empty.waitForExistence(timeout: 15))

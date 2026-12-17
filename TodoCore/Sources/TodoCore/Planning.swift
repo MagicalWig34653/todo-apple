@@ -218,6 +218,8 @@ extension APIClient {
         try await send("GET", "v1/planning/tasks/\(taskID.uuidString)")
     }
 
+    public func mayReadCard(taskID: UUID) async -> Bool? { nil }
+
     /// Replaces all planning data of the task.
     public func setPlanning(taskID: UUID, _ data: PlanningData) async throws -> PlanningTask {
         try await send("PUT", "v1/planning/tasks/\(taskID.uuidString)", body: data)
