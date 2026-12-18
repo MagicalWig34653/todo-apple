@@ -370,3 +370,9 @@ iOS und macOS 0.1.1 (54) aus `f4d74fc` (Branch `k8/chat-10c`, PR #67, enthält m
 - iOS Build-ID `53bb442d-67ac-437b-a788-57ed358427b2`, macOS Build-ID `bc2e9154-0d3a-43f8-aef7-9bc9eea7d696`, beide `VALID`.
 - Beide: Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) per `test-notes view` gleich der Datei. Nachweise: `~/Development/orchestrator/runtime/nachweise/todolino-apple{,-mac}-54.json`.
 - Die Vorschlagskarten erscheinen erst nach dem Server-Deploy (todo PR #142). Build 53 wurde reserviert, aber (Stand 05:50) nicht hochgeladen.
+
+## Build 78 (18.12.2026, „Dieser Mac“: Runner installieren, Karte 1B8250E4)
+Nur macOS 0.1.1 (78) aus `40f2b47` (enthält PR #114), Freigabe Brain (Upload-Tor) 18.12., Upload nur über `tools/testflight-upload.sh`.
+- "Upload succeeded", Build-ID `d222d723-fae2-487c-9541-07d103d51dbd`, `VALID`; intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) per `test-notes view` gleich der Datei.
+- Der Knopf braucht den Wächter ab todolino-waechter PR #10 (bringt den Runner mit). Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-mac-78.json` und `todolino-mac-paket4/`.
+- Stolperstein wieder: In einem neu angelegten Worktree fehlte `App/Config/Signing.local.xcconfig` (siehe oben).
