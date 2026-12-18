@@ -56,7 +56,7 @@ for look in ${TODO_ASSIGN_LOOKS:-hell dunkel}; do
   python3 -I scripts/selection-proxy.py "$proxy_port" "$port" >"$out/tests/proxy-$look.log" 2>&1 & proxy_pid=$!
   sleep 1
   kill -0 "$proxy_pid" 2>/dev/null || die "proxy exited"
-  sim="$(xcrun simctl create "todo-assign-$$-$look" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-0)"
+  sim="$(xcrun simctl create "todo-assign-$$-$look" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
   xcrun simctl boot "$sim" >/dev/null 2>&1 || true
   xcrun simctl ui "$sim" appearance "$([[ $look == dunkel ]] && echo dark || echo light)"
   set +e

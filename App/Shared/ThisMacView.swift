@@ -208,7 +208,8 @@ struct ThisMacView: View {
     }
 
     /// Without a runner nothing on this Mac can run: the banner's one click is all the page offers.
-    private var needsRunner: Bool { model.status.banner == .installRunner }
+    /// Not when that banner is not shown (no menu bar answering, view only): the page then stays.
+    private var needsRunner: Bool { model.menu == .ready && !readOnly && model.status.banner == .installRunner }
 
     private var subtitle: String {
         // The banner below names the menu bar's state; the header must not name another one.

@@ -9,7 +9,7 @@
 #   TODO_UITEST_CONFIRMATIONS=1  also seed three pending confirmation requests (push tap on action_request)
 #   TODO_UITEST_PORT   default 28080 (the app's default server); a taken port is refused, never killed
 #   TODO_UITEST_SEEDS  space-separated TODO_LIVE_SEED_* switches, default "FEED STATE BOARD W3" (all set to 1)
-#   TODO_UITEST_RUNTIME simulator runtime id, default com.apple.CoreSimulator.SimRuntime.iOS-27-0
+#   TODO_UITEST_RUNTIME simulator runtime id, default com.apple.CoreSimulator.SimRuntime.iOS-27-3
 #   TODO_UITEST_BUNDLES=1  seed bundled deletion requests instead of the demo data (DeletionBundleUITests) and make the database
 #                      refuse one comment request; TODO_TOUR_LOOK=dunkel
 #                      and TODO_TOUR_OUT=<dir> are passed to the test for its pictures
@@ -37,7 +37,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 port="${TODO_UITEST_PORT:-28080}"
 base="http://127.0.0.1:$port"
-runtime="${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
+runtime="${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}"
 scratch="${TODO_UITEST_TMP:-$(mktemp -d)}"
 backend_pid="" sim_created="" helper_pid="" proxy_pid="" control_pid="" ai_pid=""
 
