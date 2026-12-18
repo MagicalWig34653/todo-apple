@@ -303,6 +303,18 @@ struct VoiceRig {
         #expect(rig.leftovers().isEmpty)
     }
 
+    @Test func expiredLeaseDeadlineWithUnreachableServerIsLeaseLost() async {
+        let rig = VoiceRig(); defer { rig.cleanup() }
+        rig.stt.delay = .seconds(60)
+        await rig.server.set(leaseError: .transport("offline"))
+        var job = voiceJob(); job.leaseUntil = Date().addingTimeInterval(-1)
+        await rig.server.enqueue(job)
+        let started = Date()
+        #expect(await rig.worker(lease: .milliseconds(30)).pollOnce() == .leaseLost)
+        #expect(Date().timeIntervalSince(started) < 30)
+        #expect(await rig.server.results.isEmpty && rig.leftovers().isEmpty)
+    }
+
     @Test func staleGenerationOnHeartbeatIsLeaseLossToo() async {
         let rig = VoiceRig(); defer { rig.cleanup() }
         rig.stt.delay = .seconds(5)

@@ -4,7 +4,10 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 ## 18.12.2026 – Aufräumen: Lease-Schleife und Meta-Zeile nur einmal (224C30DA, 6A354909, f-166cf6f8)
 - Runner: `LeaseKeeper` (`keep`, `supervise`) ersetzt je zwei Kopien in `VoiceWorker` und `AssistantWorker`; Verhalten gleich. Test zuerst rot (Typ fehlte), dann `swift test` in `TodoRunner` 198 Tests grün.
-- App: `TaskMetaLine` ersetzt die Meta-Zeilen in `TaskRow` und `BoardCard`; Code unverändert verschoben. `TaskMetaLineMacTests` (rot, dann grün), `xcodebuild test` Todo-macOS 154 Tests grün, Todo-iOS Build grün. Bilder vor/nachher gibt es nicht (Sandbox schreibt nicht nach /tmp); iOS-UI-Tests nicht gelaufen.
+- App: `TaskMetaLine` ersetzt die Meta-Zeilen in `TaskRow` und `BoardCard`; Code unverändert verschoben. `TaskMetaLineMacTests` (rot, dann grün, jetzt auch Fälligkeit und Liste/Board), Todo-macOS 157 Tests grün, Todo-iOS Build grün.
+- Abnahme-Nachforderung: `MetaLineRealMacTests` rendert die echte `TaskRow` und `BoardCard` (volle, leere, erledigte Aufgabe; hell/dunkel; normale und größte Schrift) auf Stand 181a293 und nach dem Umbau: alle 8 Bildpaare pixelgleich (`docs/screenshots/meta-zeile/vorher-*.png`, `nachher-*.png`). Aufruf: `TEST_RUNNER_TODO_TOUR_OUT=<Ordner> TEST_RUNNER_TODO_META_PREFIX=vorher|nachher xcodebuild test … -only-testing:Todo-macOS-Tests/MetaLineRealMacTests ENABLE_APP_SANDBOX=NO`. Ohne Unteraufgaben im Bild (Zähler ist nicht von außen setzbar).
+- Runner: je Worker neue Tests „Frist abgelaufen“ (und „Server weg vor der Frist“), auf 181a293 und nach dem Umbau grün; 201 Tests. Abbruch gibt es nur beim Assistenten (schon getestet).
+- iOS-UI-Tests nicht gelaufen: kein aktueller Backend-Build auf dieser Maschine (Hauptrepo 35 Commits hinter origin/main); Ersatz sind die pixelgleichen Renders der echten Ansichten.
 
 ## 18.12.2026 – VoiceOver sagt die Reiter-Zahl wie die Web-App (A3A7ACFA, f-a9326835)
 

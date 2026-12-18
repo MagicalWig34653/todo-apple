@@ -388,6 +388,8 @@ struct TaskMetaLine: View {
 
     /// Priority is never color alone: flag symbol plus "P1".."P3" next to the colored ring.
     static func priorityText(_ priority: Int) -> String { "P\(4 - priority)" }
+    var dueSymbol: String { recurring ? "arrow.triangle.2.circlepath" : "calendar" }
+    func dueTint(_ due: Date) -> Color { isDone ? Color.textSecondary : DueFormat.style(due).color }
     private var showsPriority: Bool { priority > 0 && !isDone }
 
     var hasContent: Bool { agent != nil || due != nil || !labels.isEmpty || project != nil || subtasks != nil || showsPriority }
@@ -401,8 +403,7 @@ struct TaskMetaLine: View {
                     MetaItem(symbol: "flag.fill", text: Self.priorityText(priority), tint: Color.priority(priority), textTint: Color.textSecondary)
                 }
                 if let due {
-                    MetaItem(symbol: recurring ? "arrow.triangle.2.circlepath" : "calendar", text: DueFormat.text(due),
-                             tint: isDone ? Color.textSecondary : DueFormat.style(due).color)
+                    MetaItem(symbol: dueSymbol, text: DueFormat.text(due), tint: dueTint(due))
                 }
                 if let subtasks { MetaItem(symbol: "checklist", text: "\(subtasks.done)/\(subtasks.total)") }
                 ForEach(labels.prefix(2)) { LabelChip(name: $0.name) }
