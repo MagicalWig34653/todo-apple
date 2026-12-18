@@ -53,14 +53,19 @@ enum WatchdogAppProbe {
         return (app, client)
     }
 
-    /// An unpaired Mac, set up by clicking the real page: pair, choose the folder, approve it.
+    /// A Mac without runner, set up by clicking the real page: install the runner, pair, choose the folder, approve it.
     private static func setUp(server: String, token: String, folder: String) async {
         let (app, _) = await connect(server, token)
         let model = ThisMacModel()
         clickable()
         let window = open(ThisMacView(model: model, chooseDirectory: { folder }), app: app)
 
-        await wait("Seite bietet „Mac koppeln“ an") { model.menu == .ready && model.showsSetup && !model.offline }
+        await wait("Seite bietet „Runner installieren“ an") {
+            model.menu == .ready && model.status.banner == .installRunner && !model.offline
+        }
+        await render("echt-runner-fehlt", app: app, model: model)
+        await press("thismac.banner.action", in: window)
+        await wait("Runner ist installiert, die Seite bietet „Mac koppeln“ an") { model.showsSetup && !model.busy }
         guard model.status.banner == nil else { fail("setup page shows a fault: \(String(describing: model.status.banner))") }
         await render("echt-einrichten", app: app, model: model)
         await press("thismac.setup.pair", in: window)
@@ -88,7 +93,10 @@ enum WatchdogAppProbe {
         await press("thismac.folder.change.\(binding.id.uuidString)", in: folders)
         await press("thismac.folder.remove", in: folders)
         await press("thismac.folder.removeConfirm", in: folders)
-        await wait("Freigabe ist entfernt") { model.snapshot?.bindings?.isEmpty == true && !model.busy }
+        await wait("Freigabe ist entfernt", { model.snapshot?.bindings?.isEmpty == true && !model.busy }, detail: {
+            "; menu \(model.menu), busy \(model.busy), error \(model.errorKey ?? "-") \(model.errorDetail ?? ""), "
+                + "folders \(String(describing: model.snapshot?.bindings))"
+        })
         await render("echt-entfernt", app: app, model: model, tab: .folders)
         folders.close()
 
@@ -124,12 +132,12 @@ enum WatchdogAppProbe {
         return window
     }
 
-    private static func wait(_ what: String, _ done: () -> Bool) async {
+    private static func wait(_ what: String, _ done: () -> Bool, detail: () -> String = { "" }) async {
         for _ in 0..<600 {
             if done() { return note(what) }
             try? await Task.sleep(for: .milliseconds(100))
         }
-        fail("timeout: \(what)")
+        fail("timeout: \(what)\(detail())")
     }
 
     private static func find(_ identifier: String, in element: AnyObject, depth: Int = 0) -> AnyObject? {

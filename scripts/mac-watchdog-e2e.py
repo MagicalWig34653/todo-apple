@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """„Dieser Mac“ end to end, without any window on screen: sandboxed app ↔ menu bar app ↔ real runner ↔ test server.
-The agent is a stand-in script; everything else is the real program. An unpaired Mac is set up by clicking the page
-(pair, approve a folder), runs its first job from launchd, cancels it, removes the folder again and unpairs.
+The agent is a stand-in script; everything else is the real program. A Mac without runner is set up by clicking the
+page (install the runner the menu bar brings along, pair, approve a folder), runs its first job from launchd, cancels it, removes the folder again and unpairs.
 The launchd service has its own test label and plist folder; nothing of the real runner is touched."""
 import argparse
 import base64
@@ -95,7 +95,9 @@ def probe(todo, *args, timeout=20):
     return subprocess.run([str(todo), "--watchdog-probe", *map(str, args)], capture_output=True, text=True, timeout=timeout)
 
 
-def scenario(todo, watchdog, backend, runner, out, scratch):
+def scenario(todo, watchdog, backend, out, scratch):
+    # Where the menu bar has to put the runner; the test never touches the real ~/.local/bin.
+    runner = scratch / "local/bin/todo-runner"
     status = scratch / "orchestrator/runtime/status.json"
     status.parent.mkdir(parents=True)
     fixture(status)
@@ -171,6 +173,7 @@ def scenario(todo, watchdog, backend, runner, out, scratch):
             subprocess.run(["git", "-C", str(folder), *command], check=True)
         assert call(base, token, "GET", "/v1/agents/devices") == [], "server already knows a device"
 
+        assert not runner.exists(), "the Mac starts without a runner"
         menu = start([str(watchdog), "--watchdog-probe", str(status), f"orchestratorPfad={scratch / 'orchestrator'}",
                       f"runnerOrdner={home}", f"runnerPfad={runner}", "runnerSecrets=file", f"runnerClaude={agent}",
                       "runnerTakt=2", f"runnerDienst={label}", f"launchAgentsOrdner={agents_dir}",
@@ -188,6 +191,10 @@ def scenario(todo, watchdog, backend, runner, out, scratch):
             time.sleep(0.5)
 
         clicking("setup", status, base, token, folder, timeout=240)
+        assert os.access(runner, os.X_OK), "the runner was not installed"
+        embedded = watchdog.parent.parent / "Helpers/todo-runner"
+        assert runner.read_bytes() == embedded.read_bytes(), "installed runner differs from the embedded one"
+        note("Runner per Knopf installiert (aus der Menüleisten-App)")
         devices = call(base, token, "GET", "/v1/agents/devices")
         assert len(devices) == 1 and devices[0]["paired"] and not devices[0].get("revokedAt"), devices
         bindings = devices[0]["bindings"]
@@ -264,7 +271,6 @@ def main():
     parser.add_argument("todo", type=Path)
     parser.add_argument("watchdog", type=Path)
     parser.add_argument("--backend", type=Path, required=True, help="backend binary (main repo, swift build)")
-    parser.add_argument("--runner", type=Path, required=True, help="todo-runner binary")
     parser.add_argument("--out", type=Path, required=True, help="pictures and logs")
     args = parser.parse_args()
     todo = checked_executable(args.todo.resolve(), "de.linolaske.todo.ipctest", True)
@@ -272,7 +278,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     # In the user's home but outside both app containers and outside TCC-protected folders.
     with tempfile.TemporaryDirectory(prefix=".todolino-ipctest-", dir=Path.home()) as scratch:
-        scenario(todo, watchdog, args.backend.resolve(), args.runner.resolve(), args.out.resolve(), Path(scratch))
+        scenario(todo, watchdog, args.backend.resolve(), args.out.resolve(), Path(scratch))
     print("OK")
 
 

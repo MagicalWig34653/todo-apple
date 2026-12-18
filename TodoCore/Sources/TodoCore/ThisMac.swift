@@ -60,6 +60,9 @@ public struct ThisMacSnapshot: Decodable, Equatable, Sendable {
     public var bindings: [Folder]?
     public var checks: [Check]?
     public var runnerError: String?
+    /// No runner on this Mac; `runnerInstallable`: the menu bar brings one along.
+    public var runnerMissing: Bool?
+    public var runnerInstallable: Bool?
     public var error: String?
     public var approved: Approval?
 
@@ -79,6 +82,7 @@ public struct ThisMacStatus: Equatable, Sendable {
         case accounts
         case stale
         case check(String)
+        case installRunner
         case runner(String)
     }
     public var headline: Headline
@@ -90,6 +94,7 @@ public struct ThisMacStatus: Equatable, Sendable {
         if offline { banner = .offline }
         else if s?.diskLevel == "rot" { banner = .diskFull(s?.diskFreeGB ?? 0) }
         else if let failed { banner = .check(failed.detail) }
+        else if s?.runnerMissing == true && s?.runnerInstallable == true { banner = .installRunner }
         else if let problem = s?.runnerError { banner = .runner(problem) }
         else if s?.accountsLevel == "rot" { banner = .accounts }
         else if s?.pausedSince != nil { banner = .paused }

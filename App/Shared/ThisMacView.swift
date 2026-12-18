@@ -56,7 +56,7 @@ struct ThisMacView: View {
                     banner
                     if model.showsSetup {
                         setup
-                    } else {
+                    } else if !needsRunner {
                         chips
                         Picker("thismac.title", selection: $tab) {
                             ForEach(ThisMacTab.allCases, id: \.self) { Text($0.title).tag($0) }
@@ -193,7 +193,7 @@ struct ThisMacView: View {
                     .accessibilityIdentifier("thismac.subtitle")
             }
             Spacer(minLength: Space.s)
-            if model.menu == .ready, !model.showsSetup {
+            if model.menu == .ready, !model.showsSetup, !needsRunner {
                 if model.offline {
                     Button("thismac.connect") { Task { await model.load(app) } }
                 } else if model.snapshot?.pausedSince != nil {
@@ -206,6 +206,9 @@ struct ThisMacView: View {
             }
         }
     }
+
+    /// Without a runner nothing on this Mac can run: the banner's one click is all the page offers.
+    private var needsRunner: Bool { model.status.banner == .installRunner }
 
     private var subtitle: String {
         // The banner below names the menu bar's state; the header must not name another one.
@@ -264,6 +267,10 @@ struct ThisMacView: View {
                               action: readOnly ? nil : "thismac.check.now") { act(.check) }
             case .accounts: ThisMacBanner(tint: .dueOverdue, title: "thismac.accounts", text: "thismac.accountsText")
             case .check(let detail): ThisMacBanner(tint: .dueOverdue, title: "thismac.check", text: LocalizedStringKey(detail))
+            case .installRunner:
+                ThisMacBanner(tint: .dueOverdue, title: "thismac.runner.missing", text: "thismac.runner.missingText",
+                              action: model.busy ? "thismac.runner.installing" : "thismac.runner.install") { act(.installRunner) }
+                    .disabled(model.busy || readOnly)
             case .runner(let detail):
                 guideBanner(title: "thismac.runnerProblem",
                             text: "thismac.runnerProblemText \(detail.trimmingCharacters(in: CharacterSet(charactersIn: ".")))",
