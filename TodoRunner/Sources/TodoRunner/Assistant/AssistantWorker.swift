@@ -206,34 +206,16 @@ public actor AssistantWorker {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
         } catch { return .undelivered }
         let deadline = job.leaseUntil ?? settings.now().addingTimeInterval(60)
-        return await withTaskGroup(of: AssistantJobOutcome?.self) { group in
-            group.addTask { [self] in await work(job, claude: claude, in: directory) }
-            group.addTask { [self] in await keepLease(job, deadline: deadline) }
-            var outcome: AssistantJobOutcome = .undelivered
-            while let next = await group.next() {
-                if let next { outcome = next; group.cancelAll(); break }
-            }
-            for await _ in group {}  // the process is stopped before its folder goes away
-            return outcome
-        }
+        return await LeaseKeeper.supervise(undelivered: .undelivered,
+            work: { [self] in await work(job, claude: claude, in: directory) },
+            lease: { [self] in await keepLease(job, deadline: deadline) })
     }
 
-    private func keepLease(_ job: AssistantJob, deadline initial: Date) async -> AssistantJobOutcome? {
-        var deadline = initial
-        while !Task.isCancelled {
-            try? await Task.sleep(for: settings.leaseInterval)
-            if Task.isCancelled { return nil }
-            do {
-                let beat = try await server.heartbeatAssistantJob(id: job.id, generation: job.generation)
-                if beat.cancelled { return .cancelled }
-                if let until = beat.leaseUntil { deadline = until }
-            } catch let error as RunnerServerError where error.isOwnershipLoss || error == .notFound {
-                return .leaseLost
-            } catch {
-                if settings.now() >= deadline { return .leaseLost }
-            }
+    private func keepLease(_ job: AssistantJob, deadline: Date) async -> AssistantJobOutcome? {
+        await LeaseKeeper.keep(deadline: deadline, interval: settings.leaseInterval, now: settings.now, lost: .leaseLost, cancelled: .cancelled) {
+            let beat = try await server.heartbeatAssistantJob(id: job.id, generation: job.generation)
+            return LeaseBeat(leaseUntil: beat.leaseUntil, cancelled: beat.cancelled)
         }
-        return nil
     }
 
     private func work(_ job: AssistantJob, claude: URL, in directory: URL) async -> AssistantJobOutcome? {
