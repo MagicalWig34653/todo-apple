@@ -96,6 +96,10 @@ final class ChatForYouUITests: XCTestCase {
             // Card A3A7ACFA: VoiceOver hears the words of the PWA's tabs. Before iOS 18 a tab takes no value of its own.
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], "2 warten auf dich"), "\(String(describing: app.tabBars.buttons["Für dich"].value))")
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], "3 neu"), "\(String(describing: app.tabBars.buttons["Projekte"].value))")
+            // The picture for the people who decide: the spoken words are read from the tabs, not typed here.
+            let said = { [app = app!] (tab: String) in "„\(tab)“: „\(app.tabBars.buttons[tab].value as? String ?? "")“" }
+            shot("0-reiter-ansage", "Das sagt VoiceOver jetzt an den grün umrandeten Reitern. \(said("Für dich")). \(said("Projekte")). Vorher: „2 Objekte“ und „3 Objekte“. Zu sehen ist dasselbe wie vorher.",
+                 frames: [app.tabBars.buttons["Für dich"].frame, app.tabBars.buttons["Projekte"].frame])
         }
         bringToTop(title)
         shot("1-fuer-dich", "Für dich: „Neue Nachrichten an dich“ mit zwei Gesprächen (Projekt-Chat, Karte), je „Gespräch öffnen“.")
@@ -197,7 +201,7 @@ final class ChatForYouUITests: XCTestCase {
     }
 
     /// Upright screenshot with the line what to check on top.
-    private func shot(_ name: String, _ caption: String) {
+    private func shot(_ name: String, _ caption: String, frames: [CGRect] = []) {
         let full = "chat-fuer-dich-\(pad ? "ipad" : "iphone")-\(look)-\(name)"
         Thread.sleep(forTimeInterval: 1)
         let screen = XCUIScreen.main.screenshot().image
@@ -211,6 +215,12 @@ final class ChatForYouUITests: XCTestCase {
             context.fill(CGRect(x: 0, y: 0, width: width, height: head))
             text.draw(with: CGRect(x: 12, y: 12, width: width - 24, height: head - 24), options: .usesLineFragmentOrigin, context: nil)
             screen.draw(at: CGPoint(x: 0, y: head))
+            UIColor.systemGreen.setStroke()
+            for frame in frames {
+                let path = UIBezierPath(roundedRect: frame.insetBy(dx: -2, dy: -2).offsetBy(dx: 0, dy: head), cornerRadius: 10)
+                path.lineWidth = 4
+                path.stroke()
+            }
         }
         let attachment = XCTAttachment(image: picture)
         attachment.name = full
