@@ -2,6 +2,10 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 18.12.2026 – Aufräumen: Lease-Schleife und Meta-Zeile nur einmal (224C30DA, 6A354909, f-166cf6f8)
+- Runner: `LeaseKeeper` (`keep`, `supervise`) ersetzt je zwei Kopien in `VoiceWorker` und `AssistantWorker`; Verhalten gleich. Test zuerst rot (Typ fehlte), dann `swift test` in `TodoRunner` 198 Tests grün.
+- App: `TaskMetaLine` ersetzt die Meta-Zeilen in `TaskRow` und `BoardCard`; Code unverändert verschoben. `TaskMetaLineMacTests` (rot, dann grün), `xcodebuild test` Todo-macOS 154 Tests grün, Todo-iOS Build grün. Bilder vor/nachher gibt es nicht (Sandbox schreibt nicht nach /tmp); iOS-UI-Tests nicht gelaufen.
+
 ## 18.12.2026 – VoiceOver sagt die Reiter-Zahl wie die Web-App (A3A7ACFA, f-a9326835)
 
 - „Für dich“: „n warten auf dich“ (bei blockierenden „, davon m blockierend“), „Projekte“: „n neu“. Ab iOS 18 über die Tab-API, iOS 17 unverändert. Sichtbar ändert sich nichts.

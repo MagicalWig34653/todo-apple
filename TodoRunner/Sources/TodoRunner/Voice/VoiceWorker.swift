@@ -119,35 +119,15 @@ public actor VoiceWorker {
         } catch { return .undelivered }
         let leaseDeadline = job.leaseUntil ?? settings.now().addingTimeInterval(60)
 
-        return await withTaskGroup(of: VoiceJobOutcome?.self) { group in
-            group.addTask { [self] in await work(job, in: directory) }
-            group.addTask { [self] in await keepLease(job, deadline: leaseDeadline) }
-            var outcome: VoiceJobOutcome = .undelivered
-            while let next = await group.next() {
-                if let next { outcome = next; group.cancelAll(); break }
-            }
-            // The cancelled sibling must finish before the folder goes away (it may still hold a file open).
-            for await _ in group {}
-            return outcome
-        }
+        return await LeaseKeeper.supervise(undelivered: .undelivered,
+            work: { [self] in await work(job, in: directory) },
+            lease: { [self] in await keepLease(job, deadline: leaseDeadline) })
     }
 
-    /// Returns `.leaseLost` once the server fences us (or the local lease ran out); nil when cancelled.
-    private func keepLease(_ job: VoiceJob, deadline initial: Date) async -> VoiceJobOutcome? {
-        var deadline = initial
-        while !Task.isCancelled {
-            try? await Task.sleep(for: settings.leaseInterval)
-            if Task.isCancelled { return nil }
-            do {
-                let renewed = try await server.heartbeat(jobID: job.id, generation: job.generation)
-                if let until = renewed.leaseUntil { deadline = until }
-            } catch let error as RunnerServerError where error.isOwnershipLoss || error == .notFound {
-                return .leaseLost
-            } catch {
-                if settings.now() >= deadline { return .leaseLost }
-            }
+    private func keepLease(_ job: VoiceJob, deadline: Date) async -> VoiceJobOutcome? {
+        await LeaseKeeper.keep(deadline: deadline, interval: settings.leaseInterval, now: settings.now, lost: .leaseLost, cancelled: nil) {
+            LeaseBeat(leaseUntil: try await server.heartbeat(jobID: job.id, generation: job.generation).leaseUntil, cancelled: false)
         }
-        return nil
     }
 
     /// The OpenAI voice from the user's server, written to `file` as M4A. Any failure (limit, key, OpenAI away, older

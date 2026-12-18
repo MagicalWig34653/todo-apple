@@ -337,28 +337,10 @@ struct BoardCard: View {
         return parts.joined(separator: ", ")
     }
 
-    @ViewBuilder private var metaLine: some View {
-        let labels = meta.labels(for: task.id)
-        let due = planning?.dueAt
-        let sub = meta.subtaskProgress[task.id]
-        let priority = planning?.priority ?? 0
-        let agent = meta.agentState(for: task)
-        if agent != nil || due != nil || !labels.isEmpty || sub != nil || (priority > 0 && !task.isDone) {
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.s))
-            layout {
-                if let agent { AgentStateItem(state: agent) }
-                if priority > 0 && !task.isDone {
-                    MetaItem(symbol: "flag.fill", text: "P\(4 - priority)", tint: Color.priority(priority), textTint: Color.textSecondary)
-                }
-                if let due {
-                    MetaItem(symbol: planning?.recurrence != nil ? "arrow.triangle.2.circlepath" : "calendar", text: DueFormat.text(due),
-                             tint: task.isDone ? Color.textSecondary : DueFormat.style(due).color)
-                }
-                if let sub { MetaItem(symbol: "checklist", text: "\(sub.done)/\(sub.total)") }
-                ForEach(labels.prefix(2)) { LabelChip(name: $0.name) }
-            }
-            .font(.rowMeta)
-        }
+    private var metaLine: some View {
+        TaskMetaLine(agent: meta.agentState(for: task), priority: planning?.priority ?? 0, isDone: task.isDone,
+                     due: planning?.dueAt, recurring: planning?.recurrence != nil,
+                     subtasks: meta.subtaskProgress[task.id], labels: meta.labels(for: task.id))
     }
 
     private func toggle() {
