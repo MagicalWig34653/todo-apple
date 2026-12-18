@@ -374,6 +374,13 @@ final class ThisMacPageMacTests: XCTestCase {
             XCTAssertNil(find("thismac.pause", in: view), "nothing runs without a runner, so nothing to pause")
             XCTAssertNil(find("thismac.tabs", in: view), "installing is the only thing to do here")
 
+            // Without the right to install there is no click to lead to, so the page stays.
+            model.agents.forbidden = true
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertNotNil(find("thismac.tabs", in: view), "view only: nothing to install, still something to view")
+            model.agents.forbidden = false
+            try await Task.sleep(for: .milliseconds(300))
+
             // While the menu bar installs, the button waits; it is free again when the answer names a failure.
             menu.answer = missing { $0["error"] = "Der Runner ließ sich nicht installieren: kein Platz" }
             menu.hold = true

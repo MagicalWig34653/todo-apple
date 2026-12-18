@@ -36,7 +36,7 @@ fi
 mkdir -p "$out/bilder" "$out/tests"
 
 xcodegen generate >/dev/null
-sim="$(xcrun simctl create "todo-selection-$$" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-0)"
+sim="$(xcrun simctl create "todo-selection-$$" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
 status=0
 for look in ${TODO_SELECTION_LOOKS:-hell dunkel}; do
   stop "$proxy_pid"; stop "$backend_pid"; proxy_pid="" backend_pid=""
