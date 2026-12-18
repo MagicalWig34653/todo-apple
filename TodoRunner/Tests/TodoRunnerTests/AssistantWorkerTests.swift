@@ -166,6 +166,21 @@ actor FakeAssistantServer: AssistantServer {
         #expect(kill(pid, 0) != 0, "process is gone")
     }
 
+    @Test func expiredLeaseDeadlineWithUnreachableServerStopsTheProcess() async throws {
+        let claude = try fakeClaude("exec sleep 30")
+        let server = FakeAssistantServer()
+        await server.enqueue(AssistantJob(id: UUID(), generation: 3, leaseUntil: Date().addingTimeInterval(-1), prompt: "Frage", maxChars: 4000))
+        await server.set(heartbeatError: .transport("offline"))
+        #expect(await worker(server, claude: claude).pollOnce() == .leaseLost)
+        #expect(await server.results.isEmpty)
+    }
+
+    @Test func unreachableServerBeforeTheDeadlineKeepsTheJob() async throws {
+        let claude = try fakeClaude("echo fertig")
+        let server = FakeAssistantServer(); await server.enqueue(job()); await server.set(heartbeatError: .transport("offline"))
+        #expect(await worker(server, claude: claude).pollOnce() == .done)
+    }
+
     @Test func lostLeaseStopsTheProcess() async throws {
         let claude = try fakeClaude("exec sleep 30")
         let server = FakeAssistantServer(); await server.enqueue(job()); await server.set(heartbeatError: .gone(""))

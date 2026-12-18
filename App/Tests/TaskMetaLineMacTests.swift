@@ -4,7 +4,7 @@ import TodoCore
 import XCTest
 @testable import TodoApp
 
-/// Card 224C30DA (B): the line under a task title (agent, priority, due date, subtasks, labels, project) is one component
+/// Card 6A354909: the line under a task title (agent, priority, due date, subtasks, labels, project) is one component
 /// for the list and the board. `TODO_TOUR_OUT=<folder>` writes pictures of both uses as PNG (light and dark).
 @MainActor
 final class TaskMetaLineMacTests: XCTestCase {
@@ -33,6 +33,23 @@ final class TaskMetaLineMacTests: XCTestCase {
         XCTAssertFalse(line(priority: 3, done: true).hasContent)
         XCTAssertEqual(TaskMetaLine.priorityText(3), "P1")
         XCTAssertEqual(TaskMetaLine.priorityText(1), "P3")
+    }
+
+    func testDueDateSymbolAndColor() {
+        XCTAssertEqual(line(due: due).dueSymbol, "calendar")
+        let repeating = TaskMetaLine(agent: nil, priority: 0, isDone: false, due: due, recurring: true, subtasks: nil, labels: [], project: nil)
+        XCTAssertEqual(repeating.dueSymbol, "arrow.triangle.2.circlepath")
+        let done = TaskMetaLine(agent: nil, priority: 0, isDone: true, due: due, recurring: false, subtasks: nil, labels: [], project: nil)
+        XCTAssertEqual(done.dueTint(due), Color.textSecondary, "a done task never shows the overdue colour")
+        XCTAssertEqual(line(due: due).dueTint(due), DueFormat.style(due).color)
+    }
+
+    func testBoardHasNoProjectAndNoSpacerListFillsTheWidth() {
+        XCTAssertFalse(line(priority: 0).hasContent, "board: no project, nothing else, no line")
+        let project = Project(id: UUID(), parentID: nil, name: "Haus", version: 1)
+        XCTAssertTrue(line(project: project).hasContent, "list: the project alone is a line")
+        XCTAssertFalse(line().fillsWidth)
+        XCTAssertTrue(TaskMetaLine(agent: nil, priority: 0, isDone: false, due: nil, recurring: false, subtasks: nil, labels: [], project: project, fillsWidth: true).fillsWidth)
     }
 
     func testBothUsesRenderLightAndDark() throws {
