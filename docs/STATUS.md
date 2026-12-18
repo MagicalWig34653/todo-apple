@@ -10,6 +10,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Nicht per Oberfläche: der Wächter selbst (kein „Developer ID“-Zertifikat, Paket 5) und das Aktualisieren von Wächter und Runner.
 - Ausgeliefert: PR #114 und todolino-waechter PR #10 gemergt, TestFlight macOS 0.1.1 (78).
 - Falle: Der Ende-zu-Ende-Test braucht einen aktuellen Server. Ein alter Build ohne die Widerruf-Route antwortet 404, die App wertet das als „schon entfernt“, und die Liste bleibt stehen.
+- TestFlight macOS 0.1.1 (79) enthält auch den Fix für „Nur ansehen“. Offen zu Linos Maßstab vom 3.12.: Der Wächter selbst lässt sich nur per Terminal installieren (Paket 5, Karte 3DC6164F). Ein Wächter ohne eingebauten Runner oder ein älterer zeigt „Der Runner hat ein Problem“ statt des Knopfs.
 
 ## 18.12.2026 – Aufräumen: Lease-Schleife und Meta-Zeile nur einmal (224C30DA, 6A354909, f-166cf6f8)
 - Runner: `LeaseKeeper` (`keep`, `supervise`) ersetzt je zwei Kopien in `VoiceWorker` und `AssistantWorker`; Verhalten gleich. Test zuerst rot (Typ fehlte), dann `swift test` in `TodoRunner` 198 Tests grün.

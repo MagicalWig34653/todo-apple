@@ -376,3 +376,8 @@ Nur macOS 0.1.1 (78) aus `40f2b47` (enthält PR #114), Freigabe Brain (Upload-To
 - "Upload succeeded", Build-ID `d222d723-fae2-487c-9541-07d103d51dbd`, `VALID`; intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) per `test-notes view` gleich der Datei.
 - Der Knopf braucht den Wächter ab todolino-waechter PR #10 (bringt den Runner mit). Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-mac-78.json` und `todolino-mac-paket4/`.
 - Stolperstein wieder: In einem neu angelegten Worktree fehlte `App/Config/Signing.local.xcconfig` (siehe oben).
+
+## Build 79 (18.12.2026, „Nur ansehen“ ohne Runner, Karte 1B8250E4)
+Nur macOS 0.1.1 (79) aus `57915d4` (enthält PR #115), Freigabe Brain (Upload-Tor) 18.12., Upload nur über `tools/testflight-upload.sh`.
+- "Upload succeeded", Build-ID `d26588d5-3cda-4672-be17-e5c914542281`, `VALID`; intern `IN_BETA_TESTING`, extern `READY_FOR_BETA_SUBMISSION`, nichts eingereicht; `usesNonExemptEncryption=false`; "Was testen" (`de-DE`) per `test-notes view` gleich der Datei.
+- Belege: `~/Development/orchestrator/runtime/nachweise/todolino-apple-mac-79.json` und `todolino-mac-paket4/`.
