@@ -7,6 +7,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - App: `TaskMetaLine` ersetzt die Meta-Zeilen in `TaskRow` und `BoardCard`; Code unverändert verschoben. `TaskMetaLineMacTests` (rot, dann grün, jetzt auch Fälligkeit und Liste/Board), Todo-macOS 157 Tests grün, Todo-iOS Build grün.
 - Abnahme-Nachforderung: `MetaLineRealMacTests` rendert die echte `TaskRow` und `BoardCard` (volle, leere, erledigte Aufgabe; hell/dunkel; normale und größte Schrift) auf Stand 181a293 und nach dem Umbau: alle 8 Bildpaare pixelgleich (`docs/screenshots/meta-zeile/vorher-*.png`, `nachher-*.png`). Aufruf: `TEST_RUNNER_TODO_TOUR_OUT=<Ordner> TEST_RUNNER_TODO_META_PREFIX=vorher|nachher xcodebuild test … -only-testing:Todo-macOS-Tests/MetaLineRealMacTests ENABLE_APP_SANDBOX=NO`. Ohne Unteraufgaben im Bild (Zähler ist nicht von außen setzbar).
 - Runner: je Worker neue Tests „Frist abgelaufen“ (und „Server weg vor der Frist“), auf 181a293 und nach dem Umbau grün; 201 Tests. Abbruch gibt es nur beim Assistenten (schon getestet).
+- Beschriftete Vergleichsbilder (links vorher, rechts nachher, „Hier prüfen“): `docs/screenshots/meta-zeile-vergleich/` (8 Stück).
 - iOS-UI-Tests nicht gelaufen: kein aktueller Backend-Build auf dieser Maschine (Hauptrepo 35 Commits hinter origin/main); Ersatz sind die pixelgleichen Renders der echten Ansichten.
 
 ## 18.12.2026 – VoiceOver sagt die Reiter-Zahl wie die Web-App (A3A7ACFA, f-a9326835)
