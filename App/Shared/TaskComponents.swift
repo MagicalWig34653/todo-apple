@@ -346,39 +346,11 @@ struct TaskRow: View {
         .contentShape(Rectangle())
     }
 
-    @ViewBuilder private var metaLine: some View {
-        let labels = meta.labels(for: task.id)
-        let due = showDue ? planning?.dueAt : nil
-        let sub = meta.subtaskProgress[task.id]
-        let showsProject = showProject && project != nil
-        let priority = planning?.priority ?? 0
-        let agent = meta.agentState(for: task)
-        if agent != nil || due != nil || !labels.isEmpty || showsProject || sub != nil || (priority > 0 && !task.isDone) {
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.s))
-            layout {
-                if let agent { AgentStateItem(state: agent) }
-                // Priority is never color alone: flag symbol plus "P1".."P3" next to the colored ring.
-                if priority > 0 && !task.isDone {
-                    MetaItem(symbol: "flag.fill", text: "P\(4 - priority)", tint: Color.priority(priority), textTint: Color.textSecondary)
-                }
-                if let due {
-                    MetaItem(symbol: planning?.recurrence != nil ? "arrow.triangle.2.circlepath" : "calendar", text: DueFormat.text(due),
-                             tint: task.isDone ? Color.textSecondary : DueFormat.style(due).color)
-                }
-                if let sub { MetaItem(symbol: "checklist", text: "\(sub.done)/\(sub.total)") }
-                ForEach(labels.prefix(2)) { LabelChip(name: $0.name) }
-                if !typeSize.isAccessibilitySize { Spacer(minLength: Space.xs) }
-                if showsProject, let project {
-                    HStack(spacing: Space.xs) {
-                        Text(verbatim: project.name).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                        ProjectDot(id: project.id, size: Space.s)
-                    }
-                    .foregroundStyle(Color.textSecondary)
-                    .layoutPriority(-1)
-                }
-            }
-            .font(.rowMeta)
-        }
+    private var metaLine: some View {
+        TaskMetaLine(agent: meta.agentState(for: task), priority: planning?.priority ?? 0, isDone: task.isDone,
+                     due: showDue ? planning?.dueAt : nil, recurring: planning?.recurrence != nil,
+                     subtasks: meta.subtaskProgress[task.id], labels: meta.labels(for: task.id),
+                     project: showProject ? project : nil, fillsWidth: true)
     }
 
     private func toggle() {
@@ -393,6 +365,58 @@ struct TaskRow: View {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 450))
             model.setDone(task.id, true, undoManager: undoManager)
             completing = false
+        }
+    }
+}
+
+// MARK: Meta line
+
+/// The line under a task title in the list and on the board: agent state, priority, due date, subtasks, labels and, in the
+/// list, the project. One component, so a new feature shows up in both places.
+struct TaskMetaLine: View {
+    let agent: TaskAgentState?
+    let priority: Int
+    let isDone: Bool
+    let due: Date?
+    let recurring: Bool
+    let subtasks: (done: Int, total: Int)?
+    let labels: [TaskLabel]
+    var project: Project?
+    /// The list pushes the project to the trailing edge; the board card hugs its content.
+    var fillsWidth = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Priority is never color alone: flag symbol plus "P1".."P3" next to the colored ring.
+    static func priorityText(_ priority: Int) -> String { "P\(4 - priority)" }
+    private var showsPriority: Bool { priority > 0 && !isDone }
+
+    var hasContent: Bool { agent != nil || due != nil || !labels.isEmpty || project != nil || subtasks != nil || showsPriority }
+
+    var body: some View {
+        if hasContent {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.s))
+            layout {
+                if let agent { AgentStateItem(state: agent) }
+                if showsPriority {
+                    MetaItem(symbol: "flag.fill", text: Self.priorityText(priority), tint: Color.priority(priority), textTint: Color.textSecondary)
+                }
+                if let due {
+                    MetaItem(symbol: recurring ? "arrow.triangle.2.circlepath" : "calendar", text: DueFormat.text(due),
+                             tint: isDone ? Color.textSecondary : DueFormat.style(due).color)
+                }
+                if let subtasks { MetaItem(symbol: "checklist", text: "\(subtasks.done)/\(subtasks.total)") }
+                ForEach(labels.prefix(2)) { LabelChip(name: $0.name) }
+                if fillsWidth && !typeSize.isAccessibilitySize { Spacer(minLength: Space.xs) }
+                if let project {
+                    HStack(spacing: Space.xs) {
+                        Text(verbatim: project.name).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        ProjectDot(id: project.id, size: Space.s)
+                    }
+                    .foregroundStyle(Color.textSecondary)
+                    .layoutPriority(-1)
+                }
+            }
+            .font(.rowMeta)
         }
     }
 }
