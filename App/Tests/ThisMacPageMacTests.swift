@@ -371,6 +371,8 @@ final class ThisMacPageMacTests: XCTestCase {
             func button() -> AnyObject? { find("thismac.banner.action", in: view) }
             try await waitForBanner(true, in: window)
             try await capture("runner-installieren-vorher", window, dark: dark)
+            XCTAssertNil(find("thismac.pause", in: view), "nothing runs without a runner, so nothing to pause")
+            XCTAssertNil(find("thismac.tabs", in: view), "installing is the only thing to do here")
 
             // While the menu bar installs, the button waits; it is free again when the answer names a failure.
             menu.answer = missing { $0["error"] = "Der Runner ließ sich nicht installieren: kein Platz" }
@@ -404,6 +406,13 @@ final class ThisMacPageMacTests: XCTestCase {
             XCTAssertTrue(model.showsSetup, "the next step is „Mac koppeln“")
             XCTAssertNotNil(find("thismac.setup.pair", in: view))
             try await capture("runner-installieren-nachher", window, dark: dark)
+
+            // With a runner the page is back.
+            menu.answer = ThisMacPreviewData.snapshot()
+            await model.loadMac()
+            try await waitForBanner(false, in: window)
+            XCTAssertNotNil(find("thismac.pause", in: view))
+            XCTAssertNotNil(find("thismac.tabs", in: view))
         }
     }
 
