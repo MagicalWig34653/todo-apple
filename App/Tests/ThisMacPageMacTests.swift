@@ -378,6 +378,14 @@ final class ThisMacPageMacTests: XCTestCase {
             model.agents.forbidden = true
             try await Task.sleep(for: .milliseconds(300))
             XCTAssertNotNil(find("thismac.tabs", in: view), "view only: nothing to install, still something to view")
+            try await capture("ohne-runner-nur-ansehen", window, dark: dark)
+            menu.answer = installed
+            await model.loadMac()
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertNil(find("thismac.banner.action", in: view), "the runner arrived, nothing left to install")
+            try await capture("ohne-runner-nur-ansehen-danach", window, dark: dark)
+            menu.answer = missing()
+            await model.loadMac()
             model.agents.forbidden = false
             try await Task.sleep(for: .milliseconds(300))
 
