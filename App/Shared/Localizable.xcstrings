@@ -17677,6 +17677,70 @@
         }
       }
     },
+    "thismac.runner.install": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner installieren"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install runner"
+          }
+        }
+      }
+    },
+    "thismac.runner.installing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird installiert …"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing …"
+          }
+        }
+      }
+    },
+    "thismac.runner.missing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Runner fehlt noch"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The runner is missing"
+          }
+        }
+      }
+    },
+    "thismac.runner.missingText": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er führt die Aufträge auf diesem Mac aus. „Todolino Wächter“ bringt ihn mit, ein Klick genügt."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It runs the agent jobs on this Mac. “Todolino Wächter” brings it along; one click is enough."
+          }
+        }
+      }
+    },
     "thismac.runnerProblem": {
       "localizations": {
         "de": {

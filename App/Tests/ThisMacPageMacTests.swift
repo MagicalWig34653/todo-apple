@@ -9,9 +9,12 @@ final class ThisMacPageMacTests: XCTestCase {
     private final class Menu {
         var actions: [ThisMacAction] = []
         var answer: ThisMacSnapshot?
+        /// An action stays unanswered while this is set.
+        var hold = false
 
         func exchange(_ action: ThisMacAction?) async throws -> ThisMacSnapshot {
             if let action { actions.append(action) }
+            while action != nil, hold { try await Task.sleep(for: .milliseconds(20)) }
             guard let answer else { throw WatchdogConnection.ConnectionError.unavailable }
             return answer
         }
@@ -211,6 +214,7 @@ final class ThisMacPageMacTests: XCTestCase {
         }
         XCTAssertEqual(try json(.pause), ["action": "pause"])
         XCTAssertEqual(try json(.check), ["action": "check"])
+        XCTAssertEqual(try json(.installRunner), ["action": "installRunner"])
         XCTAssertEqual(try json(.cancel(ThisMacPreviewData.run)), ["action": "cancel", "runID": ThisMacPreviewData.run.uuidString])
         XCTAssertEqual(try json(.pCores(4)), ["action": "pCores", "value": "4"])
         XCTAssertEqual(try json(.signIn("https://example.test")), ["action": "signIn", "server": "https://example.test"])
@@ -329,6 +333,77 @@ final class ThisMacPageMacTests: XCTestCase {
             let header = try XCTUnwrap(window.contentView.flatMap { find("thismac.subtitle", in: $0) })
             let said = try XCTUnwrap((header as? NSObject)?.value(forKey: "accessibilityValue") as? String)
             XCTAssertTrue(said.hasPrefix(String(localized: "thismac.head.needsYou")), said)
+        }
+    }
+
+    /// Lino, 18.12.: installing the runner belongs on the page, not into Terminal. The menu bar brings it along.
+    func testAMissingRunnerIsInstalledByOneClickAndTheBannerGoesAway() async throws {
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        defer { NSApp.accessibilitySetValue(false, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface")) }
+        func missing(_ change: @escaping (inout [String: Any]) -> Void = { _ in }) -> ThisMacSnapshot {
+            ThisMacPreviewData.snapshot(runs: false) {
+                $0.removeValue(forKey: "runner")
+                $0["runnerError"] = "Der Runner fehlt auf diesem Mac"
+                $0["runnerMissing"] = true
+                $0["runnerInstallable"] = true
+                $0["bindings"] = [Any]()
+                change(&$0)
+            }
+        }
+        let installed = ThisMacPreviewData.snapshot(runs: false) {
+            $0["runner"] = ["paired": false, "runs": [Any]()] as [String: Any]
+            $0["bindings"] = [Any]()
+        }
+        XCTAssertEqual(ThisMacStatus(snapshot: missing(), offline: false).banner, .installRunner)
+        XCTAssertEqual(ThisMacStatus(snapshot: missing { $0["runnerInstallable"] = false }, offline: false).banner,
+                       .runner("Der Runner fehlt auf diesem Mac"), "without a runner to bring along, the guide stays")
+
+        for dark in [false, true] {
+            let menu = Menu()
+            menu.answer = missing()
+            let model = model(menu)
+            await model.loadMac()
+            let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+            let window = offscreen(NavigationStack { ThisMacView(model: model, live: false) }.environment(app),
+                                   size: NSSize(width: 900, height: 660), dark: dark)
+            defer { window.close() }
+            let view = try XCTUnwrap(window.contentView)
+            func button() -> AnyObject? { find("thismac.banner.action", in: view) }
+            try await waitForBanner(true, in: window)
+            try await capture("runner-installieren-vorher", window, dark: dark)
+
+            // While the menu bar installs, the button waits; it is free again when the answer names a failure.
+            menu.answer = missing { $0["error"] = "Der Runner ließ sich nicht installieren: kein Platz" }
+            menu.hold = true
+            try await press("thismac.banner.action", in: window)
+            XCTAssertEqual(menu.actions, [.installRunner])
+            XCTAssertTrue(model.busy)
+            XCTAssertEqual(button()?.isAccessibilityEnabled?(), false, "no second click while it installs")
+            try await capture("runner-installieren-waehrend", window, dark: dark)
+            menu.hold = false
+            for _ in 0..<40 where model.busy { try await Task.sleep(for: .milliseconds(100)) }
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(model.errorDetail, "Der Runner ließ sich nicht installieren: kein Platz")
+            XCTAssertEqual(button()?.isAccessibilityEnabled?(), true, "the spinner is gone, the click can be repeated")
+            model.errorKey = nil
+            model.errorDetail = nil
+
+            // Nothing new: the runner is still missing, the banner stays.
+            await model.loadMac()
+            try await waitForBanner(true, in: window)
+
+            // The menu bar stops answering during the install: no waiting button stays behind.
+            menu.answer = nil
+            await model.perform(.installRunner)
+            XCTAssertFalse(model.busy)
+            XCTAssertEqual(model.menu, .unavailable(.running))
+
+            menu.answer = installed
+            await model.loadMac()
+            try await waitForBanner(false, in: window)
+            XCTAssertTrue(model.showsSetup, "the next step is „Mac koppeln“")
+            XCTAssertNotNil(find("thismac.setup.pair", in: view))
+            try await capture("runner-installieren-nachher", window, dark: dark)
         }
     }
 

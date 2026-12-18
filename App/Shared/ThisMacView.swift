@@ -264,6 +264,10 @@ struct ThisMacView: View {
                               action: readOnly ? nil : "thismac.check.now") { act(.check) }
             case .accounts: ThisMacBanner(tint: .dueOverdue, title: "thismac.accounts", text: "thismac.accountsText")
             case .check(let detail): ThisMacBanner(tint: .dueOverdue, title: "thismac.check", text: LocalizedStringKey(detail))
+            case .installRunner:
+                ThisMacBanner(tint: .dueOverdue, title: "thismac.runner.missing", text: "thismac.runner.missingText",
+                              action: model.busy ? "thismac.runner.installing" : "thismac.runner.install") { act(.installRunner) }
+                    .disabled(model.busy || readOnly)
             case .runner(let detail):
                 guideBanner(title: "thismac.runnerProblem",
                             text: "thismac.runnerProblemText \(detail.trimmingCharacters(in: CharacterSet(charactersIn: ".")))",

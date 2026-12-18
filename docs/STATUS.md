@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 18.12.2026 – „Runner installieren“ auf „Dieser Mac“ (1B8250E4, f-c0b1a5cf)
+- Lino (18.12.): Die Runner-Installation per Oberfläche gehört noch in Paket 4.
+- „Todolino Wächter“ bringt den Runner mit (`Contents/Helpers/todo-runner`, gebaut aus `TodoRunner`) und installiert ihn auf Knopfdruck nach `~/.local/bin`; ein vorhandener bleibt unangetastet. Die App zeigt „Der Runner fehlt noch“ mit „Runner installieren“; ohne mitgelieferten Runner bleibt die Anleitung.
+- Geprüft: Tests zuerst rot; `ThisMacPageMacTests` 23, WaechterKern 143, TodoCore 891, Runner 201. Ende zu Ende gegen den Server von origin/main: ohne Runner, ungekoppelt → installieren, koppeln, Ordner, erster Auftrag, Abbruch, Freigabe entfernen, Entkoppeln, alles per Klick.
+- Nicht per Oberfläche: der Wächter selbst (kein „Developer ID“-Zertifikat, Paket 5) und das Aktualisieren von Wächter und Runner.
+- Falle: Der Ende-zu-Ende-Test braucht einen aktuellen Server. Ein alter Build ohne die Widerruf-Route antwortet 404, die App wertet das als „schon entfernt“, und die Liste bleibt stehen.
+
 ## 18.12.2026 – Aufräumen: Lease-Schleife und Meta-Zeile nur einmal (224C30DA, 6A354909, f-166cf6f8)
 - Runner: `LeaseKeeper` (`keep`, `supervise`) ersetzt je zwei Kopien in `VoiceWorker` und `AssistantWorker`; Verhalten gleich. Test zuerst rot (Typ fehlte), dann `swift test` in `TodoRunner` 198 Tests grün.
 - App: `TaskMetaLine` ersetzt die Meta-Zeilen in `TaskRow` und `BoardCard`; Code unverändert verschoben. `TaskMetaLineMacTests` (rot, dann grün, jetzt auch Fälligkeit und Liste/Board), Todo-macOS 157 Tests grün, Todo-iOS Build grün.
