@@ -50,6 +50,82 @@ final class DeployCompareUITests: XCTestCase {
     func testSyncProdConfirmLight() throws { try checkProd(scheme: "light") }
     func testSyncProdConfirmDark() throws { try checkProd(scheme: "dark") }
 
+    // MARK: Tapped deploy notification (card 5BD05C0D)
+
+    func testPushTapOpensTheWaitingPlanWideLight() throws { try checkPushTap(scheme: "light") }
+    func testPushTapOpensTheWaitingPlanWideDark() throws { try checkPushTap(scheme: "dark") }
+
+    /// The request and its reminder after 4 hours, with the app quit and running, land on the waiting plan itself; a plan
+    /// replaced meanwhile says so and offers no run. No real push is sent: the debug build calls the real delegate.
+    private func checkPushTap(scheme: String) throws {
+        try prepare("Mitteilung", scheme)
+        let target = try addTarget("Webseite Test")
+        try mapRepository()
+        func requestedPlan() throws -> String {
+            let made = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(target)/plans", body: ["repository": "alice/site"]) as? [String: Any])
+            let id = try string(try XCTUnwrap(made["plan"] as? [String: Any], "\(made)"), "id")
+            _ = try call("POST", "/v1/deploy-plans/\(id)/request", body: [:], expect: 200)
+            return id
+        }
+        func tap(_ plan: String, title: String, warm: Bool) -> XCUIApplication {
+            let project = projectID.uppercased(), subject = plan.uppercased()
+            let app = XCUIApplication()
+            app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+            app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+            app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = "{\"aps\":{\"alert\":{\"body\":\"Ein Deploy wartet auf deine Freigabe.\",\"title\":\"\(title)\"},\"badge\":1,\"category\":\"TODO_DEPLOY\",\"mutable-content\":1,\"sound\":\"default\",\"thread-id\":\"\(project)\"},\"kind\":\"comment\",\"projectID\":\"\(project)\",\"subjectID\":\"\(subject)\",\"url\":\"/project/\(project)/deploy?target=\(target.uppercased())&plan=\(subject)\"}"
+            app.launchEnvironment["TODO_DEBUG_DELIVER_DELAY"] = warm ? "10" : "0"
+            app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
+            if warm { app.launchEnvironment["TODO_DEBUG_SELECT"] = "search" }
+            app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", scheme, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+            app.launch()
+            return app
+        }
+        func assertPlan(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+            let summary = app.staticTexts["deploy.plan.summary"]
+            XCTAssertTrue(summary.waitForExistence(timeout: 60), "the waiting plan is open", file: file, line: line)
+            XCTAssertTrue(app.navigationBars["Vorschau"].exists, "plan view on top", file: file, line: line)
+        }
+
+        let first = try requestedPlan()
+        var app = tap(first, title: "Deploy wartet auf Freigabe", warm: false)
+        assertPlan(app)
+        XCTAssertTrue(find(app, app.buttons["deploy.plan.run"]).isEnabled || app.switches["deploy.plan.override"].exists, "it can be approved here")
+        try shot(app, "mitteilung-kalt-plan", scheme)
+        // Back leads to the targets of the project.
+        back(app, from: "Vorschau")
+        XCTAssertTrue(targetRow(app, "Webseite Test").waitForExistence(timeout: 20))
+        app.terminate()
+
+        // The reminder, with the app running on another screen; the plan is slow to arrive.
+        try delay(["deploy-plan": 6])
+        app = tap(first, title: "Deploy wartet noch", warm: true)
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+        try shot(app, "mitteilung-erinnerung-vorher", scheme)
+        XCTAssertTrue(app.descendants(matching: .any)["deploy.plan.loading"].waitForExistence(timeout: 30), "loading indicator")
+        try shot(app, "mitteilung-erinnerung-laedt", scheme)
+        assertPlan(app)
+        XCTAssertFalse(app.descendants(matching: .any)["deploy.plan.loading"].exists)
+        try shot(app, "mitteilung-erinnerung-plan", scheme)
+        try delay([:])
+        app.terminate()
+
+        // A newer request replaced the plan of the notification.
+        _ = try requestedPlan()
+        app = tap(first, title: "Deploy wartet noch", warm: false)
+        assertPlan(app)
+        XCTAssertTrue(find(app, app.staticTexts["deploy.plan.result"]).label.hasPrefix("Dieser Plan ist überholt"))
+        XCTAssertFalse(app.buttons["deploy.plan.run"].exists, "nothing to run on a replaced plan")
+        try shot(app, "mitteilung-ueberholt", scheme)
+        app.terminate()
+
+        // A plan that does not exist any more: the sheet says so.
+        app = tap(UUID().uuidString, title: "Deploy wartet noch", warm: false)
+        XCTAssertTrue(app.staticTexts["Diesen Deploy gibt es nicht mehr oder du hast keinen Zugriff darauf."].waitForExistence(timeout: 60), "plan gone")
+        XCTAssertFalse(app.descendants(matching: .any)["deploy.plan.loading"].exists)
+        try shot(app, "mitteilung-weg", scheme)
+        app.terminate()
+    }
+
     // MARK: Upload and sync view (card EABB035C)
 
     /// Fetched files become a pull request, the view stays, they are skipped afterwards, and the rest is a plan to open.

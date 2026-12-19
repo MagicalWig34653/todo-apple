@@ -20,6 +20,8 @@ struct ProjectView: View {
     }()
     @State private var showGroups = false
     @State private var showDeploy = false
+    /// The plan the deploy sheet opens on (from a notification); nil = the target list.
+    @State private var deployPlanID: UUID?
     @State private var title = ""
     @State private var descriptionText = ""
     @FocusState private var titleFocus: Bool
@@ -83,9 +85,15 @@ struct ProjectView: View {
         .onChange(of: model.projectChatRequest, initial: true) {
             if model.projectChatRequest == projectID { tab = .chat; model.projectChatRequest = nil }
         }
+        .onChange(of: model.deployPlanRequest, initial: true) {
+            guard let request = model.deployPlanRequest, request.projectID == projectID else { return }
+            deployPlanID = request.planID; showDeploy = true; model.deployPlanRequest = nil
+        }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }
         .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brand) } }
-        .sheet(isPresented: $showDeploy) { if let project { DeployTargetsSheet(project: project).environment(model).tint(.brand) } }
+        .sheet(isPresented: $showDeploy, onDismiss: { deployPlanID = nil }) {
+            if let project { DeployTargetsSheet(project: project, planID: deployPlanID).id(deployPlanID).environment(model).tint(.brand) }
+        }
         .onChange(of: project?.name) { _, new in if !titleFocus { title = new ?? "" } }
         .refreshable { await model.reload() }
         .quickAdd(projectID: projectID)

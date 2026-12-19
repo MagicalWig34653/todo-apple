@@ -523,6 +523,8 @@ struct DeployPlanView: View {
                 Text("deploy.plan.rejected").accessibilityIdentifier("deploy.plan.result")
             } else if plan.state == "expired" {
                 Text("deploy.plan.expired").accessibilityIdentifier("deploy.plan.result")
+            } else if plan.state == "superseded" {
+                Text("deploy.plan.superseded").fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("deploy.plan.result")
             } else if plan.state == "requested", !canManage {
                 Label("deploy.plan.requested", systemImage: "hourglass").fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("deploy.plan.requested")

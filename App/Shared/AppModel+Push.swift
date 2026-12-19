@@ -88,6 +88,15 @@ extension AppModel {
             openQuestionLink(id)
         case .projectChat(let id):
             openConversation(projectID: id, key: ChatThread.projectKey)
+        case .deployPlan(let planID, let projectID):
+            path = []
+            if projects.contains(where: { $0.id == projectID }) {
+                deployPlanRequest = DeployPlanRequest(planID: planID, projectID: projectID)
+                selection = .project(projectID)
+            } else {
+                noticeKey = "notice.deployPushMissing"
+                selection = .projects
+            }
         }
     }
 

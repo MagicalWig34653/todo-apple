@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 19.12.2026 – Tipp auf die Deploy-Mitteilung öffnet den wartenden Plan (5BD05C0D, f-3adb771f)
+- Ziel `.deployPlan` in `TodoCore/Push.swift` (auch für die Erinnerung, gleiche Nutzlast); `ProjectPage` öffnet das Deploy-Blatt direkt auf der Vorschau, zurück geht es zu den Zielen. Überholte Pläne zeigen keinen Ausführen-Knopf mehr.
+- Test zuerst rot (`PushTests`: `PushLink` ohne `deployPlan`). E2E: `TODO_DEPLOY_UI_TEST=testPushTapOpensTheWaitingPlanWideDark scripts/deploy-ui-e2e.sh`.
+- Falle: `atmoz/sftp` gibt es nur für amd64, sein sshd stirbt unter der Emulation von Colima. Für den Lauf ein natives arm64-Image mit denselben Skripten gebaut und per `docker`-Wrapper untergeschoben.
+- Offen (vorhanden, nicht Teil der Karte): Die App zeigt „Ausführen“ nur mit manage, der Server erlaubt seit deploy.yaml 1.13.0 edit; „Ablehnen“ gibt es in der App nicht.
+
 ## 18.12.2026 – „Runner installieren“ auf „Dieser Mac“ (1B8250E4, f-c0b1a5cf)
 - Lino (18.12.): Die Runner-Installation per Oberfläche gehört noch in Paket 4.
 - „Todolino Wächter“ bringt den Runner mit (`Contents/Helpers/todo-runner`, gebaut aus `TodoRunner`) und installiert ihn auf Knopfdruck nach `~/.local/bin`; ein vorhandener bleibt unangetastet. Die App zeigt „Der Runner fehlt noch“ mit „Runner installieren“; ohne mitgelieferten Runner bleibt die Anleitung.

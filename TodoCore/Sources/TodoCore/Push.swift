@@ -264,6 +264,8 @@ public enum PushLink: Equatable, Sendable {
     case question(id: UUID)
     /// Chat notification (card 14B4D9C5): the chat tab of that project.
     case projectChat(UUID)
+    /// A deploy waiting for approval (card 5BD05C0D): that plan, opened in the deploy sheet of its project.
+    case deployPlan(planID: UUID, projectID: UUID)
 }
 
 /// What to bring up on an opened card; nil = the open question or pending review, whichever the id (older server) names.
@@ -288,7 +290,7 @@ extension PushLink {
     public var requiredProjectID: UUID? {
         switch self {
         case .task(_, let projectID), .commandCenter(_, let projectID), .card(_, let projectID, _): projectID
-        case .project(let id), .projectChat(let id): id
+        case .project(let id), .projectChat(let id), .deployPlan(_, let id): id
         case .forYou, .assistant, .question: nil
         }
     }
@@ -346,6 +348,10 @@ public struct PushPayload: Equatable, Sendable {
     public var link: PushLink? {
         switch kind {
         case .reminder, .comment:
+            // The deploy push and its reminder (push.yaml 1.7.0): no task, `subjectID` is the plan.
+            if category == PushIdentifiers.deploy, taskID == nil, let projectID, let subjectID {
+                return .deployPlan(planID: subjectID, projectID: projectID)
+            }
             if let taskID { return .task(taskID: taskID, projectID: projectID) }
             return projectID.map(PushLink.project)
         case .actionRequest:
@@ -380,6 +386,7 @@ public enum PushIdentifiers {
     public static let dailyBrief = "TODO_DAILY_BRIEF"
     public static let assignment = "TODO_ASSIGNMENT"
     public static let assistant = "TODO_ASSISTANT"
+    public static let deploy = "TODO_DEPLOY"
     public static let actionDone = "TODO_DONE"
     public static let actionSnooze = "TODO_SNOOZE"
     public static let actionAnswer = "TODO_ANSWER"
