@@ -400,6 +400,8 @@ struct DeployPlanView: View {
     let canDecide: Bool
     /// `user@host:port/path` of the target, named in the confirmation for production.
     let endpoint: String
+    /// Project of the target, named above the plan.
+    let projectName: String
     @Environment(AppModel.self) private var model
     @State private var plan: DeployPlan
     @State private var override = false
@@ -410,10 +412,18 @@ struct DeployPlanView: View {
     @State private var rejecting = false
     @State private var reason = ""
 
-    init(plan: DeployPlan, canDecide: Bool, endpoint: String = "") {
+    @FocusState private var reasonFocused: Bool
+
+    init(plan: DeployPlan, canDecide: Bool, endpoint: String = "", projectName: String = "") {
         _plan = State(initialValue: plan)
         self.canDecide = canDecide
         self.endpoint = endpoint
+        self.projectName = projectName
+    }
+
+    /// Cards of the plan as far as this device knows them.
+    private var cardTitles: [String] {
+        (plan.taskIDs ?? []).compactMap { id in model.tasks.first { $0.id == id }?.title }
     }
 
     private var nothing: Bool { plan.files.isEmpty && plan.blockers.isEmpty }
@@ -429,7 +439,44 @@ struct DeployPlanView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            planList
+                // The keyboard of the reason field must not hide the two buttons below it.
+                .onChange(of: reasonFocused) { _, focused in
+                    guard focused else { return }
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(400))
+                        withAnimation { proxy.scrollTo("deploy.plan.reject.cancel", anchor: .bottom) }
+                    }
+                }
+        }
+        // Still writing on the server (the answer got lost, or someone else started it): ask until the run is over.
+        .task(id: plan.state) {
+            guard plan.state == "running", let client = model.client else { return }
+            guard let over = try? await client.finishedDeployPlan(id: plan.id) else { return }
+            plan = over; errorKey = nil
+            await model.refreshCommandSummary()
+        }
+    }
+
+    private var planList: some View {
         List {
+            // What is being decided: target, test or production, project and cards.
+            Section {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    AdaptiveStack(spacing: Space.s) {
+                        DeployStageBadge(isProd: plan.isProd)
+                        Text(verbatim: plan.targetName).font(.rowTitle.weight(.semibold))
+                    }
+                    if !projectName.isEmpty { Text(verbatim: projectName).font(.rowMeta).foregroundStyle(Color.textSecondary) }
+                    if !cardTitles.isEmpty {
+                        Text("deploy.waiting.card \(cardTitles.map { "„\($0)“" }.joined(separator: ", "))").font(.subheadline)
+                    }
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("deploy.plan.target")
+            }
             Section {
                 Text("deploy.plan.counts \(plan.summary.upload) \(plan.summary.delete) \(plan.summary.unchanged)")
                     .accessibilityIdentifier("deploy.plan.summary")
@@ -557,6 +604,7 @@ struct DeployPlanView: View {
         if plan.taskIDs?.isEmpty == false {
             TextField(accessible: "deploy.plan.reject.reason", text: $reason, axis: .vertical)
                 .lineLimit(2...6)
+                .focused($reasonFocused)
                 .accessibilityIdentifier("deploy.plan.reject.reason")
             Text("deploy.plan.reject.reasonGoes").font(.rowMeta).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
         } else {
@@ -567,6 +615,7 @@ struct DeployPlanView: View {
         Button { rejecting = false } label: { Text("deploy.plan.confirmNo").frame(maxWidth: .infinity) }
             .tint(Color.primary)
             .accessibilityIdentifier("deploy.plan.reject.cancel")
+            .id("deploy.plan.reject.cancel")
     }
 
     /// Request, then approve with the person's choice about the blocks; the answer comes after the run.

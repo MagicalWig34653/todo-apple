@@ -19420,7 +19420,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gesperrt: Server passt nicht zum Plan."
+            "value": "Gesperrt: Server passt nicht zum Plan. Antippen zum Prüfen."
           }
         }
       }

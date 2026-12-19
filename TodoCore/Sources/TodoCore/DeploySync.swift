@@ -415,6 +415,18 @@ extension APIClient {
         try await send("GET", "v1/deploy-plans/\(id.uuidString)")
     }
 
+    /// Reads a running plan until the run is over. For a lost answer: the server writes on. A failed read is retried.
+    public func finishedDeployPlan(id: UUID, every: Duration = .seconds(3)) async throws -> DeployPlan {
+        while true {
+            try await Task.sleep(for: every)
+            do {
+                let plan = try await deployPlan(id: id)
+                if plan.state != "running" { return plan }
+            } catch is CancellationError { throw CancellationError() }
+            catch { continue }
+        }
+    }
+
     private func slowPost<T: Decodable>(_ path: String, body: any Encodable, timeout: TimeInterval) async throws -> T {
         var request = try makeRequest("POST", path, query: [], body: body, auth: true)
         request.timeoutInterval = timeout

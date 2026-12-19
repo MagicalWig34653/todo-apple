@@ -56,7 +56,8 @@ struct DeployTargetsSheet: View {
             .navigationDestination(isPresented: $showPlan) {
                 if let plan {
                     DeployPlanView(plan: plan, canDecide: model.directory.role(project.id).map { $0 >= .edit } ?? false,
-                                   endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "")
+                                   endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "",
+                                   projectName: project.name)
                 }
             }
             .task { if targets == nil { await load() } }
@@ -204,7 +205,8 @@ struct DeployCompareView: View {
         .scrollDismissesKeyboard(.immediately)
         #endif
         .navigationDestination(isPresented: $showPlan) {
-            if let plan { DeployPlanView(plan: plan, canDecide: canDecide, endpoint: shown.endpoint) }
+            if let plan { DeployPlanView(plan: plan, canDecide: canDecide, endpoint: shown.endpoint,
+                                           projectName: model.projects.first { $0.id == target.projectID }?.name ?? "") }
         }
         .navigationDestination(item: $diffFile) { file in
             DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.commit)

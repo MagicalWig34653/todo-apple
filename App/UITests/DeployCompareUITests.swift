@@ -60,7 +60,8 @@ final class DeployCompareUITests: XCTestCase {
     /// and a decision made elsewhere take it away.
     private func checkWaiting(scheme: String) throws {
         try prepare("Wartend", scheme)
-        let test = try addTarget("Webseite Test")
+        // Without about.php nothing on the test server is newer: the plan that is not locked. Production stays locked.
+        let test = try addTarget("Webseite Test", excludes: ["about.php"])
         let prod = try addTarget("Webseite Prod", stage: "prod")
         try mapRepository()
         let card = try string(try call("POST", "/v1/tasks", body: ["projectID": projectID, "title": "Kontaktformular erneuern"]), "id")
@@ -116,6 +117,12 @@ final class DeployCompareUITests: XCTestCase {
         row("Webseite Test").tap()
         XCTAssertTrue(app.staticTexts["deploy.plan.summary"].waitForExistence(timeout: 60), "the waiting plan is open")
         let reject = app.buttons["deploy.plan.reject"]
+        let target = app.descendants(matching: .any).matching(identifier: "deploy.plan.target").firstMatch
+        XCTAssertTrue(target.label.contains("Webseite Test") && target.label.contains("Test") && target.label.contains(projectName)
+                      && target.label.contains("Kontaktformular erneuern"), "what is decided: \(target.label)")
+        XCTAssertFalse(app.switches["deploy.plan.override"].exists, "not locked")
+        XCTAssertTrue(app.buttons["deploy.plan.run"].isEnabled && reject.exists, "both decisions")
+        try shot(app, "wartend-vorschau", scheme)
         find(app, reject).tap()
         let reason = app.descendants(matching: .any).matching(identifier: "deploy.plan.reject.reason").firstMatch
         XCTAssertTrue(reason.waitForExistence(timeout: 10), "reason field")
@@ -129,6 +136,8 @@ final class DeployCompareUITests: XCTestCase {
         try shot(app, "wartend-ablehnen-formular", scheme)
         find(app, reason).tap()
         reason.typeText("Erst am Montag")
+        expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: app.buttons["deploy.plan.reject.go"]) // above the keyboard
+        waitForExpectations(timeout: 10)
         try shot(app, "wartend-ablehnen", scheme)
         find(app, app.buttons["deploy.plan.reject.go"]).tap()
         let result = app.staticTexts["deploy.plan.result"]
@@ -150,10 +159,12 @@ final class DeployCompareUITests: XCTestCase {
         // Production: confirming asks a second time; cancelling there keeps the deploy.
         row("Webseite Prod").tap()
         let run = app.buttons["deploy.plan.run"]
-        XCTAssertTrue(run.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["deploy.plan.summary"].waitForExistence(timeout: 60)) // the buttons are further down
         // The seeded server holds a newer file: the person accepts that before the run.
         let override = app.switches["deploy.plan.override"]
-        if override.exists { find(app, override).switches.firstMatch.tap() }
+        find(app, override).switches.firstMatch.tap() // locked: the run stays off until the person accepts
+        find(app, app.buttons["deploy.plan.reject"])
+        try shot(app, "wartend-vorschau-gesperrt", scheme)
         find(app, run).tap()
         let alert = app.alerts["Das ist Produktion"]
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "second confirmation")
@@ -177,8 +188,8 @@ final class DeployCompareUITests: XCTestCase {
 
         app.tabBars.buttons["Für dich"].tap() // to the top: a row further down can lie under the call bar
         row("Webseite Prod").tap()
-        XCTAssertTrue(run.waitForExistence(timeout: 60))
-        if override.exists { find(app, override).switches.firstMatch.tap() }
+        XCTAssertTrue(app.staticTexts["deploy.plan.summary"].waitForExistence(timeout: 60)) // the buttons are further down
+        find(app, override).switches.firstMatch.tap()
         find(app, run).tap()
         XCTAssertTrue(alert.waitForExistence(timeout: 10))
         alert.buttons["Ja, auf Prod hochladen"].firstMatch.tap()
@@ -200,7 +211,7 @@ final class DeployCompareUITests: XCTestCase {
         let lateRow = again.buttons.matching(identifier: "deploy.waiting.row").firstMatch
         XCTAssertTrue(lateRow.waitForExistence(timeout: 60))
         lateRow.tap()
-        XCTAssertTrue(again.buttons["deploy.plan.run"].waitForExistence(timeout: 60))
+        XCTAssertTrue(again.staticTexts["deploy.plan.summary"].waitForExistence(timeout: 60))
         _ = try call("POST", "/v1/deploy-plans/\(late)/reject", body: [:], expect: 200)
         let lateOverride = again.switches["deploy.plan.override"]
         if lateOverride.exists { find(again, lateOverride).switches.firstMatch.tap() }

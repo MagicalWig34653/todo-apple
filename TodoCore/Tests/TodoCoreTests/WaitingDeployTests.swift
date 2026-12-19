@@ -68,4 +68,21 @@ final class WaitingDeployTests: XCTestCase {
         body = try XCTUnwrap(try JSONSerialization.jsonObject(with: MockURLProtocol.seen.last?.httpBody ?? Data()) as? [String: Any])
         XCTAssertNil(body["reason"])
     }
+
+    /// The answer of a decision got lost while the server still writes: the app asks again until the run is over, also
+    /// after a failed read (like the PWA).
+    func testARunningPlanIsFollowedUntilItIsOver() async throws {
+        func plan(_ state: String) -> Data {
+            Data(#"{"id":"\#(self.plan.uuidString)","targetID":"\#(self.project.uuidString)","targetName":"Webseite","kind":"upload","state":"\#(state)","summary":{"upload":1,"delete":0,"unchanged":0,"serverOnly":0},"files":[],"blockers":[],"blocked":false,"overridable":false,"overrideDrift":false,"written":[]}"#.utf8)
+        }
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [MockURLProtocol.self]
+        let client = APIClient(baseURL: URL(string: "http://test.invalid")!, session: URLSession(configuration: config), tokenStore: InMemoryTokenStore())
+        var answers = [(200, plan("running")), (500, Data()), (200, plan("succeeded"))]
+        MockURLProtocol.seen = []
+        MockURLProtocol.handler = { _ in answers.isEmpty ? (500, Data()) : answers.removeFirst() }
+        let over = try await client.finishedDeployPlan(id: self.plan, every: .milliseconds(1))
+        XCTAssertEqual(over.state, "succeeded")
+        XCTAssertEqual(MockURLProtocol.seen.count, 3)
+    }
 }

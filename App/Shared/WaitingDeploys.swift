@@ -51,11 +51,11 @@ private struct WaitingDeployRow: View {
         HStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 AdaptiveStack(spacing: Space.s) {
-                    stage
+                    DeployStageBadge(isProd: item.isProd)
                     Text(verbatim: item.targetName).font(.rowTitle.weight(.semibold)).foregroundStyle(Color.primary)
-                    Text(verbatim: [item.projectName, item.requestedAt.map { CommandFormat.relative($0, now: Date()) }].compactMap { $0 }.joined(separator: " · "))
-                        .font(.rowMeta).foregroundStyle(Color.textSecondary)
                 }
+                Text(verbatim: [item.projectName, item.requestedAt.map { CommandFormat.relative($0, now: Date()) }].compactMap { $0 }.joined(separator: " · "))
+                    .font(.rowMeta).foregroundStyle(Color.textSecondary)
                 // What this deploy belongs to: its cards, else the plan's note.
                 if !item.cards.isEmpty {
                     Text("deploy.waiting.card \(item.cards.map { "„\($0.title)“" }.joined(separator: ", "))")
@@ -78,10 +78,15 @@ private struct WaitingDeployRow: View {
         .cardSurface()
         .contentShape(Rectangle())
     }
+}
 
-    private var stage: some View {
+/// Test or production, told by word and shape, not only by colour.
+struct DeployStageBadge: View {
+    let isProd: Bool
+
+    var body: some View {
         Group {
-            if item.isProd {
+            if isProd {
                 Label("deploy.stage.prod", systemImage: "exclamationmark.triangle.fill").labelStyle(.titleAndIcon)
                     .foregroundStyle(Color.white).padding(.horizontal, Space.s).padding(.vertical, 2)
                     .background(Color.attentionBlocking, in: Capsule())

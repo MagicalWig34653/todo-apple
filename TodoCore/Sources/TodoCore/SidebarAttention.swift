@@ -39,11 +39,11 @@ public struct AttentionMark: Sendable, Equatable {
         }
     }
 
-    /// Phone tab badge (one per tab on iOS): while something blocks only that number, with the warning sign, on red;
-    /// otherwise the total on the quiet colour. So red never stands for more than what blocks.
+    /// Phone tab badge (one per tab on iOS): everything that waits, with the warning sign while something blocks (like the
+    /// PWA's tab). The split into blocking and open is spoken and shown in the lists.
     public var tabBadge: String? {
-        if blocking > 0 { return "⚠︎ " + Self.capped(blocking, max: 9) }
-        return count > 0 ? Self.capped(count, max: 9) : nil
+        guard count > 0 else { return nil }
+        return (blocking > 0 ? "⚠︎ " : "") + Self.capped(count, max: 9)
     }
 
     /// Above `max` a mark reads "max+" so it keeps its width; spoken words keep the exact number.
