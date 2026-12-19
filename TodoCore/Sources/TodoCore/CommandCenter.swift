@@ -234,6 +234,10 @@ public struct CommandSummary: Codable, Sendable, Equatable {
     public let pendingReviews: Int
     public let features: Int
     public let activeAgents: Int
+    /// Open role requests this account may answer (command-center 1.17.0); nil on older servers.
+    public var pendingRoleRequests: Int? = nil
+    /// What the mark on "Für dich" counts, like the web app.
+    public var waitingForMe: Int { openQuestions + pendingReviews + (pendingRoleRequests ?? 0) }
     /// Questions and reviews that concern the account, per project (command-center 1.13.0); nil on older servers.
     public let concerningByProject: [ProjectAttention]?
     /// Deploys waiting for approval (command-center 1.20.0); nil on older servers. Read through `waiting(at:)`.

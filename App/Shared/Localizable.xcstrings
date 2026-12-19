@@ -6774,7 +6774,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bestätigungen"
+            "value": "Bestätigungen für Agenten-Aktionen und Rollenanfragen"
           }
         }
       }
@@ -19421,6 +19421,116 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gesperrt: Server passt nicht zum Plan. Antippen zum Prüfen."
+          }
+        }
+      }
+    },
+    "roleAsk.kind": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rollenanfrage"
+          }
+        }
+      }
+    },
+    "roleAsk.title %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ bittet um die Rolle ‚%2$@‘"
+          }
+        }
+      }
+    },
+    "roleAsk.in %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "in %@"
+          }
+        }
+      }
+    },
+    "roleAsk.grant %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolle ‚%@‘ vergeben"
+          }
+        }
+      }
+    },
+    "roleAsk.grantNamed %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rolle ‚%1$@‘ an %2$@ vergeben"
+          }
+        }
+      }
+    },
+    "roleAsk.decline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablehnen"
+          }
+        }
+      }
+    },
+    "roleAsk.declineNamed %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage von %1$@ zu %2$@ ablehnen"
+          }
+        }
+      }
+    },
+    "roleAsk.granted %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ hat jetzt die Rolle ‚%2$@‘."
+          }
+        }
+      }
+    },
+    "roleAsk.declined": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage abgelehnt."
+          }
+        }
+      }
+    },
+    "notice.roleAskGone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Rollenanfrage ist nicht mehr offen."
+          }
+        }
+      }
+    },
+    "push.summary.roleRequests": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%u weitere Rollenanfragen"
           }
         }
       }
