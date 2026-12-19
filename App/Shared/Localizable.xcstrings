@@ -14242,16 +14242,6 @@
         }
       }
     },
-    "deploy.plan.needsManage": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hochladen dürfen nur Personen mit der Rolle „Verwalten“. Du kannst den Plan zur Freigabe vorlegen."
-          }
-        }
-      }
-    },
     "deploy.plan.nothing": {
       "localizations": {
         "de": {
@@ -14352,22 +14342,12 @@
         }
       }
     },
-    "deploy.plan.request": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zur Freigabe vorlegen"
-          }
-        }
-      }
-    },
     "deploy.plan.requested": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zur Freigabe vorgelegt. Hochgeladen wird, sobald eine Person mit der Rolle „Verwalten“ freigibt."
+            "value": "Zur Freigabe vorgelegt. Hochgeladen wird, sobald eine Person mit der Rolle „Bearbeiten“ freigibt."
           }
         }
       }
@@ -19261,6 +19241,186 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose a project's folder."
+          }
+        }
+      }
+    },
+    "deploy.waiting.titleOne": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Deploy wartet auf dich"
+          }
+        }
+      }
+    },
+    "deploy.waiting.title %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Deploys warten auf dich"
+          }
+        }
+      }
+    },
+    "deploy.waiting.card %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte: %@"
+          }
+        }
+      }
+    },
+    "deploy.waiting.upload %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dateien hochladen"
+          }
+        }
+      }
+    },
+    "deploy.waiting.uploadOne": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Datei hochladen"
+          }
+        }
+      }
+    },
+    "deploy.waiting.delete %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Dateien löschen"
+          }
+        }
+      }
+    },
+    "deploy.waiting.deleteOne": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Datei löschen"
+          }
+        }
+      }
+    },
+    "deploy.plan.reject": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablehnen …"
+          }
+        }
+      }
+    },
+    "deploy.plan.reject.reason": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grund (freiwillig)"
+          }
+        }
+      }
+    },
+    "deploy.plan.reject.reasonGoes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Grund wird als Kommentar an die Karte geschrieben."
+          }
+        }
+      }
+    },
+    "deploy.plan.reject.noCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An diesem Plan hängt keine Karte. Einen Grund kann man deshalb nirgends speichern."
+          }
+        }
+      }
+    },
+    "deploy.plan.reject.go": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deploy ablehnen"
+          }
+        }
+      }
+    },
+    "deploy.plan.rejecting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird abgelehnt …"
+          }
+        }
+      }
+    },
+    "deploy.plan.needsEdit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochladen und Ablehnen dürfen nur Personen mit der Rolle „Bearbeiten“."
+          }
+        }
+      }
+    },
+    "deploy.error.deploy_plan_decided": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über diesen Plan wurde schon entschieden."
+          }
+        }
+      }
+    },
+    "deploy.waiting.rollback": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückweg"
+          }
+        }
+      }
+    },
+    "deploy.waiting.claimed %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (ungeprüft)"
+          }
+        }
+      }
+    },
+    "deploy.waiting.locked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt: Server passt nicht zum Plan."
           }
         }
       }

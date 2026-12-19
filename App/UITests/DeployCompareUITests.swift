@@ -50,6 +50,171 @@ final class DeployCompareUITests: XCTestCase {
     func testSyncProdConfirmLight() throws { try checkProd(scheme: "light") }
     func testSyncProdConfirmDark() throws { try checkProd(scheme: "dark") }
 
+    // MARK: Waiting deploys on the overview (card 92516C58)
+
+    func testWaitingDeploysLight() throws { try checkWaiting(scheme: "light") }
+    func testWaitingDeploysDark() throws { try checkWaiting(scheme: "dark") }
+
+    /// A waiting deploy stands on "Für dich" (also "Überblick" and "Jetzt") with its count, opens the one plan view and is
+    /// declined with a reason or confirmed there (production asks a second time). Cancelling keeps it; deciding, a refusal
+    /// and a decision made elsewhere take it away.
+    private func checkWaiting(scheme: String) throws {
+        try prepare("Wartend", scheme)
+        let test = try addTarget("Webseite Test")
+        let prod = try addTarget("Webseite Prod", stage: "prod")
+        try mapRepository()
+        let card = try string(try call("POST", "/v1/tasks", body: ["projectID": projectID, "title": "Kontaktformular erneuern"]), "id")
+        func requested(_ target: String) throws -> String {
+            let made = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(target)/plans", body: ["repository": "alice/site", "taskIDs": [card]]) as? [String: Any])
+            let id = try string(try XCTUnwrap(made["plan"] as? [String: Any], "\(made)"), "id")
+            _ = try call("POST", "/v1/deploy-plans/\(id)/request", body: [:], expect: 200)
+            return id
+        }
+        func state(_ plan: String) throws -> String { try string(try call("GET", "/v1/deploy-plans/\(plan)"), "state") }
+        // Plans left waiting by earlier runs against this server would be counted too.
+        func othersGone() throws {
+            let center = try XCTUnwrap(try call("GET", "/v1/command-center?laneLimit=1") as? [String: Any])
+            for d in (center["summary"] as? [String: Any])?["waitingDeploys"] as? [[String: Any]] ?? [] {
+                _ = try call("POST", "/v1/deploy-plans/\(try string(d, "planID"))/reject", body: [:])
+            }
+        }
+        try othersGone()
+        let testPlan = try requested(test)
+        let prodPlan = try requested(prod)
+
+        let app = launch(scheme)
+        let title = app.staticTexts["deploy.waiting.title"]
+        let rows = app.buttons.matching(identifier: "deploy.waiting.row")
+        func row(_ target: String) -> XCUIElement { rows.matching(NSPredicate(format: "label CONTAINS %@", target)).firstMatch }
+        XCTAssertTrue(title.waitForExistence(timeout: 60), "waiting deploys on the overview")
+        XCTAssertEqual(title.label, "2 Deploys warten auf dich")
+        XCTAssertEqual(rows.count, 2)
+        XCTAssertTrue(row("Webseite Test").label.contains("Kontaktformular erneuern"), row("Webseite Test").label)
+        XCTAssertTrue(row("Webseite Prod").label.contains("Prod"), row("Webseite Prod").label)
+        // The tab counts them with what waits for the person.
+        let tab = app.tabBars.buttons["Für dich"]
+        func waitingCount() -> Int { Int((tab.value as? String)?.split(separator: " ").first ?? "") ?? 0 }
+        let before = waitingCount()
+        XCTAssertGreaterThanOrEqual(before, 2, "tab badge: \(String(describing: tab.value))")
+        try shot(app, "wartend-fuer-dich", scheme)
+        // The project list marks the project of the waiting deploys.
+        app.tabBars.buttons["Projekte"].tap()
+        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 20))
+        for _ in 0..<6 { app.swipeUp() } // the project of this run is the newest, at the end of the list
+        XCTAssertTrue(app.staticTexts[projectName].firstMatch.isHittable, "project row on screen")
+        try shot(app, "wartend-projekte", scheme)
+        tab.tap()
+
+        func close() {
+            back(app, from: "Vorschau")
+            let done = app.buttons["Fertig"].firstMatch
+            XCTAssertTrue(done.waitForExistence(timeout: 10))
+            done.tap()
+        }
+
+        // Cancelling the refusal keeps the deploy waiting.
+        row("Webseite Test").tap()
+        XCTAssertTrue(app.staticTexts["deploy.plan.summary"].waitForExistence(timeout: 60), "the waiting plan is open")
+        let reject = app.buttons["deploy.plan.reject"]
+        find(app, reject).tap()
+        let reason = app.descendants(matching: .any).matching(identifier: "deploy.plan.reject.reason").firstMatch
+        XCTAssertTrue(reason.waitForExistence(timeout: 10), "reason field")
+        find(app, app.buttons["deploy.plan.reject.cancel"]).tap()
+        XCTAssertFalse(reason.exists)
+        XCTAssertEqual(try state(testPlan), "requested")
+        // Declined with a reason: the card gets it.
+        find(app, reject).tap()
+        XCTAssertTrue(reason.waitForExistence(timeout: 10))
+        find(app, app.buttons["deploy.plan.reject.cancel"])
+        try shot(app, "wartend-ablehnen-formular", scheme)
+        find(app, reason).tap()
+        reason.typeText("Erst am Montag")
+        try shot(app, "wartend-ablehnen", scheme)
+        find(app, app.buttons["deploy.plan.reject.go"]).tap()
+        let result = app.staticTexts["deploy.plan.result"]
+        XCTAssertTrue(result.waitForExistence(timeout: 30))
+        XCTAssertEqual(result.label, "Der Plan wurde abgelehnt.")
+        XCTAssertFalse(app.buttons["deploy.plan.run"].exists)
+        XCTAssertEqual(try state(testPlan), "rejected")
+        let comments = try call("GET", "/v1/tasks/\(card)/comments")
+        XCTAssertTrue("\(comments)".contains("Erst am Montag"), "\(comments)")
+        try shot(app, "wartend-abgelehnt", scheme)
+        close()
+        XCTAssertTrue(title.waitForExistence(timeout: 30))
+        expectation(for: NSPredicate(format: "label == 'Ein Deploy wartet auf dich'"), evaluatedWith: title)
+        waitForExpectations(timeout: 30)
+        XCTAssertEqual(rows.count, 1)
+        XCTAssertEqual(waitingCount(), before - 1, "the tab count goes down")
+        try shot(app, "wartend-einer", scheme)
+
+        // Production: confirming asks a second time; cancelling there keeps the deploy.
+        row("Webseite Prod").tap()
+        let run = app.buttons["deploy.plan.run"]
+        XCTAssertTrue(run.waitForExistence(timeout: 60))
+        // The seeded server holds a newer file: the person accepts that before the run.
+        let override = app.switches["deploy.plan.override"]
+        if override.exists { find(app, override).switches.firstMatch.tap() }
+        find(app, run).tap()
+        let alert = app.alerts["Das ist Produktion"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 10), "second confirmation")
+        try shot(app, "wartend-prod-rueckfrage", scheme)
+        alert.buttons["Abbrechen"].firstMatch.tap()
+        XCTAssertEqual(try state(prodPlan), "requested", "cancelling runs nothing")
+        close()
+        XCTAssertEqual(title.label, "Ein Deploy wartet auf dich", "still waiting after cancelling")
+
+        // The other overviews show the same entry.
+        find(app, app.buttons["moreViews.jump"]).tap()
+        find(app, app.buttons["moreViews.overview"]).tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 60), "on Überblick")
+        XCTAssertEqual(rows.count, 1)
+        try shot(app, "wartend-ueberblick", scheme)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        find(app, app.buttons["moreViews.now"]).tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 60), "on Jetzt")
+        try shot(app, "wartend-jetzt", scheme)
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+
+        app.tabBars.buttons["Für dich"].tap() // to the top: a row further down can lie under the call bar
+        row("Webseite Prod").tap()
+        XCTAssertTrue(run.waitForExistence(timeout: 60))
+        if override.exists { find(app, override).switches.firstMatch.tap() }
+        find(app, run).tap()
+        XCTAssertTrue(alert.waitForExistence(timeout: 10))
+        alert.buttons["Ja, auf Prod hochladen"].firstMatch.tap()
+        XCTAssertTrue(result.waitForExistence(timeout: 180), "run")
+        XCTAssertEqual(try state(prodPlan), "succeeded")
+        try shot(app, "wartend-prod-ergebnis", scheme)
+        close()
+        XCTAssertTrue(title.waitForNonExistence(timeout: 30), "nothing waits any more")
+        XCTAssertEqual(rows.count, 0)
+        app.tabBars.buttons["Für dich"].tap() // the selected tab scrolls to its top
+        XCTAssertTrue(app.staticTexts["Agenten"].waitForExistence(timeout: 10))
+        try shot(app, "wartend-leer", scheme)
+        try takeBack(prod, prod: true)
+
+        // Decided elsewhere while the plan is open: the run is refused, the view says what happened and the entry goes.
+        let late = try requested(test)
+        app.terminate()
+        let again = launch(scheme)
+        let lateRow = again.buttons.matching(identifier: "deploy.waiting.row").firstMatch
+        XCTAssertTrue(lateRow.waitForExistence(timeout: 60))
+        lateRow.tap()
+        XCTAssertTrue(again.buttons["deploy.plan.run"].waitForExistence(timeout: 60))
+        _ = try call("POST", "/v1/deploy-plans/\(late)/reject", body: [:], expect: 200)
+        let lateOverride = again.switches["deploy.plan.override"]
+        if lateOverride.exists { find(again, lateOverride).switches.firstMatch.tap() }
+        find(again, again.buttons["deploy.plan.run"]).tap()
+        XCTAssertTrue(again.staticTexts["deploy.error"].waitForExistence(timeout: 30), "refusal")
+        XCTAssertEqual(again.staticTexts["deploy.plan.result"].label, "Der Plan wurde abgelehnt.")
+        XCTAssertFalse(again.buttons["deploy.plan.run"].exists)
+        try shot(again, "wartend-fehler", scheme)
+        back(again, from: "Vorschau")
+        again.buttons["Fertig"].firstMatch.tap()
+        XCTAssertTrue(again.staticTexts["deploy.waiting.title"].waitForNonExistence(timeout: 30), "gone after the refusal")
+        again.terminate()
+    }
+
     // MARK: Tapped deploy notification (card 5BD05C0D)
 
     func testPushTapOpensTheWaitingPlanWideLight() throws { try checkPushTap(scheme: "light") }

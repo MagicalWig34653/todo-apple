@@ -66,6 +66,43 @@ public struct DeploySelection: Equatable, Sendable {
     public var isEmpty: Bool { !changesServer && fetch.isEmpty }
 }
 
+/// A requested, unexpired plan this account may decide (deploy.yaml 1.23.0, `summary.waitingDeploys` of the command center).
+public struct WaitingDeploy: Codable, Sendable, Equatable, Identifiable {
+    public struct Card: Codable, Sendable, Equatable {
+        public let taskID: UUID
+        public let title: String
+    }
+
+    public let planID: UUID
+    public let targetName: String
+    public let stage: String
+    public let kind: String
+    public let projectID: UUID
+    public let projectName: String
+    public let upload: Int
+    public let delete: Int
+    public let expiresAt: Date
+    public let requestedAt: Date?
+    public let note: String?
+    public let cards: [Card]
+    /// Only the full plan can decide: the server changed or is unclear.
+    public let blocked: Bool?
+    public let ref: String?
+    /// `ref` is only the requester's claim, not read from GitHub.
+    public let refClaimed: Bool?
+    public let commitTitle: String?
+
+    public var id: UUID { planID }
+    public var isProd: Bool { stage == "prod" }
+    public var isRollback: Bool { kind == "rollback" }
+    /// Tag or branch (a full commit hash shortened) and the commit title; nil when the plan names neither.
+    public var stand: String? {
+        let name = ref.map { $0.count == 40 && $0.allSatisfy(\.isHexDigit) ? String($0.prefix(8)) : $0 }
+        let text = [name, commitTitle].compactMap { $0?.isEmpty == false ? $0 : nil }.joined(separator: " · ")
+        return text.isEmpty ? nil : text
+    }
+}
+
 public struct DeployPlanSummary: Decodable, Equatable, Sendable {
     public let upload, delete, unchanged, serverOnly, blocked, skipped: Int
 
@@ -135,6 +172,8 @@ public struct DeployPlan: Decodable, Equatable, Sendable, Identifiable {
     public let state: String
     public let ref: String?
     public let source: DeploySource?
+    /// Cards of the plan; a refusal's reason is written there.
+    public let taskIDs: [UUID]?
     public let summary: DeployPlanSummary
     public let files: [DeployPlanFile]
     public let blockers: [DeployPlanBlocker]
@@ -270,6 +309,11 @@ private struct DeployDiffBody: Encodable {
     let ref: String?
 }
 
+private struct DeployRejectBody: Encodable {
+    /// Written as a comment on the plan's cards; nil is left out.
+    let reason: String?
+}
+
 private struct DeployApproveBody: Encodable {
     let overrideDrift: Bool
     /// Sent only for production; nil is left out.
@@ -354,7 +398,14 @@ extension APIClient {
         try await send("POST", "v1/deploy-plans/\(id.uuidString)/request")
     }
 
-    /// Approves and runs; the answer comes after the run. Needs manage; a prod plan needs `confirmProd` every time.
+    /// Declines a waiting plan; nothing is written. Needs the right to edit.
+    public func rejectDeployPlan(id: UUID, reason: String) async throws -> DeployPlan {
+        let text = reason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await send("POST", "v1/deploy-plans/\(id.uuidString)/reject",
+                              body: DeployRejectBody(reason: text.isEmpty ? nil : String(text.prefix(2000))))
+    }
+
+    /// Approves and runs; the answer comes after the run. Needs edit; a prod plan needs `confirmProd` every time.
     public func approveDeployPlan(id: UUID, overrideDrift: Bool, confirmProd: Bool = false) async throws -> DeployPlan {
         try await slowPost("v1/deploy-plans/\(id.uuidString)/approve",
                            body: DeployApproveBody(overrideDrift: overrideDrift, confirmProd: confirmProd ? true : nil), timeout: 600)

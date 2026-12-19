@@ -236,13 +236,23 @@ public struct CommandSummary: Codable, Sendable, Equatable {
     public let activeAgents: Int
     /// Questions and reviews that concern the account, per project (command-center 1.13.0); nil on older servers.
     public let concerningByProject: [ProjectAttention]?
+    /// Deploys waiting for approval (command-center 1.20.0); nil on older servers. Read through `waiting(at:)`.
+    public let waitingDeploys: [WaitingDeploy]?
+
+    /// The plans that still wait (the server already applies the deploy right), oldest request first.
+    public func waiting(at now: Date) -> [WaitingDeploy] {
+        (waitingDeploys ?? []).filter { $0.expiresAt > now }
+            .sorted { ($0.requestedAt ?? .distantPast, $0.planID.uuidString) < ($1.requestedAt ?? .distantPast, $1.planID.uuidString) }
+    }
 
     public init(running: Int = 0, question: Int = 0, review: Int = 0, ready: Int = 0, blocked: Int = 0, done: Int = 0, backlog: Int = 0,
-                openQuestions: Int = 0, pendingReviews: Int = 0, features: Int = 0, activeAgents: Int = 0, concerningByProject: [ProjectAttention]? = nil) {
+                openQuestions: Int = 0, pendingReviews: Int = 0, features: Int = 0, activeAgents: Int = 0, concerningByProject: [ProjectAttention]? = nil,
+                waitingDeploys: [WaitingDeploy]? = nil) {
         self.running = running; self.question = question; self.review = review; self.ready = ready; self.blocked = blocked
         self.done = done; self.backlog = backlog; self.openQuestions = openQuestions; self.pendingReviews = pendingReviews
         self.features = features; self.activeAgents = activeAgents
         self.concerningByProject = concerningByProject
+        self.waitingDeploys = waitingDeploys
     }
 
     public func count(for lane: CommandLane) -> Int {

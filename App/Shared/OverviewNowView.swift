@@ -9,6 +9,7 @@ struct OverviewNowView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var model: OverviewNowModel
+    @State private var openedDeploy: WaitingDeploy?
 
     init(model: OverviewNowModel? = nil) {
         #if DEBUG
@@ -22,6 +23,7 @@ struct OverviewNowView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
                 header
+                WaitingDeploysSection(items: app.waitingDeploys(), opened: $openedDeploy)
                 content
             }
             .pageMargins().padding(.vertical, Space.l)
@@ -44,6 +46,8 @@ struct OverviewNowView: View {
             }
         }
         .task { await model.refresh(app) }
+        .task { await app.refreshCommandSummary() }
+        .waitingDeploySheet($openedDeploy)
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.refresh(app) } } }
         .accessibilityIdentifier("now.screen")
     }

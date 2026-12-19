@@ -17,13 +17,15 @@ public struct AttentionMark: Sendable, Equatable {
     public let count: Int
     public let blocking: Int
     public let reviews: Int
+    /// Deploys waiting for approval, part of `count`.
+    public let deploys: Int
 
-    public init(count: Int = 0, blocking: Int = 0, reviews: Int = 0) {
-        self.count = count; self.blocking = blocking; self.reviews = reviews
+    public init(count: Int = 0, blocking: Int = 0, reviews: Int = 0, deploys: Int = 0) {
+        self.count = count; self.blocking = blocking; self.reviews = reviews; self.deploys = deploys
     }
 
     /// The quiet part beside the blocking one, so the strong number never stands for more than what blocks.
-    public var open: Int { max(0, count - blocking) }
+    public var open: Int { max(0, count - blocking - deploys) }
     public var openKind: Kind {
         let r = min(reviews, open)
         return r == 0 ? .question : r == open ? .review : .mixed
@@ -32,7 +34,8 @@ public struct AttentionMark: Sendable, Equatable {
     /// Sum over several projects, e.g. a collapsed parent with its sub-projects.
     public static func sum(_ ids: [UUID], in marks: [UUID: AttentionMark]) -> AttentionMark {
         ids.compactMap { marks[$0] }.reduce(AttentionMark()) {
-            AttentionMark(count: $0.count + $1.count, blocking: $0.blocking + $1.blocking, reviews: $0.reviews + $1.reviews)
+            AttentionMark(count: $0.count + $1.count, blocking: $0.blocking + $1.blocking, reviews: $0.reviews + $1.reviews,
+                          deploys: $0.deploys + $1.deploys)
         }
     }
 
@@ -98,6 +101,10 @@ extension CommandSummary {
         for e in concerningByProject ?? [] where e.questions + e.reviews > 0 {
             let count = e.questions + e.reviews
             out[e.projectID] = AttentionMark(count: count, blocking: min(e.blocking, count), reviews: e.reviews)
+        }
+        for d in waiting(at: Date()) {
+            let mark = out[d.projectID] ?? AttentionMark()
+            out[d.projectID] = AttentionMark(count: mark.count + 1, blocking: mark.blocking, reviews: mark.reviews, deploys: mark.deploys + 1)
         }
         return out
     }

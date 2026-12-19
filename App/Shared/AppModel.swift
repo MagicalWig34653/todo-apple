@@ -877,9 +877,9 @@ final class AppModel {
     /// False until the first agenda load finished (lists show skeleton rows instead of an empty state).
     var agendaLoaded = false
 
-    /// Open questions and pending reviews across the account (badge on the command-center entry).
+    /// Open questions, pending reviews and waiting deploys across the account (badge on the command-center entry).
     var commandSummary: CommandSummary?
-    var attentionCount: Int { (commandSummary?.openQuestions ?? 0) + (commandSummary?.pendingReviews ?? 0) }
+    var attentionCount: Int { (commandSummary?.openQuestions ?? 0) + (commandSummary?.pendingReviews ?? 0) + waitingDeploys().count }
 
     /// The last review decision that can still be taken back (bar at the bottom while the server's undo window lasts).
     var reviewUndo: ReviewUndoOffer?

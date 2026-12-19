@@ -396,7 +396,8 @@ struct DeploySyncBar: View {
 
 /// Preview of a plan: counts, files with the reason, blocks, and the way to run it (manage) or to ask for approval (edit).
 struct DeployPlanView: View {
-    let canManage: Bool
+    /// The deploy right (edit).
+    let canDecide: Bool
     /// `user@host:port/path` of the target, named in the confirmation for production.
     let endpoint: String
     @Environment(AppModel.self) private var model
@@ -406,10 +407,12 @@ struct DeployPlanView: View {
     @State private var errorKey: String?
     /// Production: the person confirms every run (ADR 0045).
     @State private var confirming = false
+    @State private var rejecting = false
+    @State private var reason = ""
 
-    init(plan: DeployPlan, canManage: Bool, endpoint: String = "") {
+    init(plan: DeployPlan, canDecide: Bool, endpoint: String = "") {
         _plan = State(initialValue: plan)
-        self.canManage = canManage
+        self.canDecide = canDecide
         self.endpoint = endpoint
     }
 
@@ -503,10 +506,10 @@ struct DeployPlanView: View {
 
     @ViewBuilder private var actions: some View {
         Section {
-            if running {
+            if running || plan.state == "running" {
                 HStack(spacing: Space.s) {
                     ProgressView()
-                    Text("deploy.plan.running").foregroundStyle(Color.textSecondary)
+                    Text(rejecting ? "deploy.plan.rejecting" : "deploy.plan.running").foregroundStyle(Color.textSecondary)
                 }
             } else if plan.state == "succeeded" {
                 Label {
@@ -525,45 +528,76 @@ struct DeployPlanView: View {
                 Text("deploy.plan.expired").accessibilityIdentifier("deploy.plan.result")
             } else if plan.state == "superseded" {
                 Text("deploy.plan.superseded").fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("deploy.plan.result")
-            } else if plan.state == "requested", !canManage {
-                Label("deploy.plan.requested", systemImage: "hourglass").fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("deploy.plan.requested")
-            } else if canManage {
+            } else if canDecide, rejecting {
+                rejectForm
+            } else if canDecide {
                 Button {
                     if plan.isProd { confirming = true } else { Task { await run(confirmed: false) } }
                 } label: { Text(runTitle).frame(maxWidth: .infinity) }
                     .disabled(!runnable)
                     .accessibilityIdentifier("deploy.plan.run")
-            } else {
-                Button { Task { await ask() } } label: { Text("deploy.plan.request").frame(maxWidth: .infinity) }
-                    .disabled(nothing)
-                    .accessibilityIdentifier("deploy.plan.request")
+                if plan.state == "requested" {
+                    // Neutral, so it does not look like the run button above (the app tint is the brand red).
+                    Button { rejecting = true; errorKey = nil } label: { Text("deploy.plan.reject").frame(maxWidth: .infinity) }
+                        .tint(Color.primary)
+                        .accessibilityIdentifier("deploy.plan.reject")
+                }
+            } else if plan.state == "requested" {
+                Label("deploy.plan.requested", systemImage: "hourglass").fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("deploy.plan.requested")
             }
             if let errorKey { DeployPlanError(key: errorKey) }
         } footer: {
-            if !canManage, !plan.isFinished { DeployFooterText(key: "deploy.plan.needsManage") }
+            if !canDecide, !plan.isFinished { DeployFooterText(key: "deploy.plan.needsEdit") }
         }
+    }
+
+    /// Declining, with the reason for the plan's cards (without a card there is nowhere to keep one).
+    @ViewBuilder private var rejectForm: some View {
+        if plan.taskIDs?.isEmpty == false {
+            TextField(accessible: "deploy.plan.reject.reason", text: $reason, axis: .vertical)
+                .lineLimit(2...6)
+                .accessibilityIdentifier("deploy.plan.reject.reason")
+            Text("deploy.plan.reject.reasonGoes").font(.rowMeta).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+        } else {
+            Text("deploy.plan.reject.noCard").foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
+        }
+        Button(role: .destructive) { Task { await reject() } } label: { Text("deploy.plan.reject.go").frame(maxWidth: .infinity) }
+            .accessibilityIdentifier("deploy.plan.reject.go")
+        Button { rejecting = false } label: { Text("deploy.plan.confirmNo").frame(maxWidth: .infinity) }
+            .tint(Color.primary)
+            .accessibilityIdentifier("deploy.plan.reject.cancel")
     }
 
     /// Request, then approve with the person's choice about the blocks; the answer comes after the run.
     private func run(confirmed: Bool) async {
-        guard let client = model.client, runnable, !running, !plan.isProd || confirmed else { return }
-        running = true; errorKey = nil
-        defer { running = false }
-        do {
+        guard runnable, !plan.isProd || confirmed else { return }
+        await decide { client in
             if plan.state == "planned" { plan = try await client.requestDeployPlan(id: plan.id) }
             plan = try await client.approveDeployPlan(id: plan.id, overrideDrift: plan.overridable && override, confirmProd: plan.isProd && confirmed)
-        } catch is CancellationError {
-        } catch { errorKey = DeployProblem.textKey(error) }
+        }
     }
 
-    private func ask() async {
-        guard let client = model.client, !nothing, !running else { return }
+    private func reject() async {
+        await decide { client in
+            plan = try await client.rejectDeployPlan(id: plan.id, reason: plan.taskIDs?.isEmpty == false ? reason : "")
+        }
+        if plan.state == "rejected" { rejecting = false }
+    }
+
+    /// One decision at a time. After a refusal or a lost answer the plan is read again, so the view shows what really
+    /// happened; the waiting list and its count follow either way.
+    private func decide(_ action: (APIClient) async throws -> Void) async {
+        guard let client = model.client, !running else { return }
         running = true; errorKey = nil
         defer { running = false }
-        do { plan = try await client.requestDeployPlan(id: plan.id) }
+        do { try await action(client) }
         catch is CancellationError {}
-        catch { errorKey = DeployProblem.textKey(error) }
+        catch {
+            errorKey = DeployProblem.textKey(error)
+            if let now = try? await client.deployPlan(id: plan.id) { plan = now }
+        }
+        await model.refreshCommandSummary()
     }
 
     private static func blockText(_ blocker: DeployPlanBlocker) -> LocalizedStringKey {

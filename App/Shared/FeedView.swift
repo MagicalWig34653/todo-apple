@@ -14,6 +14,7 @@ struct FeedView: View {
     @State private var model = FeedModel()
     @State private var forMe = ForMeModel()
     @State private var shown: FeedImage?
+    @State private var openedDeploy: WaitingDeploy?
 
     /// Today's rows shown inline; the rest is one tap away in "Aufgaben".
     private static let todayLimit = 5
@@ -45,13 +46,15 @@ struct FeedView: View {
 
     var body: some View {
         let today = showsAgentOverview ? todayTasks : []
+        let deploys = Self.debugPostsOnly ? [] : app.waitingDeploys()
         ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if showsSystemStatus { SystemStatusBar() }
                 if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
+                WaitingDeploysSection(items: deploys, opened: $openedDeploy)
                 // "Nothing waits for you" would contradict open confirmations or new messages right below it.
-                if !Self.debugPostsOnly, forMe.phase != .empty || !app.assistant.requests.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou) {
+                if !Self.debugPostsOnly, forMe.phase != .empty || !app.assistant.requests.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
                     ForMeSection(model: forMe) { await reload() }
                 }
                 if showsAgentOverview { AgentOverviewCard() }
@@ -62,7 +65,7 @@ struct FeedView: View {
                 } else if !model.state.loaded {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
                     else { SkeletonRows(count: 5) }
-                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && !hasMessagesForYou {
+                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && !hasMessagesForYou && deploys.isEmpty {
                     EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
                 } else {
                     if !model.decisionCards.isEmpty, !Self.debugPostsOnly { confirmations }
@@ -90,6 +93,7 @@ struct FeedView: View {
         .quickAdd()
         .navigationTitle("view.feed")
         .refreshable { await reload() }
+        .waitingDeploySheet($openedDeploy)
         .task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
         .task { if showsSystemStatus { await app.systemStatus.poll(app) } }
         .onChange(of: scenePhase) { _, phase in if phase == .active, showsAgentOverview { Task { await app.refreshCommandSummary() } } }

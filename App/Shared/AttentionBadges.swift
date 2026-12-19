@@ -21,14 +21,22 @@ struct AttentionBadges: View {
                     .background(Color.attentionBlocking, in: Capsule())
             }
             if mark.open > 0 {
-                part(mark.open, symbols: total ? [] : symbols)
-                    .foregroundStyle(Color.attentionQuiet)
-                    .overlay(Capsule(style: .circular).strokeBorder(Color.attentionQuiet, lineWidth: 1))
+                quiet(mark.open, symbols: total ? [] : symbols)
+            }
+            // Deploys have their own part; the total of "Für dich" counts them with the rest.
+            if mark.deploys > 0 {
+                quiet(mark.deploys, symbols: total ? [] : [WaitingDeploysSection.symbol])
             }
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: Self.words(mark, total: total)))
+    }
+
+    private func quiet(_ n: Int, symbols: [String]) -> some View {
+        part(n, symbols: symbols)
+            .foregroundStyle(Color.attentionQuiet)
+            .overlay(Capsule(style: .circular).strokeBorder(Color.attentionQuiet, lineWidth: 1))
     }
 
     private var symbols: [String] {

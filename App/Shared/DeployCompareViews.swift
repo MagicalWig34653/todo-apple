@@ -55,7 +55,7 @@ struct DeployTargetsSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("deploy.close") { dismiss() } } }
             .navigationDestination(isPresented: $showPlan) {
                 if let plan {
-                    DeployPlanView(plan: plan, canManage: model.directory.role(project.id) == .manage,
+                    DeployPlanView(plan: plan, canDecide: model.directory.role(project.id).map { $0 >= .edit } ?? false,
                                    endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "")
                 }
             }
@@ -204,7 +204,7 @@ struct DeployCompareView: View {
         .scrollDismissesKeyboard(.immediately)
         #endif
         .navigationDestination(isPresented: $showPlan) {
-            if let plan { DeployPlanView(plan: plan, canManage: canManage, endpoint: shown.endpoint) }
+            if let plan { DeployPlanView(plan: plan, canDecide: canDecide, endpoint: shown.endpoint) }
         }
         .navigationDestination(item: $diffFile) { file in
             DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.commit)
@@ -218,8 +218,8 @@ struct DeployCompareView: View {
     /// Test targets, and production only encrypted (ADR 0045); the plan view asks for the confirmation.
     private var uploadable: Bool { shown.writable }
 
-    /// Approving needs manage; the server decides in the end.
-    private var canManage: Bool { model.directory.role(target.projectID) == .manage }
+    /// Approving and declining need edit (deploy.yaml 1.13.0); the server decides in the end.
+    private var canDecide: Bool { model.directory.role(target.projectID).map { $0 >= .edit } ?? false }
 
     private func choice(_ repositories: [String]) -> some View {
         Section {

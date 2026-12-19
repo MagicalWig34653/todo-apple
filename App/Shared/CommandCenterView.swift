@@ -13,6 +13,7 @@ struct CommandCenterView: View {
     @State private var showBrief = false
     @State private var confirmTemplate = false
     @State private var templateDone = false
+    @State private var openedDeploy: WaitingDeploy?
 
     init(projectID: UUID?) {
         self.projectID = projectID
@@ -24,6 +25,7 @@ struct CommandCenterView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if cc.section == .overview { waiting }
             Group {
                 if cc.unsupported {
                     EmptyState(symbol: "exclamationmark.triangle", title: "cc.unsupported", message: "cc.unsupportedHint")
@@ -48,6 +50,8 @@ struct CommandCenterView: View {
         #endif
         .toolbar { toolbarContent }
         .task { await cc.refresh(app) }
+        .task { await app.refreshCommandSummary() }
+        .waitingDeploySheet($openedDeploy)
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await cc.refresh(app) } } }
         .onChange(of: cc.mode) { _, _ in Task { await cc.refreshIfModeChanged(app) } }
         .onChange(of: app.reviewUndoGeneration) { _, _ in Task { await cc.refresh(app) } }
@@ -64,6 +68,14 @@ struct CommandCenterView: View {
         .sheet(isPresented: $showBrief) {
             if let projectID { AgentBriefView(projectID: projectID, projectName: project?.name ?? "") }
         }
+    }
+
+    /// Above the board; many entries scroll in their own strip so the board stays usable.
+    @ViewBuilder private var waiting: some View {
+        let items = app.waitingDeploys(under: projectID)
+        let section = WaitingDeploysSection(items: items, opened: $openedDeploy).pageMargins().padding(.bottom, Space.s)
+        if items.count > 2 { ScrollView { section }.frame(height: 260) }
+        else if !items.isEmpty { section }
     }
 
     // MARK: Header
