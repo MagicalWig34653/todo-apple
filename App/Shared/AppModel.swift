@@ -133,6 +133,9 @@ final class AppModel {
     /// The question or review a tapped push wants to see on its card; cleared when that card is closed.
     struct CardFocusRequest: Equatable { let taskID: UUID; let focus: CardFocus }
     var cardFocus: CardFocusRequest?
+    /// A tapped deploy notification: the project page of `projectID` opens its deploy sheet on that plan.
+    struct DeployPlanRequest: Equatable { let planID: UUID; let projectID: UUID }
+    var deployPlanRequest: DeployPlanRequest?
     /// Roles and assignable people per project; a new one per session.
     var directory = AssigneeDirectory()
     /// Filter of each project overview; kept while the app runs, dropped with the session.
@@ -478,7 +481,7 @@ final class AppModel {
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; deniedCards = []; checkedCards = []; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
-        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
+        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut

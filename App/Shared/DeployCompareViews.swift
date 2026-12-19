@@ -4,14 +4,31 @@ import TodoCore
 /// Deploy targets of one project (created and changed in the web app); choosing one opens the read-only compare.
 struct DeployTargetsSheet: View {
     let project: Project
+    /// Open this waiting plan right away (tapped notification); "back" leads to the targets.
+    var planID: UUID?
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var targets: [DeployTargetInfo]?
     @State private var errorKey: String?
+    @State private var plan: DeployPlan?
+    @State private var showPlan = false
+    @State private var planErrorKey: String?
 
     var body: some View {
         NavigationStack {
             List {
+                if let planErrorKey {
+                    Section { DeployErrorRow(key: planErrorKey) { Task { await loadPlan() } } }
+                } else if planID != nil, plan == nil {
+                    Section {
+                        HStack(spacing: Space.s) {
+                            ProgressView()
+                            Text("deploy.plan.loading").foregroundStyle(Color.textSecondary)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("deploy.plan.loading")
+                    }
+                }
                 if let errorKey {
                     Section { DeployErrorRow(key: errorKey) { Task { await load() } } }
                 } else if let targets {
@@ -36,7 +53,14 @@ struct DeployTargetsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("deploy.close") { dismiss() } } }
-            .task { await load() }
+            .navigationDestination(isPresented: $showPlan) {
+                if let plan {
+                    DeployPlanView(plan: plan, canManage: model.directory.role(project.id) == .manage,
+                                   endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "")
+                }
+            }
+            .task { if targets == nil { await load() } }
+            .task { if plan == nil { await loadPlan() } }
         }
         #if os(macOS)
         .frame(minWidth: 760, minHeight: 560)
@@ -50,6 +74,22 @@ struct DeployTargetsSheet: View {
         do { targets = try await client.deployTargets(projectID: project.id) }
         catch is CancellationError {}
         catch { errorKey = DeployProblem.textKey(error) }
+    }
+
+    /// The plan of the notification, as it is now (decided or replaced meanwhile: the plan view says so).
+    private func loadPlan() async {
+        guard let planID, let client = model.client else { return }
+        planErrorKey = nil
+        await model.directory.load(project.id, model)
+        // The production confirmation names the target's address.
+        if targets == nil { await load() }
+        do {
+            plan = try await client.deployPlan(id: planID)
+            showPlan = true
+        } catch is CancellationError {
+        // The plan itself is gone or out of reach: the same words as for a project that is.
+        } catch APIError.notFound, APIError.forbidden { planErrorKey = "notice.deployPushMissing"
+        } catch { planErrorKey = DeployProblem.textKey(error) }
     }
 }
 
