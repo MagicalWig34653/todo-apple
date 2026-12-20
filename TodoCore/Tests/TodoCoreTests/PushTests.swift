@@ -242,7 +242,7 @@ final class PushTests: XCTestCase {
     /// Without the plan id there is only the project; other comment notifications keep their destinations.
     func testDeployPayloadWithoutAPlanOpensTheProject() {
         XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", project: pid, category: "TODO_DEPLOY")).link, .project(pid))
-        XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", project: pid, subject: sid, category: "TODO_ROLE_REQUEST")).link, .project(pid))
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", project: pid, subject: sid, category: "TODO_ROLE_REQUEST")).link, .roleAsk(requestID: sid, projectID: pid))
     }
 
     /// The exact bytes `PushMessage.payload()` of the backend sends (sorted keys, uppercase UUIDs), decoded the way
