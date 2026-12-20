@@ -2,6 +2,12 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 82 iOS – Wartende Deploys im Überblick (92516C58, f-6cf94bea), noch nicht hochgeladen
+
+- 0.1.1 (82) aus `4cb0ff8` (App-Code `bb732bc` plus Buildzähler, PR #117) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Karte: iOS-App).
+- Ersetzt Build 81 (nicht hochladen: Befunde der Abnahme).
+- Wartet auf das Upload-Tor (Sichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-82.json`, danach `…/todolino-apple-82/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen. Archiv `/private/tmp/todolino-tf-82/Todo-iOS.xcarchive`.
+
 ## Build 77 iOS – VoiceOver sagt die Reiter-Zahl (A3A7ACFA, f-a9326835), noch nicht hochgeladen
 
 - 0.1.1 (77) aus `9614939` (PR #109) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Reiter nur iPhone).

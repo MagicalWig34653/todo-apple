@@ -2,6 +2,16 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 19.12.2026 – Abnahme-Befunde zu wartenden Deploys (92516C58, `bb732bc`)
+- Reiter „Für dich“ zählt alles (⚠ solange etwas blockiert); Vorschau nennt Ziel, Test/Prod, Projekt, Karten; „läuft“ wird alle 3 s nachgefragt; Sperrhinweis sagt „Antippen zum Prüfen“; Tastatur verdeckt „Ablehnen“ nicht mehr.
+- Grün: TodoCore 899 (52 übersprungen), `testWaitingDeploys` hell/dunkel, dazu Prod, FolderDelete, OwnOldState, Fetch, ChoiceAndDelete, Diff, PushTap (hell), Mac `build-for-testing`.
+- Bekannt, unabhängig von der Änderung: Der erste Deploy-UI-Test eines Laufs scheitert manchmal am Menü „Mehr“ (Kaltstart); im zweiten Lauf grün.
+
+## 19.12.2026 – Wartende Deploys im Überblick mit Zähler, bestätigen und ablehnen (92516C58, f-6cf94bea)
+- `App/Shared/WaitingDeploys.swift`: Abschnitt auf „Für dich“, „Überblick“, „Jetzt“; Zähler am Reiter „Für dich“, ruhige Zahl mit Papierflieger am Projekt. `DeployPlanView`: „Ablehnen …“ mit freiwilligem Grund (Kommentar an der Karte), Bestätigen ab Bearbeiten-Recht. Löst den offenen Punkt aus 5BD05C0D.
+- Test zuerst rot (`WaitingDeployTests`, `testWaitingDeploysLight`). Grün: TodoCore 898 (52 übersprungen), `testWaitingDeploysLight`/`Dark` gegen echtes lokales Backend (mainRepo `76a10bc1`, `TODO_DEPLOY_UI_TEST=testWaitingDeploysLight scripts/deploy-ui-e2e.sh`), Mac `build-for-testing`. Mac-Tests nicht ausgeführt (keine Fenster auf dem Mac).
+- Für den E2E-Lauf `E2E_SFTP_IMAGE=atmoz/sftp:latest` (das Alpine-Image stirbt unter Emulation).
+
 ## 19.12.2026 – Tipp auf die Deploy-Mitteilung öffnet den wartenden Plan (5BD05C0D, f-3adb771f)
 - Ziel `.deployPlan` in `TodoCore/Push.swift` (auch für die Erinnerung, gleiche Nutzlast); `ProjectPage` öffnet das Deploy-Blatt direkt auf der Vorschau, zurück geht es zu den Zielen. Überholte Pläne zeigen keinen Ausführen-Knopf mehr.
 - Test zuerst rot (`PushTests`: `PushLink` ohne `deployPlan`). E2E: `TODO_DEPLOY_UI_TEST=testPushTapOpensTheWaitingPlanWideDark scripts/deploy-ui-e2e.sh`.

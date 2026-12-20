@@ -67,10 +67,10 @@ final class AttentionChatCountTests: XCTestCase {
 
 /// Acceptance round 1: phone tab badge follows the row rule; the quiet colour is readable (WCAG 1.4.3).
 final class AttentionStyleTests: XCTestCase {
-    func testTabBadgeShowsWarningOnlyWhileSomethingBlocks() {
-        XCTAssertEqual(AttentionMark(count: 5, blocking: 1).tabBadge, "⚠︎ 1")
+    func testTabBadgeShowsTheTotalAndWarnsWhileSomethingBlocks() {
+        XCTAssertEqual(AttentionMark(count: 5, blocking: 1).tabBadge, "⚠︎ 5", "all that waits, like the PWA's tab")
         XCTAssertEqual(AttentionMark(count: 4).tabBadge, "4")
-        XCTAssertEqual(AttentionMark(count: 12, blocking: 11).tabBadge, "⚠︎ 9+")
+        XCTAssertEqual(AttentionMark(count: 12, blocking: 1).tabBadge, "⚠︎ 9+")
         XCTAssertEqual(AttentionMark(count: 12).tabBadge, "9+")
         XCTAssertNil(AttentionMark().tabBadge)
     }
