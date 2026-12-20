@@ -21,12 +21,18 @@ final class RoleAskUITests: XCTestCase {
     /// Light, app quit: the tap opens "Für dich" at the request; "vergeben" gives the role on the server.
     func testTapOnTheNotificationLeadsToTheRequestAndGrantWorks() async throws {
         let ask = try await openRequest(project: "Gartenfest")
+        // The picture before the tap: the person is somewhere else, then the app is quit.
+        let elsewhere = launch(tapping: nil, delay: 0, dark: false, select: "today")
+        XCTAssertTrue(elsewhere.tabBars.firstMatch.waitForExistence(timeout: 30))
+        keep("rollenanfrage-vorher-hell")
+        elsewhere.terminate()
         let app = launch(tapping: ask, delay: 0, dark: false)
         let grant = app.buttons["Rolle ‚Kommentieren‘ an \(ask.userName) vergeben"]
         XCTAssertTrue(grant.waitForExistence(timeout: 40), "request on Für dich")
         XCTAssertTrue(app.staticTexts["\(ask.userName) bittet um die Rolle ‚Kommentieren‘"].exists, "who asks for what")
         XCTAssertTrue(app.staticTexts["in Gartenfest"].exists, "where")
         XCTAssertTrue(wait { grant.isHittable }, "the tap scrolled to the request")
+        XCTAssertTrue(outline(app).waitForExistence(timeout: 10), "the tapped request is outlined")
         keep("rollenanfrage-hell")
         grant.tap()
         XCTAssertTrue(app.staticTexts["\(ask.userName) hat jetzt die Rolle ‚Kommentieren‘."].waitForExistence(timeout: 20), "outcome")
@@ -41,9 +47,11 @@ final class RoleAskUITests: XCTestCase {
         let ask = try await openRequest(project: "Vereinsfest")
         let app = launch(tapping: ask, delay: 8, dark: true, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+        keep("rollenanfrage-vorher-dunkel")
         let decline = app.buttons["Anfrage von \(ask.userName) zu Vereinsfest ablehnen"]
         XCTAssertTrue(decline.waitForExistence(timeout: 40), "request on Für dich")
         XCTAssertTrue(wait { decline.isHittable }, "the tap scrolled to the request")
+        XCTAssertTrue(outline(app).waitForExistence(timeout: 10), "the tapped request is outlined")
         keep("rollenanfrage-dunkel")
         decline.tap()
         XCTAssertTrue(app.staticTexts["Anfrage abgelehnt."].waitForExistence(timeout: 20), "outcome")
@@ -57,6 +65,10 @@ final class RoleAskUITests: XCTestCase {
         keep("rollenanfrage-nicht-mehr-offen-dunkel")
     }
 
+    private func outline(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "card.focus.roleAsk").firstMatch
+    }
+
     private struct Ask { let id, projectID, userID, userName: String }
 
     private func openRequest(project: String) async throws -> Ask {
@@ -66,13 +78,15 @@ final class RoleAskUITests: XCTestCase {
                    userID: try XCTUnwrap(row["userID"] as? String), userName: try XCTUnwrap(row["userName"] as? String))
     }
 
-    private func launch(tapping ask: Ask, delay: Int, dark: Bool, select: String? = nil) -> XCUIApplication {
+    private func launch(tapping ask: Ask?, delay: Int, dark: Bool, select: String? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = server
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
-        let payload = #"{"kind":"comment","projectID":"\#(ask.projectID)","subjectID":"\#(ask.id)","aps":{"category":"TODO_ROLE_REQUEST","thread-id":"\#(ask.projectID)"}}"#
-        app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = payload
-        app.launchEnvironment["TODO_DEBUG_DELIVER_DELAY"] = String(delay)
+        if let ask {
+            let payload = #"{"kind":"comment","projectID":"\#(ask.projectID)","subjectID":"\#(ask.id)","aps":{"category":"TODO_ROLE_REQUEST","thread-id":"\#(ask.projectID)"}}"#
+            app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = payload
+            app.launchEnvironment["TODO_DEBUG_DELIVER_DELAY"] = String(delay)
+        }
         if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
         app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE",

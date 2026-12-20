@@ -67,7 +67,10 @@ final class QuestionLinkUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 30), "the asked question is outlined, not another one")
         XCTAssertTrue(card.staticTexts["Diese Frage ist schon beantwortet."].exists, "hint inside the outlined question")
         XCTAssertTrue(card.staticTexts["Aufgabe: Design-Review vorbereiten"].exists, "says which task the question belongs to")
-        XCTAssertTrue(card.staticTexts["Soll der Newsletter-Hinweis bleiben?"].isHittable, "the asked question is on screen")
+        // `isHittable` fails the test by itself while the sheet still settles ("activation point invalid"); wait for the frame.
+        let question = card.staticTexts["Soll der Newsletter-Hinweis bleiben?"]
+        let onScreen = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in app.windows.firstMatch.frame.contains(question.frame) }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [onScreen], timeout: 10), .completed, "the asked question is on screen")
         XCTAssertFalse(app.staticTexts["Die Rückfrage oder das Review ist nicht mehr offen."].exists, "one hint, not two")
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error alert")
         shoot("beantwortet-hell-3-nachher")

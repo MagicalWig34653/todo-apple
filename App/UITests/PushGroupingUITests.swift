@@ -36,8 +36,8 @@ final class PushGroupingUITests: XCTestCase {
     private func probeLabel(_ app: XCUIApplication, containing text: String) -> String {
         let probe = app.otherElements["debug.pushProbe"]
         XCTAssertTrue(probe.waitForExistence(timeout: 20), "probe present")
-        expectation(for: NSPredicate(format: "label CONTAINS %@", text), evaluatedWith: probe)
-        waitForExpectations(timeout: 20)
+        let reported = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: probe)
+        XCTAssertEqual(XCTWaiter.wait(for: [reported], timeout: 20), .completed, "probe reports \(text), got: \(probe.label)")
         return probe.label
     }
 
@@ -59,6 +59,6 @@ final class PushGroupingUITests: XCTestCase {
     func testEveryCategoryHasASummaryLine() throws {
         let app = try launchSnoozing(thread: projectID)
         let label = probeLabel(app, containing: "summaries=")
-        XCTAssertTrue(label.contains("summaries=8/8"), label)
+        XCTAssertTrue(label.contains("summaries=9/9"), label)
     }
 }

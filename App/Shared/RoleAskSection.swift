@@ -14,10 +14,12 @@ final class RoleAskModel {
     /// The row a tapped notification is about.
     var highlighted: String?
     @ObservationIgnored private var sequence = 0
+    @ObservationIgnored private var latest: Task<Bool, Never>?
 
     var pending: [RoleAsk] { rows.filter { results[$0.id] == nil } }
 
-    /// False if the list could not be fetched; what is shown then stays.
+    /// False if the list could not be fetched; what is shown then stays. A load overtaken by a newer one (pull to
+    /// refresh, live update) answers with the newer result, so a tapped notification is not lost to a parallel reload.
     @discardableResult
     func load(_ app: AppModel, clearResults: Bool = false) async -> Bool {
         guard let client = app.client else { return false }
@@ -26,9 +28,15 @@ final class RoleAskModel {
         }
         sequence += 1
         let mine = sequence
+        let task = Task { await fetch(app, client, mine, clearResults: clearResults) }
+        latest = task
+        return await task.value
+    }
+
+    private func fetch(_ app: AppModel, _ client: APIClient, _ mine: Int, clearResults: Bool) async -> Bool {
         do {
             let fresh = try await client.roleAsks()
-            guard mine == sequence else { return false }
+            guard mine == sequence else { return await latest?.value ?? false }
             if clearResults { results = [:] }
             // The same person asking again (for more) is a new request, not the decided one.
             for ask in fresh { results[ask.id] = nil }
@@ -111,7 +119,7 @@ struct RoleAskSection: View {
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("roleAsk.card")
+        .accessibilityIdentifier(model.highlighted == ask.id ? "card.focus.roleAsk" : "roleAsk.card")
     }
 
     private func decide(_ ask: RoleAsk, _ grant: Bool) {
