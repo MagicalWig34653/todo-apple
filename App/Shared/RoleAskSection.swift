@@ -76,6 +76,7 @@ extension ShareRole {
 
 struct RoleAskSection: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.dynamicTypeSize) private var typeSize
     let model: RoleAskModel
 
     var body: some View {
@@ -98,13 +99,16 @@ struct RoleAskSection: View {
                     .font(.subheadline).foregroundStyle(Color.textSecondary)
             } else {
                 AdaptiveStack(spacing: Space.s) {
-                    Button { decide(ask, true) } label: { Text("roleAsk.grant \(role)").tapTarget() }
-                        .buttonStyle(.borderedProminent)
+                    Button { decide(ask, true) } label: { Text("roleAsk.grant \(role)").frame(maxWidth: fullWidth).tapTarget() }
+                        .callButton()
                         .accessibilityLabel(Text("roleAsk.grantNamed \(role) \(ask.userName)"))
-                    Button { decide(ask, false) } label: { Text("roleAsk.decline").tapTarget() }
-                        .buttonStyle(.bordered)
+                    Button { decide(ask, false) } label: { Text("roleAsk.decline").foregroundStyle(Color.primary).frame(maxWidth: fullWidth).tapTarget() }
+                        // Tinted text on the tinted fill is below 4.5:1.
+                        .buttonStyle(.bordered).tint(.secondary)
                         .accessibilityLabel(Text("roleAsk.declineNamed \(ask.userName) \(ask.projectName)"))
                 }
+                // A capsule around several lines of large text turns into an oval that crowds the words.
+                .buttonBorderShape(typeSize.isAccessibilitySize ? .roundedRectangle(radius: Radius.l) : .automatic)
                 .disabled(busy)
             }
         }
@@ -121,6 +125,8 @@ struct RoleAskSection: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(model.highlighted == ask.id ? "card.focus.roleAsk" : "roleAsk.card")
     }
+
+    private var fullWidth: CGFloat? { typeSize.isAccessibilitySize ? .infinity : nil }
 
     private func decide(_ ask: RoleAsk, _ grant: Bool) {
         Task { await model.decide(ask, grant: grant, app) }

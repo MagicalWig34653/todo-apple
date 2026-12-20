@@ -84,8 +84,8 @@ final class AssignmentUITests: XCTestCase {
         }
     }
 
-    /// Card 8D1C2B07: the visible gap above the line "Für <Name> · Weitergeben" equals the gap below it (to "Ja" or
-    /// "Annehmen"), in "Für mich" and on the card. Reads only; pictures at the standard and a large text size.
+    /// Card 8D1C2B07: the visible gap above the line "Für <Name> · Weitergeben" equals the gap below it (to the rule over
+    /// "Mit dem Brain sprechen" on a question, to "Annehmen" on a review), in "Für mich" and on the card. Reads only; pictures at the standard and a large text size.
     func test1cHandoverHasTheSameGapAboveAndBelow() throws {
         continueAfterFailure = true
         for (size, large) in [("standard", false), ("gross", true)] {
@@ -101,11 +101,16 @@ final class AssignmentUITests: XCTestCase {
                     shoot("30-\(place)-\(key)-\(size)")
                     let line = element(app, "assign.line.\(id(key))").frame, button = box.buttons[control].firstMatch.frame
                     let menu = handover.frame
+                    // Card 18ADA170: a question offers a conversation between the line and its answers. That block starts
+                    // with a hairline rule, `Space.xs` above the button, so the gap below the line ends at the rule.
+                    let talk = box.buttons["phone.entry.question"]
+                    XCTAssertEqual(talk.exists, key == "question", "\(place) \(key) \(size): conversation entry on questions only")
                     let picture = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
                     let scale = CGFloat(picture.width) / app.windows.firstMatch.frame.width
                     let gaps = try XCTUnwrap(inkGaps(in: picture, scale: scale, columns: line.minX...menu.maxX,
                                                      textColumns: line.minX...(app.windows.firstMatch.frame.width - line.minX), background: line.minX - 6,
-                                                     row: min(line.minY, menu.minY)...max(line.maxY, menu.maxY), controlTop: button.minY),
+                                                     row: min(line.minY, menu.minY)...max(line.maxY, menu.maxY),
+                                                     controlTop: talk.exists ? talk.frame.minY - 4 - 1 / scale : button.minY),
                                              "\(place) \(key) \(size): ink found")
                     print("GAP \(place) \(key) \(size): above \(gaps.above) below \(gaps.below)")
                     XCTAssertEqual(gaps.above, gaps.below, accuracy: 1.5, "\(place) \(key) \(size): gap above \(gaps.above), below \(gaps.below)")

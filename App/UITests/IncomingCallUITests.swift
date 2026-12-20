@@ -237,19 +237,23 @@ final class IncomingCallUITests: XCTestCase {
         XCTAssertFalse(element("call.notice").exists, "a call nobody answered shows no card")
     }
 
-    /// A real call of the backend (no APNs key: it reaches no device and is missed at once): the card shows the reason
-    /// the server stored, read through GET /v1/calls/{id}, and the list says nobody's iPhone rang.
+    /// A real call of the backend (no APNs key: it reaches no device): after the consent is declined the card shows the
+    /// reason the server stored, read through GET /v1/calls/{id}, and the list has the call. Since server 1.96.0 no call
+    /// rings without voice on the server, so this needs `TODO_UITEST_PHONE=1`.
     func testRealCallShowsTheServersReason() async throws {
+        guard ProcessInfo.processInfo.environment["TODO_UITEST_PHONE"] == "1" else { throw XCTSkip("run scripts/ui-tests.sh with TODO_UITEST_PHONE=1") }
         let reason = "Echter Anruf \(UUID().uuidString.prefix(8))"
         let call = try await startRealCall(reason: reason)
         try await control([:])
-        launch(dark: false, push: call, action: "answer")
-        try explained()
-        XCTAssertTrue(element("call.notice").waitForExistence(timeout: delay + 20))
+        launch(dark: false, push: call, action: "answer", askConsent: true)
+        let decline = element("phone.consent.decline")
+        XCTAssertTrue(element("phone.consent.accept").waitForExistence(timeout: delay + 20), "answering asks for the consent")
+        try await Task.sleep(for: .seconds(2)) // the sheet is still sliding in
+        decline.tap()
+        XCTAssertTrue(element("call.notice").waitForExistence(timeout: 10), "declined: the card shows")
         expectLabel("call.notice.reason", contains: reason)
         element("call.notice.all").tap()
-        XCTAssertTrue(row("Nicht erreicht").waitForExistence(timeout: 10))
-        XCTAssertTrue(row(reason).exists)
+        XCTAssertTrue(row(reason).waitForExistence(timeout: 10), "the call is in the list")
         shot("anruf-echter-server-liste")
     }
 
@@ -455,8 +459,7 @@ final class IncomingCallUITests: XCTestCase {
         if status == 409, String(decoding: data, as: UTF8.self).contains("quiet_hours") {
             throw XCTSkip("server quiet hours (22:00 to 07:00 Berlin): no real call can be started now")
         }
-        // Since server 1.96.0 no call rings without voice on the server; with voice (TODO_UITEST_PHONE=1) answering opens
-        // the conversation instead of the card, so this flow has no run yet (open point in docs/STATUS.md).
+        // Since server 1.96.0 no call rings without voice on the server.
         if status == 409, String(decoding: data, as: UTF8.self).contains("voice_unavailable") {
             throw XCTSkip("server has no voice: no real call can be started")
         }
