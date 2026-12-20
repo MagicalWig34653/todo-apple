@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 20.12.2026 – Nachbesserung nach Abnahme (7BB1167B, 6A354909, f-5d5e620f)
+- Rollenanfrage: „vergeben“ gefüllt mit `onBrand`-Schrift (hell 5,7 : 1, dunkel 6,3 : 1), „Ablehnen“ grau mit Textfarbe (15,9 bzw. 9,9 : 1); bei größter Schrift abgerundete Flächen in voller Breite statt Oval. Hinweis „nicht mehr offen“ sagt, dass die Anfrage entschieden oder hinfällig ist. Neuer Test für die größte Schrift.
+- `test1cHandoverHasTheSameGapAboveAndBelow`: Ursache war der Test. Seit „Mit dem Brain sprechen“ auf der Fragekarte steht, maß er an dessen Trennlinie vorbei bis zu „Ja“. Bis zur Linie sind die Abstände gleich (27,7/27,7 und 51,3/51,3 Punkte).
+- `testRealCallShowsTheServersReason` läuft mit `TODO_UITEST_PHONE=1` (Zustimmung ablehnen, Karte zeigt den Grund des Servers).
+
 ## 20.12.2026 – iOS-UI-Tests auf aktuellem main (6A354909) und Build 84 in TestFlight (f-5d5e620f)
 - Lauf über `scripts/ui-tests.sh` in Blöcken gegen das lokale Backend aus todo `main` mit PR #225. Stand nach allen Blöcken: 238 verschiedene Tests, 192 grün, 45 übersprungen (iPad, Bilder-Touren, Assistant mit Runner u. a.), 1 rot. Dazu Zuweisungen (hell), Kontowechsel (hell, dunkel) und Auswahl-Editor (hell, alle grün; dunkel abgebrochen) über die Zusatzskripte. Nicht gelaufen: `DeployCompareUITests` (28, braucht SFTP-Umgebung).
 - Behoben: zwei veraltete bzw. zu frühe Prüfungen (`PushGroupingUITests`, `QuestionLinkUITests`); der Sprung zur Rollenanfrage bei laufender App (#121).
