@@ -2,6 +2,10 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 20.12.2026 – Build 82 (iOS) in TestFlight, PR #117 gemergt (92516C58, f-5fc084fa)
+- Upload 01:36 („Upload succeeded“), App Store Connect `b9e4198c-8ed2-44fb-b23d-f4fe5939c033`, Stand `VALID`; „Was testen“ (de-DE) gesetzt und zurückgelesen (⚠ als „Warnzeichen“, Apple lehnt das Zeichen ab).
+- PR #117 gemergt (`8f85b4c`), CI auf main grün. Nur iOS, kein Server-Deploy.
+
 ## 19.12.2026 – Abnahme-Befunde zu wartenden Deploys (92516C58, `bb732bc`)
 - Reiter „Für dich“ zählt alles (⚠ solange etwas blockiert); Vorschau nennt Ziel, Test/Prod, Projekt, Karten; „läuft“ wird alle 3 s nachgefragt; Sperrhinweis sagt „Antippen zum Prüfen“; Tastatur verdeckt „Ablehnen“ nicht mehr.
 - Grün: TodoCore 899 (52 übersprungen), `testWaitingDeploys` hell/dunkel, dazu Prod, FolderDelete, OwnOldState, Fetch, ChoiceAndDelete, Diff, PushTap (hell), Mac `build-for-testing`.
