@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 20.12.2026 – Rollenanfragen in „Für dich“ mit Sprung aus der Mitteilung (7BB1167B, f-5d5e620f)
+- `App/Shared/RoleAskSection.swift` (neu), `TodoCore/RoleAsk.swift`: offene Anfragen (`GET /v1/me/role-requests`) stehen in „Für mich“, „vergeben“/„Ablehnen“ direkt dort, Zähler zählt mit. Tipp auf die Mitteilung `TODO_ROLE_REQUEST` scrollt zur Anfrage und umrandet sie; ist sie nicht mehr offen, kommt ein Hinweis.
+- Server: PR #225 gemergt (`dee6f255`, `RoleAsk.id`), kein Deploy. Ohne neuen Server-Stand führt der Tipp zur ersten offenen Anfrage des Projekts.
+- `RoleAskUITests` (`TODO_UITEST_SEEDS=ROLEASK`): rot ohne Umsetzung (`83d9fb4`, 0/2), grün 2/2. Dabei behoben: die Karte zeigte `role.comment` statt „Kommentieren“.
+
 ## 20.12.2026 – Build 82 (iOS) in TestFlight, PR #117 gemergt (92516C58, f-5fc084fa)
 - Upload 01:36 („Upload succeeded“), App Store Connect `b9e4198c-8ed2-44fb-b23d-f4fe5939c033`, Stand `VALID`; „Was testen“ (de-DE) gesetzt und zurückgelesen (⚠ als „Warnzeichen“, Apple lehnt das Zeichen ab).
 - PR #117 gemergt (`8f85b4c`), CI auf main grün. Nur iOS, kein Server-Deploy.

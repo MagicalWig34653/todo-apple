@@ -59,7 +59,11 @@ final class RoleAskModel {
 
 extension ShareRole {
     /// Name of the role as the sharing sheet writes it.
-    var title: String { String(localized: String.LocalizationValue("role.\(rawValue)")) }
+    var title: String {
+        // A plain `String` first: interpolating into `LocalizationValue` would look up the format key "role.%@".
+        let key = "role." + rawValue
+        return String(localized: String.LocalizationValue(key))
+    }
 }
 
 struct RoleAskSection: View {
