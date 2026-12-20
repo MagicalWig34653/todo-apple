@@ -28,7 +28,7 @@ pids=""
 
 cleanup() {
   for p in $pids; do kill "$p" 2>/dev/null || true; done   # only processes this script started
-  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker rm -fv "$name" >/dev/null 2>&1 || true
   rm -rf "$scratch"
 }
 trap cleanup EXIT
