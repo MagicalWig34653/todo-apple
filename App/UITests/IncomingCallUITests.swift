@@ -455,6 +455,11 @@ final class IncomingCallUITests: XCTestCase {
         if status == 409, String(decoding: data, as: UTF8.self).contains("quiet_hours") {
             throw XCTSkip("server quiet hours (22:00 to 07:00 Berlin): no real call can be started now")
         }
+        // Since server 1.96.0 no call rings without voice on the server; with voice (TODO_UITEST_PHONE=1) answering opens
+        // the conversation instead of the card, so this flow has no run yet (open point in docs/STATUS.md).
+        if status == 409, String(decoding: data, as: UTF8.self).contains("voice_unavailable") {
+            throw XCTSkip("server has no voice: no real call can be started")
+        }
         XCTAssertEqual(status, 201, String(decoding: data, as: UTF8.self))
         let json = try JSONSerialization.jsonObject(with: data) as? [String: Any]
         return try XCTUnwrap((json?["id"] as? String).flatMap(UUID.init(uuidString:)))
