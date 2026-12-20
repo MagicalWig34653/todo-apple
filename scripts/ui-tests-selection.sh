@@ -5,6 +5,7 @@
 # Env (optional):
 #   TODO_BACKEND_BIN    backend binary; default <mainRepo>/.build/debug/App from .workspace.local.json of the main checkout
 #   TODO_SELECTION_OUT  directory for pictures (<out>/bilder) and logs (<out>/tests); default a kept scratch directory
+#   TODO_SELECTION_ONLY  test selectors below Todo-iOS-UITests (space separated), default SelectionPendingTests
 #   TODO_SELECTION_LOOKS  default "hell dunkel"
 #   TODO_SELECTION_PORT   backend port, default 28861; the proxy takes the next one; a taken port is refused
 set -euo pipefail
@@ -38,6 +39,7 @@ mkdir -p "$out/bilder" "$out/tests"
 xcodegen generate >/dev/null
 sim="$(xcrun simctl create "todo-selection-$$" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
 status=0
+only=(); for t in ${TODO_SELECTION_ONLY:-SelectionPendingTests}; do only+=("-only-testing:Todo-iOS-UITests/$t"); done
 for look in ${TODO_SELECTION_LOOKS:-hell dunkel}; do
   stop "$proxy_pid"; stop "$backend_pid"; proxy_pid="" backend_pid=""
   for p in $port $proxy_port; do nc -z 127.0.0.1 "$p" 2>/dev/null && die "port $p is already in use"; done
@@ -55,7 +57,7 @@ for look in ${TODO_SELECTION_LOOKS:-hell dunkel}; do
   TEST_RUNNER_TODO_UITEST_PROXY="http://127.0.0.1:$proxy_port" TEST_RUNNER_TODO_UITEST_TOKEN="$token" \
     TEST_RUNNER_TODO_TOUR_OUT="$(cd "$out/bilder" && pwd)" TEST_RUNNER_TODO_PROOF_LOOK="$look" \
     xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -derivedDataPath "$scratch/dd" \
-    -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO -only-testing:Todo-iOS-UITests/SelectionPendingTests "$@" \
+    -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO "${only[@]}" "$@" \
     >"$out/tests/ui-selection-$look.log" 2>&1
   code=$?
   set -e

@@ -7,7 +7,7 @@
 #   TODO_BACKEND_BIN    backend binary; default <mainRepo>/.build/debug/App from .workspace.local.json of the main checkout
 #   TODO_ASSIGN_OUT     directory for pictures (<out>/bilder) and logs (<out>/tests); default a kept scratch directory
 #   TODO_ASSIGN_LOOKS   default "hell dunkel"
-#   TODO_ASSIGN_ONLY    test selector below Todo-iOS-UITests, default AssignmentUITests (single tests need a fitting seed state)
+#   TODO_ASSIGN_ONLY    test selectors below Todo-iOS-UITests (space separated), default AssignmentUITests (parts need a fitting seed state)
 #   TODO_ASSIGN_PORT    backend, default 28971; the proxy takes the next port; a taken port is refused
 #   TODO_ASSIGN_DD      derived data directory (kept between runs)
 set -euo pipefail
@@ -41,6 +41,7 @@ mkdir -p "$out/bilder" "$out/tests"
 
 xcodegen generate >/dev/null
 status=0
+only=(); for t in ${TODO_ASSIGN_ONLY:-AssignmentUITests}; do only+=("-only-testing:Todo-iOS-UITests/$t"); done
 for look in ${TODO_ASSIGN_LOOKS:-hell dunkel}; do
   stop_all; drop_sim
   for p in "$port" "$proxy_port"; do nc -z 127.0.0.1 "$p" 2>/dev/null && die "port $p is already in use"; done
@@ -64,7 +65,7 @@ for look in ${TODO_ASSIGN_LOOKS:-hell dunkel}; do
     TEST_RUNNER_TODO_ASSIGN_JSON="$(cat "$scratch/seed-$look.json")" TEST_RUNNER_TODO_TOUR_OUT="$(cd "$out/bilder" && pwd)" \
     TEST_RUNNER_TODO_PROOF_LOOK="$look" \
     xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -derivedDataPath "${TODO_ASSIGN_DD:-$scratch/dd}" \
-    -collect-test-diagnostics never -only-testing:"Todo-iOS-UITests/${TODO_ASSIGN_ONLY:-AssignmentUITests}" "$@" \
+    -collect-test-diagnostics never "${only[@]}" "$@" \
     >"$out/tests/ui-assign-$look.log" 2>&1
   code=$?
   set -e
