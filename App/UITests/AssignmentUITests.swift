@@ -267,11 +267,12 @@ final class AssignmentUITests: XCTestCase {
                 app.terminate()
             }
         }
-        // A question answered meanwhile (test4): the card opens and says so, without an outline.
+        // A question answered meanwhile (test4): the card opens, outlines it and says so (like `QuestionLinkUITests`).
         let answered = try item("question")
         let app = launch(seed.anna, push: payload("question", answered))
-        XCTAssertTrue(element(app, "card.closed").waitForExistence(timeout: 45), "says that the question is no longer open")
-        XCTAssertFalse(element(app, "card.focus.question").exists)
+        let outlined = element(app, "card.focus.question")
+        XCTAssertTrue(outlined.waitForExistence(timeout: 45), "the asked question is outlined")
+        XCTAssertTrue(app.staticTexts["Diese Frage ist schon beantwortet."].waitForExistence(timeout: 10), "says that it is answered")
         shoot("10-push-erledigt")
     }
 

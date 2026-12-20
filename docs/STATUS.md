@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 20.12.2026 – iOS-UI-Tests auf aktuellem main (6A354909) und Build 84 in TestFlight (f-5d5e620f)
+- Lauf über `scripts/ui-tests.sh` in Blöcken gegen das lokale Backend aus todo `main` mit PR #225. Stand nach allen Blöcken: 238 verschiedene Tests, 192 grün, 45 übersprungen (iPad, Bilder-Touren, Assistant mit Runner u. a.), 1 rot. Dazu Zuweisungen (hell), Kontowechsel (hell, dunkel) und Auswahl-Editor (hell, alle grün; dunkel abgebrochen) über die Zusatzskripte. Nicht gelaufen: `DeployCompareUITests` (28, braucht SFTP-Umgebung).
+- Behoben: zwei veraltete bzw. zu frühe Prüfungen (`PushGroupingUITests`, `QuestionLinkUITests`); der Sprung zur Rollenanfrage bei laufender App (#121).
+- Rot (nicht behoben, Karte bleibt offen): `AssignmentUITests.test1cHandoverHasTheSameGapAboveAndBelow`, auch auf der Aufgabenkarte; vermutlich liegt seit „Mit dem Brain sprechen“ ein Knopf zwischen „Weitergeben“ und den Antworten (nicht nachgewiesen).
+- Offen: `IncomingCallUITests.testRealCallShowsTheServersReason` wird übersprungen (Server ab 1.96.0 legt ohne Sprachfunktion keinen Anruf an; mit Sprachfunktion öffnet sich das Gespräch statt der Karte, dafür gibt es noch keinen Ablauf).
+- Unter hoher Rechnerlast hängen auf frischen Simulatoren gelegentlich die Mitteilungsabfragen (`PushAccountUITests`, erste Tests); im Wiederholungslauf grün.
+- Build 84 (nur iOS, `e9c4c83`) in TestFlight: `VALID`, Gruppe „intern“ im Test, für externe Gruppen zuweisbar, „Was testen“ (de-DE) gesetzt und zurückgelesen.
+
 ## 20.12.2026 – Rollenanfragen in „Für dich“ mit Sprung aus der Mitteilung (7BB1167B, f-5d5e620f)
 - `App/Shared/RoleAskSection.swift` (neu), `TodoCore/RoleAsk.swift`: offene Anfragen (`GET /v1/me/role-requests`) stehen in „Für mich“, „vergeben“/„Ablehnen“ direkt dort, Zähler zählt mit. Tipp auf die Mitteilung `TODO_ROLE_REQUEST` scrollt zur Anfrage und umrandet sie; ist sie nicht mehr offen, kommt ein Hinweis.
 - Server: PR #225 gemergt (`dee6f255`, `RoleAsk.id`), kein Deploy. Ohne neuen Server-Stand führt der Tipp zur ersten offenen Anfrage des Projekts.
