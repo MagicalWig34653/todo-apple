@@ -32,6 +32,7 @@ final class RoleAskUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["\(ask.userName) bittet um die Rolle ‚Kommentieren‘"].exists, "who asks for what")
         XCTAssertTrue(app.staticTexts["in Gartenfest"].exists, "where")
         XCTAssertTrue(wait { grant.isHittable }, "the tap scrolled to the request")
+        XCTAssertTrue(outline(app).waitForExistence(timeout: 10), "the tapped request is outlined")
         keep("rollenanfrage-hell")
         grant.tap()
         XCTAssertTrue(app.staticTexts["\(ask.userName) hat jetzt die Rolle ‚Kommentieren‘."].waitForExistence(timeout: 20), "outcome")
@@ -50,6 +51,7 @@ final class RoleAskUITests: XCTestCase {
         let decline = app.buttons["Anfrage von \(ask.userName) zu Vereinsfest ablehnen"]
         XCTAssertTrue(decline.waitForExistence(timeout: 40), "request on Für dich")
         XCTAssertTrue(wait { decline.isHittable }, "the tap scrolled to the request")
+        XCTAssertTrue(outline(app).waitForExistence(timeout: 10), "the tapped request is outlined")
         keep("rollenanfrage-dunkel")
         decline.tap()
         XCTAssertTrue(app.staticTexts["Anfrage abgelehnt."].waitForExistence(timeout: 20), "outcome")
@@ -61,6 +63,10 @@ final class RoleAskUITests: XCTestCase {
         let again = launch(tapping: ask, delay: 0, dark: true)
         XCTAssertTrue(again.alerts["Diese Rollenanfrage ist nicht mehr offen."].waitForExistence(timeout: 40))
         keep("rollenanfrage-nicht-mehr-offen-dunkel")
+    }
+
+    private func outline(_ app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: "card.focus.roleAsk").firstMatch
     }
 
     private struct Ask { let id, projectID, userID, userName: String }

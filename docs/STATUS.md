@@ -7,6 +7,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Server: PR #225 gemergt (`dee6f255`, `RoleAsk.id`), kein Deploy. Ohne neuen Server-Stand führt der Tipp zur ersten offenen Anfrage des Projekts.
 - `RoleAskUITests` (`TODO_UITEST_SEEDS=ROLEASK`): rot ohne Umsetzung (`83d9fb4`, 0/2), grün 2/2. Dabei behoben: die Karte zeigte `role.comment` statt „Kommentieren“.
 
+- Nachbesserung: Lief die App beim Tipp schon, überholte das parallele Neuladen der Liste den Sprung (kein Rahmen, Sprungziel blieb liegen). Eine überholte Ladung antwortet jetzt mit dem neueren Stand; `RoleAskUITests` prüft den Rahmen kalt und warm (vorher warm rot, danach 2/2).
+
 ## 20.12.2026 – Build 82 (iOS) in TestFlight, PR #117 gemergt (92516C58, f-5fc084fa)
 - Upload 01:36 („Upload succeeded“), App Store Connect `b9e4198c-8ed2-44fb-b23d-f4fe5939c033`, Stand `VALID`; „Was testen“ (de-DE) gesetzt und zurückgelesen (⚠ als „Warnzeichen“, Apple lehnt das Zeichen ab).
 - PR #117 gemergt (`8f85b4c`), CI auf main grün. Nur iOS, kein Server-Deploy.
