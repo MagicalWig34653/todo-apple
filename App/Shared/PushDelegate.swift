@@ -39,8 +39,9 @@ enum NotificationCategorySetup {
             actions: [action(PushIdentifiers.actionOpen, "push.action.open", foreground: true)],
             intentIdentifiers: [], options: [])
         let assistant = UNNotificationCategory(identifier: PushIdentifiers.assistant, actions: [], intentIdentifiers: [], options: [])
+        let roleRequest = UNNotificationCategory(identifier: PushIdentifiers.roleRequest, actions: [], intentIdentifiers: [], options: [])
         // Notifications of one project stack as a group (`thread-id`); the summary line says what the hidden ones are.
-        let categories = [reminder, question, review, comment, confirmation, dailyBrief, assignment, assistant].map(withSummary)
+        let categories = [reminder, question, review, comment, confirmation, dailyBrief, assignment, assistant, roleRequest].map(withSummary)
         UNUserNotificationCenter.current().setNotificationCategories(Set(categories))
     }
 

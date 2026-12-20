@@ -13,6 +13,7 @@ struct FeedView: View {
     var showsSystemStatus = false
     @State private var model = FeedModel()
     @State private var forMe = ForMeModel()
+    @State private var roleAsks = RoleAskModel()
     @State private var shown: FeedImage?
     @State private var openedDeploy: WaitingDeploy?
 
@@ -54,8 +55,8 @@ struct FeedView: View {
                 if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
                 WaitingDeploysSection(items: deploys, opened: $openedDeploy)
                 // "Nothing waits for you" would contradict open confirmations or new messages right below it.
-                if !Self.debugPostsOnly, forMe.phase != .empty || !app.assistant.requests.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
-                    ForMeSection(model: forMe) { await reload() }
+                if !Self.debugPostsOnly, forMe.phase != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
+                    ForMeSection(model: forMe, roleAsks: roleAsks) { await reload() }
                 }
                 if showsAgentOverview { AgentOverviewCard() }
                 // Part of "Für mich"; on its own only where that section is not shown.
@@ -65,7 +66,7 @@ struct FeedView: View {
                 } else if !model.state.loaded {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
                     else { SkeletonRows(count: 5) }
-                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && !hasMessagesForYou && deploys.isEmpty {
+                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && roleAsks.rows.isEmpty && !hasMessagesForYou && deploys.isEmpty {
                     EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
                 } else {
                     if !model.decisionCards.isEmpty, !Self.debugPostsOnly { confirmations }
@@ -88,13 +89,18 @@ struct FeedView: View {
             guard focus != nil else { return }
             Task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
         }
+        .onChange(of: app.roleAskFocus) { _, focus in
+            guard focus != nil else { return }
+            Task { await resolveRoleAskFocus(proxy) }
+        }
         .task(id: model.state.loaded) { resolveConfirmationFocus(proxy, refreshed: false) }
         // Start tab on iPhone: capture from here too, like the PWA's global "+" (it was the only main tab without it).
         .quickAdd()
         .navigationTitle("view.feed")
-        .refreshable { await reload() }
+        .refreshable { await reload(clearResults: true) }
         .waitingDeploySheet($openedDeploy)
         .task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
+        .task { await resolveRoleAskFocus(proxy) }
         .task { if showsSystemStatus { await app.systemStatus.poll(app) } }
         .onChange(of: scenePhase) { _, phase in if phase == .active, showsAgentOverview { Task { await app.refreshCommandSummary() } } }
         .sheet(item: $shown) { image in
@@ -133,10 +139,25 @@ struct FeedView: View {
         }
     }
 
-    private func reload() async {
+    /// A tapped role request notification (`AppModel.roleAskFocus`): fetch the list, scroll to the request and outline it;
+    /// one that is not open any more gets a notice. Without a connection nothing is claimed.
+    private func resolveRoleAskFocus(_ proxy: ScrollViewProxy) async {
+        guard let focus = app.roleAskFocus, app.client != nil, await roleAsks.load(app), app.roleAskFocus == focus else { return }
+        app.roleAskFocus = nil
+        guard let ask = RoleAsk.tapped(in: roleAsks.pending, requestID: focus.requestID, projectID: focus.projectID) else {
+            app.noticeKey = "notice.roleAskGone"
+            return
+        }
+        roleAsks.highlighted = ask.id
+        try? await Task.sleep(for: .milliseconds(400)) // the card is laid out, and "Für mich" above has its height
+        withAnimation { proxy.scrollTo(ask.id, anchor: .center) }
+    }
+
+    private func reload(clearResults: Bool = false) async {
+        async let roles = roleAsks.load(app, clearResults: clearResults)
         async let mine: Void = forMe.load(app)
         async let assistant: Void = app.assistant.loadRequests(app)
-        guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant); return }
+        guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant, roles); return }
         async let feed: Void = model.load(app)
         async let summary: Void = app.refreshCommandSummary()
         async let agenda: Void = app.reloadAgenda()

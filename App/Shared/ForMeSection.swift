@@ -6,6 +6,7 @@ import TodoCore
 struct ForMeSection: View {
     @Environment(AppModel.self) private var app
     let model: ForMeModel
+    let roleAsks: RoleAskModel
     /// After a handover: reload this section and the feed below.
     let changed: () async -> Void
 
@@ -16,7 +17,7 @@ struct ForMeSection: View {
                     Text("forMe.title").font(Font.sectionTitle).foregroundStyle(Color.textSecondary)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("forMe.title")
-                    let count = (model.data?.count ?? 0) + app.assistant.requests.count
+                    let count = (model.data?.count ?? 0) + app.assistant.requests.count + roleAsks.pending.count
                     if count > 0 { CountBadge(count: count) }
                 }
                 switch model.phase {
@@ -27,8 +28,8 @@ struct ForMeSection: View {
                         .accessibilityIdentifier("forMe.loading")
                 case .failed: failure
                 case .empty:
-                    // A waiting request for the assistant is something that waits.
-                    if app.assistant.requests.isEmpty {
+                    // A waiting request (assistant or role) is something that waits.
+                    if app.assistant.requests.isEmpty, roleAsks.rows.isEmpty {
                         Label("forMe.empty", systemImage: "checkmark.circle")
                             .font(.subheadline).foregroundStyle(Color.textSecondary)
                             .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
@@ -39,6 +40,7 @@ struct ForMeSection: View {
                 case .hidden: EmptyView()
                 }
                 if !app.assistant.requests.isEmpty { AssistantRequestsSection() }
+                if !roleAsks.rows.isEmpty { RoleAskSection(model: roleAsks) }
             }
         }
     }

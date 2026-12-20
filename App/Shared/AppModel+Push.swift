@@ -82,6 +82,10 @@ extension AppModel {
             path = []
             confirmationFocus = requestID
             selection = .feed
+        case .roleAsk(let requestID, let projectID):
+            path = []
+            roleAskFocus = RoleAskFocus(requestID: requestID, projectID: projectID)
+            selection = .feed
         case .assistant(let conversationID, let subjectID):
             openAssistantPush(conversationID: conversationID, subjectID: subjectID)
         case .question(let id):

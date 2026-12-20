@@ -45,7 +45,7 @@ final class HandoverOrderTests: XCTestCase {
         let model = ForMeModel()
         await model.load(app)
         XCTAssertEqual(model.phase, .content)
-        try await check("fuer-mich", ForMeSection(model: model, changed: {}))
+        try await check("fuer-mich", ForMeSection(model: model, roleAsks: RoleAskModel(), changed: {}))
     }
 
     func testCardPutsHandoverBetweenTextAndAnswerControls() async throws {

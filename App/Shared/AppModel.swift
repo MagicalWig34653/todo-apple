@@ -130,6 +130,8 @@ final class AppModel {
     /// Confirmation request a tapped push notification wants to bring up in "Für dich"; the feed scrolls to its card and
     /// clears this once the request was found, or after a refresh without it (`FeedView.resolveConfirmationFocus`).
     var confirmationFocus: UUID?
+    /// A tapped role request notification (card 7BB1167B), until "Für dich" has found the request.
+    var roleAskFocus: RoleAskFocus?
     /// The question or review a tapped push wants to see on its card; cleared when that card is closed.
     struct CardFocusRequest: Equatable { let taskID: UUID; let focus: CardFocus }
     var cardFocus: CardFocusRequest?
@@ -481,7 +483,7 @@ final class AppModel {
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; deniedCards = []; checkedCards = []; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
-        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
+        path = []; detailDrafts = [:]; confirmationFocus = nil; roleAskFocus = nil; cardFocus = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut
@@ -877,9 +879,9 @@ final class AppModel {
     /// False until the first agenda load finished (lists show skeleton rows instead of an empty state).
     var agendaLoaded = false
 
-    /// Open questions, pending reviews and waiting deploys across the account (badge on the command-center entry).
+    /// Open questions, pending reviews, role requests and waiting deploys across the account (badge on the command-center entry).
     var commandSummary: CommandSummary?
-    var attentionCount: Int { (commandSummary?.openQuestions ?? 0) + (commandSummary?.pendingReviews ?? 0) + waitingDeploys().count }
+    var attentionCount: Int { (commandSummary?.waitingForMe ?? 0) + waitingDeploys().count }
 
     /// The last review decision that can still be taken back (bar at the bottom while the server's undo window lasts).
     var reviewUndo: ReviewUndoOffer?
@@ -1178,4 +1180,9 @@ final class AppModel {
         default: "error.generic"
         }
     }
+}
+
+struct RoleAskFocus: Equatable {
+    var requestID: UUID?
+    var projectID: UUID?
 }

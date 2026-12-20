@@ -266,6 +266,8 @@ public enum PushLink: Equatable, Sendable {
     case projectChat(UUID)
     /// A deploy waiting for approval (card 5BD05C0D): that plan, opened in the deploy sheet of its project.
     case deployPlan(planID: UUID, projectID: UUID)
+    /// A role request on "Für dich" (card 7BB1167B): the notification names the request and its project.
+    case roleAsk(requestID: UUID?, projectID: UUID?)
 }
 
 /// What to bring up on an opened card; nil = the open question or pending review, whichever the id (older server) names.
@@ -291,7 +293,7 @@ extension PushLink {
         switch self {
         case .task(_, let projectID), .commandCenter(_, let projectID), .card(_, let projectID, _): projectID
         case .project(let id), .projectChat(let id), .deployPlan(_, let id): id
-        case .forYou, .assistant, .question: nil
+        case .forYou, .assistant, .question, .roleAsk: nil
         }
     }
 
@@ -346,6 +348,8 @@ public struct PushPayload: Equatable, Sendable {
 
     /// Default tap destination. `test` and unknown kinds open nothing.
     public var link: PushLink? {
+        // Comes as `kind: comment` without a task, so apps that do not know it open the project.
+        if category == PushIdentifiers.roleRequest { return .roleAsk(requestID: subjectID, projectID: projectID) }
         switch kind {
         case .reminder, .comment:
             // The deploy push and its reminder (push.yaml 1.7.0): no task, `subjectID` is the plan.
@@ -387,6 +391,7 @@ public enum PushIdentifiers {
     public static let assignment = "TODO_ASSIGNMENT"
     public static let assistant = "TODO_ASSISTANT"
     public static let deploy = "TODO_DEPLOY"
+    public static let roleRequest = "TODO_ROLE_REQUEST"
     public static let actionDone = "TODO_DONE"
     public static let actionSnooze = "TODO_SNOOZE"
     public static let actionAnswer = "TODO_ANSWER"
@@ -443,6 +448,7 @@ public enum PushGrouping {
         case PushIdentifiers.dailyBrief: "push.summary.dailyBrief"
         case PushIdentifiers.assignment: "push.summary.assignments"
         case PushIdentifiers.assistant: "push.summary.assistant"
+        case PushIdentifiers.roleRequest: "push.summary.roleRequests"
         default: nil
         }
     }

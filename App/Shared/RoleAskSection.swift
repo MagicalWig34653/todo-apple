@@ -1,0 +1,120 @@
+import SwiftUI
+import TodoCore
+
+// MARK: Role requests on "Für dich" (card 7BB1167B, like `RoleAskCard.svelte` of the web app)
+
+/// Open requests for a higher role in projects this account manages (`GET /v1/me/role-requests`), decided in place.
+/// A decided one stays with its outcome until the view is pulled to refresh. A server without requests shows nothing.
+@MainActor @Observable
+final class RoleAskModel {
+    private(set) var rows: [RoleAsk] = []
+    /// Outcome line per decided row.
+    private(set) var results: [String: String] = [:]
+    private(set) var busy: Set<String> = []
+    /// The row a tapped notification is about.
+    var highlighted: String?
+    @ObservationIgnored private var sequence = 0
+
+    var pending: [RoleAsk] { rows.filter { results[$0.id] == nil } }
+
+    /// False if the list could not be fetched; what is shown then stays.
+    @discardableResult
+    func load(_ app: AppModel, clearResults: Bool = false) async -> Bool {
+        guard let client = app.client else { return false }
+        LiveHub.shared.subscribe(self) { [weak self] in
+            if let self, self.busy.isEmpty { await self.load(app) }
+        }
+        sequence += 1
+        let mine = sequence
+        do {
+            let fresh = try await client.roleAsks()
+            guard mine == sequence else { return false }
+            if clearResults { results = [:] }
+            // The same person asking again (for more) is a new request, not the decided one.
+            for ask in fresh { results[ask.id] = nil }
+            rows = fresh + rows.filter { old in results[old.id] != nil && !fresh.contains { $0.id == old.id } }
+            return true
+        } catch APIError.notFound {
+            if mine == sequence { rows = []; results = [:] }
+        } catch APIError.unauthorized {
+            await app.handle(APIError.unauthorized(reason: nil))
+        } catch {}
+        return false
+    }
+
+    func decide(_ ask: RoleAsk, grant: Bool, _ app: AppModel) async {
+        guard let client = app.client, !busy.contains(ask.id) else { return }
+        busy.insert(ask.id)
+        defer { busy.remove(ask.id) }
+        do {
+            if grant { _ = try await client.setGrant(projectID: ask.projectID, principalType: .person, principalID: ask.userID, role: ask.role) }
+            else { try await client.declineRoleAsk(projectID: ask.projectID, userID: ask.userID) }
+            Haptics.success()
+            results[ask.id] = grant ? String(localized: "roleAsk.granted \(ask.userName) \(ask.role.title)") : String(localized: "roleAsk.declined")
+            if highlighted == ask.id { highlighted = nil }
+        } catch { await app.handle(error) }
+        await app.refreshCommandSummary()
+    }
+}
+
+extension ShareRole {
+    /// Name of the role as the sharing sheet writes it.
+    var title: String {
+        // A plain `String` first: interpolating into `LocalizationValue` would look up the format key "role.%@".
+        let key = "role." + rawValue
+        return String(localized: String.LocalizationValue(key))
+    }
+}
+
+struct RoleAskSection: View {
+    @Environment(AppModel.self) private var app
+    let model: RoleAskModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            ForEach(model.rows) { ask in card(ask).id(ask.id) }
+        }
+    }
+
+    private func card(_ ask: RoleAsk) -> some View {
+        let role = ask.role.title
+        let busy = model.busy.contains(ask.id)
+        return VStack(alignment: .leading, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text("roleAsk.kind").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                Text("roleAsk.title \(ask.userName) \(role)").font(.subheadline.weight(.semibold))
+                Text("roleAsk.in \(ask.projectName)").font(.caption).foregroundStyle(Color.textSecondary)
+            }
+            if let result = model.results[ask.id] {
+                Label { Text(verbatim: result) } icon: { Image(systemName: "checkmark.circle") }
+                    .font(.subheadline).foregroundStyle(Color.textSecondary)
+            } else {
+                AdaptiveStack(spacing: Space.s) {
+                    Button { decide(ask, true) } label: { Text("roleAsk.grant \(role)").tapTarget() }
+                        .buttonStyle(.borderedProminent)
+                        .accessibilityLabel(Text("roleAsk.grantNamed \(role) \(ask.userName)"))
+                    Button { decide(ask, false) } label: { Text("roleAsk.decline").tapTarget() }
+                        .buttonStyle(.bordered)
+                        .accessibilityLabel(Text("roleAsk.declineNamed \(ask.userName) \(ask.projectName)"))
+                }
+                .disabled(busy)
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+        .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
+        .overlay {
+            if model.highlighted == ask.id {
+                RoundedRectangle(cornerRadius: Radius.l, style: .continuous).strokeBorder(Color.brand, lineWidth: 2).allowsHitTesting(false)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("roleAsk.card")
+    }
+
+    private func decide(_ ask: RoleAsk, _ grant: Bool) {
+        Task { await model.decide(ask, grant: grant, app) }
+    }
+}

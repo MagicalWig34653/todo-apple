@@ -553,6 +553,14 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addProjectComment(garden.id, body: "Dazu passen \(ChatRefs.cardToken(title: cake.title, id: cake.id)) und \(ChatRefs.cardToken(title: secret.title, id: secret.id))")
             _ = try await f.bob.addProjectComment(garden.id, body: "@[\(f.adminUser.displayName)](user:\(f.adminUser.id.uuidString)) bringst du die Bierbänke mit?")
         }
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_ROLEASK"] == "1" {
+            // Card 7BB1167B: Bob only reads in two projects of Alice and asks for more: one request to grant, one to decline.
+            for (name, role) in [("Gartenfest", ShareRole.comment), ("Vereinsfest", .edit)] {
+                let project = try await a.createProject(name: name)
+                _ = try await a.setGrant(projectID: project.id, principalType: .person, principalID: f.bobUser.id, role: .read)
+                _ = try await f.bob.requestChatRole(projectID: project.id, role: role)
+            }
+        }
         let token = try XCTUnwrap(try f.adminStore.load())
         try JSONSerialization.data(withJSONObject: ["token": token, "displayName": f.adminUser.displayName]).write(to: URL(fileURLWithPath: out))
     }
