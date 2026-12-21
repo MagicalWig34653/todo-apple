@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 85 iOS – Ereigniszeilen im Projekt-Chat (35024EC5, f-d2bc91db), noch nicht hochgeladen
+
+- 0.1.1 (85) aus `07a88e6` (App-Code PR #124 plus Buildzähler, PR #125) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Karte: iOS-App).
+- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-85.json`, danach `…/todolino-apple-85/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen. Archiv `/private/tmp/todolino-tf-35024/Todo-iOS.xcarchive`.
+
 ## Build 82 iOS – Wartende Deploys im Überblick (92516C58, f-6cf94bea), noch nicht hochgeladen
 
 - 0.1.1 (82) aus `4cb0ff8` (App-Code `bb732bc` plus Buildzähler, PR #117) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Karte: iOS-App).
