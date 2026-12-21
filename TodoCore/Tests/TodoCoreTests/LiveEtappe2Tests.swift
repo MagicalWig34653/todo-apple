@@ -530,6 +530,19 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addComment(taskID: chat.id, body: "Die Mockups sind fertig.")
             _ = try await f.bob.addComment(taskID: chat.id, body: "\(ChatRefs.userToken(name: f.adminUser.displayName, id: f.adminUser.id)) magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
             _ = try await a.askQuestion(taskID: chat.id, prompt: "Soll der Chat auch auf dem Mac im Reiter liegen?", options: ["Ja", "Nein"], blocking: false, agentName: "Claude")
+            // Card 35024EC5: the project chat shows review, question and done lines between the messages. Times have a resolution
+            // of one second, so the steps wait to keep their order visible.
+            let pause = { try await Task.sleep(for: .milliseconds(1100)) }
+            try await pause()
+            _ = try await a.requestReview(taskID: deploy.id, summary: "Der Knopf heißt jetzt anders.", agentName: "Claude")
+            try await pause()
+            // A normal course (take over, review, accept) writes three status changes; the chat must show one "done" line.
+            let started = try await a.updateTask(accent.id, version: accent.version, TaskUpdate(status: .inProgress))
+            let reviewed = try await a.updateTask(accent.id, version: started.version, TaskUpdate(status: .inReview))
+            try await pause()
+            _ = try await a.updateTask(accent.id, version: reviewed.version, TaskUpdate(status: .done))
+            try await pause()
+            _ = try await f.bob.addProjectComment(todolino.id, body: "Super, die Farben sind durch. Danke euch!")
             for key in [ChatThread.projectKey, ChatThread.cardKey(deploy.id), ChatThread.cardKey(accent.id)] { try await a.markChatRead(projectID: todolino.id, key: key) }
             // Abnahme f-f5d4c9d7 (Rollenanfrage): Bob owns "Vereinsfest", Alice may only read there: no field, but a way to ask for the role.
             let fest = try await f.bob.createProject(name: "Vereinsfest")

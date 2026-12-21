@@ -171,3 +171,8 @@
 - Vor dem Koppeln zeigt die Seite die Prüfung „Kopplung“ nicht als Fehler (sie nennt Terminal-Befehle); andere Fehler bleiben sichtbar.
 - 20.12.2026 Rollenanfrage, Knöpfe (Abnahme f-5d5e620f): wie die Anrufknöpfe (`callButton()`), „Ablehnen“ als grauer Knopf mit Textfarbe; bei Bedienungshilfen-Schriftgrößen volle Breite mit abgerundeten Ecken. Grund: getönte Schrift lag unter 4,5 : 1.
 - 20.12.2026 Rollenanfragen in der Apple-App (Karte 7BB1167B): gleiche Endpunkte wie die PWA (`/v1/me/role-requests`, Freigabe über `putGrant`, Ablehnen über `DELETE …/role-requests/{user}`), kein zweiter Weg. Der Sprung aus der Mitteilung nutzt die ID der Anfrage (`chat.yaml` 1.4.0, Server-PR #225); ein älterer Server ohne ID führt zur ersten offenen Anfrage des Projekts. Die Kategorie `TODO_ROLE_REQUEST` hat keine Aktionsknöpfe: entschieden wird in „Für dich“, mit sichtbarem Wer, Was und Wo.
+
+## Ereigniszeilen im Projekt-Chat (21.12.2026, Karte 35024EC5, f-d2bc91db)
+
+- Entscheidung: Die App zeigt im Projekt-Chat Zeilen für „Review angefragt“, „Rückfrage gestellt“ und „Karte erledigt“, abgebildet wie `eventLine`/`timeline` in `web/src/lib/chat.ts` (Logik in `ChatEvents`, TodoCore). Quelle ist `GET /v1/activity` (Projekt, 50 Einträge) plus die Kartenliste für „erledigt“; kein neuer Speicher, kein neuer Endpunkt.
+- Grund: Dieselben Regeln und Worte wie die PWA, keine zweite Lösung. Eine Statusänderung zählt nur als „erledigt“, wenn die Karte jetzt erledigt ist. Fehlt der Kartentitel (kein Zugriff), steht „Karte ohne Zugriff“. Nur im Projekt-Chat, nicht in Kartengesprächen. Schlägt das Laden der Zeilen fehl, bleibt der Chat ohne sie benutzbar.

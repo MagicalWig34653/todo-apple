@@ -7,6 +7,23 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `test1cHandoverHasTheSameGapAboveAndBelow`: Ursache war der Test. Seit „Mit dem Brain sprechen“ auf der Fragekarte steht, maß er an dessen Trennlinie vorbei bis zu „Ja“. Bis zur Linie sind die Abstände gleich (27,7/27,7 und 51,3/51,3 Punkte).
 - `testRealCallShowsTheServersReason` läuft mit `TODO_UITEST_PHONE=1` (Zustimmung ablehnen, Karte zeigt den Grund des Servers).
 
+## 21.12.2026 – Ereigniszeilen: „erledigt“ nur einmal (Abnahme f-d2bc91db, Befund 1)
+
+- Bei einer erledigten Karte zählt nur ihr neuester Statuswechsel als „hat die Karte erledigt“; Übernehmen und Ins-Review-Geben erscheinen nicht mehr so. Test zuerst rot (2 Fehler), dann grün (`ChatEventsTests`, 10 Tests); TodoCore 914 Tests grün. Der Seed `CHAT` schreibt jetzt den Ablauf Übernehmen, Review, Annehmen und eine neuere Nachricht; `testEventsLight/Dark` prüfen genau drei Zeilen. Bilder neu in `docs/screenshots/ereigniszeilen/`.
+- Die PWA (`web/src/lib/chat.ts`) hat denselben Fehler und ist nicht Teil dieses Auftrags (Hinweis ans Brain).
+
+## 21.12.2026 – `#` im Assistenten-Feld (`67DE135B`, f-b50fc8e6)
+
+- Die Kartenvorschläge gab es im Assistenten schon seit Chat 10b (07.12., `ChatPickList`, dieselbe Liste wie im Projekt-Chat). Die Karte beschrieb einen älteren Stand; keine zweite Lösung gebaut.
+- Gefunden und behoben: die Kennung `chat.suggestions` überschrieb die Kennungen der einzelnen Vorschläge (`accessibilityElement(children: .contain)`).
+- Neu: `AssistantUITests/testCardSuggestionsLight|Dark` (Seed CHAT) gegen den echten Server, rot (Vorschläge nicht über `chat.pick.card.*` findbar), dann grün; `ChatTabUITests` hell grün, übrige im Sammellauf grün. Bilder: `docs/screenshots/assistant-hash-67DE135B/`.
+- Offen: Nach der Auswahl steht der Verweis bis zum Senden roh im Feld (`#[Titel](task:UUID)`), in App und PWA gleich.
+
+## 21.12.2026 – Ereigniszeilen im Projekt-Chat (`35024EC5`, f-d2bc91db)
+
+- Zwischen den Nachrichten des Projekt-Chats stehen Zeilen „… hat ein Review angefragt / eine Rückfrage gestellt / die Karte erledigt: #Titel“ (wie die PWA, Logik `ChatEvents`, Quelle `GET /v1/activity`).
+- Test zuerst rot (`ChatEventsTests`, 8 Tests, Zeilen `nil`), dann grün; `ChatTabUITests/testEventsLight` und `testEventsDark` gegen den echten Server (Seed CHAT um Review und erledigte Karte erweitert), Bilder in `docs/screenshots/ereigniszeilen/`. TodoCore: 912 Tests grün.
+
 ## 20.12.2026 – iOS-UI-Tests auf aktuellem main (6A354909) und Build 84 in TestFlight (f-5d5e620f)
 - Lauf über `scripts/ui-tests.sh` in Blöcken gegen das lokale Backend aus todo `main` mit PR #225. Stand nach allen Blöcken: 238 verschiedene Tests, 192 grün, 45 übersprungen (iPad, Bilder-Touren, Assistant mit Runner u. a.), 1 rot. Dazu Zuweisungen (hell), Kontowechsel (hell, dunkel) und Auswahl-Editor (hell, alle grün; dunkel abgebrochen) über die Zusatzskripte. Nicht gelaufen: `DeployCompareUITests` (28, braucht SFTP-Umgebung).
 - Behoben: zwei veraltete bzw. zu frühe Prüfungen (`PushGroupingUITests`, `QuestionLinkUITests`); der Sprung zur Rollenanfrage bei laufender App (#121).

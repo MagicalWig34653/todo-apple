@@ -2,6 +2,19 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 87 iOS – Ereigniszeilen, „erledigt“ nur einmal (35024EC5, f-d2bc91db Nachforderung), noch nicht hochgeladen
+
+- 0.1.1 (87) aus `48332b9` (App-Code PR #129 plus Buildzähler) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS. Ersetzt Build 85 (nie hochgeladen); Build 86 gehört zur Karte 67DE135B.
+- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-87.json`, danach `…/todolino-apple-87/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen. Archiv `/private/tmp/todolino-tf-35024/Todo-iOS.xcarchive`.
+
+## Build 86 (21.12.2026, `67DE135B` und `35024EC5`)
+Nur iOS 0.1.1 (86) aus `27fdb7d` archiviert und geprüft, Upload offen bis zur Bildsichtung durch das Brain (`runtime/nachweise/todolino-apple-86.json`, Befehl `todolino-apple-86/upload-befehl.sh`). Ersetzt den nie hochgeladenen Build 85. Danach „Was testen“ (`todolino-apple-86/was-testen.txt`) setzen und die interne Gruppe prüfen.
+
+## Build 85 iOS – Ereigniszeilen im Projekt-Chat (35024EC5, f-d2bc91db), noch nicht hochgeladen
+
+- 0.1.1 (85) aus `07a88e6` (App-Code PR #124 plus Buildzähler, PR #125) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Karte: iOS-App).
+- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-85.json`, danach `…/todolino-apple-85/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen. Archiv `/private/tmp/todolino-tf-35024/Todo-iOS.xcarchive`.
+
 ## Build 82 iOS – Wartende Deploys im Überblick (92516C58, f-6cf94bea), noch nicht hochgeladen
 
 - 0.1.1 (82) aus `4cb0ff8` (App-Code `bb732bc` plus Buildzähler, PR #117) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Karte: iOS-App).
