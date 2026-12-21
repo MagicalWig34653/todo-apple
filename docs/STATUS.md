@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 20.12.2026 – Nachbesserung nach Abnahme (7BB1167B, 6A354909, f-5d5e620f)
+- Rollenanfrage: „vergeben“ gefüllt mit `onBrand`-Schrift (hell 5,7 : 1, dunkel 6,3 : 1), „Ablehnen“ grau mit Textfarbe (15,9 bzw. 9,9 : 1); bei größter Schrift abgerundete Flächen in voller Breite statt Oval. Hinweis „nicht mehr offen“ sagt, dass die Anfrage entschieden oder hinfällig ist. Neuer Test für die größte Schrift.
+- `test1cHandoverHasTheSameGapAboveAndBelow`: Ursache war der Test. Seit „Mit dem Brain sprechen“ auf der Fragekarte steht, maß er an dessen Trennlinie vorbei bis zu „Ja“. Bis zur Linie sind die Abstände gleich (27,7/27,7 und 51,3/51,3 Punkte).
+- `testRealCallShowsTheServersReason` läuft mit `TODO_UITEST_PHONE=1` (Zustimmung ablehnen, Karte zeigt den Grund des Servers).
+
 ## 21.12.2026 – Ereigniszeilen: „erledigt“ nur einmal (Abnahme f-d2bc91db, Befund 1)
 
 - Bei einer erledigten Karte zählt nur ihr neuester Statuswechsel als „hat die Karte erledigt“; Übernehmen und Ins-Review-Geben erscheinen nicht mehr so. Test zuerst rot (2 Fehler), dann grün (`ChatEventsTests`, 10 Tests); TodoCore 914 Tests grün. Der Seed `CHAT` schreibt jetzt den Ablauf Übernehmen, Review, Annehmen und eine neuere Nachricht; `testEventsLight/Dark` prüfen genau drei Zeilen. Bilder neu in `docs/screenshots/ereigniszeilen/`.

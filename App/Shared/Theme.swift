@@ -179,6 +179,14 @@ enum Space {
     static let readableMax: CGFloat = 680
 }
 
+extension View {
+    /// Call views and role requests: solid brand with `onBrand` text (at least 4.5:1 light and dark; the tinted
+    /// `.bordered` style measured 3.2 to 4.3:1).
+    func callButton() -> some View {
+        buttonStyle(.borderedProminent).tint(Color.brand).foregroundStyle(Color.onBrand)
+    }
+}
+
 private struct PageMargins: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     func body(content: Content) -> some View {

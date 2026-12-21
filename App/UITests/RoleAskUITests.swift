@@ -3,7 +3,8 @@ import XCTest
 /// Card 7BB1167B: a role request stands on "Für dich", is granted or declined there, and a tap on its notification leads to
 /// it. Real app against the real local backend; only Apple's delivery is replaced (`TODO_DEBUG_DELIVER_RESPONSE` calls the
 /// real `NotificationDelegate` with the backend's payload). `TODO_UITEST_SEEDS=ROLEASK TODO_UITEST_RETRIES=0
-/// scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/RoleAskUITests`; the two tests decide one request each.
+/// scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/RoleAskUITests`; two tests decide one request each, the
+/// large text test decides nothing.
 @MainActor
 final class RoleAskUITests: XCTestCase {
     private var server = "", token = ""
@@ -61,8 +62,37 @@ final class RoleAskUITests: XCTestCase {
         // A tap on the notification of a request that is gone says so.
         app.terminate()
         let again = launch(tapping: ask, delay: 0, dark: true)
-        XCTAssertTrue(again.alerts["Diese Rollenanfrage ist nicht mehr offen."].waitForExistence(timeout: 40))
+        XCTAssertTrue(again.alerts["Diese Rollenanfrage ist nicht mehr offen. Sie ist bereits entschieden oder hinfällig."].waitForExistence(timeout: 40))
         keep("rollenanfrage-nicht-mehr-offen-dunkel")
+    }
+
+    /// The largest text size (project rule for every check and picture): request and both buttons are there and reachable,
+    /// light and dark. Decides nothing, so it leaves the seed for the other two tests.
+    func testLargestTextShowsTheRequestAndBothButtons() async throws {
+        let ask = try await openRequest(project: "Gartenfest")
+        for dark in [false, true] {
+            let look = dark ? "dunkel" : "hell"
+            let app = launch(tapping: ask, delay: 0, dark: dark, largestText: true)
+            let grant = app.buttons["Rolle ‚Kommentieren‘ an \(ask.userName) vergeben"]
+            let decline = app.buttons["Anfrage von \(ask.userName) zu Gartenfest ablehnen"]
+            XCTAssertTrue(grant.waitForExistence(timeout: 40), "request on Für dich")
+            XCTAssertTrue(outline(app).waitForExistence(timeout: 10), "the tapped request is outlined")
+            keep("rollenanfrage-groesste-\(look)")
+            let width = app.windows.firstMatch.frame.width, height = app.windows.firstMatch.frame.height
+            // Above the lower 30 %: the bar with the conversation entry and the tabs lies over the list there.
+            for _ in 0..<6 where decline.frame.maxY > height * 0.7 {
+                let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+                from.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)),
+                           withVelocity: .slow, thenHoldForDuration: 0.2)
+            }
+            keep("rollenanfrage-groesste-knoepfe-\(look)")
+            for button in [grant, decline] {
+                XCTAssertTrue(button.isHittable, "\(look): \(button.label) reachable")
+                XCTAssertGreaterThanOrEqual(button.frame.minX, 0)
+                XCTAssertLessThanOrEqual(button.frame.maxX, width + 0.5, "\(look): not cut off at the side")
+            }
+            app.terminate()
+        }
     }
 
     private func outline(_ app: XCUIApplication) -> XCUIElement {
@@ -78,7 +108,7 @@ final class RoleAskUITests: XCTestCase {
                    userID: try XCTUnwrap(row["userID"] as? String), userName: try XCTUnwrap(row["userName"] as? String))
     }
 
-    private func launch(tapping ask: Ask?, delay: Int, dark: Bool, select: String? = nil) -> XCUIApplication {
+    private func launch(tapping ask: Ask?, delay: Int, dark: Bool, select: String? = nil, largestText: Bool = false) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = server
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
@@ -91,6 +121,7 @@ final class RoleAskUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
                                "-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
+        if largestText { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"] }
         app.launch()
         return app
     }

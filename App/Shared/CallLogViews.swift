@@ -298,14 +298,6 @@ struct CallNoticeHint: View {
     }
 }
 
-extension View {
-    /// The call views' buttons: solid brand with `onBrand` text (at least 4.5:1 light and dark; the tinted
-    /// `.bordered` style measured 3.2 to 4.3:1).
-    func callButton() -> some View {
-        buttonStyle(.borderedProminent).tint(Color.brand).foregroundStyle(Color.onBrand)
-    }
-}
-
 /// `INPreferences` throws without the Siri entitlement, which only unsigned simulator builds lack (UI tests build with
 /// `CODE_SIGNING_ALLOWED=NO`); those see Siri as restricted. Debug: `TODO_DEBUG_SIRI_STATUS` (notDetermined, denied,
 /// authorized) sets the state without asking the system, and "Siri erlauben" then grants it.

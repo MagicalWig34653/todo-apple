@@ -19520,7 +19520,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Diese Rollenanfrage ist nicht mehr offen."
+            "value": "Diese Rollenanfrage ist nicht mehr offen. Sie ist bereits entschieden oder hinfällig."
           }
         }
       }
