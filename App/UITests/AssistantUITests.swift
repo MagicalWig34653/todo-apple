@@ -544,6 +544,36 @@ final class AssistantUITests: XCTestCase {
         app.launch()
     }
 
+    func testCardSuggestionsLight() async throws { try await cardSuggestions("hell") }
+    func testCardSuggestionsDark() async throws { try await cardSuggestions("dunkel") }
+
+    /// Card 67DE135B: `#` in the assistant field offers cards; the picked one arrives in the message as a reference.
+    private func cardSuggestions(_ look: String) async throws {
+        self.look = look
+        try await grantAccess()
+        launch()
+        openProject("Todolino")
+        openAssistant()
+        XCTAssertTrue(element("assistant.empty").waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("Wie weit ist #")
+        let title = "Akzentfarbe je Nutzer"
+        // By identifier: the card list behind the sheet has a button with the same title.
+        let pick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chat.pick.card.' AND label == %@", title)).firstMatch
+        XCTAssertTrue(pick.waitForExistence(timeout: 15), "# offers the cards of the project")
+        XCTAssertTrue(app.staticTexts["Karte wählen"].exists, "the list says what it offers")
+        shot("karten-1-liste", "Assistent: nach „#“ stehen die Karten des Projekts über dem Eingabefeld.")
+        pick.tap()
+        XCTAssertTrue((field.value as? String)?.contains("#[\(title)](task:") == true, "the pick is a reference")
+        XCTAssertTrue(pick.waitForNonExistence(timeout: 5), "the list closes after the pick")
+        shot("karten-2-gewaehlt", "Karte gewählt: so steht der Verweis vor dem Senden im Eingabefeld (wie im Projekt-Chat).")
+        app.buttons["assistant.send"].tap()
+        let chip = app.buttons["chat.ref.card"].firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 20), "the sent message shows the reference")
+        XCTAssertEqual(chip.label, title)
+        shot("karten-3-gesendet", "Gesendet: die gewählte Karte steht als Verweis mit # in deiner Nachricht.")
+    }
+
     private func openProject(_ name: String) {
         if !pad {
             XCTAssertTrue(app.tabBars.buttons["Projekte"].waitForExistence(timeout: 30), "app is signed in")

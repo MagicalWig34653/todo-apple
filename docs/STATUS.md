@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 21.12.2026 – `#` im Assistenten-Feld (`67DE135B`, f-b50fc8e6)
+
+- Die Kartenvorschläge gab es im Assistenten schon seit Chat 10b (07.12., `ChatPickList`, dieselbe Liste wie im Projekt-Chat). Die Karte beschrieb einen älteren Stand; keine zweite Lösung gebaut.
+- Gefunden und behoben: die Kennung `chat.suggestions` überschrieb die Kennungen der einzelnen Vorschläge (`accessibilityElement(children: .contain)`).
+- Neu: `AssistantUITests/testCardSuggestionsLight|Dark` (Seed CHAT) gegen den echten Server, rot (Vorschläge nicht über `chat.pick.card.*` findbar), dann grün; `ChatTabUITests` hell grün, übrige im Sammellauf grün. Bilder: `docs/screenshots/assistant-hash-67DE135B/`.
+- Offen: Nach der Auswahl steht der Verweis bis zum Senden roh im Feld (`#[Titel](task:UUID)`), in App und PWA gleich.
+
 ## 21.12.2026 – Ereigniszeilen im Projekt-Chat (`35024EC5`, f-d2bc91db)
 
 - Zwischen den Nachrichten des Projekt-Chats stehen Zeilen „… hat ein Review angefragt / eine Rückfrage gestellt / die Karte erledigt: #Titel“ (wie die PWA, Logik `ChatEvents`, Quelle `GET /v1/activity`).
