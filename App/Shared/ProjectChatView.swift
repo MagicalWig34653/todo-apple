@@ -269,7 +269,7 @@ struct ChatConversationView: View {
         }
     }
 
-    private var lastID: String { "end-\(model.messages.count)-\(model.outbox.count)" }
+    private var lastID: String { "end-\(model.entries.count)-\(model.outbox.count)" }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -340,13 +340,18 @@ struct ChatConversationView: View {
                             .padding(.top, Space.xl)
                     }
                     ForEach(model.questions) { q in ChatQuestionRow(question: q, thread: thread, chat: chat, canAnswer: chat.role >= .comment) }
-                    ForEach(model.messages) { m in
-                        ChatMessageBubble(message: m, me: app.user?.id)
-                            .contextMenu {
-                                if thread.kind == .project, m.sender(me: app.user?.id) == .me {
-                                    Button("comment.delete", role: .destructive) { Task { await model.delete(m, app) } }
+                    ForEach(model.entries) { entry in
+                        switch entry {
+                        case .message(let m):
+                            ChatMessageBubble(message: m, me: app.user?.id)
+                                .contextMenu {
+                                    if thread.kind == .project, m.sender(me: app.user?.id) == .me {
+                                        Button("comment.delete", role: .destructive) { Task { await model.delete(m, app) } }
+                                    }
                                 }
-                            }
+                        case .event(_, let text, _):
+                            ChatEventLine(text: text)
+                        }
                     }
                     ForEach(model.outbox) { o in ChatOutgoingRow(item: o, resend: { Task { await model.resend(o, app) } }, discard: { model.discard(o) }) }
                     if let sent = model.lastSent, model.outbox.isEmpty {
@@ -361,6 +366,18 @@ struct ChatConversationView: View {
             .onChange(of: lastID) { _, id in withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
         }
         .accessibilityIdentifier("chat.messages")
+    }
+}
+
+/// One calm line between the messages: review asked, question asked, card done (project chat only).
+struct ChatEventLine: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.caption).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).padding(.horizontal, Space.m)
+            .accessibilityIdentifier("chat.event")
     }
 }
 

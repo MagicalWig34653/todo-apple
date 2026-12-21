@@ -98,6 +98,9 @@ final class ChatConversationModel {
     let key: String
     var messages: [ChatMessage] = []
     var questions: [Question] = []
+    /// Project chat only: review, question and done lines of the project (card 35024EC5), from `GET /v1/activity`.
+    var events: [ActivityItem] = []
+    var doneTasks: Set<UUID> = []
     var outbox: [ChatOutgoing] = []
     /// When the last message of this person arrived at the server (shows "Gesendet 19:42 · …").
     var lastSent: Date?
@@ -114,6 +117,9 @@ final class ChatConversationModel {
     init(projectID: UUID, key: String, retryDelays: [Duration] = [.seconds(5), .seconds(10), .seconds(20), .seconds(60)]) {
         self.projectID = projectID; self.key = key; self.retryDelays = retryDelays.isEmpty ? [.seconds(5)] : retryDelays
     }
+
+    /// Messages with the event lines between them, in time order.
+    var entries: [ChatTimelineEntry] { ChatEvents.timeline(messages: messages, events: events, doneTasks: doneTasks) }
 
     private var taskID: UUID? { key.hasPrefix("task:") ? UUID(uuidString: String(key.dropFirst(5))) : nil }
 
@@ -134,6 +140,7 @@ final class ChatConversationModel {
             read = true
             loadFailed = false
             offline = false
+            if taskID == nil { await loadEvents(client) }
             if let taskID {
                 let open = (try? await client.questions(projectID: projectID, taskID: taskID, state: .open)) ?? questions
                 if open != questions { questions = open }
@@ -142,6 +149,17 @@ final class ChatConversationModel {
         } catch APIError.transport { offline = true; loadFailed = messages.isEmpty
         } catch { loadFailed = messages.isEmpty }
         loaded = true
+    }
+
+    /// Silent: the lines are a bonus, so a failed read keeps what is shown and never turns the chat into an error.
+    private func loadEvents(_ client: APIClient) async {
+        guard let feed = try? await client.activityFeed(projectID: projectID, limit: 50) else { return }
+        let items = feed.items.filter { ChatEvents.kinds.contains($0.kind) }
+        if items.contains(where: { $0.kind == "task.status_changed" }), let tasks = try? await client.tasks(projectID: projectID) {
+            let done = Set(tasks.filter(\.isDone).map(\.id))
+            if done != doneTasks { doneTasks = done }
+        }
+        if items != events { events = items }
     }
 
     func send(_ text: String, _ app: AppModel) async {

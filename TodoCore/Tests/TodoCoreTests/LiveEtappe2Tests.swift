@@ -530,6 +530,9 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addComment(taskID: chat.id, body: "Die Mockups sind fertig.")
             _ = try await f.bob.addComment(taskID: chat.id, body: "\(ChatRefs.userToken(name: f.adminUser.displayName, id: f.adminUser.id)) magst du sie dir ansehen? Siehe \(ChatRefs.cardToken(title: deploy.title, id: deploy.id)).")
             _ = try await a.askQuestion(taskID: chat.id, prompt: "Soll der Chat auch auf dem Mac im Reiter liegen?", options: ["Ja", "Nein"], blocking: false, agentName: "Claude")
+            // Card 35024EC5: the project chat shows review, question and done lines between the messages.
+            _ = try await a.requestReview(taskID: deploy.id, summary: "Der Knopf heißt jetzt anders.", agentName: "Claude")
+            _ = try await a.updateTask(accent.id, version: accent.version, TaskUpdate(status: .done))
             for key in [ChatThread.projectKey, ChatThread.cardKey(deploy.id), ChatThread.cardKey(accent.id)] { try await a.markChatRead(projectID: todolino.id, key: key) }
             // Abnahme f-f5d4c9d7 (Rollenanfrage): Bob owns "Vereinsfest", Alice may only read there: no field, but a way to ask for the role.
             let fest = try await f.bob.createProject(name: "Vereinsfest")
