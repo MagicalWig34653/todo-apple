@@ -544,6 +544,7 @@ struct ChatPickList: View {
                 }
                 .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m))
                 .overlay(RoundedRectangle(cornerRadius: Radius.m).strokeBorder(Color.hairline))
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("chat.suggestions")
             }
         }
