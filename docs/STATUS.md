@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 21.12.2026 – Ereigniszeilen im Projekt-Chat (`35024EC5`, f-d2bc91db)
+
+- Zwischen den Nachrichten des Projekt-Chats stehen Zeilen „… hat ein Review angefragt / eine Rückfrage gestellt / die Karte erledigt: #Titel“ (wie die PWA, Logik `ChatEvents`, Quelle `GET /v1/activity`).
+- Test zuerst rot (`ChatEventsTests`, 8 Tests, Zeilen `nil`), dann grün; `ChatTabUITests/testEventsLight` und `testEventsDark` gegen den echten Server (Seed CHAT um Review und erledigte Karte erweitert), Bilder in `docs/screenshots/ereigniszeilen/`. TodoCore: 912 Tests grün.
+
 ## 20.12.2026 – iOS-UI-Tests auf aktuellem main (6A354909) und Build 84 in TestFlight (f-5d5e620f)
 - Lauf über `scripts/ui-tests.sh` in Blöcken gegen das lokale Backend aus todo `main` mit PR #225. Stand nach allen Blöcken: 238 verschiedene Tests, 192 grün, 45 übersprungen (iPad, Bilder-Touren, Assistant mit Runner u. a.), 1 rot. Dazu Zuweisungen (hell), Kontowechsel (hell, dunkel) und Auswahl-Editor (hell, alle grün; dunkel abgebrochen) über die Zusatzskripte. Nicht gelaufen: `DeployCompareUITests` (28, braucht SFTP-Umgebung).
 - Behoben: zwei veraltete bzw. zu frühe Prüfungen (`PushGroupingUITests`, `QuestionLinkUITests`); der Sprung zur Rollenanfrage bei laufender App (#121).

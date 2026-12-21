@@ -142,6 +142,34 @@ final class ChatTabUITests: XCTestCase {
         closeCardWindow()
     }
 
+    /// Card 35024EC5: the project chat shows what happened to cards between the messages (review asked, question asked, card
+    /// done), in plain words like the web app. Reads only, so both looks run against one seed.
+    func testEventsLight() throws { try events("hell") }
+    func testEventsDark() throws { try events("dunkel") }
+
+    private func events(_ look: String) throws {
+        self.look = look
+        launch()
+        openProject("Todolino")
+        let tab = app.buttons["project.tab.chat"]
+        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        tab.tap()
+        let project = app.buttons["chat.row.project"]
+        XCTAssertTrue(project.waitForExistence(timeout: 15))
+        project.tap()
+        let lines = app.staticTexts.matching(identifier: "chat.event")
+        func line(_ ending: String) -> XCUIElement {
+            app.staticTexts.matching(NSPredicate(format: "identifier == 'chat.event' AND label ENDSWITH %@", ending)).firstMatch
+        }
+        // The seed acts as a person (Alice), so the lines name her; agents would read "Claude (Agent)".
+        XCTAssertTrue(line(" hat eine Rückfrage gestellt: #Chat sichtbar machen").waitForExistence(timeout: 15), "question line: \(lines.allElementsBoundByIndex.map(\.label))")
+        XCTAssertTrue(line(" hat ein Review angefragt: #Deploy: Vergleich lokal und Server").exists, "review line")
+        XCTAssertTrue(line(" hat die Karte erledigt: #Akzentfarbe je Nutzer").exists, "done line")
+        XCTAssertEqual(lines.count, 3, "only review, question and done are lines: \(lines.allElementsBoundByIndex.map(\.label))")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'review.requested' OR label CONTAINS 'question.asked' OR label CONTAINS 'status_changed'")).firstMatch.exists, "no internal event names")
+        shot("e1-ereigniszeilen", "Projekt-Chat: zwischen den Nachrichten stehen kleine graue Zeilen – „Review angefragt“, „Rückfrage gestellt“ und „Karte erledigt“.")
+    }
+
     private func element(_ id: String, in root: XCUIElement) -> XCUIElement { root.descendants(matching: .any)[id].firstMatch }
 
     /// From the list (iPhone: back first) into the conversation at a card.
