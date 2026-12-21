@@ -2,6 +2,9 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 86 (21.12.2026, `67DE135B` und `35024EC5`)
+Nur iOS 0.1.1 (86) aus `27fdb7d` archiviert und geprüft, Upload offen bis zur Bildsichtung durch das Brain (`runtime/nachweise/todolino-apple-86.json`, Befehl `todolino-apple-86/upload-befehl.sh`). Ersetzt den nie hochgeladenen Build 85. Danach „Was testen“ (`todolino-apple-86/was-testen.txt`) setzen und die interne Gruppe prüfen.
+
 ## Build 85 iOS – Ereigniszeilen im Projekt-Chat (35024EC5, f-d2bc91db), noch nicht hochgeladen
 
 - 0.1.1 (85) aus `07a88e6` (App-Code PR #124 plus Buildzähler, PR #125) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein Mac-Build (Karte: iOS-App).
