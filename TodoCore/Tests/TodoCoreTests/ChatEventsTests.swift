@@ -81,6 +81,26 @@ final class ChatEventsTests: XCTestCase {
         XCTAssertTrue(text.contains("erledigt"), text)
     }
 
+    /// Acceptance f-d2bc91db: take over, review, accept writes three status changes; only the last one made the card done.
+    func testOnlyTheLastStatusChangeOfADoneCardReadsAsDone() {
+        let claimed = item("task.status_changed", at: 10)
+        let review = item("review.requested", at: 20)
+        let inReview = item("task.status_changed", at: 21)
+        let accepted = item("task.status_changed", actorType: "Person", actor: "Vaty", at: 30)
+        let entries = ChatEvents.timeline(messages: [], events: [accepted, claimed, inReview, review], doneTasks: [task])
+        let texts = entries.compactMap { entry -> String? in if case .event(_, let t, _) = entry { t } else { nil } }
+        XCTAssertEqual(texts, ["Claude (Agent) hat ein Review angefragt: #Chat sichtbar machen", "Vaty hat die Karte erledigt: #Chat sichtbar machen"])
+    }
+
+    func testEachDoneCardGetsItsOwnDoneLine() {
+        let other = UUID()
+        let a1 = item("task.status_changed", at: 10)
+        let a2 = item("task.status_changed", at: 20)
+        let b1 = item("task.status_changed", at: 15, taskID: other)
+        let entries = ChatEvents.timeline(messages: [], events: [a1, a2, b1], doneTasks: [task, other])
+        XCTAssertEqual(entries.count, 2)
+    }
+
     func testKindsAskedFromTheFeed() {
         XCTAssertEqual(Set(ChatEvents.kinds), ["review.requested", "question.asked", "task.status_changed"])
     }

@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 21.12.2026 – Ereigniszeilen: „erledigt“ nur einmal (Abnahme f-d2bc91db, Befund 1)
+
+- Bei einer erledigten Karte zählt nur ihr neuester Statuswechsel als „hat die Karte erledigt“; Übernehmen und Ins-Review-Geben erscheinen nicht mehr so. Test zuerst rot (2 Fehler), dann grün (`ChatEventsTests`, 10 Tests); TodoCore 914 Tests grün. Der Seed `CHAT` schreibt jetzt den Ablauf Übernehmen, Review, Annehmen und eine neuere Nachricht; `testEventsLight/Dark` prüfen genau drei Zeilen. Bilder neu in `docs/screenshots/ereigniszeilen/`.
+- Die PWA (`web/src/lib/chat.ts`) hat denselben Fehler und ist nicht Teil dieses Auftrags (Hinweis ans Brain).
+
 ## 21.12.2026 – `#` im Assistenten-Feld (`67DE135B`, f-b50fc8e6)
 
 - Die Kartenvorschläge gab es im Assistenten schon seit Chat 10b (07.12., `ChatPickList`, dieselbe Liste wie im Projekt-Chat). Die Karte beschrieb einen älteren Stand; keine zweite Lösung gebaut.

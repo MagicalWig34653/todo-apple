@@ -23,8 +23,16 @@ public enum ChatEvents {
     /// Messages and event lines in time order; on a tie the message comes first.
     public static func timeline(messages: [ChatMessage], events: [ActivityItem], doneTasks: Set<UUID> = []) -> [ChatTimelineEntry] {
         var all: [ChatTimelineEntry] = messages.map { .message($0) }
+        // A card passes several status changes (take over, review, accept); only the newest one made it done.
+        var newest: [UUID: ActivityItem] = [:]
+        for e in events where e.kind == "task.status_changed" {
+            guard let task = e.taskID else { continue }
+            if let known = newest[task], (known.createdAt ?? .distantPast, known.sequence) >= (e.createdAt ?? .distantPast, e.sequence) { continue }
+            newest[task] = e
+        }
         for e in events {
-            guard let text = line(e, done: e.taskID.map(doneTasks.contains) ?? false) else { continue }
+            let done = e.taskID.map { doneTasks.contains($0) && newest[$0]?.id == e.id } ?? false
+            guard let text = line(e, done: done) else { continue }
             all.append(.event(id: e.id, text: text, at: e.createdAt))
         }
         return all.enumerated().sorted { a, b in
