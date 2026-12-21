@@ -156,6 +156,7 @@ final class ChatTabUITests: XCTestCase {
         tab.tap()
         let project = app.buttons["chat.row.project"]
         XCTAssertTrue(project.waitForExistence(timeout: 15))
+        shot("e0-liste", "Reiter „Chat“: Tippe oben auf „Projekt-Chat“. Dort stehen jetzt auch die Ereignisse der Karten.")
         project.tap()
         let lines = app.staticTexts.matching(identifier: "chat.event")
         func line(_ ending: String) -> XCUIElement {
@@ -165,9 +166,17 @@ final class ChatTabUITests: XCTestCase {
         XCTAssertTrue(line(" hat eine Rückfrage gestellt: #Chat sichtbar machen").waitForExistence(timeout: 15), "question line: \(lines.allElementsBoundByIndex.map(\.label))")
         XCTAssertTrue(line(" hat ein Review angefragt: #Deploy: Vergleich lokal und Server").exists, "review line")
         XCTAssertTrue(line(" hat die Karte erledigt: #Akzentfarbe je Nutzer").exists, "done line")
-        XCTAssertEqual(lines.count, 3, "only review, question and done are lines: \(lines.allElementsBoundByIndex.map(\.label))")
+        XCTAssertEqual(lines.count, 3, "review, question and ONE done line for a card that was taken over, reviewed and accepted: \(lines.allElementsBoundByIndex.map(\.label))")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'review.requested' OR label CONTAINS 'question.asked' OR label CONTAINS 'status_changed'")).firstMatch.exists, "no internal event names")
-        shot("e1-ereigniszeilen", "Projekt-Chat: zwischen den Nachrichten stehen kleine graue Zeilen – „Review angefragt“, „Rückfrage gestellt“ und „Karte erledigt“.")
+        XCTAssertTrue(app.staticTexts["Super, die Farben sind durch. Danke euch!"].exists, "the newer message stands after the lines")
+        shot("e1-ereigniszeilen", "Projekt-Chat: zwischen den Nachrichten stehen kleine graue Zeilen – „Review angefragt“, „Rückfrage gestellt“ und genau einmal „Karte erledigt“; darunter die neuere Nachricht.")
+        let field = app.textFields["chat.field"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap(); field.typeText("Sieht gut aus.")
+        app.buttons["chat.send"].tap()
+        XCTAssertTrue(app.staticTexts["chat.sentHint"].waitForExistence(timeout: 15))
+        XCTAssertEqual(lines.count, 3, "sending keeps the lines")
+        shot("e2-gesendet", "Nach dem Senden: deine Nachricht steht unter den Ereigniszeilen, die Zeilen bleiben.")
     }
 
     private func element(_ id: String, in root: XCUIElement) -> XCUIElement { root.descendants(matching: .any)[id].firstMatch }
