@@ -86,13 +86,16 @@ enum DueStyle {
 }
 
 /// The app's "now" for due-date defaults. Debug builds can pin the time of day on the current calendar day with
-/// `TODO_DEBUG_NOW=HH:mm` (UI tests must not depend on the real time of day); release builds always use the system clock.
+/// `TODO_DEBUG_NOW=HH:mm`, or a whole moment with `yyyy-MM-dd HH:mm` (UI tests must not depend on the real time of day); release builds always use the system clock.
 enum AppClock {
     static var now: Date {
         #if DEBUG
         if let text = ProcessInfo.processInfo.environment["TODO_DEBUG_NOW"] {
-            let parts = text.split(separator: ":").compactMap { Int($0) }
-            if parts.count == 2, let pinned = Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: Date()) {
+            let words = text.split(separator: " ")
+            let parts = (words.last ?? "").split(separator: ":").compactMap { Int($0) }
+            let date = words.count == 2 ? words[0].split(separator: "-").compactMap { Int($0) } : []
+            let day = date.count == 3 ? Calendar.current.date(from: DateComponents(year: date[0], month: date[1], day: date[2])) : nil
+            if parts.count == 2, let pinned = Calendar.current.date(bySettingHour: parts[0], minute: parts[1], second: 0, of: day ?? Date()) {
                 return pinned
             }
         }
@@ -191,13 +194,29 @@ enum DuePreset: CaseIterable, Identifiable {
         }
     }
 
-    var date: Date {
+    var date: Date { date(now: AppClock.now) }
+
+    func date(now: Date, calendar: Calendar = .current) -> Date {
         switch self {
-        case .today: DueFormat.today()
-        case .tomorrow: DueFormat.tomorrow()
-        case .weekend: DueFormat.weekend()
-        case .nextWeek: DueFormat.nextWeek()
+        case .today: DueFormat.today(calendar: calendar, now: now)
+        case .tomorrow: DueFormat.tomorrow(calendar: calendar, now: now)
+        case .weekend: DueFormat.weekend(calendar: calendar, now: now)
+        case .nextWeek: DueFormat.nextWeek(calendar: calendar, now: now)
         }
+    }
+
+    /// The preset shown as selected for `due`, at most one: the tapped chip (`picked`), else the first whose day matches a
+    /// date without a time or with the preset's own time. An own time stays a custom date.
+    static func highlighted(for due: Date?, picked: DuePreset?, now: Date = AppClock.now, calendar: Calendar = .current) -> [DuePreset] {
+        guard let due else { return [] }
+        if let picked { return [picked] }
+        let match = allCases.first {
+            let date = $0.date(now: now, calendar: calendar)
+            return calendar.isDate(date, inSameDayAs: due)
+                && (!DueFormat.hasTime(due, calendar: calendar)
+                    || calendar.dateComponents([.hour, .minute], from: date) == calendar.dateComponents([.hour, .minute], from: due))
+        }
+        return match.map { [$0] } ?? []
     }
 }
 

@@ -21,13 +21,13 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Tests: `QuickAddDuePresetsMacTests` (rot 3b25b7b), `QuickAddPreviewUITests/testNextWeekPreset` (rot f0a0da5; Durchlauf bis „Demnächst“, hell, dunkel, größte Schrift).
 - PR #147 gemergt (`7c9e797`), Buildnummer 94 über PR #151. Mac-Suite 163/0, iPhone-Schnell-Hinzufügen 4/4.
 - TestFlight 0.1.1 (94), iOS und macOS aus `d7feecc`: archiviert, **noch nicht hochgeladen** (Bildsichtung Brain offen). Danach `orchestrator/runtime/nachweise/todolino-apple-94/upload-befehl.sh`.
-- Nebenfund, nicht geändert: Der gewählte Chip „Wochenende“/„Nächste Woche“ ist nur grau hinterlegt (`DueStyle.later` = `textSecondary`, der Vergleich mit `.secondary` in `QuickAddSheet.dueChip` greift nicht).
+- Abnahme-Befunde B1–B4 behoben: gewählter Chip gefüllt und als ausgewählt angesagt, sonntags nur eine Markierung, eigene Uhrzeit sichtbar, Kalender am iPhone als Blatt. Mac-Suite 168/0, iPhone-UI-Tests Schnell-Hinzufügen 5/5.
 
 ## 22.12.2026 – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d)
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
 - `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
-- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 archiviert, **nicht hochgeladen**: Das Upload-Tor wartet auf die Bildsichtung des Brain.
+- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96, Upload erst nach der Bildsichtung des Brain.
 - Nicht angesehen: iPad, Mac-Fenster.
 - Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
 

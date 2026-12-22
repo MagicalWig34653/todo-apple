@@ -19,14 +19,14 @@ final class QuickAddPreviewUITests: XCTestCase {
 
     private var look: String { ProcessInfo.processInfo.environment["TODO_TOUR_LOOK"] ?? "light" }
 
-    private func launch(select: String = "today", arguments: [String] = []) {
+    private func launch(select: String = "today", now: String = "12:00", arguments: [String] = []) {
         let env = ProcessInfo.processInfo.environment
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = env["TODO_UITEST_SERVER"]
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = env["TODO_UITEST_TOKEN"]
         app.launchEnvironment["TODO_DEBUG_SELECT"] = select
         app.launchArguments += arguments
-        app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
+        app.launchEnvironment["TODO_DEBUG_NOW"] = now
         app.launch()
     }
 
@@ -112,6 +112,7 @@ final class QuickAddPreviewUITests: XCTestCase {
                 }
             }
             chip.tap()
+            XCTAssertTrue(chip.isSelected, "the picked chip says it is selected")
             shot("quickadd-nextweek-\(name)-1-chips")
             app.buttons["quickAddSave"].tap()
             if size == nil {
@@ -126,6 +127,51 @@ final class QuickAddPreviewUITests: XCTestCase {
                 shot("quickadd-nextweek-\(name)-2-gespeichert")
             }
             app.terminate()
+        }
+        try await appearance(dark: false)
+    }
+
+    /// Acceptance findings B2 and B3: on a Sunday only the tapped chip is selected; an own time on next Monday stays visible.
+    func testSundayAndOwnTime() async throws {
+        for (name, dark) in [("light", false), ("dark", true)] {
+            try await appearance(dark: dark)
+            for (scene, now) in [("sunday", "2026-12-27 12:00"), ("owntime", "2026-12-22 12:00")] {
+                launch(now: now)
+                XCTAssertTrue(app.buttons["quickAddButton"].waitForExistence(timeout: 30))
+                app.buttons["quickAddButton"].tap()
+                let field = app.textFields["quickAddTitle"]
+                XCTAssertTrue(field.waitForExistence(timeout: 10))
+                field.typeText("Steuerunterlagen sortieren")
+                if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+                let chip = app.buttons["Nächste Woche"]
+                XCTAssertTrue(chip.waitForExistence(timeout: 5))
+                chip.tap()
+                XCTAssertTrue(chip.isSelected)
+                XCTAssertFalse(app.buttons["Morgen"].isSelected, "only the tapped chip")
+                if scene == "owntime" {
+                    app.buttons["Datum"].tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    shot("quickadd-\(scene)-\(name)-calendar")
+                    XCTAssertGreaterThan(app.datePickers.firstMatch.frame.width, 280, "the calendar shows all seven days")
+                    XCTAssertTrue(app.datePickers.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Monat")).firstMatch.isHittable, "the month can be changed")
+                    let time = app.datePickers.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "09:00", "09:00")).firstMatch
+                    XCTAssertTrue(time.waitForExistence(timeout: 5), app.debugDescription)
+                    time.tap()
+                    app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "15")
+                    shot("quickadd-\(scene)-\(name)-picker")
+                    // The first tap outside closes the time wheels, the second one the calendar sheet.
+                    let outside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+                    outside.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    outside.tap()
+                    let custom = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "15:00")).firstMatch
+                    XCTAssertTrue(custom.waitForExistence(timeout: 5), "the own time is visible before saving")
+                    XCTAssertTrue(custom.isSelected)
+                    XCTAssertFalse(chip.isSelected)
+                }
+                shot("quickadd-\(scene)-\(name)")
+                app.terminate()
+            }
         }
         try await appearance(dark: false)
     }
