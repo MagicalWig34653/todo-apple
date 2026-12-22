@@ -6,6 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
 - Tests: `AssistantAccountsTests` (4, erst rot in 66dc9da), `AssistantAccountsUITests` (3, hell und dunkel, echtes lokales Backend über `scripts/ui-tests-assignments.sh` mit `TODO_ASSIGN_ONLY=AssistantAccountsUITests`).
+- Geprüft auf `34982f3`: TodoCore 922 Tests, 52 übersprungen, 0 Fehler; `DeployCompareMacTests` 10/0 (ad hoc signiert); CI „Runner“ grün. Mac-, iPad-Ansicht nicht angesehen. TestFlight-Build 90 archiviert, Upload wartet auf die Bildsichtung.
 - Lokal nötig: ein Backend-Binary ab 07.12. (`TODO_BACKEND_BIN`); der Haupt-Checkout steht auf 03.12. und kennt den Assistenten nicht.
 
 ## 20.12.2026 – Nachbesserung nach Abnahme (7BB1167B, 6A354909, f-5d5e620f)
