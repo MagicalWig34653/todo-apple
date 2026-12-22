@@ -33,7 +33,7 @@ final class DeleteConfirmationUITests: XCTestCase {
     func testProjectInSidebarAsksFirst() async throws {
         try launch()
         let row = projectRow()
-        try await check(question: projectQuestion, picture: "sidebar", path: "/v1/projects/\(projectID)") {
+        try await check(question: projectQuestion, picture: "sidebar", kind: .project) {
             row.press(forDuration: 1.2)
             tap(app.buttons["Projekt löschen"])
         }
@@ -42,7 +42,7 @@ final class DeleteConfirmationUITests: XCTestCase {
     func testProjectPageMenuAsksFirst() async throws {
         try launch()
         projectRow().tap()
-        try await check(question: projectQuestion, picture: "projectpage", path: "/v1/projects/\(projectID)") {
+        try await check(question: projectQuestion, picture: "projectpage", kind: .project) {
             tap(app.buttons["Mehr"])
             tap(app.buttons["Projekt löschen"])
         }
@@ -52,7 +52,7 @@ final class DeleteConfirmationUITests: XCTestCase {
         try launch()
         projectRow().tap()
         let row = taskElement()
-        try await check(question: taskQuestion, picture: "swipe", path: "/v1/tasks/\(taskID)") {
+        try await check(question: taskQuestion, picture: "swipe", kind: .task) {
             row.swipeLeft()
             tap(app.buttons["Löschen"])
         }
@@ -62,7 +62,7 @@ final class DeleteConfirmationUITests: XCTestCase {
         try launch()
         projectRow().tap()
         let row = taskElement()
-        try await check(question: taskQuestion, picture: "listmenu", path: "/v1/tasks/\(taskID)") {
+        try await check(question: taskQuestion, picture: "listmenu", kind: .task) {
             row.press(forDuration: 1.2)
             tap(app.buttons["Löschen"])
         }
@@ -74,7 +74,7 @@ final class DeleteConfirmationUITests: XCTestCase {
         try launch()
         projectRow().tap()
         let card = taskElement()
-        try await check(question: taskQuestion, picture: "board", path: "/v1/tasks/\(taskID)") {
+        try await check(question: taskQuestion, picture: "board", kind: .task) {
             card.press(forDuration: 1.2)
             tap(app.buttons["Löschen"])
         }
@@ -84,7 +84,7 @@ final class DeleteConfirmationUITests: XCTestCase {
         try launch()
         projectRow().tap()
         taskElement().tap()
-        try await check(question: taskQuestion, picture: "window", path: "/v1/tasks/\(taskID)") {
+        try await check(question: taskQuestion, picture: "window", kind: .task) {
             tap(app.navigationBars.buttons["Mehr"].firstMatch)
             tap(app.buttons["Löschen"])
         }
@@ -92,11 +92,13 @@ final class DeleteConfirmationUITests: XCTestCase {
 
     // MARK: Helpers
 
+    private enum Kind { case project, task }
+
     private var projectQuestion: String { "Projekt „\(projectName)“ mit allen Unterprojekten und Aufgaben löschen?" }
     private var taskQuestion: String { "Aufgabe „\(title)“ samt Unteraufgaben endgültig löschen?" }
 
     /// Asks, cancels and finds everything still there (light and dark), then asks again and deletes.
-    private func check(question: String, picture: String, path: String, delete: () -> Void) async throws {
+    private func check(question: String, picture: String, kind: Kind, delete: () -> Void) async throws {
         let alert = app.alerts.firstMatch
         for look in ["light", "dark"] {
             try await helper("/appearance/\(look)")
@@ -104,8 +106,8 @@ final class DeleteConfirmationUITests: XCTestCase {
             let asked = alert.waitForExistence(timeout: 10)
             if !asked {
                 try await Task.sleep(for: .seconds(3))
-                let gone = try await status(path) == 404
-                XCTFail(gone ? "deleted without asking" : "no question")
+                let kept = try await exists(kind)
+                XCTFail(kept ? "no question" : "deleted without asking")
                 return
             }
             XCTAssertTrue(alert.staticTexts[question].exists || alert.label == question, "question: \(alert.debugDescription)")
@@ -114,20 +116,21 @@ final class DeleteConfirmationUITests: XCTestCase {
             tap(alert.buttons["Abbrechen"])
             XCTAssertTrue(alert.waitForNonExistence(timeout: 10), "question closed")
             try await Task.sleep(for: .seconds(2))
-            let kept = try await status(path)
-            XCTAssertEqual(kept, 200, "Abbrechen keeps it")
+            let kept = try await exists(kind)
+            XCTAssertTrue(kept, "Abbrechen keeps it")
             attach("\(picture)-\(look)-2-cancelled")
         }
         try await helper("/appearance/light")
         delete()
         XCTAssertTrue(alert.waitForExistence(timeout: 10), "question")
         tap(alert.buttons["Löschen"])
-        var code = 200
-        for _ in 0..<40 where code != 404 {
+        var left = true
+        for _ in 0..<40 where left {
             try await Task.sleep(for: .milliseconds(500))
-            code = try await status(path)
+            left = try await exists(kind)
         }
-        XCTAssertEqual(code, 404, "Löschen deletes")
+        XCTAssertFalse(left, "Löschen deletes")
+        try await Task.sleep(for: .seconds(1))
         attach("\(picture)-light-3-deleted")
     }
 
@@ -178,11 +181,18 @@ final class DeleteConfirmationUITests: XCTestCase {
         try await Task.sleep(for: .seconds(1))
     }
 
-    private func status(_ path: String) async throws -> Int {
-        var r = URLRequest(url: URL(string: server + path)!)
+    /// The server has no GET for a single project or task, so the lists are read.
+    private func exists(_ kind: Kind) async throws -> Bool {
+        let id = kind == .project ? projectID : taskID
+        var r = URLRequest(url: URL(string: server + (kind == .project ? "/v1/projects" : "/v1/tasks?projectID=\(projectID)"))!)
         r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        let (_, response) = try await URLSession.shared.data(for: r)
-        return (response as? HTTPURLResponse)?.statusCode ?? 0
+        let (data, response) = try await URLSession.shared.data(for: r)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        // The task list of a deleted project answers 404.
+        if code == 404 { return false }
+        XCTAssertEqual(code, 200, "list")
+        let items = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]], "list")
+        return items.contains { ($0["id"] as? String)?.caseInsensitiveCompare(id) == .orderedSame }
     }
 
     @discardableResult
