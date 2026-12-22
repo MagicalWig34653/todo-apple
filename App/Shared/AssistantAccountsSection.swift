@@ -1,12 +1,14 @@
 import SwiftUI
 import TodoCore
 
+#if DEBUG
 #Preview("Assistant accounts") {
     List { AssistantAccountsSection(model: .preview(accounts: ["Lino", "Vaty"], candidates: ["Mara"])) }
 }
 #Preview("Empty, Dark") {
     List { AssistantAccountsSection(model: .preview(accounts: [], candidates: ["Lino"])) }.preferredColorScheme(.dark)
 }
+#endif
 
 /// Settings of an administrator (card 5EFACBBD): who may use the assistant. Open requests stay on "Für dich".
 struct AssistantAccountsSection: View {
