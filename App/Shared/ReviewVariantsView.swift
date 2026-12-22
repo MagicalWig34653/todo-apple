@@ -61,20 +61,20 @@ private struct VariantFileTile: View {
             Button { Task { await open() } } label: {
                 HStack(spacing: Space.m) {
                     Image(systemName: file?.isPDF == true ? "doc.richtext" : "photo.badge.exclamationmark")
-                        .font(.title2).foregroundStyle(Color.brand).accessibilityHidden(true)
+                        .font(.title2).foregroundStyle(Color.brandText).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         if let file, file.isPDF {
                             Text(verbatim: file.filename).font(.subheadline.weight(.semibold))
                             FlowLayout(spacing: Space.xs) {
                                 if let pages { Text("files.pages \(pages)").foregroundStyle(Color.textSecondary) }
-                                Text("review.variants.openPdf").fontWeight(.semibold).foregroundStyle(Color.brand)
+                                Text("review.variants.openPdf").fontWeight(.semibold).foregroundStyle(Color.brandText)
                             }
                             .font(.caption)
                         } else if !looked {
                             Text(verbatim: label).font(.caption).foregroundStyle(Color.textSecondary)
                         } else {
                             Text("review.variants.noPreview \(label)").font(.caption).foregroundStyle(Color.textSecondary)
-                            Text("review.variants.openFile").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                            Text("review.variants.openFile").font(.caption.weight(.semibold)).foregroundStyle(Color.brandText)
                         }
                     }
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -148,8 +148,7 @@ private struct VariantCard: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.brand).foregroundStyle(Color.onBrand)
-            .controlSize(.large).tapTarget()
+            .buttonStyle(.primaryKey).tapTarget()
             .disabled(busy)
             .focused(focus, equals: variant.id)
             .accessibilityLabel(Text("review.variants.choose.a11y \(variant.name) \(variant.label)"))

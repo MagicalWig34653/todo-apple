@@ -48,8 +48,8 @@ struct SidebarList: View {
                 Section {
                     Button { actions.addTask() } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.brand)
-                            Text("task.add").font(.body.weight(.semibold)).foregroundStyle(Color.brand)
+                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.brandText)
+                            Text("task.add").font(.body.weight(.semibold)).foregroundStyle(Color.brandText)
                             Spacer()
                         }
                         .frame(minHeight: rowMinHeight)
@@ -65,7 +65,7 @@ struct SidebarList: View {
                     // The call screen is iOS-only for now: the entry stays visible on the Mac and says so (card 18ADA170).
                     Button { macPhoneInfo = true } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "phone.fill").foregroundStyle(Color.brand)
+                            Image(systemName: "phone.fill").foregroundStyle(Color.brandText)
                             Text("phone.button").font(.body.weight(.semibold))
                             Spacer()
                         }

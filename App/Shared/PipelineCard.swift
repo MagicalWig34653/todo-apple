@@ -90,7 +90,7 @@ struct PipelineCard: View {
                 Button { withAnimation { expanded.toggle() } } label: {
                     Text(expanded ? "pipeline.plan.showLess" : "pipeline.plan.showAll").font(.subheadline.weight(.semibold)).tapTarget()
                 }
-                .buttonStyle(.plain).foregroundStyle(Color.brand)
+                .buttonStyle(.plain).foregroundStyle(Color.brandText)
                 .accessibilityIdentifier("plan.expand")
             }
 
@@ -109,7 +109,7 @@ struct PipelineCard: View {
                 .accessibilityIdentifier("plan.changes.comment")
             AdaptiveStack(spacing: Space.s) {
                 Button { onDecide(.requestChanges, comment); asking = false; comment = "" } label: { Text("pipeline.plan.sendChanges") }
-                    .buttonStyle(.borderedProminent).tint(Color.chipPurple).controlSize(.large)
+                    .buttonStyle(.primaryKey)
                     .disabled(busy || comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityIdentifier("plan.changes.send")
                 Button("cancel") { asking = false }.buttonStyle(.bordered).controlSize(.large)
@@ -117,8 +117,7 @@ struct PipelineCard: View {
             }
         } else {
             let approve = Button { onDecide(.approve, nil) } label: { Label("pipeline.plan.approve", systemImage: "checkmark") }
-                .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.brand).foregroundStyle(Color.onBrand)
-                .controlSize(.large).disabled(busy).accessibilityIdentifier("plan.approve")
+                .buttonStyle(.primaryKey).disabled(busy).accessibilityIdentifier("plan.approve")
             let changes = Button { asking = true } label: { Label("pipeline.plan.changes", systemImage: "arrow.uturn.backward") }
                 .buttonStyle(.bordered).controlSize(.large).disabled(busy).accessibilityIdentifier("plan.changes")
             ViewThatFits(in: .horizontal) {

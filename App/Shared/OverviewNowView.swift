@@ -85,7 +85,7 @@ struct OverviewNowView: View {
             if model.loadFailed {
                 VStack(spacing: Space.m) {
                     EmptyState(symbol: "wifi.exclamationmark", title: "now.error")
-                    Button("now.retry") { Task { await model.refresh(app) } }.buttonStyle(.borderedProminent).tapTarget()
+                    Button("now.retry") { Task { await model.refresh(app) } }.buttonStyle(.primaryKey).tapTarget()
                 }
                 .frame(maxWidth: .infinity)
             } else {
@@ -296,7 +296,7 @@ private struct RunningRow: View {
                     }
                 }
                 if let percent = task.percent {
-                    ProgressView(value: Double(percent), total: 100).tint(LanePresentation.color("running"))
+                    ProgressView(value: Double(percent), total: 100).tint(.brand)
                         .accessibilityLabel(Text("now.progress \(percent)"))
                 }
                 note
@@ -391,7 +391,7 @@ private struct OpenItemRow: View {
             // Same destination for both: the task detail holds the answer field and the review decision.
             if isQuestion {
                 Button { open(item.taskID) } label: { Text("now.answer").frame(minHeight: TapTarget.minimum - Space.l) }
-                    .buttonStyle(.borderedProminent).tint(.brand)
+                    .buttonStyle(.primaryKey)
                     .accessibilityIdentifier("now.answer")
             } else {
                 Button { open(item.taskID) } label: { Text("now.look").frame(minHeight: TapTarget.minimum - Space.l) }

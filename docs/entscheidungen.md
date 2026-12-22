@@ -187,3 +187,12 @@
 - 22.12.2026 Wortlaut wie die Web-App: Projekt `projects.deleteConfirm`, Aufgabe auf allen Wegen `card.deleteConfirm` („samt Unteraufgaben endgültig“), nicht die kürzere Listenfrage der Web-App. Grund: ein Wortlaut, und der Server löscht Unteraufgaben wirklich mit.
 - 22.12.2026 Systemhinweis (`alert`) statt `confirmationDialog`. Grund: iPhone und iPad zeigen im Dialog kein „Abbrechen“ (siehe 08.12.).
 - 22.12.2026 Der Wisch-Knopf hat keine `destructive`-Rolle, nur rote Farbe. Grund: die Liste blendet die Zeile sonst schon vor der Antwort aus.
+
+## Geräte-Look der iPhone-App, erster Schritt (22.12.2026, Karte 622FE789, f-c1f56a88)
+
+- Farben (HITL 20:58): Akzent `#ff4f1f` für Sprechtaste, Fortschritt, Schalter, Auswahl und Fokus; Schrift darauf dunkel. Orange ist nie kleine Schrift: Verweise und Knopftexte sind in Textfarbe (`brandText`). Hauptknöpfe schwarz (hell) bzw. weiß (dunkel). Die App hatte keine eigene Akzentwahl (die gehört der Web-App); daran ändert sich nichts.
+- Status als Ampel mit den Werten `--ok`, `--warn`, `--bad` aus `web/src/lib/theme/tokens.css` (Stand Branch `brain/todolino-talk-key`): Grün fertig, Gelb in Arbeit/wartet/heute fällig, Rot zu spät/Fehler, Grau offen. Immer mit Wort oder Symbol.
+- Hellgrau ist Standard-Hell, Creme eine eigene Wahl (`colorScheme` `cream`, Server-Teil kommt mit dem Web). Grund: eine Einstellung für App und Web.
+- Sprechtaste (ab iOS 26 in `tabViewBottomAccessory`): Tippen startet das Gespräch wie bisher „Mit dem Brain sprechen“, Halten nimmt eine Sprachnachricht an #brain auf, Loslassen sendet, nach links wischen verwirft. Grund: beides bleibt an einer Stelle, kein zweiter Knopf. Im #brain-Bildschirm blendet sich die Zeile ab iOS 26.1 aus (dort gibt es das Mikrofon schon). Unter iOS 26 bleibt der bisherige Knopf über der Leiste.
+- Tagesanzeige „Heute x von y“: heute fällige Aufgaben (offen oder erledigt) plus überfällige offene.
+- Alle Tabs-Zahlen gelb mit dunkler Schrift (vorher rot bei blockierend); was blockiert, steht weiter in „Für dich“ und im VoiceOver-Text.

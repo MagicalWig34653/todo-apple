@@ -161,7 +161,7 @@ struct QuickAddSheet: View {
                         .accessibilityIdentifier("quickAddPreviewRepeat")
                 }
             }
-            .font(.footnote.weight(.medium)).foregroundStyle(Color.brand)
+            .font(.footnote.weight(.medium)).foregroundStyle(Color.brandText)
             .transition(.opacity)
         }
     }
@@ -180,7 +180,7 @@ struct QuickAddSheet: View {
             dueChip(preset.title, date: preset.date, icon: preset.icon)
         }
         Button { pickingDate = true } label: {
-            chip(icon: "calendar", text: customDueText, active: isCustomDue, tint: .brand)
+            chip(icon: "calendar", text: customDueText, active: isCustomDue, tint: .brandText)
         }
         .buttonStyle(.plain)
         .popover(isPresented: $pickingDate) {
@@ -205,7 +205,7 @@ struct QuickAddSheet: View {
             dueTouched = true
             due = active ? nil : date
         } label: {
-            chip(icon: icon, text: nil, key: key, active: active, tint: DueFormat.style(date).color == .secondary ? .brand : DueFormat.style(date).color)
+            chip(icon: icon, text: nil, key: key, active: active, tint: DueFormat.style(date).color == .secondary ? .brandText : DueFormat.style(date).color)
         }
         .buttonStyle(.plain)
     }
@@ -249,7 +249,7 @@ struct QuickAddSheet: View {
             }
         } label: {
             chip(icon: "tag", text: labelIDs.isEmpty ? nil : String(labelIDs.count), key: labelIDs.isEmpty ? "task.labels" : nil,
-                active: !labelIDs.isEmpty, tint: .brand)
+                active: !labelIDs.isEmpty, tint: .brandText)
         }
         .menuStyle(.button).buttonStyle(.plain)
     }

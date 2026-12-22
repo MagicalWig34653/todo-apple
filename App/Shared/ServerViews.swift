@@ -150,7 +150,7 @@ struct AgentsView: View {
                             Spacer()
                             if d.revokedAt != nil { Text("runner.revoked").foregroundStyle(Color.dueOverdue) }
                             else if !d.paired { Text("runner.unpaired").foregroundStyle(Color.priority(2)) }
-                            else if d.activeRunCount > 0 { Text("runner.active \(d.activeRunCount)").foregroundStyle(Color.brand) }
+                            else if d.activeRunCount > 0 { Text("runner.active \(d.activeRunCount)").foregroundStyle(Color.brandText) }
                             else { Text("runner.idle").foregroundStyle(Color.textSecondary) }
                         }
                         .font(.subheadline)
@@ -218,7 +218,7 @@ struct AgentsView: View {
 
     static func tint(_ state: String) -> Color {
         switch state {
-        case "succeeded": Color.dueToday
+        case "succeeded": Color.statusDone
         case "failed", "cancelled": Color.dueOverdue
         case "waiting_for_answer", "awaiting_review": Color.priority(2)
         case "running", "claimed": Color.brand

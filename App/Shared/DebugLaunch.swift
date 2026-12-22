@@ -380,7 +380,7 @@ enum DebugLaunch {
         func open(dark: Bool) async -> (NSHostingView<AnyView>, NSWindow) {
             // A real window with a hosting controller, so the sheet's title and its "Abbrechen"/"Sichern" items appear; the
             // window is never shown, so it is told to look active (accent colour in the switches, enabled title bar).
-            let view = AnyView(NewProjectSheet(parentID: nil).environment(model).tint(.brand)
+            let view = AnyView(NewProjectSheet(parentID: nil).environment(model).tint(.brandText)
                 .environment(\.controlActiveState, .key)
                 .environment(\.colorScheme, dark ? .dark : .light).preferredColorScheme(dark ? .dark : .light))
             let controller = NSHostingController(rootView: view)

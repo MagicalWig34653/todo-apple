@@ -124,7 +124,7 @@ struct ChatRefText: View {
     }
 
     private func chip(_ mark: String, _ title: String) -> some View {
-        Text(verbatim: "\(mark) \(title)").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand)
+        Text(verbatim: "\(mark) \(title)").font(.footnote.weight(.semibold)).foregroundStyle(Color.brandText)
             .padding(.horizontal, Space.s).padding(.vertical, 3).frame(minHeight: 26)
             .background(Color.brand.opacity(0.10), in: Capsule())
             .overlay(Capsule().inset(by: 0.5).stroke(Color.brand.opacity(0.55), lineWidth: 1))

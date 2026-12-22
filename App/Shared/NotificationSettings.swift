@@ -171,11 +171,11 @@ struct PushPrimerContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Label { Text("push.primer.title").font(.headline) } icon: { Image(systemName: "bell.badge").foregroundStyle(Color.brand) }
+            Label { Text("push.primer.title").font(.headline) } icon: { Image(systemName: "bell.badge").foregroundStyle(Color.brandText) }
                 .accessibilityAddTraits(.isHeader)
             Text("push.primer.message").font(.subheadline).foregroundStyle(Color.textSecondary)
             AdaptiveStack(spacing: Space.s) {
-                Button("push.primer.enable", action: enable).buttonStyle(.borderedProminent).tapTarget()
+                Button("push.primer.enable", action: enable).buttonStyle(.primaryKey).tapTarget()
                     .accessibilityIdentifier("push.primer.enable")
                 Button("push.primer.later", action: later).buttonStyle(.bordered).tapTarget()
                     .accessibilityIdentifier("push.primer.later")

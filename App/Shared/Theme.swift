@@ -13,8 +13,8 @@ extension Color {
     static let onBrand = Color("OnBrand")
     /// Secondary text with at least 4.5:1 contrast (the system secondary label is about 3.4:1 on white).
     static let textSecondary = Color("TextSecondary")
-    static let canvas = Color("Canvas")
-    static let canvasRaised = Color("CanvasRaised")
+    static var canvas: Color { Color(Tone.shared.cream ? "CanvasCream" : "Canvas") }
+    static var canvasRaised: Color { Color(Tone.shared.cream ? "CanvasRaisedCream" : "CanvasRaised") }
     static let hairline = Color("Hairline")
     static let dueOverdue = Color("DueOverdue")
     static let dueToday = Color("DueToday")
@@ -56,6 +56,20 @@ extension Color {
     static func warning() { HapticCenter.shared.fire(.warning) }
     static func tap() { HapticCenter.shared.fire(.impact(weight: .light)) }
     static func success() { HapticCenter.shared.fire(.success) }
+    /// Device look (card 622FE789). The system setting for haptics is respected by `sensoryFeedback` itself.
+    static func keyDown() { HapticCenter.shared.fire(.impact(flexibility: .rigid, intensity: 0.8)) }
+    static func keyUp() { HapticCenter.shared.fire(.impact(weight: .light, intensity: 0.5)) }
+    /// The detent of a dial: ticking something off.
+    static func check() { HapticCenter.shared.fire(.impact(flexibility: .rigid, intensity: 1)) }
+    static func talkStart() { HapticCenter.shared.fire(.impact(weight: .heavy, intensity: 1)) }
+    /// Double click: the message is on its way.
+    static func talkSent() {
+        HapticCenter.shared.fire(.impact(weight: .medium, intensity: 1))
+        Task {
+            try? await Task.sleep(for: .milliseconds(110))
+            HapticCenter.shared.fire(.impact(weight: .medium, intensity: 1))
+        }
+    }
 }
 
 private struct HapticHost: ViewModifier {
@@ -217,7 +231,7 @@ extension View {
     /// Call views and role requests: solid brand with `onBrand` text (at least 4.5:1 light and dark; the tinted
     /// `.bordered` style measured 3.2 to 4.3:1).
     func callButton() -> some View {
-        buttonStyle(.borderedProminent).tint(Color.brand).foregroundStyle(Color.onBrand)
+        buttonStyle(.primaryKey)
     }
 }
 

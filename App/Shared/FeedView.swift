@@ -175,7 +175,7 @@ struct FeedView: View {
                         Text("forYou.today.all")
                         Image(systemName: "chevron.right").font(.caption2.weight(.bold)).accessibilityHidden(true)
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brandText)
                     .tapTarget()
                 }
                 .buttonStyle(.plain)
@@ -340,7 +340,7 @@ struct AgentOverviewCard: View {
                             Text("forYou.openCommandCenter")
                             Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                         }
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brandText)
                     }
                     AdaptiveStack(spacing: Space.s) {
                         stat("running", count: summary.running, title: "cc.lane.running")
@@ -407,7 +407,7 @@ private struct RunningCardRow: View {
                     Spacer(minLength: Space.s)
                     Text(verbatim: "\(card.progress.percent) %").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Color.textSecondary)
                 }
-                ProgressView(value: Double(card.progress.percent), total: 100).tint(LanePresentation.color("running")).accessibilityHidden(true)
+                ProgressView(value: Double(card.progress.percent), total: 100).tint(.brand).accessibilityHidden(true)
                 if let note = card.latestUpdate?.text, !note.isEmpty {
                     MarkdownText(note).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(2).multilineTextAlignment(.leading)
                 }
@@ -429,8 +429,7 @@ private struct ActionStyle: ViewModifier {
     let primary: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if primary {
-            content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Color.brand)
-                .foregroundStyle(Color.onBrand)
+            content.buttonStyle(.primaryKey)
         } else {
             content.buttonStyle(AnswerChipStyle())
         }
@@ -506,7 +505,7 @@ private struct NeedsYouCard: View {
                     HStack(alignment: .bottom, spacing: Space.s) {
                         TextField(accessible: "cc.question.placeholder", text: $text, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...5)
                         Button { act(item.actions[0], text); text = "" } label: { Image(systemName: "paperplane.fill").tapTarget() }
-                            .buttonStyle(.borderedProminent).disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .buttonStyle(.primaryKey).disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .accessibilityLabel(Text("cc.question.send"))
                     }
                 } else {
@@ -604,7 +603,7 @@ private struct PostCard: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Button(action: open) {
                 HStack(alignment: .top, spacing: Space.s) {
-                    Image(systemName: symbol).font(.subheadline).foregroundStyle(Color.brand).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
+                    Image(systemName: symbol).font(.subheadline).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         (Text(verbatim: actor.isEmpty ? "" : actor + " ") + Text(title)).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                         if let text = post.text, !text.isEmpty { MarkdownText(text).font(.subheadline).multilineTextAlignment(.leading).lineLimit(3).truncationMode(.tail) }

@@ -358,7 +358,7 @@ struct UpdatesSection: View {
                 ForEach(cc.updates) { update in
                     Button { openTask(update) } label: {
                         HStack(alignment: .top, spacing: Space.m) {
-                            Image(systemName: CommandFormat.updateSymbol(update.kind)).foregroundStyle(Color.brand).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
+                            Image(systemName: CommandFormat.updateSymbol(update.kind)).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 HStack(spacing: Space.xs) {
                                     CommandFormat.updateKind(update.kind).fontWeight(.semibold)

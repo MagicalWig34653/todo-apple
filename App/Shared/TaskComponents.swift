@@ -189,11 +189,11 @@ struct CheckShape: Shape {
     }
 }
 
-/// Circular checkbox; the ring color is the priority, the fill tint grows with it. The tick draws itself on completion.
+/// Round check key; the rim colour is the priority. The key sinks in and the tick draws itself on completion.
 struct TaskCheckbox: View {
     let checked: Bool
     let priority: Int
-    var size: CGFloat = 24
+    var size: CGFloat = 28
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -206,18 +206,9 @@ struct TaskCheckbox: View {
     }
 
     var body: some View {
-        let color = Color.priority(priority)
         let size = diameter
         Button(action: action) {
-            ZStack {
-                Circle().fill(color.opacity(checked ? 1 : (priority > 0 ? 0.14 : 0.05)))
-                Circle().strokeBorder(color.opacity(checked ? 1 : 0.9), lineWidth: priority > 0 ? 2 : 1.6)
-                CheckShape()
-                    .trim(from: 0, to: checked ? 1 : 0)
-                    .stroke(Color.onBrand, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round, lineJoin: .round))
-            }
-            .frame(width: size, height: size)
-            .scaleEffect(checked ? 1.08 : 1.0)
+            CheckKeyFace(checked: checked, priority: priority, size: size)
             .frame(minWidth: TapTarget.minimum, minHeight: TapTarget.minimum)
             .contentShape(Rectangle())
         }
@@ -253,7 +244,6 @@ struct TaskRow: View {
             Button { model.path = [task] } label: { content }
                 .buttonStyle(.plain)
         }
-        .sensoryFeedback(.success, trigger: completing) { _, now in now }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: task.isDone ? "arrow.uturn.backward" : "checkmark") }.tint(Color.tileGreen)
         }
@@ -356,7 +346,7 @@ struct TaskRow: View {
             return
         }
         withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.35)) { completing = true }
-        Haptics.success()
+        Haptics.check()
         Task {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 450))
             model.setDone(task.id, true, undoManager: undoManager)

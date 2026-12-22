@@ -170,7 +170,10 @@ final class AppModel {
     var noticeKey: String?
     /// Account appearance (`/v1/me/preferences`, shared with the PWA); cached on the device so the app starts in it.
     var colorScheme: ColorSchemeChoice = ColorSchemeChoice(rawValue: UserDefaults.standard.string(forKey: "appearance.colorScheme") ?? "") ?? .system {
-        didSet { UserDefaults.standard.set(colorScheme.rawValue, forKey: "appearance.colorScheme") }
+        didSet {
+            UserDefaults.standard.set(colorScheme.rawValue, forKey: "appearance.colorScheme")
+            Tone.shared.cream = colorScheme == .cream
+        }
     }
 
     // Sync (local store + background sync; REST fallback if the server has no usable sync feed)

@@ -92,9 +92,9 @@ struct ProjectView: View {
             deployPlanID = request.planID; showDeploy = true; model.deployPlanRequest = nil
         }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }
-        .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brand) } }
+        .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brandText) } }
         .sheet(isPresented: $showDeploy, onDismiss: { deployPlanID = nil }) {
-            if let project { DeployTargetsSheet(project: project, planID: deployPlanID).id(deployPlanID).environment(model).tint(.brand) }
+            if let project { DeployTargetsSheet(project: project, planID: deployPlanID).id(deployPlanID).environment(model).tint(.brandText) }
         }
         .onChange(of: project?.name) { _, new in if !titleFocus { title = new ?? "" } }
         .refreshable { await model.reload() }
