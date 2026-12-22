@@ -125,6 +125,33 @@ final class AccountSwitchTests: XCTestCase {
         XCTAssertNil(hub.preferences)
     }
 
+    // MARK: Sign-out with unsent changes (card 0B4637C0)
+
+    func testSignOutAsksFirstWhileChangesAreUnsentAndCancelKeepsThem() async throws {
+        await signIn("anna")
+        _ = await app.createTask(projectID: UUID(), title: "Noch nicht gesendet")
+        XCTAssertEqual(app.unsentChanges, 1)
+        await app.requestLogout()
+        XCTAssertEqual(app.phase, .signedIn, "signed out without asking")
+        XCTAssertEqual(app.logoutPrompt, LogoutPrompt(unsent: 1, surface: .main))
+        app.logoutPrompt = nil  // "Abbrechen"
+        XCTAssertEqual(try tokens["a.invalid"]!.load(), "token-anna")
+        XCTAssertEqual(app.unsentChanges, 1)
+        XCTAssertTrue(app.tasks.contains { $0.title == "Noch nicht gesendet" })
+        await app.requestLogout(from: .settings)
+        XCTAssertEqual(app.logoutPrompt?.surface, .settings)
+        await app.logout()  // "Trotzdem abmelden"
+        XCTAssertEqual(app.phase, .signedOut)
+        XCTAssertNil(app.logoutPrompt)
+    }
+
+    func testSignOutWithoutUnsentChangesDoesNotAsk() async throws {
+        await signIn("anna")
+        await app.requestLogout()
+        XCTAssertNil(app.logoutPrompt)
+        XCTAssertEqual(app.phase, .signedOut)
+    }
+
     // MARK: Push and notification links
 
     func testSignOutRemovesTheNotificationsAndEndsTheSystemRegistration() async throws {
@@ -522,6 +549,7 @@ final class FakeServer: @unchecked Sendable {
             let id = lock.withLock { ids[account] ?? UUID() }
             return (200, #"{"id":"\#(id)","displayName":"\#(account)","isAdmin":false}"#)
         case "POST /v1/auth/logout": return (204, "")
+        case "POST /v1/sync/mutations": return (503, "{}")  // queued changes stay unsent
         case "GET /v1/sync/changes" where hasSyncFeed: return (200, #"{"changes":[],"cursor":"c1","hasMore":false}"#)
         case "GET /v1/projects", "GET /v1/tasks", "GET /v1/teams", "GET /v1/team-invitations": return (200, "[]")
         case "GET /v1/system-status": return (200, #"{"items":[{"source":"\#(account)","reportedAt":"\#(now)","status":{}}],"now":"\#(now)"}"#)
