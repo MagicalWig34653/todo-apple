@@ -77,6 +77,30 @@ final class AssistantAccountsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["settings.assistant.add"].waitForExistence(timeout: 20))
     }
 
+    func testLoadingShowsPlaceholderRowsUntilTheAccountsArrive() throws {
+        try setRules(["assistant-access": ["delay": 45]])
+        let app = openSettings(seed.anna)
+        let loading = app.descendants(matching: .any)["settings.assistant.loading"].firstMatch
+        scroll(app, to: loading)
+        XCTAssertTrue(app.staticTexts["Assistent"].exists, "the heading is there while loading")
+        XCTAssertFalse(app.staticTexts["Noch keine Konten eingetragen."].exists, "not loaded is not empty")
+        try shot(app, "7-laden")
+        XCTAssertTrue(app.buttons["settings.assistant.add"].waitForExistence(timeout: 60), "the list replaces the placeholder")
+        XCTAssertFalse(loading.exists)
+    }
+
+    /// "Erneut laden" shows that something is happening.
+    func testReloadingShowsPlaceholderRows() throws {
+        try setRules(["assistant-access": ["status": 500]])
+        let app = openSettings(seed.anna)
+        let reload = app.buttons["settings.assistant.reload"]
+        scroll(app, to: reload)
+        try setRules(["assistant-access": ["delay": 15]])
+        reload.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["settings.assistant.loading"].firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["settings.assistant.add"].waitForExistence(timeout: 30))
+    }
+
     func testSomebodyWhoIsNoAdministratorSeesNoList() throws {
         let app = openSettings(seed.bert)
         scroll(app, to: app.buttons["settings.runner.pair"])

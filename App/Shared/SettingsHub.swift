@@ -31,6 +31,7 @@ final class SettingsHubModel {
     /// Active accounts that can still be added.
     var assistantCandidates: [AdminAccount] = []
     var assistantAccountsFailed = false
+    var assistantAccountsLoading = false
     /// What the last change did, shown next to the list.
     var assistantNote: String?
     /// Open sheets of the groups sections (`ProjectGroupsSheets` on the host).
@@ -61,6 +62,8 @@ final class SettingsHubModel {
         async let p = try? client.preferences()
         async let g = try? client.projectGroups()
         async let m = try? client.brainMandates()
+        // Next to the others, so its placeholder does not wait for them.
+        async let assistant: Void = loadAssistantAccounts(app)
         let (keys, sessions, connections, prefs) = await (k, s, c, p)
         let (groups, mandates) = await (g, m)
         guard generation == app.sessionGeneration else { return }
@@ -73,7 +76,7 @@ final class SettingsHubModel {
         let allowList: DeployAllowList? = app.user?.isAdmin == true ? try? await client.deployAllowList() : nil
         guard generation == app.sessionGeneration else { return }
         deployAllowList = allowList
-        await loadAssistantAccounts(app)
+        await assistant
         guard generation == app.sessionGeneration else { return }
         loaded = true
     }
@@ -82,6 +85,8 @@ final class SettingsHubModel {
     func loadAssistantAccounts(_ app: AppModel) async {
         guard let client = app.client, app.user?.isAdmin == true else { return }
         let generation = app.sessionGeneration
+        assistantAccountsLoading = true
+        defer { assistantAccountsLoading = false }
         do {
             async let list = client.assistantAccounts()
             async let all = client.adminAccounts()
@@ -323,7 +328,7 @@ struct SettingsHubSections: View {
             Button("ok") {}
         }
 
-        if model.assistantAccounts != nil || model.assistantAccountsFailed { AssistantAccountsSection(model: model) }
+        if model.assistantAccounts != nil || model.assistantAccountsFailed || model.assistantAccountsLoading { AssistantAccountsSection(model: model) }
 
         if let list = model.deployAllowList { DeployAllowListSection(list: list) }
     }

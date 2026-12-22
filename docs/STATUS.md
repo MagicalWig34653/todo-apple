@@ -5,9 +5,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 
 - Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
-- Tests: `AssistantAccountsTests` (4, erst rot in 66dc9da), `AssistantAccountsUITests` (3, hell und dunkel, echtes lokales Backend über `scripts/ui-tests-assignments.sh` mit `TODO_ASSIGN_ONLY=AssistantAccountsUITests`).
+- Tests: `AssistantAccountsTests` (4, erst rot in ac66920), `AssistantAccountsUITests` (3, hell und dunkel, echtes lokales Backend über `scripts/ui-tests-assignments.sh` mit `TODO_ASSIGN_ONLY=AssistantAccountsUITests`).
 - Geprüft auf `34982f3`: TodoCore 922 Tests, 52 übersprungen, 0 Fehler; `DeployCompareMacTests` 10/0 (ad hoc signiert); CI „Runner“ grün. Mac-, iPad-Ansicht nicht angesehen. TestFlight-Build 90 archiviert, Upload wartet auf die Bildsichtung.
 - Lokal nötig: ein Backend-Binary ab 07.12. (`TODO_BACKEND_BIN`); der Haupt-Checkout steht auf 03.12. und kennt den Assistenten nicht.
+
+Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut laden“ stehen Überschrift und Platzhalterzeilen; die Konten laden neben den übrigen Einstellungen. UI-Tests 5/5 hell und dunkel. Auf einem Server ohne Assistenten verschwindet der Platzhalter nach der Antwort wieder (nur Administratoren).
 
 ## 20.12.2026 – Nachbesserung nach Abnahme (7BB1167B, 6A354909, f-5d5e620f)
 - Rollenanfrage: „vergeben“ gefüllt mit `onBrand`-Schrift (hell 5,7 : 1, dunkel 6,3 : 1), „Ablehnen“ grau mit Textfarbe (15,9 bzw. 9,9 : 1); bei größter Schrift abgerundete Flächen in voller Breite statt Oval. Hinweis „nicht mehr offen“ sagt, dass die Anfrage entschieden oder hinfällig ist. Neuer Test für die größte Schrift.
