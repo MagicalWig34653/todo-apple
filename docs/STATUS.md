@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Neues Logo B2 (`AB57FEDE`, f-c052435c)
+
+- App-Symbol aus `App/Icon/Assets.xcassets` (ein Bild je Größe, bis 64 px einreihig), Logo auf dem Anmeldebildschirm. Quelle: Hauptrepo `design/icon/apple`; das Icon-Composer-Paket ist entfernt.
+- `scripts/check-icon.py` rot (774d034), dann 0 Fehler; iOS- und Mac-Build ok; Home-Bildschirm und Anmeldung im Simulator hell/dunkel angesehen.
+- Offen: echtes Gerät, Watch-Oberfläche.
+
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 
 - Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
