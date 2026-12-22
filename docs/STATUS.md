@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
+
+- `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
+- Tests: `QuickAddDuePresetsMacTests` (rot 3b25b7b), `QuickAddPreviewUITests/testNextWeekPreset` (rot f0a0da5; Durchlauf bis „Demnächst“, hell, dunkel, größte Schrift).
+- Nebenfund, nicht geändert: Der gewählte Chip „Wochenende“/„Nächste Woche“ ist nur grau hinterlegt (`DueStyle.later` = `textSecondary`, der Vergleich mit `.secondary` in `QuickAddSheet.dueChip` greift nicht).
+
 ## 22.12.2026 – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d)
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.

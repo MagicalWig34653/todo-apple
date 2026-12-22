@@ -166,19 +166,19 @@ struct QuickAddSheet: View {
         }
     }
 
-    /// Due chips: one scrolling row, or a column from the accessibility sizes on so no chip is cut off.
+    /// Due chips: wrapping rows, or a column from the accessibility sizes on, so no chip is cut off.
     @ViewBuilder private var dueChips: some View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: Space.s) { dueChipItems }
         } else {
-            ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: Space.s) { dueChipItems } }
+            FlowLayout(spacing: Space.s) { dueChipItems }
         }
     }
 
     @ViewBuilder private var dueChipItems: some View {
-        dueChip("due.today", date: DueFormat.today(), icon: "sun.max")
-        dueChip("due.tomorrow", date: DueFormat.tomorrow(), icon: "sunrise")
-        dueChip("due.weekend", date: DueFormat.weekend(), icon: "sofa")
+        ForEach(DuePreset.allCases) { preset in
+            dueChip(preset.title, date: preset.date, icon: preset.icon)
+        }
         Button { pickingDate = true } label: {
             chip(icon: "calendar", text: customDueText, active: isCustomDue, tint: .brand)
         }
@@ -193,7 +193,7 @@ struct QuickAddSheet: View {
 
     private var isCustomDue: Bool {
         guard let due else { return false }
-        return ![DueFormat.today(), DueFormat.tomorrow(), DueFormat.weekend()].contains { Calendar.current.isDate($0, inSameDayAs: due) }
+        return !DuePreset.allCases.contains { Calendar.current.isDate($0.date, inSameDayAs: due) }
     }
 
     private var customDueText: String { isCustomDue ? DueFormat.text(due!) : String(localized: "due.pick") }
