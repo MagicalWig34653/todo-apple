@@ -20,7 +20,9 @@
 ]
 
 = Todolino: Aufgabe über „Teilen“ anlegen
-Du bist in Safari, Mail, Fotos oder Dateien, tippst auf *Teilen → Todolino → Speichern* und die Aufgabe ist da, mit Link, Text, Fotos und Dateien. iPhone, iPad und Mac.
+Du bist in Safari, Fotos, Dateien oder bei einem Mail-Anhang, tippst auf *Teilen → Todolino → Speichern* und die Aufgabe ist da, mit Link, Text, Fotos und Dateien. iPhone, iPad und Mac.
+
+#block(width: 100%, fill: rgb("#fff2da"), inset: 8pt, radius: 4pt)[*Wichtig bei Mail:* Eine _ganze_ E-Mail lässt sich auf iPhone und iPad nach unserer Recherche *nicht* teilen (am Gerät noch nicht nachgeprüft). Es geht mit markiertem Text oder einem Anhang. Am Mac planen wir dieselben zwei Wege; ob Mail dort eine ganze Nachricht teilen lässt, ist ebenfalls nicht geprüft.]
 
 #grid(columns: (1.35fr, 1fr), column-gutter: 14pt)[
   == Deine Entscheidung
@@ -31,7 +33,7 @@ Du bist in Safari, Mail, Fotos oder Dateien, tippst auf *Teilen → Todolino →
   - *B:* nur Fotos und PDF wie heute. Schneller fertig; bei anderen Dateien steht „Diese Dateiart geht nicht“.
 
   *Frage 2 – Wie speichern?*
-  - *A (Empfehlung):* kurzes Formular, alles vorausgefüllt, ein Tipp auf „Speichern“.
+  - *A (Empfehlung):* kurzes Formular, Titel und Anhang schon ausgefüllt, ein Tipp auf „Speichern“.
   - *B:* sofort in den Eingang, ohne Formular (Bild auf Seite 3).
 
   *Frage 3 – Wie groß darf eine Datei sein?*
@@ -45,7 +47,8 @@ Du bist in Safari, Mail, Fotos oder Dateien, tippst auf *Teilen → Todolino →
   + „Speichern“. Fertig, du bleibst in der App, aus der du kamst.
 
   == Ohne Frage, so vorgesehen
-  - Projekt ist „Eingang“, wie beim schnellen Anlegen in der App.
+  - Projekt ist „Eingang“, *kein Datum*, keine Priorität, wie beim allgemeinen Anlegen in der App (bei A änderbar, bei B erst später).
+  - Die Notiz ist leer; nur markierter Text und der Link kommen von selbst mit.
   - Kein Netz: nichts geht verloren, gesendet wird später.
   - Beim ersten Mal muss man Todolino im Teilen-Menü eventuell unter „Mehr“ (iPhone, iPad) oder in den Systemeinstellungen (Mac) einschalten.
 ]
@@ -64,48 +67,51 @@ Du bist in Safari, Mail, Fotos oder Dateien, tippst auf *Teilen → Todolino →
 #table(columns: (auto, 1fr, 1fr),
   [], [*A · Formular*], [*B · sofort*],
   [Tipps], [drei (Teilen, Todolino, Speichern)], [zwei (Teilen, Todolino)],
-  [Projekt, Datum, Notiz], [gleich beim Teilen], [erst später in der App],
+  [Projekt, Datum, Notiz], [gleich beim Teilen], [erst später in der App (ohne Datum)],
   [Versehentlich geteilt], [„Abbrechen“], [„Rückgängig“, nur wenige Sekunden])
 #check[Willst du beim Teilen noch etwas einstellen (A) oder nur schnell ablegen (B)?]
 
 #pagebreak()
 #page-title[Fotos, Dateien und Größenlimit][iPhone · aus Fotos, Dateien oder einem Mail-Anhang]
-#row(shot("files-light", "2 Fotos und 1 PDF, hell"), shot("files-dark", "dunkel"), shot("toolarge-light", "Eine Datei ist zu groß, hell"), shot("toolarge-dark", "dunkel"))
+#row(shot("files-light", "Aus Dateien: 2 Fotos und 1 PDF, hell"), shot("files-dark", "dunkel"), shot("toolarge-light", "Eine Datei ist zu groß, hell"), shot("toolarge-dark", "dunkel"))
 #v(4pt)
-- Das Kreuz am Bild nimmt eine Datei wieder heraus. Höchstens 10 Dateien auf einmal, je Datei höchstens 10 MB (Frage 3).
+- Das Kreuz an jedem Bild und jeder Datei nimmt sie wieder heraus. Höchstens 10 Dateien auf einmal, je Datei höchstens 10 MB (Frage 3).
 - Zu große Fotos werden still verkleinert. Zu große Dateien werden benannt; die Aufgabe und alles andere wird trotzdem gespeichert.
 - Videos sind fast immer zu groß und bekommen dieselbe Meldung. Bei Frage 1 = B steht dort bei Word und Co. „Diese Dateiart geht nicht“.
 #check[Ist klar, was gespeichert wird und was nicht?]
 
 #pagebreak()
-#page-title[Senden und Fehler][iPhone · oben hell, unten dunkel]
-#for mode in ("light", "dark") {
-  row(..(("reading", "Inhalt wird gelesen"), ("empty", "Nichts Verwertbares"), ("sending", "Große Dateien"), ("norights", "Kein Schreibrecht"), ("failed", "Eine Datei kam nicht an"), ("login", "Nicht angemeldet")).map(x => shot(x.at(0) + "-" + mode, x.at(1) + if mode == "dark" { ", dunkel" } else { "" }, height: 65mm)))
-}
-#check[Verstehst du jede Meldung und weißt, was zu tun ist?]
+#page-title[Senden, Fehler und ohne Netz (hell)][iPhone · das Teilen-Fenster, groß ausgeschnitten · „In Todolino“ zeigt die App]
+#let states = (("reading", "Inhalt wird gelesen"), ("empty", "Nichts zum Übernehmen"), ("sending", "Dateien werden gesendet"), ("norights", "Kein Schreibrecht"), ("failed", "Eine Datei kam nicht an"), ("login", "Nicht oder nicht mehr angemeldet"), ("offline", "Ohne Netz"), ("waiting", "In Todolino: wartet auf Netz"), ("rejected", "In Todolino: vom Server abgelehnt"))
+#grid(columns: 5 * (1fr,), column-gutter: 5pt, row-gutter: 8pt, ..states.map(x => shot(x.at(0) + "-light", x.at(1), height: 64mm)))
+Ohne Netz wird alles auf dem Gerät aufgehoben und gesendet, *sobald du Todolino das nächste Mal mit Netz öffnest*, nicht von allein im Hintergrund. „Verwerfen“ fragt einmal nach.
+#check[Verstehst du jede Meldung und weißt, was zu tun ist? Reicht dir „wird beim nächsten Öffnen gesendet“?]
 
 #pagebreak()
-#page-title[Ohne Netz][iPhone · beim Teilen und später in Todolino]
-#row(shot("offline-light", "Beim Teilen, hell"), shot("offline-dark", "dunkel"), shot("waiting-light", "In Todolino unter „Heute“, hell"), shot("waiting-dark", "dunkel"))
-#v(4pt)
-Die Aufgabe wird auf dem Gerät aufgehoben, auch mit Fotos und Dateien. Gesendet wird, *sobald du Todolino das nächste Mal mit Netz öffnest* – nicht von allein im Hintergrund, das erlaubt iOS nicht zuverlässig. „Verwerfen“ fragt einmal nach. Ohne Netz und zu große Datei: gleiche Meldung wie mit Netz.
-#check[Reicht dir „wird beim nächsten Öffnen gesendet“?]
+#page-title[Senden, Fehler und ohne Netz (dunkel)][iPhone · das Teilen-Fenster, groß ausgeschnitten · „In Todolino“ zeigt die App]
+#let states = (("reading", "Inhalt wird gelesen"), ("empty", "Nichts zum Übernehmen"), ("sending", "Dateien werden gesendet"), ("norights", "Kein Schreibrecht"), ("failed", "Eine Datei kam nicht an"), ("login", "Nicht oder nicht mehr angemeldet"), ("offline", "Ohne Netz"), ("waiting", "In Todolino: wartet auf Netz"), ("rejected", "In Todolino: vom Server abgelehnt"))
+#grid(columns: 5 * (1fr,), column-gutter: 5pt, row-gutter: 8pt, ..states.map(x => shot(x.at(0) + "-dark", x.at(1), height: 64mm)))
+#check[Ist alles auch dunkel gut lesbar?]
 
 #pagebreak()
-#page-title[iPad][iPad · Beispiel Mail-Anhang · Formular als Fenster in der Mitte]
-#row(shot("ipad-light", "hell", height: 92mm), shot("ipad-dark", "dunkel", height: 92mm))
-#v(6pt)
-#check[Passt das mittige Fenster? Fehler, Größenlimit und „ohne Netz“ verhalten sich wie auf dem iPhone.]
-
-== Was Mail hergibt
-Die Mail-App auf iPhone und iPad hat für eine *ganze* Nachricht keinen „Teilen“-Knopf (Stand unserer Recherche, am Gerät noch nicht nachgeprüft). Es geht: markierten Text teilen, oder einen Anhang gedrückt halten und teilen. Todolino kann daran nichts ändern.
+#page-title[iPad][iPad · Beispiel Anhang in Mail · erst „Teilen“, dann das Formular in der Mitte]
+#row(shot("ipad-share-light", "1. Anhang teilen, „Todolino“ wählen, hell", height: 67mm), shot("ipad-light", "2. Prüfen, „Speichern“, hell", height: 67mm))
+#row(shot("ipad-share-dark", "1. dunkel", height: 67mm), shot("ipad-dark", "2. dunkel", height: 67mm))
+#check[Passt der Weg am iPad? Fehler und „ohne Netz“ sehen wie auf dem iPhone aus.]
 
 #pagebreak()
 #page-title[Mac][Mac · Beispiel Safari · Teilen-Knopf in der Werkzeugleiste]
-#row(shot("mac-menu-light", "1. Teilen → Todolino, hell", height: 68mm), shot("mac-form-light", "2. Prüfen, Speichern (Befehl + Eingabe), hell", height: 68mm))
+#row(shot("mac-menu-light", "1. Teilen → Todolino, hell", height: 64mm), shot("mac-form-light", "2. Prüfen, Speichern (Befehl + Eingabe), hell", height: 64mm))
 #v(4pt)
-#row(shot("mac-menu-dark", "1. dunkel", height: 68mm), shot("mac-form-dark", "2. dunkel", height: 68mm))
-#check[Ist der Weg am Mac so, wie du ihn erwartest? Fotos und Dateien teilst du auch aus dem Finder (Rechtsklick → Teilen).]
+#row(shot("mac-menu-dark", "1. dunkel", height: 64mm), shot("mac-form-dark", "2. dunkel", height: 64mm))
+#check[Ist der Weg am Mac so, wie du ihn erwartest?]
+
+#pagebreak()
+#page-title[Mac: Dateien, Fehler, ohne Netz][Mac · das Teilen-Fenster · Fotos und Dateien auch aus dem Finder (Rechtsklick → Teilen)]
+#for mode in ("light", "dark") {
+  row(..(("mac-files", "Fotos und Dateien, eine zu groß"), ("mac-failed", "Eine Datei kam nicht an"), ("mac-offline", "Ohne Netz")).map(x => shot(x.at(0) + "-" + mode, x.at(1) + if mode == "dark" { ", dunkel" } else { ", hell" }, height: 70mm)))
+}
+#check[Gleiche Meldungen wie am iPhone. Die übrigen Zustände (Seite 5) gelten am Mac wortgleich.]
 
 #pagebreak()
 = Was aus welcher App ankommt
@@ -115,18 +121,19 @@ Die Mail-App auf iPhone und iPad hat für eine *ganze* Nachricht keinen „Teile
   [Markierter Text (jede App)], [erste Zeile], [ganzer Text],
   [Nur ein Link], [Name der Website], [Link],
   [Fotos], [„Foto vom 22.12.“ bzw. „3 Fotos vom 22.12.“], [Fotos als Anhänge (HEIC wird zu JPEG)],
-  [Dateien, Finder, Mail-Anhang], [Dateiname], [Datei als Anhang],
+  [Eine Datei oder ein Mail-Anhang], [Dateiname ohne Endung], [Datei als Anhang],
+  [Mehrere Dateien oder Dateien mit Fotos], [„3 Dateien vom 22.12.“], [alle als Anhänge],
 )
 Jeden Titel kann man vor dem Speichern ändern. Der Link steht in der Beschreibung und ist antippbar.
 
 == Alle Zustände auf einen Blick
 #table(columns: (auto, 1fr),
   [Inhalt wird gelesen], [Platzhalterzeilen in Form des Formulars, „Speichern“ noch grau],
-  [Leer (nichts Verwertbares)], [„Das kann Todolino nicht übernehmen.“ + „Schließen“],
+  [Leer (nichts Verwertbares)], [„Nichts zum Übernehmen“: sagt, was fehlt und was geht (markieren oder Datei selbst teilen)],
   [Titel gelöscht], [„Speichern“ grau],
-  [Kein Schreibrecht im gewählten Projekt], [„In diesem Projekt darfst du nichts anlegen. Wähle ein anderes.“],
-  [Server lehnt ab / nicht erreichbar], [wie „ohne Netz“: aufgehoben, später gesendet; bei Ablehnung mit Grund unter „wartet“],
-  [Anmeldung abgelaufen], [aufgehoben, „Bitte in Todolino neu anmelden“],
+  [Kein Schreibrecht im gewählten Projekt], [„In „Verein“ darfst du nichts anlegen. Wähle ein anderes Projekt.“],
+  [Server lehnt ab / nicht erreichbar], [nicht erreichbar: wie „ohne Netz“. Abgelehnt: bleibt in Todolino mit Grund, „In anderes Projekt legen“ oder „Verwerfen“],
+  [Nicht oder nicht mehr angemeldet], [aufgehoben, „Gemerkt, bitte anmelden“; nach der Anmeldung gesendet],
 )
 
 == Nicht enthalten
@@ -137,7 +144,7 @@ Ganze E-Mails weiterleiten (eigenes Thema), Teilen auf Android oder in der Web-A
 == Bausteine
 - Zwei Share-Extensions (iOS/iPadOS, macOS) in `project.yml`; eine gemeinsame SwiftUI-Ansicht, Felder und Chips aus `QuickAddSheet`. `NSExtensionActivationRule`: Text, URL, Bilder, Dateien (max. 10). Safari: JavaScript-Vorverarbeitung für Titel und Markierung.
 - App Group (iOS neu; macOS zusätzlich zur Watchdog-Gruppe) für Postfach und Projektliste; Keychain-Zugriffsgruppe, bestehendes Token einmalig umziehen. Profile neu erzeugen.
-- *Postfach zuerst:* Die Extension schreibt jedes Teilen als Paket (JSON + Dateien, Server und Konto) in die App Group und sendet erst dann. Erfolg löscht das Paket; sonst sendet die App beim Start/Vordergrund. Abmelden bzw. Kontowechsel: Pakete nur an ihr Konto, beim Abmelden nach Rückfrage löschen.
+- *Postfach zuerst:* Die Extension schreibt jedes Teilen als Paket (JSON + Dateien, Server und Konto) in die App Group und sendet erst dann. Erfolg löscht das Paket; sonst sendet die App beim Start/Vordergrund. Abmelden bzw. Kontowechsel: Pakete nur an ihr Konto, beim Abmelden nach Rückfrage löschen. Ohne Anmeldung angelegte Pakete haben noch kein Konto: nach der Anmeldung in der Warteliste zeigen und vor dem Senden bestätigen lassen; Projekt „Eingang“.
 - *Keine Dopplungen:* Aufgaben-ID vom Client (`SyncEngine.createTask(id:)`). Vor jedem erneuten Upload Anhangsliste der Aufgabe per Prüfsumme abgleichen. App und Extension senden nie gleichzeitig dasselbe Paket (Datei-Sperre).
 - Speicher: Extensions haben wenig RAM; Bilder einzeln mit ImageIO verkleinern, Dateien nicht komplett doppelt halten.
 == Server (nur bei Frage 1 = A)

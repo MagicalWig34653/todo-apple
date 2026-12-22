@@ -184,3 +184,4 @@
 - Offen bei Lino (Empfehlung jeweils zuerst): alle Dateiarten oder nur Fotos/PDF; kurzes Formular oder sofort speichern; 10 MB oder 25 MB je Datei.
 - Vorschlag: Jedes Teilen wird zuerst in der App Group abgelegt und dann gesendet; ohne Netz sendet die App beim nächsten Öffnen. Grund: Anhänge haben heute keine Offline-Warteschlange, und iOS sendet im Hintergrund nicht zuverlässig. Aufgaben-ID vom Client gegen Dopplungen.
 - Vorschlag: Standardprojekt „Eingang“ wie beim schnellen Anlegen. Grund: keine zweite Regel.
+- Nachbesserung nach Abnahme (22.12.): Beim Teilen ist kein Datum vorbelegt und die Notiz leer. Grund: wie beim allgemeinen Anlegen in der App (`dueDate: nil`). Nach dem Anlegen gibt es beim Senden und bei fehlender Datei kein „Abbrechen“ mehr. Nicht oder nicht mehr angemeldet: das Geteilte wird in beiden Fällen aufgehoben.

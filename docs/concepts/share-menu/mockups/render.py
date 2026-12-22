@@ -51,6 +51,9 @@ body{font-family:-apple-system,system-ui;-webkit-font-smoothing:antialiased;back
 .web{padding:6px 22px}.web h1{font-size:27px;line-height:1.15;margin:12px 0}
 .urlbar{background:var(--raised);border-radius:12px;padding:9px;text-align:center;font-size:15px;margin:0 16px}
 .bar{position:absolute;bottom:0;left:0;right:0;height:74px;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;background:var(--bg);color:#0a7aff;font-size:24px}
+.panel{width:390px;height:560px;border-radius:30px;border:2px solid #77777c;background:var(--sheet);padding:0 16px;font-size:20px}
+.panel .nav,.panel .dim,.panel .btn{font-size:20px}.panel .title,.macpanel .title{font-size:25px}.panel .banner,.macpanel .banner{font-size:18px}.panel .foot,.macpanel .foot{font-size:18px}.panel .small,.macpanel .small{font-size:16px}.panel .chip,.macpanel .chip{font-size:17px;padding:7px 11px}.macpanel .mbtns{font-size:18px;white-space:nowrap}
+.macpanel{width:470px;height:660px;border-radius:16px;border:2px solid #77777c;background:var(--sheet);padding:16px 22px;font-size:19px}
 .pad{width:1024px;height:720px;border-radius:30px;border:12px solid #0b0b0c;box-shadow:0 0 0 2px #77777c}
 .form{position:absolute;left:252px;top:62px;width:496px;background:var(--sheet);border-radius:22px;padding:4px 22px 16px;box-shadow:0 18px 60px rgba(0,0,0,.35)}
 .win{width:1080px;height:660px;border-radius:14px;border:1px solid #77777c}
@@ -102,71 +105,124 @@ def linkcard():
             '<div class="small dim">stadtwerke.example/heizung/wartung</div></div></div>')
 
 
-CHIPS = '<div class="chips"><span class="chip on">☀︎ Heute</span><span class="chip">Morgen</span><span class="chip">Datum</span><span class="chip">⚑ Priorität</span></div>'
+CHIPS = ('<div class="chips"><span class="chip">Heute</span><span class="chip">Morgen</span><span class="chip">Wochenende</span>'
+         '<span class="chip">Datum</span><span class="chip">⚑ Priorität</span><span class="chip">Labels</span></div>')
 PROJECT = '<div class="row"><span>Projekt</span><span><span style="color:#e0578f">●</span> Eingang ⌄</span></div>'
+REMOVE = '<span style="margin-left:auto;width:26px;height:26px;border-radius:13px;background:rgba(0,0,0,.65);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;flex:none">✕</span>'
+PDF = ('<div class="link"><div class="ic">PDF</div><div><div class="b foot">Angebot-Dachrinne.pdf</div><div class="small dim">240 KB</div></div>'
+       + REMOVE + '</div>')
 FILES = (f'<div class="thumbs"><div class="thumb">{RADIATOR}<div class="x">✕</div></div><div class="thumb">{METER}<div class="x">✕</div></div></div>'
-         '<div class="link"><div class="ic">PDF</div><div><div class="b foot">Angebot-Dachrinne.pdf</div><div class="small dim">240 KB</div></div></div>')
+         + PDF)
+THREE = "3 Dateien vom 22.12."
 
 
-def form_a(extra=None, title="Heizungswartung: Termine für 2027", note="Termin vor März buchen", chips=CHIPS, save="Speichern"):
-    return (nav(save) + f'<div class="title">{title}</div><div class="note">{note}</div>'
+def form_a(extra=None, title="Heizungswartung: Termine für 2027", note="", chips=CHIPS, save="Speichern"):
+    note = f'<div class="note">{note}</div>' if note else '<div class="note dim">Notiz hinzufügen</div>'
+    return (nav(save) + f'<div class="title">{title}</div>' + note
             + (extra if extra is not None else linkcard()) + chips + PROJECT)
 
 
-def share_system():
+def share_system(head=None):
     apps = [("#34c759", "💬", "Nachrichten"), ("#0a7aff", "✉︎", "Mail"), ("#bd3529", "✓", "Todolino"), ("#f5a623", "📝", "Notizen")]
     icons = "".join(
         f'<div class="app{" hl" if n == "Todolino" else ""}"><div class="appicon" style="background:{c}">{g}</div>{n}</div>'
         for c, g, n in apps)
-    return (f'<div class="link"><div class="ic">🔗</div><div><div class="b foot">Heizungswartung: Termine für 2027</div>'
-            f'<div class="small dim">stadtwerke.example</div></div></div><div class="apps">{icons}</div>'
+    web = head is None
+    head = head or ('<div class="link"><div class="ic">🔗</div><div><div class="b foot">Heizungswartung: Termine für 2027</div>'
+                    '<div class="small dim">stadtwerke.example</div></div></div>')
+    second = "Zur Leseliste hinzufügen" if web else "In Dateien sichern"
+    return (head + f'<div class="apps">{icons}</div>'
             '<div class="link" style="justify-content:space-between"><span>Kopieren</span><span>⧉</span></div>'
-            '<div class="link" style="justify-content:space-between"><span>Zur Leseliste hinzufügen</span><span>👓</span></div>')
+            f'<div class="link" style="justify-content:space-between"><span>{second}</span><span>＋</span></div>')
 
 
 SAFARI_BAR = '<div class="bar"><span>‹</span><span>›</span><span class="hl">⬆︎</span><span>📖</span><span>⧉</span></div>'
+
+def panel(body):
+    """A cropped sheet without the phone frame, so that the message stays readable in the PDF."""
+    return f'<div class="device panel"><div class="grab"></div>{body}</div>'
+
+
+def message(icon, title, text, button):
+    return (f'<div class="center"><div class="big">{icon}</div><div class="title">{title}</div><p class="dim">{text}</p></div>'
+            f'<span class="btn">{button}</span>')
+
+
+def bar(title, left="", right=""):
+    return f'<div class="nav"><span>{left}</span><span class="t">{title}</span><span style="opacity:.4">{right}</span></div>'
+
+
+NO_RIGHTS = "In „Verein“ darfst du nichts anlegen. Wähle ein anderes Projekt."
 
 PHONE = {
     "1-safari": phone(PAGE + SAFARI_BAR),
     "2-share": phone(PAGE + sheet(share_system(), short=True)),
     "3-form": phone(PAGE + sheet(form_a())),
     "4-saved": phone(PAGE + sheet('<div class="center"><div class="big" style="color:var(--ok)">✓</div><div class="title">Gespeichert</div>'
-                                  '<p class="dim">in „Eingang“, fällig heute</p></div>', short=True)),
+                                  '<p class="dim">in „Eingang“, ohne Datum</p></div>', short=True)),
     "b-quick": phone(PAGE + sheet('<div class="center"><div class="big" style="color:var(--ok)">✓</div><div class="title">In „Eingang“ gespeichert</div>'
-                                  '<p class="dim">Heizungswartung: Termine für 2027</p></div><span class="btn plain">Rückgängig</span>', short=True)),
-    "files": phone(sheet(form_a(FILES, "Dachrinne: Angebot prüfen", "Bis Freitag antworten"))),
-    "toolarge": phone(sheet(nav() + '<div class="title">Dachrinne: Angebot prüfen</div>' + FILES +
-                            '<div class="banner bad"><b>Video-Rundgang.mov ist zu groß</b><br>38 MB, erlaubt sind 10 MB je Datei. '
-                            'Alles andere wird gespeichert.</div>' + PROJECT)),
-    "sending": phone(sheet(form_a(FILES, "Dachrinne: Angebot prüfen", "Bis Freitag antworten", save="") +
-                           '<p class="center foot" style="margin-top:22px"><span class="spin"></span>Datei 2 von 3 wird gesendet</p>'
-                           '<span class="btn plain">Später senden</span>')),
-    "offline": phone(PAGE + sheet('<div class="center"><div class="big">⏱</div><div class="title">Gemerkt, noch nicht gesendet</div>'
-                                  '<p class="dim">Keine Verbindung. Todolino sendet die Aufgabe samt Dateien, sobald du die App mit Netz öffnest.</p></div>'
-                                  '<span class="btn">Fertig</span>', short=True)),
-    "failed": phone(sheet(nav() + '<div class="title">Dachrinne: Angebot prüfen</div><div class="banner warn"><b>Aufgabe gespeichert, 1 Datei fehlt noch</b><br>'
-                          'Angebot-Dachrinne.pdf kam nicht beim Server an.</div><span class="btn">Erneut senden</span>'
-                          '<span class="btn plain">Ohne die Datei lassen</span>')),
-    "reading": phone(PAGE + sheet(nav(faded=True) + '<div class="skel" style="height:26px;width:85%"></div><div class="skel" style="width:55%"></div>'
-                                  '<div class="skel" style="height:64px;margin-top:20px"></div><div class="skel" style="height:36px;width:80%"></div>'
-                                  '<div class="skel" style="height:36px;width:45%"></div>')),
-    "norights": phone(sheet(nav(faded=True) + '<div class="title">Dachrinne: Angebot prüfen</div>' + FILES +
-                            '<div class="banner warn">In „Verein“ darfst du nichts anlegen. Wähle ein anderes Projekt.</div>'
-                            '<div class="row"><span>Projekt</span><span><span style="color:#2a9d8f">●</span> Verein ⌄</span></div>')),
-    "empty": phone(PAGE + sheet('<div class="center"><div class="big">∅</div><div class="title">Nichts zu übernehmen</div>'
-                                '<p class="dim">Das kann Todolino nicht übernehmen.</p></div><span class="btn">Schließen</span>', short=True)),
-    "login": phone(PAGE + sheet('<div class="center"><div class="big">👤</div><div class="title">Bitte zuerst anmelden</div>'
-                                '<p class="dim">Öffne Todolino, melde dich an und teile dann noch einmal.</p></div>'
-                                '<span class="btn">Schließen</span>', short=True)),
-    "waiting": phone('<div style="padding:8px 20px"><div style="font-size:34px;font-weight:700">Heute</div>'
-                     '<div class="banner warn"><b>2 geteilte Aufgaben warten</b><br>Sie werden gesendet, sobald du online bist.</div>'
-                     '<div class="row"><div><div>Dachrinne: Angebot prüfen</div><div class="small dim">3 Dateien · wartet auf Netz</div></div><span style="color:var(--brand)">Verwerfen</span></div>'
-                     '<div class="row"><div><div>Zählerstand melden</div><div class="small dim">1 Foto · wartet auf Netz</div></div><span style="color:var(--brand)">Verwerfen</span></div>'
-                     '<div class="row"><span>○ Müll rausbringen</span></div></div>'),
+                                  '<p class="dim">Heizungswartung: Termine für 2027<br>ohne Datum</p></div><span class="btn plain">Rückgängig</span>', short=True)),
+    "files": phone(sheet(form_a(FILES, THREE))),
+    "toolarge": phone(sheet(form_a(FILES + '<div class="banner bad"><b>Video-Rundgang.mov ist zu groß</b><br>38 MB, erlaubt sind 10 MB je Datei. '
+                                   'Alles andere wird gespeichert.</div>', "4 Dateien vom 22.12."))),
 }
 
-PAD = ('<div class="device pad">' + '<div style="width:600px">' + MAIL + '</div><div class="veil"></div>'
-       + '<div class="form">' + form_a(FILES, "Dachrinne: Angebot prüfen", "Bis Freitag antworten") + '</div></div>')
+PANELS = {
+    "reading": panel(nav(faded=True) + '<div class="skel" style="height:26px;width:85%"></div><div class="skel" style="width:55%"></div>'
+                     '<div class="skel" style="height:64px;margin-top:20px"></div><div class="skel" style="height:36px;width:80%"></div>'
+                     '<div class="skel" style="height:36px;width:45%"></div>'),
+    "empty": panel(bar("Neue Aufgabe") + message("∅", "Nichts zum Übernehmen",
+                   "Das Geteilte enthält weder Text noch Link noch Datei. Markiere den Text oder teile die Datei selbst.", "Schließen")),
+    "sending": panel(bar("Aufgabe gespeichert") + f'<div class="title">{THREE}</div>'
+                     '<p style="margin:30px 0 8px"><span class="spin"></span>Datei 2 von 3 wird gesendet</p>'
+                     '<p class="dim">Du kannst das Fenster schließen. Der Rest wird gesendet, sobald du Todolino öffnest.</p>'
+                     '<span class="btn plain" style="margin-top:24px">Später senden</span>'),
+    "norights": panel(nav(faded=True) + f'<div class="title">Angebot-Dachrinne</div><div class="note dim">Notiz hinzufügen</div>{PDF}'
+                      + f'<div class="banner warn">{NO_RIGHTS}</div>' + CHIPS
+                      + '<div class="row"><span>Projekt</span><span><span style="color:#2a9d8f">●</span> Verein ⌄</span></div>'),
+    "failed": panel(bar("Aufgabe gespeichert") + f'<div class="title">{THREE}</div><div class="banner warn"><b>1 Datei fehlt noch</b><br>'
+                    'Angebot-Dachrinne.pdf kam nicht beim Server an. Die Aufgabe und die anderen Dateien sind da.</div>'
+                    '<span class="btn">Datei erneut senden</span><span class="btn plain">Ohne diese Datei fertig</span>'),
+    "login": panel(bar("Neue Aufgabe") + message("👤", "Gemerkt, bitte anmelden",
+                   "Öffne Todolino und melde dich an. Danach wird die Aufgabe gesendet, du musst nicht noch einmal teilen.", "Fertig")),
+    "rejected": panel(bar("Wartet auf dich") + f'<div class="title">{THREE}</div>'
+                      '<div class="banner bad"><b>Nicht gesendet</b><br>In „Verein“ darfst du nichts mehr anlegen.</div>'
+                      '<span class="btn">In anderes Projekt legen</span><span class="btn plain">Verwerfen</span>'),
+    "offline": panel(bar("Neue Aufgabe") + message("⏱", "Gemerkt, noch nicht gesendet",
+                     "Keine Verbindung. Todolino sendet die Aufgabe samt Dateien, sobald du die App mit Netz öffnest.", "Fertig")),
+    "waiting": panel('<div style="font-size:30px;font-weight:700;padding:14px 0 4px">Heute</div>'
+                     '<div class="banner warn"><b>2 geteilte Aufgaben warten</b><br>Sie werden gesendet, sobald du online bist.</div>'
+                     f'<div class="row"><div><div>{THREE}</div><div class="small dim">wartet auf Netz</div></div><span style="color:var(--brand)">Verwerfen</span></div>'
+                     '<div class="row"><div><div>Foto vom 22.12.</div><div class="small dim">wartet auf Netz</div></div><span style="color:var(--brand)">Verwerfen</span></div>'
+                     '<div class="row"><span>○ Müll rausbringen</span></div>'),
+}
+
+
+def mac_panel(body):
+    return f'<div class="device macpanel">{body}</div>'
+
+
+def mac_buttons(*labels):
+    spans = "".join(f'<span class="{"p" if i == len(labels) - 1 else ""}">{label}</span>' for i, label in enumerate(labels))
+    return f'<div class="mbtns">{spans}</div>'
+
+
+MACPANELS = {
+    "mac-files": mac_panel(f'<div class="b">Neue Aufgabe</div><div class="title">4 Dateien vom 22.12.</div><div class="note dim">Notiz hinzufügen</div>{FILES}'
+                           '<div class="banner bad"><b>Video-Rundgang.mov ist zu groß</b><br>38 MB, erlaubt sind 10 MB je Datei. Alles andere wird gespeichert.</div>'
+                           + CHIPS + PROJECT + mac_buttons("Abbrechen", "Speichern")),
+    "mac-failed": mac_panel(f'<div class="b">Aufgabe gespeichert</div><div class="title">{THREE}</div><div class="banner warn"><b>1 Datei fehlt noch</b><br>'
+                            'Angebot-Dachrinne.pdf kam nicht beim Server an. Die Aufgabe und die anderen Dateien sind da.</div>'
+                            + mac_buttons("Ohne diese Datei fertig", "Datei erneut senden")),
+    "mac-offline": mac_panel('<div class="b">Neue Aufgabe</div><div class="center"><div class="big">⏱</div><div class="title">Gemerkt, noch nicht gesendet</div>'
+                             '<p class="dim">Keine Verbindung. Todolino sendet die Aufgabe samt Dateien, sobald du die App mit Netz öffnest.</p></div>'
+                             + mac_buttons("Fertig")),
+}
+
+PAD = ('<div class="device pad"><div style="width:600px">' + MAIL + '</div><div class="veil"></div>'
+       + '<div class="form">' + form_a(PDF, "Angebot-Dachrinne") + '</div></div>')
+PADSHARE = ('<div class="device pad"><div style="width:600px">' + MAIL + '</div>'
+            '<div class="form" style="left:400px;top:150px;width:440px;padding:16px">' + share_system('<div class="link"><div class="ic">PDF</div><div><div class="b foot">Angebot-Dachrinne.pdf</div><div class="small dim">240 KB</div></div></div>') + '</div></div>')
 
 TOOLBAR = ('<div class="tool"><span class="dot" style="background:#ff5f57"></span><span class="dot" style="background:#febc2e"></span>'
            '<span class="dot" style="background:#28c840"></span><span class="dim">‹ ›</span><div class="urlbar" style="flex:1;margin:0 150px">stadtwerke.example</div>'
@@ -175,7 +231,7 @@ MENU = ('<div class="menu"><div>✉︎ E-Mail</div><div>💬 Nachrichten</div><d
 MACPAGE = '<div class="web" style="max-width:640px;margin:0 auto">' + PAGE.split('<div class="web">', 1)[1]
 
 MACFORM = ('<div class="mform"><div class="b">Neue Aufgabe</div><div class="title" style="font-size:19px">Heizungswartung: Termine für 2027</div>'
-           '<div class="note">Termin vor März buchen</div>' + linkcard() + CHIPS + PROJECT
+           '<div class="note dim">Notiz hinzufügen</div>' + linkcard() + CHIPS + PROJECT
            + '<div class="mbtns"><span>Abbrechen</span><span class="p">Speichern</span></div></div>')
 
 MAC = {
@@ -187,7 +243,9 @@ MAC = {
 def main():
     chrome, out = sys.argv[1], pathlib.Path(sys.argv[2]).resolve()
     out.mkdir(parents=True, exist_ok=True)
-    shots = [(n, h, 390, 780) for n, h in PHONE.items()] + [("ipad", PAD, 1024, 720)] + [(n, h, 1080, 660) for n, h in MAC.items()]
+    shots = ([(n, h, 390, 780) for n, h in PHONE.items()] + [(n, h, 390, 560) for n, h in PANELS.items()]
+             + [(n, h, 470, 660) for n, h in MACPANELS.items()] + [("ipad", PAD, 1024, 720), ("ipad-share", PADSHARE, 1024, 720)]
+             + [(n, h, 1080, 660) for n, h in MAC.items()])
     with tempfile.TemporaryDirectory() as tmp:
         for name, html, width, height in shots:
             for mode in ("light", "dark"):

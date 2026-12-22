@@ -4,7 +4,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 ## 22.12.2026 – Konzept Teilen-Menü (`2ED1127F`, f-94eb8567)
 
-- Konzept-PDF (10 Seiten, Mockups iPhone/iPad/Mac, hell und dunkel): `docs/concepts/share-menu/concept.pdf`; Quelle `concept.typ` und `mockups/render.py`. Kein App-Code, kein Test, kein TestFlight.
+- Konzept-PDF (11 Seiten, 10 für Lino und 1 für Agenten, Mockups iPhone/iPad/Mac, hell und dunkel): `docs/concepts/share-menu/concept.pdf`; Quelle `concept.typ` und `mockups/render.py`. Kein App-Code, kein Test, kein TestFlight.
 - Wartet auf Linos Entscheidung (drei Fragen auf Seite 1). Ungeprüft: Verhalten der Mail-App am Gerät, HIG-Prüfung durch eine zweite Person.
 
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
