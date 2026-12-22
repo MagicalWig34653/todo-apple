@@ -153,13 +153,17 @@ final class QuickAddPreviewUITests: XCTestCase {
                     Thread.sleep(forTimeInterval: 1)
                     shot("quickadd-\(scene)-\(name)-calendar")
                     XCTAssertGreaterThan(app.datePickers.firstMatch.frame.width, 280, "the calendar shows all seven days")
+                    XCTAssertTrue(app.datePickers.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Monat")).firstMatch.isHittable, "the month can be changed")
                     let time = app.datePickers.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "09:00", "09:00")).firstMatch
                     XCTAssertTrue(time.waitForExistence(timeout: 5), app.debugDescription)
                     time.tap()
-                    app.typeText("1500")
+                    app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "15")
                     shot("quickadd-\(scene)-\(name)-picker")
-                    // Outside the popover closes it.
-                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+                    // The first tap outside closes the time wheels, the second one the calendar sheet.
+                    let outside = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08))
+                    outside.tap()
+                    Thread.sleep(forTimeInterval: 1)
+                    outside.tap()
                     let custom = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "15:00")).firstMatch
                     XCTAssertTrue(custom.waitForExistence(timeout: 5), "the own time is visible before saving")
                     XCTAssertTrue(custom.isSelected)
