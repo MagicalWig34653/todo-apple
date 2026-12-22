@@ -7,6 +7,18 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `scripts/lib/test-server.sh` startet und stoppt den Wegwerf-Server für `mac-{window,push,foryou,link-shots,link-handover}*.sh`. `mac-review-files-e2e.sh` entfällt: `scripts/mac-window-e2e.sh --review-files <App>`.
 - Vorher/nachher gleich (Backend aus todo `d2ba0f1c`, ein Debug-Build): push 14 Zustellungen + 2 Kaltstarts/0 Fehler, foryou 22 Bilder/0 Fehler, link-shots 18 Bilder, link-handover 5 Schritte OK, review-files 5 Dateien. window schlägt vorher wie nachher mit denselben 10 Meldungen fehl (dunkle Seitenleiste `#6C6C6E`), offen.
 - Die zwei Link-Läufe nie gleichzeitig: beide benutzen die App-Kennung `de.linolaske.todo.linkshots`.
+## 22.12.2026 – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d)
+
+- Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
+- `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
+- Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
+
+## 22.12.2026 – Neues Logo B2 (`AB57FEDE`, f-c052435c)
+
+- App-Symbol aus `App/Icon/Assets.xcassets` (ein Bild je Größe, bis 64 px einreihig), Logo auf dem Anmeldebildschirm. Quelle: Hauptrepo `design/icon/apple`; das Icon-Composer-Paket ist entfernt.
+- `scripts/check-icon.py` rot (774d034), dann 0 Fehler; iOS- und Mac-Build ok; Home-Bildschirm und Anmeldung im Simulator hell/dunkel angesehen.
+- PR #144 gemergt. TestFlight 0.1.1 (93) aus `d49a2b4` am 22.12. über das Upload-Tor hochgeladen (iOS und macOS). iOS und macOS in der Gruppe „intern“, „Was testen“ `de-DE` gesetzt und zurückgelesen.
+- Offen: echtes Gerät, Watch-Oberfläche.
 
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 

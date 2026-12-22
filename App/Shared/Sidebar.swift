@@ -326,7 +326,7 @@ struct AccountMenuItems: View {
         Button { model.selection = .runner } label: { AgentsView.label }
         Button { showHelp = true } label: { Label("help.title", systemImage: "questionmark.circle") }
         Divider()
-        Button("logout", role: .destructive) { Task { await model.logout() } }
+        Button("logout", role: .destructive) { Task { await model.requestLogout() } }
     }
 }
 
@@ -572,7 +572,7 @@ struct AccountView: View {
             } header: { Text("settings.account") }
             SettingsHubSections(model: hub)
             Section {
-                Button("logout", role: .destructive) { Task { await model.logout() } }
+                Button("logout", role: .destructive) { Task { await model.requestLogout() } }
             }
         }
         .navigationTitle("view.account")
