@@ -1,6 +1,6 @@
 // Design draft (not app code): mockups and concept PDF for the agent office.
 // Usage: node mockups.mjs <PWA web dir (has node_modules with @playwright/test and Inter)> <pixel-agents dist/assets>
-// The PWA frames imitate the real "Plätze" page (web/src/lib/components/seats/) of the backend repository.
+// The PWA frames imitate the "Pipeline" and "Plätze" pages (web/src/lib/components/) of the backend repository.
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -31,7 +31,7 @@ const sprite = (i, scale = 3) => {
 	return `<span class="sprite" style="--s:${scale}">${layer(part('body/flat'))}${layer(part(pants), tint(180))}${layer(part(top), tint(hue))}${layer(part(hair), hair === 'hair/long' || hair === 'hair/bob' ? 'filter:sepia(1) saturate(4) brightness(.8)' : 'filter:sepia(1) saturate(2) brightness(.55)')}</span>`;
 };
 
-const MARK = { work: ['›', 'arbeitet'], wait: ['…', 'wartet'], stuck: ['!', 'hängt'], free: ['', 'frei'], blocked: ['×', 'gesperrt'] };
+const MARK = { busy: ['', 'belegt'], work: ['›', 'arbeitet'], wait: ['…', 'wartet'], stuck: ['!', 'hängt'], free: ['', 'frei'], blocked: ['×', 'gesperrt'] };
 const desk = (state) => `<span class="desk"><span class="screen ${state === 'work' ? 'on' : ''}"></span></span>`;
 const figure = (f, sel = false) => {
 	const [sign, word] = MARK[f.state];
@@ -70,7 +70,7 @@ const win = (body, sub = summary, extra = '') => `<div class="win ${extra}"><div
 const theme = (t, inner) => `<div class="th-${t}">${inner}</div>`;
 
 const popover = `<div class="popover"><div class="who">${sprite(1, 2)}<div><b>Claude 2</b><span>arbeitet seit 34 Minuten</span></div></div>
-	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Auftrag</dt><dd>Abmeldungen reparieren</dd><dt>Zuletzt</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd><dt>Marke</dt><dd>Vorrang</dd></dl>
+	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Zuletzt</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd></dl>
 	<div class="acts"><span class="btn prim">Karte öffnen</span><span class="btn">Chat der Karte öffnen</span></div></div>`;
 
 const btn = (t, kind = '') => `<span class="btn ${kind}">${t}</span>`;
@@ -100,47 +100,68 @@ const tip = (title, lines, buttons = []) => `<div class="tip"><b>${title}</b>${l
 const both = [['Karte öffnen', 'prim'], ['Chat der Karte öffnen', '']];
 const legend = [
 	[A.c1, 'Sitzt am Tisch, Bildschirm leuchtet, tippt.', tip('Claude 1 · arbeitet', [['Projekt:', 'Newsletter'], ['Karte:', A.c1.card], ['Gerade:', 'Die Oberfläche wird gebaut.']], both)],
-	[A.x1, 'Wartet auf etwas, etwa einen Testlauf oder deine Antwort.', tip('Codex 1 · wartet seit 6 Min', [['Projekt:', 'Newsletter'], ['Karte:', A.x1.card], ['Wartet auf:', 'deine Antwort zur Kopfzeile der Mail.']], both)],
-	[A.x2, 'Seit 20 Minuten kein Lebenszeichen. Hier lohnt ein Klick.', tip('Codex 2 · hängt seit 22 Min', [['Projekt:', 'Torwache'], ['Karte:', A.x2.card], ['Grund:', 'Seit 22 Minuten kein Lebenszeichen.']], both)],
+	[A.x1, 'Wartet auf etwas, etwa einen Testlauf oder deine Antwort. Ohne Grund steht dort „wartet grundlos“.',tip('Codex 1 · wartet seit 6 Min', [['Projekt:', 'Newsletter'], ['Karte:', A.x1.card], ['Wartet:', 'auf dich.']], both)],
+	[A.x2, 'Kommt nicht weiter. Das entscheidet dieselbe Bewertung wie in der Pipeline.', tip('Codex 2 · hängt seit 22 Min', [['Projekt:', 'Torwache'], ['Karte:', A.x2.card], ['Gerade:', 'Ein Testlauf antwortet nicht.']], both)],
 	[A.f1, 'Kein Auftrag. Steht in der Pausenecke.', tip('Claude 6 · frei', [['', 'Kein Auftrag, darum auch nichts zu öffnen.']])],
 	[A.b1, 'Leerer Tisch mit Grund.', tip('Codex 3 · gesperrt', [['Grund:', 'Wochengrenze erreicht.']])]
 ].map(([f, text, popup]) => `<div class="col"><div class="leg">${figure(f)}<p>${text}</p></div><b>Klick zeigt:</b>${popup}</div>`).join('');
 
 const line = (a, b) => `<div class="line"><span>${a}</span><span class="mut">${b}</span></div>`;
 const places = (body) => `<div class="win mac"><div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><strong>Todolino</strong></div><div class="body"><nav><span class="sel">Für dich</span><span>Aufgaben</span><span>Projekte</span><span>Suche</span></nav><main><span class="mut">‹ Für dich</span><h1>Plätze</h1>${body}</main></div></div>`;
-const placesA = places(`<span class="mut">Die Agenten selbst siehst du im Agenten-Büro.</span>
-	<b>Sofort-Platz</b><div class="box">${line('Frei', '')}<div>${btn('Karte wählen …')}</div></div>
-	<b>Warteschlange · 3 warten</b><div class="box">${line('1. Login: Passkey anbieten', 'Newsletter')}${line('2. Pflegebericht entfernen', 'Bestix')}${line('3. Logo, 3 bis 4 Varianten', 'Todolino')}</div>
-	<b>Aufträge ans Brain</b><div class="box">${line('Agenten-Büro in die Runner-App', 'in Arbeit')}${line('PRs beim Holen wieder anlegen', 'wartet')}</div>`);
-const placesB = places(`<span class="mut">Kontingent und Hinweis wie in der PWA.</span><div class="floor">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>
-	<span class="mut">Sofort-Platz, Warteschlange und Aufträge ans Brain stehen darunter.</span>`);
+const share = '<span class="mut">Sichtbar für: Team LAB · <u>Ändern</u></span>';
+const instant = `<b>Sofort-Platz</b><div class="box">${line('Frei', '')}<div>${btn('Karte wählen')}</div></div>`;
+const placesA = places(`<span class="mut">Welche Plätze belegt, frei oder gesperrt sind.</span>${share}<div class="box">${line('Kontingent-Ampel: Gelb', 'Nächster Reset 23.12.')}</div>
+	<b>Claude-Plätze</b><div class="box">${line('Claude 1 · Newsletter', 'Belegt')}${line('Claude 2 · Newsletter', 'Belegt')}${line('Claude 6', 'Frei')}</div>
+	<b>Codex-Plätze</b><div class="box">${line('Codex 1 · Newsletter', 'Belegt')}${line('Codex 3', 'Gesperrt')}</div>
+	${instant}<span class="mut">Wer woran arbeitet, steht im Agenten-Büro.</span>`);
+const placesB = places(`<span class="mut">Welche Plätze belegt, frei oder gesperrt sind.</span>${share}<div class="box">${line('Kontingent-Ampel: Gelb', 'Nächster Reset 23.12.')}</div><div class="floor">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>${instant}`);
 
-// PWA "Plätze": page head and quota stay, the office replaces the tile groups.
-const nav = ['Für dich', 'Suche', 'Überblick', 'Jetzt', 'Plätze', 'Kosteneffizienz', 'Eingang', 'Heute', 'Anstehend', 'Kalender', 'Teams', 'Mehr'];
-const quota = () => `<div class="quota">${[['Kontingent-Ampel', '<span class="ampel">Gelb</span>'], ['Frei für das Brain', '1,52 Konten'], ['Codex', '34 % verbraucht · 50 % erlaubt'], ['Nächster Reset', '23.12., 08:00 (in 18 Std.)']].map(([k, v]) => `<div class="cell"><i>${k}</i><b>${v}</b></div>`).join('')}</div>`;
-const pwaHead = (live = '<span class="live">Live</span> Letzte Meldung gerade eben') => `<div class="phead"><div><h1>Plätze</h1><p>Wer gerade woran arbeitet, wer frei ist und wo es hakt. <a>Mehr erfahren</a></p></div><span class="when">${live}</span></div>`;
-const note = '<div class="note">Wochenziel-Bremse: Codex nur noch für dringende Aufträge.</div>';
-const sum = () => `<p class="sum">${summary} · Sofort-Platz frei</p>`;
+// PWA: on the own account the office is a second view inside "Pipeline" (switch "Ablauf | Büro"); "Plätze" stays as it is.
+// Team members see shared seats only on "Plätze", so there the office replaces their tiles.
+const nav = ['Für dich', 'Aufgaben', 'Projekte', 'Suche'];
+const side = (sel) => `<aside><strong>Todolino</strong><span class="new">+ Aufgabe erstellen</span>${nav.map((n) => `<span class="${n === sel ? 'sel' : ''}">${n}</span>`).join('')}</aside>`;
 const overdue = (html) => html.replace('hängt · 22 Min</span>', 'hängt · 22 Min</span><span class="late">Frist überfällig</span>');
-const desktop = (t) => `<div class="pwa desktop th-${t}"><aside><strong>Todolino</strong><span class="new">+ Aufgabe erstellen</span>${nav.map((n) => `<span class="${n === 'Plätze' ? 'sel' : ''}">${n}</span>`).join('')}</aside><main>${pwaHead()}${quota()}${note}<div class="ring block">${sum()}${overdue(office())}</div></main></div>`;
+const chips = `<div class="chips">${['Alle Projekte', 'Newsletter', 'Torwache', 'PulseDeck', 'Todolino Apple'].map((n, i) => `<span class="${i ? '' : 'on'}">${n}</span>`).join('')}</div>`;
+const pipeHead = () => `<div class="pipe-head"><h1>Pipeline</h1><span class="live">● Stand 14:12</span>${chips}<span class="input">Karte suchen</span><span class="input">Wartet auf mich · 1</span><a>Plätze ↗</a></div>`;
+const numbers = `<div class="nums">${[['12', 'Unterwegs'], [count('work'), 'Läuft'], [count('stuck'), 'Hängt'], ['1', 'Wartet auf dich'], ['3', 'Neu']].map(([v, k]) => `<div class="cell"><b>${v}</b><i>${k}</i></div>`).join('')}</div>`;
+const occupied = count('work') + count('wait') + count('stuck');
+const viewSwitch = `<div class="switch"><span class="ring"><span class="seg"><span>Ablauf</span><span class="sel">Büro</span></span></span><span class="sum"><b>${occupied} von ${Object.keys(A).length} Plätzen belegt</b> · ${count('work')} arbeiten</span></div>`;
+const mineBox = '<div class="mine"><b>Übersicht</b><i>Wartet auf dich</i><div class="cell"><b>Newsletter · Systemmails neu gestalten</b><span>Wartet auf dich.</span></div></div>';
+const desktop = (t) => `<div class="pwa desktop th-${t}">${side('Für dich')}<main>${pipeHead()}${numbers}${viewSwitch}<div class="split">${overdue(office())}${mineBox}</div></main></div>`;
+
+// What a team member sees: figures with details only for readable projects.
+const T = {
+	a: A.c1,
+	b: A.x2,
+	o1: { name: 'Claude 2', card: 'Kein Zugriff', state: 'busy', look: 1 },
+	o2: { name: 'Claude 3', card: 'Kein Zugriff', state: 'busy', look: 3 },
+	f: A.f1,
+	g: A.b1
+};
+const teamCount = (...states) => Object.values(T).filter((a) => states.includes(a.state)).length;
+const teamView = `<div class="pwa desktop team th-dark">${side('Für dich')}<main><div class="phead"><div><h1>Plätze</h1><p>Plätze von Lino · du siehst sie als Mitglied von Team LAB.</p></div><span class="when"><span class="live">Live</span> Letzte Meldung gerade eben</span></div>
+	<p class="sum"><b>${teamCount('free')} von ${Object.keys(T).length} Plätzen frei</b> · ${teamCount('work', 'stuck', 'busy')} belegt · ${teamCount('blocked')} gesperrt &nbsp; Ampel, Kontingent und Codex sieht nur Lino.</p>
+	<div class="ring block"><div class="floor">${room('Newsletter', [figure(T.a)])}${room('Torwache', [figure(T.b)])}${room('Anderes Projekt', [figure(T.o1), figure(T.o2)], 'other')}${room('Pausenecke', [figure(T.f)], 'break')}${room('Gesperrt', [figure(T.g)])}</div></div><div class="mine wide"><b>Warteschlange · 2 warten</b><span>1. Newsletter · Login: Passkey anbieten</span><span>2. Anderes Projekt</span></div></main></div>`;
 
 const top = '<div class="ptop"><span class="menu">☰</span><span class="plus">+</span><span class="avatar">LB</span></div>';
-const tabs = `<div class="ptabs">${['Für dich', 'Heute', 'Anstehend', 'Suche', 'Menü'].map((n) => `<span>${n}</span>`).join('')}</div>`;
-const phoneOffice = () => overdue(`<div class="floor">${room('Newsletter', [figure(A.c1), figure(A.c2), figure(A.x1)])}${room('Torwache', [figure(A.c3), figure(A.x2)])}</div>`);
+const tabs = `<div class="ptabs">${['Für dich', 'Aufgaben', 'Projekte', 'Suche'].map((n) => `<span>${n}</span>`).join('')}</div>`;
+const phoneOffice = () => overdue(`<div class="floor">${room('Newsletter', [figure(A.c1), figure(A.c2), figure(A.x1)])}${room('Torwache', [figure(A.c3), figure(A.x2)])}${room('PulseDeck', [figure(A.c4)])}</div>`);
 const sheet = `<div class="shade"></div><div class="sheet"><div class="who">${sprite(1, 2)}<div><b>Claude 2</b><span>arbeitet seit 34 Minuten</span></div></div>
-	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Auftrag</dt><dd>Abmeldungen reparieren</dd><dt>Zuletzt</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd><dt>Marke</dt><dd>Vorrang</dd></dl>
+	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Zuletzt</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd></dl>
 	<span class="btn prim">Karte öffnen</span><span class="btn">Chat der Karte öffnen</span></div>`;
 const phone = (t, caption, body, extra = '') => `<figure class="ph-col"><figcaption>${caption}</figcaption><div class="pwa phone th-${t}">${top}<div class="pbody">${body}</div>${tabs}${extra}</div></figure>`;
-const phoneBody = () => `${pwaHead('<span class="live">Automatisch aktualisiert</span> gerade eben')}${quota()}${sum()}${phoneOffice()}`;
+const phoneNums = `<div class="nums four">${[[count('work'), 'Läuft'], [count('stuck'), 'Hängt'], ['1', 'Wartet auf dich'], ['3', 'Neu']].map(([v, k]) => `<div class="cell"><b>${v}</b><i>${k}</i></div>`).join('')}</div>`;
+const phoneBody = () => `${pipeHead()}${phoneNums}${viewSwitch}${phoneOffice()}`;
 
-const pwaCard = (title, inner) => `<figure class="mini"><figcaption>${title}</figcaption><div class="pwa card th-light"><h1>Plätze</h1>${inner}</div></figure>`;
+const pwaCard = (title, inner, head = 'Pipeline') => `<figure class="mini"><figcaption>${title}</figcaption><div class="pwa card th-light"><h1>${head}</h1>${inner}</div></figure>`;
+const oldRoom = `<div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`;
 const pwaStates = [
-	pwaCard('Erstes Laden', `<div class="floor">${room('', [ghost, ghost, ghost], 'wide')}</div>`),
-	pwaCard('Leer: gerade arbeitet niemand', `<div class="floor">${room('Pausenecke', [figure(A.f1), figure(A.x4)], 'break wide')}</div><div class="strip">Gerade arbeitet niemand. Neue Aufträge erscheinen hier von selbst.</div>`),
-	pwaCard('Stand veraltet (älter als 15 Minuten)', `<div class="band">Letzte Meldung vor 32 Min. Die Angaben können veraltet sein.</div><div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`),
-	pwaCard('Keine Verbindung', `<div class="band">Aktualisierung fehlgeschlagen, du siehst den letzten Stand. ${btn('Erneut versuchen')}</div><div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`),
-	pwaCard('Fehler beim ersten Laden', message('Die Plätze konnten nicht geladen werden', 'Deine Agenten arbeiten trotzdem weiter.', btn('Erneut versuchen', 'prim'))),
-	pwaCard('Nie gemeldet oder fremdes Konto', message('Noch keine Meldung', 'Sobald dein Brain zum ersten Mal meldet, sitzen deine Agenten hier.'))
+	pwaCard('Erstes Laden', `<span class="mut">Pipeline wird geladen …</span><div class="floor">${room('', [ghost, ghost, ghost], 'wide')}</div>`),
+	pwaCard('Leer: nichts unterwegs', `<div class="strip"><b>Gerade ist nichts unterwegs.</b> Sobald Aufträge bereitstehen oder bearbeitet werden, erscheinen sie hier.</div><div class="floor">${room('Pausenecke', [figure(A.f1), figure(A.x4)], 'break wide')}</div>`),
+	pwaCard('Stand veraltet (älter als 15 Minuten)', `<div class="band"><span><b>Letzter Stand 13:40.</b> Die Meldung ist älter als 15 Minuten.</span></div>${oldRoom}`),
+	pwaCard('Keine Verbindung', `<div class="band"><span>Die Pipeline konnte nicht aktualisiert werden. <b>Letzter Stand 14:12.</b></span>${btn('Erneut versuchen')}</div>${oldRoom}`),
+	pwaCard('Fehler beim ersten Laden', message('Die Pipeline konnte nicht geladen werden.', '', btn('Erneut versuchen', 'prim'))),
+	pwaCard('Team-Mitglied, noch nichts freigegeben', message('Noch keine Plätze', 'Hier erscheinen Plätze, sobald in deinem Konto welche belegt sind oder jemand aus deinen Teams seine Plätze mit dir teilt.'), 'Plätze')
 ];
 
 const md = readFileSync(here + 'konzept.md', 'utf8');
@@ -159,14 +180,14 @@ const page = (file, title, look, body) => ({ file, html: `<section class="page" 
 
 const pages = [
 	page('1-overview', 'Agenten-Büro am Mac und in der PWA', 'Konzept · Karte 7BBD6482 · noch nichts gebaut · alle Bilder sind Entwürfe', `<div class="doc">${['Was du bekommst', 'Deine fünf Entscheidungen'].map(chapter).join('')}</div>`),
-	page('2-pwa-light', 'PWA am Rechner, hell: „Plätze“ mit Büro', 'Hier prüfen: Büro anstelle der Kacheln (Frage 1). Orange umrandet ist neu.', desktop('light')),
-	page('3-pwa-dark', 'PWA am Rechner, dunkel', 'Hier prüfen: Bleibt alles lesbar? Orange umrandet ist neu.', desktop('dark')),
-	page('4-pwa-phone', 'PWA am Handy: hell, dunkel und nach dem Tipp auf eine Figur', 'Hier prüfen: Reicht dir das am Handy? Weitere Tischgruppen folgen beim Scrollen.', `<div class="phones">${phone('light', 'Hell', phoneBody())}${phone('dark', 'Dunkel', phoneBody())}${phone('light', 'Tipp auf „Claude 2“', phoneBody(), sheet)}</div>`),
-	page('5-mac-click', 'Am Mac: wie bisher, mit Klick auf eine Figur', 'Hier prüfen: Neu sind nur die unteren vier Angaben im Fenster. Sind „Karte“ und „Chat der Karte“ die richtigen zwei Ziele? (Frage 5)', theme('light', win(office('c2') + popover))),
+	page('2-pwa-light', 'PWA am Rechner: das Büro in „Pipeline“', 'Hier prüfen: Umschalter „Ablauf / Büro“ (Frage 1). Neu sind nur er (orange) und das Büro darunter.', desktop('light')),
+	page('3-pwa-team', 'Was ein Team-Mitglied sieht (dunkel)', 'Hier prüfen: Mit wem du Plätze teilst, sieht auf „Plätze“ das Büro statt der Kacheln. Fremde Projekte bleiben verdeckt.', teamView),
+	page('4-pwa-phone', 'PWA am Handy: Pipeline im Büro, hell, dunkel und nach dem Tipp', 'Hier prüfen: Reicht dir das am Handy? Weitere Tischgruppen folgen beim Scrollen.', `<div class="phones">${phone('light', 'Hell', phoneBody())}${phone('dark', 'Dunkel', phoneBody())}${phone('light', 'Tipp auf „Claude 2“', phoneBody(), sheet)}</div>`),
+	page('5-mac-click', 'Am Mac: wie bisher, mit Klick auf eine Figur', 'Hier prüfen: Neu sind nur die unteren Angaben im Fenster. Sind „Karte“ und „Chat der Karte“ die richtigen zwei Ziele? (Frage 5)', theme('light', win(office('c2') + popover))),
 	page('6-clicks', 'Was die Figuren bedeuten und was ein Klick zeigt', 'Hier prüfen: Weißt du bei jeder Figur, warum sie so dasteht? Gilt am Mac und in der PWA; gemeldete Fristen und Marken stehen beim Klick.', theme('light', `<div class="legend">${legend}</div>`)),
 	page('7-open', 'So kommst du am Mac ins Büro (Frage 2)', 'Hier prüfen: A oder B? Orange umrandet ist neu.', theme('light', `<h3>A (empfohlen): eigenes Fenster, zwei Türen dorthin (Menüleiste und „Dieser Mac“)</h3><div class="doors">${menu}${thisMac}</div><h3>B: ein Reiter auf „Dieser Mac“, weniger Platz</h3>${variantB}`)),
-	page('8-places', 'Was wird aus „Plätze“ in der Mac-App? (Frage 3)', 'Hier prüfen: Die Agenten sollen in der App nur einmal vorkommen. A oder B?', theme('light', `<div class="pair"><div><h3>A (empfohlen): Büro-Fenster, „Plätze“ zeigt den Rest</h3>${placesA}</div><div><h3>B: Büro steckt in „Plätze“ wie in der PWA, kein Fenster</h3>${placesB}</div></div>`)),
-	page('9-states', 'PWA: Laden, leer, veraltet, Fehler', 'Hier prüfen: Ist in jedem Fall klar, was los ist? Am Mac gelten dieselben sechs Fälle.', `<div class="grid">${pwaStates.join('')}</div>`),
+	page('8-places', 'Was wird aus „Plätze“ in der Mac-App? (Frage 3)', 'Hier prüfen: Wer woran arbeitet, soll in der App nur einmal vorkommen. A oder B?', theme('light', `<div class="pair"><div><h3>A (empfohlen): Büro-Fenster, „Plätze“ wie in der PWA</h3>${placesA}</div><div><h3>B: Büro steckt in „Plätze“, kein Fenster</h3>${placesB}</div></div>`)),
+	page('9-states', 'PWA: Laden, leer, veraltet, Fehler', 'Hier prüfen: Ist in jedem Fall klar, was los ist? Am Mac gelten die ersten fünf genauso.', `<div class="grid">${pwaStates.join('')}</div>`),
 	page('10-details', 'Zum Nachlesen: Herkunft der Angaben, Bedienung, Lizenzen', 'Nichts zu entscheiden.', `<div class="two"><div class="doc">${['Woher die Angaben kommen', 'Bedienung', 'Nicht dabei'].map(chapter).join('')}</div><div class="doc">${chapter('Heute und neu')}${chapter('Lizenzen')}</div></div>`)
 ];
 
@@ -227,11 +248,15 @@ aside{width:176px;background:var(--side);border-right:1px solid var(--line);padd
 .live{display:inline-block;background:#dcfce7;color:#14652c;border-radius:20px;padding:1px 8px;font-weight:600;font-size:12px;margin-right:4px}
 .quota{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cell{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:6px 11px}.cell i{display:block;font-style:normal;font-size:12px;color:var(--mut)}.cell b{font-size:14px}.ampel{background:#fff0c2;color:#6b4700;border-radius:20px;padding:0 9px}
 .note{border:1px solid var(--line);border-radius:11px;padding:6px 11px;font-size:13px}.sum{font-size:13px;color:var(--mut)}.sum b{color:var(--ink)}.pwa.th-light .sum .bad{color:#b3160c}.pwa.th-dark .sum .bad{color:#ffaaa3}
-.ring.block{display:block;padding:5px 6px}.ring.block .sum{margin-bottom:4px}.desktop .floor{border-radius:8px;padding:9px;gap:9px}.desktop .seats{gap:2px}.desktop .agent{width:130px;padding:2px}.desktop .scene{height:96px}.desktop .sprite{--s:2.5!important}.desktop .desk{bottom:2px}.desktop .room.wide{flex-basis:420px}
+.ring.block{display:block;padding:5px 6px}.desktop .floor{border-radius:8px;padding:8px;gap:8px;flex:1}.desktop .room{padding:5px 3px}.desktop .seats{gap:2px}.desktop .agent{width:118px;padding:2px 0}.desktop .scene{height:96px}.desktop .sprite{--s:2.5!important}.desktop .desk{bottom:2px;width:88px}.desktop .bubble{right:14px}.desktop .room.wide{flex-basis:370px}.desktop.team .agent{width:150px}
+.pipe-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.chips{display:flex;flex-wrap:wrap;gap:5px}.chips span,.input{border:1px solid var(--line);border-radius:20px;padding:2px 10px;font-size:12px;white-space:nowrap}.chips .on{background:var(--ink);color:var(--bg)}.input{border-radius:8px;color:var(--mut)}
+.nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.nums.four{grid-template-columns:repeat(4,1fr);gap:4px}.nums b{display:block;font-size:19px}.nums i{display:block;font-style:normal;font-size:11px;color:var(--mut)}.switch{display:flex;align-items:center;gap:12px}.pwa .seg{background:var(--side);border:1px solid var(--line)}.pwa .seg .sel{background:var(--sel);color:var(--acc)}
+.split{display:flex;gap:10px;align-items:flex-start}.mine{width:196px;flex:none;border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;font-size:12px}.mine>b{font-size:15px}.mine i{font-style:normal;font-weight:700;color:var(--mut)}.mine .cell span{display:block;color:var(--mut)}
+.mine.wide{width:auto}.state.busy{color:var(--ink)}.room.other{border-style:dashed}
 .phones{display:flex;gap:28px;justify-content:center}.phone{width:360px;height:730px;border-radius:30px;border:7px solid #3a3a40;display:flex;flex-direction:column}
 .ptop{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line)}.menu{margin-right:auto;font-size:18px}.plus,.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:#1d55d0;font-weight:700}.plus{font-size:20px}.avatar{background:#2f7d3b;font-size:12px}
 .pbody{flex:1;overflow:hidden;padding:10px 12px 0;display:flex;flex-direction:column;gap:8px}.phone .phead{flex-direction:column;gap:3px}.phone h1{font-size:22px}.phone .quota{grid-template-columns:1fr 1fr}.phone .cell b{font-size:13px}
-.phone .floor{padding:6px;gap:8px;border-radius:8px;margin:0 -6px}.phone .room{flex-basis:100%}.phone .seats{flex-wrap:wrap;column-gap:0}.phone .agent{width:98px;padding:2px 0}.phone .state{white-space:nowrap}.phone .seats{row-gap:4px}.phone .scene{height:90px}.phone .sprite{--s:2.4!important}.phone .desk{width:80px;bottom:2px}.phone .screen{right:4px}.phone .bubble{right:12px}
+.phone .floor{padding:6px;gap:8px;border-radius:8px;margin:0 -6px}.phone .room{flex-basis:100%}.phone .seats{flex-wrap:wrap;column-gap:0}.phone .agent{width:104px;padding:2px 0}.phone .state{white-space:nowrap;font-size:11px}.phone .chips span{font-size:11px;padding:1px 8px}.phone .pipe-head{gap:5px}.phone .nums b{font-size:15px}.phone .nums i{font-size:10px}.phone .switch .sum{font-size:11px}.phone .switch{gap:6px}.phone .seats{row-gap:4px}.phone .scene{height:90px}.phone .sprite{--s:2.4!important}.phone .desk{width:80px;bottom:2px}.phone .screen{right:4px}.phone .bubble{right:12px}
 .ptabs{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:9px 0 12px;font-size:11px;color:var(--mut);background:var(--bg)}
 .shade{position:absolute;inset:0;background:#0006;z-index:4}.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:18px 18px 0 0;padding:16px;z-index:5;display:flex;flex-direction:column;gap:8px}.sheet dl{margin:4px 0}.sheet .btn{text-align:center;padding:10px}
 .card{border-radius:12px;height:348px;padding:10px;display:flex;flex-direction:column;gap:6px}.card h1{font-size:17px}.card .floor{padding:8px;border-radius:8px}.card .floor>.room{flex-basis:100%}.card .room h4{margin:0}.card .card-title{min-height:30px}.card .floor>.room{padding:4px}.card .scene{height:96px}.card .sprite{--s:2.5!important}.card .desk{bottom:2px}.card .agent{width:112px}.card .state{white-space:nowrap}.card .message{padding:60px 20px}

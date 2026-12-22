@@ -4,9 +4,10 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 ## 22.12.2026 – Agenten-Büro auch in der PWA, nur Konzept (7BBD6482, f-b7a5797d)
 
-- `design/agent-office/`: Konzept-PDF mit 10 Seiten, PWA am Rechner und Handy hell/dunkel; Büro in „Plätze“ statt der Kacheln; Mac unverändert. Kein App- oder PWA-Code.
+- `design/agent-office/`: Konzept-PDF mit 10 Seiten. Büro als zweite Ansicht in „Pipeline“ (Umschalter „Ablauf / Büro“); eigenes „Plätze“ unverändert; Team-Mitglieder sehen dort das Büro statt der Kacheln. Mac unverändert. Kein App- oder PWA-Code.
 - Fragen und Review-Text für die Karte: `design/agent-office/review.md` (Sitzung ohne Todolino-Anmeldung, das Brain trägt ein).
-- Nach Linos Ja auch im Hauptrepo festhalten (PWA-Ansicht „Plätze“, `contracts/seats.yaml` additiv).
+- Echte PWA immer von `origin/main` des Hauptrepos lesen: der lokale Checkout war veraltet (Abnahme f-b7a5797d, B1).
+- Nach Linos Ja auch im Hauptrepo festhalten (Ansicht in „Pipeline“; das Brain muss `waitingFor` noch melden, `contracts/seats.yaml` kennt das Feld).
 - Neu rendern: `node design/agent-office/mockups.mjs <web-Ordner des Hauptrepos> <pixel-agents dist/assets>`.
 
 ## 22.12.2026 – Agenten-Büro: nur Konzept (7BBD6482, f-a0c970aa)

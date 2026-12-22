@@ -7,8 +7,10 @@ Lino 22.12., Review zum ersten Entwurf: „Agentenbüro Ansicht gefällt gefäll
 ## Was du bekommst
 
 - **Am Mac** wie im ersten Entwurf: ein Fenster „Agenten-Büro“. Jeder Agent ist eine Figur mit **Name, Projekt und Karte**, Claude und Codex gleich.
-- **Neu in der PWA** (Rechner und Handy): dasselbe Büro auf der Seite **„Plätze“**, dort anstelle der Kacheln. Kontingent und Hinweis darüber bleiben.
-- Genau ein Platz in der PWA: „Jetzt“ bleibt, wie es ist, kein neuer Menüpunkt. Werden „Jetzt“ und „Plätze“ später zusammengelegt (eigene Karte), zieht das Büro mit.
+- **Neu in der PWA** (Rechner und Handy): dasselbe Büro in **„Pipeline“** (Für dich → Pipeline), mit einem Umschalter **„Ablauf / Büro“**. Dort steht seit dem 12.12., wer woran arbeitet, wartet oder hängt. Man sieht immer nur eines von beiden, nichts steht doppelt.
+- **„Plätze“ bleibt für dich, wie es ist:** belegt oder frei, Kontingent, „Sichtbar für … Ändern“, der Sofort-Platz mit „Karte wählen“ und „Zurücknehmen“, der Knopf „Pipeline“.
+- **Team-Mitglieder**, mit denen du Plätze teilst, sehen die Arbeit nur auf „Plätze“. Dort ersetzt das Büro ihre Kacheln (Seite 3).
+- Kein neuer Menüpunkt, „Jetzt“ bleibt unverändert.
 - Je Projekt eine Tischgruppe. Freie Agenten stehen in der Pausenecke.
 - Ein Klick oder Tipp auf eine Figur zeigt, was sie tut, und öffnet die Karte oder ihren Chat.
 - Nur zum Ansehen: keine Büro-Möbel zum Umbauen, kein Terminal, keine Musik.
@@ -17,10 +19,10 @@ Lino 22.12., Review zum ersten Entwurf: „Agentenbüro Ansicht gefällt gefäll
 
 | Frage | Vorschlag (empfohlen) | Andere Möglichkeit |
 | --- | --- | --- |
-| **1. PWA: Büro statt Kacheln?** | „Plätze“ zeigt nur noch das Büro. Alles aus den Kacheln steht beim Tipp auf die Figur (Seiten 2 bis 4). | Umschalter „Büro / Kacheln“ auf „Plätze“: die Kacheln bleiben, dafür dieselben Angaben zweimal. |
+| **1. Wohin in der PWA?** | In „Pipeline“ mit Umschalter „Ablauf / Büro“. „Plätze“ bleibt für dich, wie es ist (Seiten 2 bis 4). | Auf „Plätze“ statt der Kacheln, nur mit Name, Projekt und belegt oder frei. Karte und Tätigkeit bleiben in „Pipeline“. |
 | **2. Wo wohnt das Büro am Mac?** | Eigenes Fenster, erreichbar aus der Menüleiste und von „Dieser Mac“ (Seite 7). | Fünfter Reiter „Büro“ auf „Dieser Mac“, kein eigenes Fenster. |
-| **3. Was wird aus „Plätze“ in der Mac-App?** | Die Agenten zeigt die App nur im Büro-Fenster; „Plätze“ bekommt dort keine Agentenliste, nur Sofort-Platz, Warteschlange und Aufträge ans Brain (Seite 8). | „Plätze“ in der Mac-App sieht aus wie in der PWA, mit dem Büro darin, kein eigenes Fenster. Dann entfällt Frage 2. |
-| **4. Wie frisch muss es sein?** | Aus der Meldung, die Todolino schon bekommt: höchstens 10 Minuten alt, bei Start und Ende eines Auftrags sofort. Kein neuer Prozess. | Zusätzlich liest dein Mac die Mitschriften der Agenten: am Mac sekundengenau, dafür ein neuer Teil. Die PWA hätte davon nichts. |
+| **3. Was wird aus „Plätze“ in der Mac-App?** | Wie in der PWA: belegt oder frei, Kontingent, Sofort-Platz. Wer woran arbeitet, steht nur im Büro-Fenster (Seite 8). | Das Büro steckt in „Plätze“, kein eigenes Fenster. Dann entfällt Frage 2. |
+| **4. Wie frisch muss es sein?** | Aus der Meldung, die Todolino schon bekommt: höchstens 10 Minuten alt, bei Start und Ende eines Auftrags sofort. Kein neuer Prozess. | Zusätzlich liest dein Mac die Mitschriften der Agenten: am Mac sekundengenau und mit deinen Sitzungen von Hand, dafür ein neuer Teil. Die PWA hätte davon nichts. |
 | **5. Was ist „Thread“?** | Der Chat der Karte in Todolino, geht am Mac und am Handy. | Die Unterhaltung des Agenten in T3 Code. Dafür muss zusätzlich gemeldet werden, welche das ist, und vom Handy aus geht es meist nicht. |
 
 ## Heute und neu
@@ -29,6 +31,7 @@ Lino 22.12., Review zum ersten Entwurf: „Agentenbüro Ansicht gefällt gefäll
 | --- | --- | --- |
 | Wer ist das? | Figuren ohne Projekt und Karte im Bild | Name, Projekt und Karte stehen dabei |
 | Codex | nicht dabei | dabei |
+| Sitzungen, die du von Hand startest | dabei | fehlen, nur Aufträge |
 | Klick auf eine Figur | führt nicht zu Todolino | öffnet Karte oder Chat |
 | Läuft über | eigenen Dienst, der alle Claude-Mitschriften liest | Todolino selbst |
 
@@ -36,12 +39,12 @@ Dein jetziges Fenster bleibt unverändert, bis du es selbst nicht mehr brauchst.
 
 ## Woher die Angaben kommen
 
-- **PWA:** aus derselben Meldung des Brain, aus der heute die Kacheln in „Plätze“ entstehen. Dein Browser holt sie vom Todolino-Server und lädt von selbst neu. Nur dein Konto sieht sie.
-- **Mac:** dieselbe Meldung. Darum zeigen Mac und PWA dieselben Figuren.
-- **Aufträge, die du aus Todolino gestartet hast:** kennt der Server schon, samt letzten Schritten.
-- **Eigene Sitzungen von Hand:** erscheinen, sobald sie eine Karte übernommen haben.
-- **Neu nötig:** Die Meldung sagt heute nur belegt, frei oder gesperrt. Für „wartet“ mit Grund und „Gerade: …“ muss das Brain zwei kurze Angaben mehr melden: worauf der Agent wartet und was er gerade tut.
-- „hängt“ heißt: seit 20 Minuten kein Lebenszeichen (Vorschlag).
+- **PWA:** aus derselben Meldung des Brain wie „Pipeline“ und „Plätze“. Dein Browser holt sie vom Todolino-Server und lädt von selbst neu.
+- **Wer sieht was:** Du siehst alles. Team-Mitglieder mit Freigabe sehen bei Projekten, die sie lesen dürfen, Karte und Tätigkeit, sonst nur „belegt“ unter „Anderes Projekt“. Kontingent sehen sie nicht.
+- **Mac:** dieselbe Meldung, also dieselben Figuren wie in der PWA.
+- **Schon heute gemeldet:** arbeitet, wartet oder hängt, ein Satz zur Tätigkeit und die letzten Schritte. Das Büro übernimmt dieses Urteil, keine eigene Regel.
+- **Noch nicht gemeldet:** die genaue Frage, auf deren Antwort ein Agent wartet. Heute kommt nur, worauf er wartet (zum Beispiel auf dich oder auf eine Prüfung).
+- **Nur Aufträge:** Ins Büro kommt, was das Brain als Auftrag führt. Sitzungen, die du selbst von Hand startest, fehlen, wie heute auf „Plätze“.
 - Es werden **keine Hooks** in deine Claude-Einstellungen geschrieben, und die Statuszeile bleibt, wie sie ist.
 
 ## Lizenzen
@@ -65,8 +68,9 @@ Quellen: [MetroCity](https://jik-a-4.itch.io/metrocity-free-topdown-character-pa
 
 ## Bedienung
 
-- Viele Agenten: Die Tischgruppen brechen um, die Seite scrollt. Am Handy stehen sie untereinander; die vier Kontingent-Felder rücken dort zu zweit nebeneinander, damit das Büro früher beginnt.
-- PWA: Der leere Sofort-Platz steht als Zeile über dem Büro; läuft dort ein Auftrag, sitzt die Figur „Sofort“ am Tisch ihres Projekts. Eine überfällige Frist steht wie bei den Kacheln rot an der Figur. Am Handy öffnet der Tipp die Angaben als Blatt von unten.
+- Viele Agenten: Die Tischgruppen brechen um, die Seite scrollt. Am Handy stehen sie untereinander.
+- PWA: Kopf, Zahlen, Projektfilter, Suche und „Wartet auf mich“ aus „Pipeline“ gelten auch im Büro. Stationen ohne Platz (Bereit, Test, Abnahme …) zeigt nur der „Ablauf“. Eine überfällige Frist steht rot an der Figur. Am Handy öffnet der Tipp die Angaben als Blatt von unten.
+- Eine Figur steht für einen Auftrag, nicht für eine feste Person. Ihr Aussehen bleibt beim Auftrag, auch wenn sich die Platznummer ändert.
 - Bewegung: Figuren tippen und wechseln den Platz. Mit „Bewegung reduzieren“ stehen sie still. Jeder Zustand hat zusätzlich ein Wort, nie nur eine Farbe.
-- Klick: Name, Projekt, Karte und was gerade passiert, dazu Auftrag, Lebenszeichen, Frist und Marke, soweit gemeldet; bei „wartet“ und „hängt“ der Grund. Ohne Karte (frei, gesperrt, Auftrag ohne Karte) gibt es keine Knöpfe.
+- Klick: Name, Projekt, Karte und was gerade passiert, dazu Lebenszeichen und Frist, soweit gemeldet; bei „wartet“ und „hängt“ der Grund. Ohne Karte (frei, gesperrt, Auftrag ohne Karte) gibt es keine Knöpfe.
 - Bedienung ohne Maus: Jede Figur ist mit Tab erreichbar und wird mit Name, Projekt, Karte und Zustand vorgelesen.
