@@ -37,6 +37,14 @@ struct ChatConversationRequest: Equatable {
     let key: String
 }
 
+/// The window a sign-out was asked for in; the question appears there.
+enum LogoutSurface { case main, settings }
+
+struct LogoutPrompt: Equatable {
+    let unsent: Int
+    let surface: LogoutSurface
+}
+
 @MainActor @Observable
 final class AppModel {
     enum Phase { case launching, signedOut, signedIn }
@@ -53,6 +61,8 @@ final class AppModel {
     var errorDetail: String?
     /// Restricted bearer from a redeemed recovery code (memory only; valid for minutes).
     var recoveryToken: RecoveryToken?
+    /// Set while the person has to decide whether to sign out although changes are still unsent.
+    var logoutPrompt: LogoutPrompt?
     /// Host of the configured server, used in error texts.
     var serverHost: String { URL(string: serverURL)?.host ?? serverURL }
     var busy = false
@@ -443,6 +453,11 @@ final class AppModel {
 
     func loginWithPassword(username: String, password: String) async {
         await run { try await $0.passwordLogin(username: username, password: password) }
+    }
+
+    /// Sign-out asked for by the person (every "Abmelden"); session expiry goes to `logout(preservingLocalData:)`.
+    func requestLogout(from surface: LogoutSurface = .main) async {
+        await logout()
     }
 
     /// `preservingLocalData`: the session expired; queue, cache and notifications stay for the same account signing in again.
