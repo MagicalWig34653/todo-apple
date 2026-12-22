@@ -47,8 +47,8 @@ const A = {
 	x2: { name: 'Codex 2', card: 'DNS-Prüfung beim Servernamen', state: 'stuck', since: '22 Min', look: 4 },
 	c4: { name: 'Claude 4', card: 'Neural Engine im Leistungstab', state: 'work', since: '8 Min', look: 5 },
 	c5: { name: 'Claude 5', card: 'Saubere, notarisierte Mac-App', state: 'work', since: '1 Std', look: 6 },
-	f1: { name: 'Claude 6', card: 'bereit', state: 'free', look: 7 },
-	s1: { name: 'Sofort', card: 'bereit', state: 'free', look: 8 },
+	f1: { name: 'Claude 6', card: 'kein Auftrag', state: 'free', look: 7 },
+	x4: { name: 'Codex 4', card: 'kein Auftrag', state: 'free', look: 8 },
 	b1: { name: 'Codex 3', card: 'Wochengrenze erreicht', state: 'blocked' }
 };
 
@@ -57,11 +57,13 @@ const office = (sel = '') => `<div class="floor">
 	${room('Torwache', [figure(A.c3), figure(A.x2)])}
 	${room('PulseDeck', [figure(A.c4)])}
 	${room('Todolino Apple', [figure(A.c5)])}
-	${room('Pausenecke', [figure(A.f1), figure(A.s1)], 'break')}
+	${room('Pausenecke', [figure(A.f1), figure(A.x4)], 'break')}
 	${room('Gesperrt', [figure(A.b1)])}
 </div>`;
 
-const summary = '<b>6</b> arbeiten · <b>1</b> wartet · <b class="bad">1 hängt</b> · <b>2</b> frei';
+// Counts always come from the drawn figures.
+const count = (state) => Object.values(A).filter((a) => a.state === state).length;
+const summary = `<b>${count('work')}</b> arbeiten · <b>${count('wait')}</b> wartet · <b class="bad">${count('stuck')} hängt</b> · <b>${count('free')}</b> frei · <b>${count('blocked')}</b> gesperrt`;
 const win = (body, sub = summary, extra = '') => `<div class="win ${extra}"><div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><strong>Agenten-Büro</strong><span class="summary">${sub}</span><span class="stamp">Stand 14:12</span></div>${body}</div>`;
 const theme = (t, inner) => `<div class="th-${t}">${inner}</div>`;
 
@@ -76,29 +78,40 @@ const ghost = '<div class="agent"><div class="scene"><span class="ghost body"></
 const message = (title, text, action = '') => `<div class="message"><b>${title}</b><span>${text}</span>${action}</div>`;
 const states = [
 	state('Erstes Laden', miniWin(`<div class="floor">${room('', [ghost, ghost, ghost], 'wide')}</div>`)),
-	state('Leer: gerade arbeitet niemand', miniWin(`<div class="floor">${room('Pausenecke', [figure(A.f1), figure(A.s1)], 'break wide')}</div><div class="strip">Gerade arbeitet niemand. Neue Aufträge erscheinen hier von selbst.</div>`, '<b>2</b> frei')),
-	state('Stand veraltet (älter als 15 Minuten)', miniWin(`<div class="band">Stand von 13:40. Seitdem kam keine Meldung.</div><div class="floor old">${room('Newsletter', [figure(A.c1), figure(A.c2), figure(A.x1)], 'wide')}</div>`)),
+	state('Leer: gerade arbeitet niemand', miniWin(`<div class="floor">${room('Pausenecke', [figure(A.f1), figure(A.x4)], 'break wide')}</div><div class="strip">Gerade arbeitet niemand. Neue Aufträge erscheinen hier von selbst.</div>`, '<b>2</b> frei')),
+	state('Stand veraltet (älter als 15 Minuten)', miniWin(`<div class="band">Stand von 13:40. Das Büro lädt von selbst neu, sobald eine Meldung kommt. Bleibt das so, prüfe, ob dein Mac läuft.</div><div class="floor old">${room('Newsletter', [figure(A.c1), figure(A.c2), figure(A.x1)], 'wide')}</div>`)),
 	state('Keine Verbindung', miniWin(`<div class="band">Keine Verbindung zu Todolino. Du siehst den Stand von 14:12. ${btn('Erneut laden')}</div><div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`)),
 	state('Fehler beim ersten Laden', miniWin(message('Das Büro lässt sich nicht laden', 'Deine Agenten arbeiten trotzdem weiter.', btn('Erneut laden', 'prim')))),
 	state('Noch nie etwas gemeldet, oder nicht dein Konto', miniWin(message('Noch keine Agenten für dein Konto', 'Sobald für dein Konto ein Agent arbeitet, sitzt er hier.')))
 ];
 
-const menu = `<div class="pop"><div class="ph"><i class="dot"></i><div><b>Alles läuft</b><span>Geprüft um 14:12</span></div></div>
-	<div class="prow"><b>Agenten</b><span>6 arbeiten · 1 hängt</span></div>
+const menu = `<div class="pop"><div class="ph"><i class="dot warn"></i><div><b>Achtung: ${count('stuck')} Agent hängt</b><span>Geprüft um 14:12</span></div></div>
+	<div class="prow"><b>Agenten</b><span>${count('work')} arbeiten · ${count('stuck')} hängt</span></div>
 	<div class="pfoot">${btn('In Todolino öffnen')}<span class="ring">${btn('Agenten-Büro', 'prim')}</span></div></div>`;
 const thisMac = `<div class="win mac"><div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><strong>Todolino</strong></div><div class="body"><nav><span>Für dich</span><span>Aufgaben</span><span>Projekte</span><span>Suche</span><span class="sel">Dieser Mac</span></nav>
-	<main><header><div><h1>Dieser Mac</h1><span>Alles läuft · geprüft um 14:12</span></div><span class="ring">${btn('Agenten-Büro öffnen')}</span></header><div class="seg"><span class="sel">Aufträge</span><span>Ordner</span><span>Verlauf</span><span>Einstellungen</span></div></main></div></div>`;
+	<main><header><div><h1>Dieser Mac</h1><span><i class="dot warn"></i> ${count('stuck')} Agent hängt · geprüft um 14:12</span></div><span class="ring">${btn('Agenten-Büro öffnen')}</span></header><div class="seg"><span class="sel">Aufträge</span><span>Ordner</span><span>Verlauf</span><span>Einstellungen</span></div></main></div></div>`;
 
 const variantB = `<div class="win mac b"><div class="body"><nav><span>Für dich</span><span>Aufgaben</span><span class="sel">Dieser Mac</span></nav>
 	<main><h1>Dieser Mac</h1><div class="seg"><span>Aufträge</span><span>Ordner</span><span>Verlauf</span><span>Einstellungen</span><span class="ring sel">Büro</span></div><div class="floor">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div></main></div></div>`;
 
+const tip = (title, lines, buttons = []) => `<div class="tip"><b>${title}</b>${lines.map(([k, v]) => `<span><i>${k}</i> ${v}</span>`).join('')}${buttons.map(([t, kind]) => btn(t, kind)).join('')}</div>`;
+const both = [['Karte öffnen', 'prim'], ['Chat der Karte öffnen', '']];
 const legend = [
-	['work', A.c1, 'Sitzt am Tisch, Bildschirm leuchtet, tippt.'],
-	['wait', A.x1, 'Wartet auf etwas, zum Beispiel einen Testlauf oder deine Antwort.'],
-	['stuck', A.x2, 'Seit längerem kein Fortschritt. Hier lohnt ein Klick.'],
-	['free', A.f1, 'Kein Auftrag. Steht in der Pausenecke.'],
-	['blocked', A.b1, 'Leerer Tisch mit Grund.']
-].map(([, f, text]) => `<div class="leg">${figure(f)}<p>${text}</p></div>`).join('');
+	[A.c1, 'Sitzt am Tisch, Bildschirm leuchtet, tippt.', tip('Claude 1 · arbeitet', [['Projekt:', 'Newsletter'], ['Karte:', A.c1.card], ['Gerade:', 'Die Oberfläche wird gebaut.']], both)],
+	[A.x1, 'Wartet auf etwas, etwa einen Testlauf oder deine Antwort.', tip('Codex 1 · wartet seit 6 Min', [['Projekt:', 'Newsletter'], ['Karte:', A.x1.card], ['Wartet auf:', 'deine Antwort zur Kopfzeile der Mail.']], both)],
+	[A.x2, 'Seit längerem kein Fortschritt. Hier lohnt ein Klick.', tip('Codex 2 · hängt seit 22 Min', [['Projekt:', 'Torwache'], ['Karte:', A.x2.card], ['Grund:', 'Seit 22 Minuten kein neuer Schritt.'], ['Zuletzt:', 'Ein Testlauf wurde gestartet.']], both)],
+	[A.f1, 'Kein Auftrag. Steht in der Pausenecke.', tip('Claude 6 · frei', [['', 'Kein Auftrag, darum auch nichts zu öffnen.']])],
+	[A.b1, 'Leerer Tisch mit Grund.', tip('Codex 3 · gesperrt', [['Grund:', 'Wochengrenze erreicht.'], ['Wieder frei:', 'Donnerstag, 08:00.']])]
+].map(([f, text, popup]) => `<div class="col"><div class="leg">${figure(f)}<p>${text}</p></div><b>Klick zeigt:</b>${popup}</div>`).join('');
+
+const line = (a, b) => `<div class="line"><span>${a}</span><span class="mut">${b}</span></div>`;
+const places = (body) => `<div class="win mac"><div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><strong>Todolino</strong></div><div class="body"><nav><span class="sel">Für dich</span><span>Aufgaben</span><span>Projekte</span><span>Suche</span></nav><main><h1>Plätze</h1>${body}</main></div></div>`;
+const placesA = places(`<span class="mut">Die Agenten selbst siehst du im Agenten-Büro.</span>
+	<b>Sofort-Platz</b><div class="box">${line('Frei', '')}<div>${btn('Karte wählen …')}</div></div>
+	<b>Warteschlange · 3 warten</b><div class="box">${line('1. Login: Passkey anbieten', 'Newsletter')}${line('2. Pflegebericht entfernen', 'Bestix')}${line('3. Logo, 3 bis 4 Varianten', 'Todolino')}</div>
+	<b>Aufträge ans Brain</b><div class="box">${line('Agenten-Büro in die Runner-App', 'in Arbeit')}${line('PRs beim Holen wieder anlegen', 'wartet')}</div>`);
+const placesB = places(`<div class="seg"><span>Liste</span><span class="ring sel">Büro</span></div><div class="floor">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>
+	<span class="mut">Sofort-Platz, Warteschlange und Aufträge ans Brain stehen darunter.</span>`);
 
 const md = readFileSync(here + 'konzept.md', 'utf8');
 const inline = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>');
@@ -115,16 +128,16 @@ const chapter = (name) => `<h3>${name}</h3>` + md.split(`\n## ${name}\n`)[1].spl
 const page = (file, title, look, body) => ({ file, html: `<section class="page" id="${file}"><h2>${title}</h2><p class="look">${look}</p>${body}</section>` });
 
 const pages = [
-	page('1-overview', 'Agenten-Büro in der Runner-App', 'Konzept · Karte 7BBD6482 · noch nichts gebaut · alle Bilder sind Entwürfe', `<div class="doc">${['Was du bekommst', 'Deine drei Entscheidungen'].map(chapter).join('')}</div>`),
+	page('1-overview', 'Agenten-Büro in der Runner-App', 'Konzept · Karte 7BBD6482 · noch nichts gebaut · alle Bilder sind Entwürfe', `<div class="doc">${['Was du bekommst', 'Deine vier Entscheidungen'].map(chapter).join('')}</div>`),
 	page('2-today', 'Heute: dein Pixel-Agents-Fenster', 'Hier prüfen: Fehlt dir im neuen Büro (nächste Seite) etwas, das du heute nutzt?', `<img class="shot" src="${uri(todayShot)}"><div class="doc">${chapter('Heute und neu')}</div>`),
 	page('3-office-light', 'Neu: das Büro (Mac-Fenster, hell)', 'Hier prüfen: Erkennst du auf einen Blick, wer woran arbeitet und wo es hakt? Je Tischgruppe ein Projekt.', theme('light', win(office()))),
 	page('4-office-dark', 'Das Büro, dunkel', 'Hier prüfen: Bleibt alles lesbar?', theme('dark', win(office()))),
 	page('5-click', 'Klick auf eine Figur', 'Hier prüfen: Sind das die richtigen Angaben und die richtigen zwei Ziele? (Entscheidung 3)', theme('light', win(office('c2') + popover))),
-	page('6-open', 'So kommst du ins Büro (Entscheidung 1)', 'Hier prüfen: A oder B? Orange umrandet ist neu.', theme('light', `<h3>A (empfohlen): eigenes Fenster, zwei Türen dorthin (Menüleiste und „Dieser Mac“)</h3><div class="doors">${menu}${thisMac}</div><h3>B: ein Reiter auf „Dieser Mac“, weniger Platz</h3>${variantB}`)),
-	page('7-states', 'Was die Figuren bedeuten', 'Hier prüfen: Sind fünf Zustände genug?', theme('light', `<div class="legend">${legend}</div>`)),
-	page('8-edge', 'Laden, leer, veraltet, Fehler', 'Hier prüfen: Ist in jedem Fall klar, was los ist?', theme('light', `<div class="grid">${states.join('')}</div>`)),
-	page('9-data', 'Woher die Angaben kommen', 'Zum Nachlesen.', `<div class="doc">${['Woher die Angaben kommen', 'Bedienung', 'Nicht dabei'].map(chapter).join('')}</div>`),
-	page('10-licences', 'Lizenzen der Grafiken', 'Zum Nachlesen.', `<div class="doc">${chapter('Lizenzen')}</div>`)
+	page('6-clicks', 'Was die Figuren bedeuten und was ein Klick zeigt', 'Hier prüfen: Weißt du bei jeder Figur, warum sie so dasteht und was du tun kannst?', theme('light', `<div class="legend">${legend}</div>`)),
+	page('7-open', 'So kommst du ins Büro (Entscheidung 1)', 'Hier prüfen: A oder B? Orange umrandet ist neu.', theme('light', `<h3>A (empfohlen): eigenes Fenster, zwei Türen dorthin (Menüleiste und „Dieser Mac“)</h3><div class="doors">${menu}${thisMac}</div><h3>B: ein Reiter auf „Dieser Mac“, weniger Platz</h3>${variantB}`)),
+	page('8-places', 'Was wird aus „Plätze“ am Mac? (Entscheidung 4)', 'Hier prüfen: „Plätze“ ist für die App schon geplant und zeigt dieselben Agenten. Sie sollen am Mac nur einmal vorkommen. A oder B?', theme('light', `<div class="pair"><div><h3>A (empfohlen): Büro zeigt die Agenten, „Plätze“ den Rest</h3>${placesA}</div><div><h3>B: Büro ist ein Umschalter in „Plätze“, kein eigenes Fenster</h3>${placesB}</div></div>`)),
+	page('9-edge', 'Laden, leer, veraltet, Fehler', 'Hier prüfen: Ist in jedem Fall klar, was los ist?', theme('light', `<div class="grid">${states.join('')}</div>`)),
+	page('10-details', 'Zum Nachlesen: Angaben, Bedienung, Lizenzen', 'Nichts zu entscheiden.', `<div class="two"><div class="doc">${['Woher die Angaben kommen', 'Bedienung', 'Nicht dabei'].map(chapter).join('')}</div><div class="doc">${chapter('Lizenzen')}</div></div>`)
 ];
 
 const css = `
@@ -167,16 +180,17 @@ dl{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;margin:12px 0}dt{col
 .ring{border:3px solid #e8730c;border-radius:11px;padding:3px;display:inline-block}
 .doors{display:flex;gap:40px;align-items:flex-start;margin:8px 0 14px}h3+.win{margin-top:8px}.win.mac .body{height:240px}.win.mac.b{width:730px}.win.mac.b .body{height:390px}.win.mac.b main{gap:8px;padding:12px}.win.mac.b .floor{padding:8px}.win.mac.b .scene{height:96px}.win.mac.b .sprite{--s:2.5!important}.win.mac.b .desk{bottom:2px}
 .pop{width:330px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 8px 24px #0003;padding:14px;display:flex;flex-direction:column;gap:12px}
-.ph{display:flex;gap:10px;align-items:center}.ph span,.prow span{display:block;color:var(--mut)}.dot{width:12px;height:12px;border-radius:50%;background:#1f8a3b}
+.ph{display:flex;gap:10px;align-items:center}.ph span,.prow span{display:block;color:var(--mut)}.dot{display:inline-block;flex:none;width:12px;height:12px;border-radius:50%;background:#1f8a3b}.dot.warn{background:#d99400}
 .win.mac{width:730px}.body{display:flex;height:300px}nav{width:170px;background:#e9e9ee;padding:10px;display:flex;flex-direction:column;gap:4px}nav span{padding:5px 8px;border-radius:6px}nav .sel{background:#d5d5dc;font-weight:700}
 main{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px}main header{display:flex;justify-content:space-between;align-items:center}main h1{font-size:22px}main header div span{color:var(--mut)}
 .seg{display:flex;background:#e4e4e9;border-radius:8px;padding:2px;align-self:flex-start}.seg span{padding:4px 14px;border-radius:6px}.seg .sel{background:#fff;font-weight:700}
-.legend{display:flex;gap:18px;margin-top:30px}.leg{width:208px;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--bg);min-height:330px}.leg p{font-size:15px;text-align:center}
+.legend{display:flex;gap:18px}.tip{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 20px #0003;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:7px;text-align:left}.tip span{display:block}.tip i{font-style:normal;color:var(--mut)}.tip .btn{text-align:center}.col{width:212px;display:flex;flex-direction:column;gap:10px}.pair{display:flex;gap:30px;align-items:flex-start}.pair>div{width:545px;display:flex;flex-direction:column;gap:10px}.pair .win{width:545px}.pair .win.mac .body{height:600px}.pair nav{width:130px}.pair main{gap:8px;padding:14px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.line{display:flex;justify-content:space-between;gap:10px;align-items:center}.mut{color:var(--mut)}.pair .floor{padding:8px}.pair .room{flex-basis:100%}.pair .scene{height:96px}.pair .sprite{--s:2.5!important}.pair .desk{bottom:2px}.pair .agent{width:112px}.two{display:grid;grid-template-columns:540px 540px;gap:40px}.two .doc{font-size:14px;gap:7px}.two table{font-size:13px}.two td,.two th{padding:5px 7px}.leg{width:212px;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--bg);min-height:270px}.leg p{font-size:14px;text-align:center}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 figcaption{font-weight:700;margin-bottom:6px;font-size:15px}
 .win.small{width:100%;height:345px}.win.small .scene{height:96px}.win.small .room h4{margin:0}.win.small .desk{bottom:2px}.win.small .card-title{min-height:45px}.win.small .floor{padding:8px}.win.small .floor>.room{flex-basis:100%}.win.small .agent{width:104px}.win.small .sprite{--s:2.5!important}
 .band{background:#fff3d1;color:#5c3d00;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font-size:13px}
-.strip{padding:10px 14px;color:var(--mut)}.old{filter:grayscale(1);opacity:.7}
+.strip{padding:10px 14px;color:var(--mut)}/* Stale data is greyed in the pictures only; text keeps full contrast. */
+.old .scene{filter:grayscale(1);opacity:.6}.old .room{border-color:#9a9aa0}.old .state{color:var(--mut)!important}
 .message{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:80px 30px}.message span:not(.btn){color:var(--mut)}
 .ghost{display:block;background:var(--line);border-radius:5px}.ghost.body{width:44px;height:90px;margin:12px auto}.ghost.line{width:80px;height:10px;margin-top:6px}.ghost.short{width:50px}
 `;
