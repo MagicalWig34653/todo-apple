@@ -457,6 +457,7 @@ struct TaskDetailView: View {
     @State private var newSubtask = ""
     @State private var pickingDate = false
     @State private var showActivity = false
+    @State private var pendingDelete: PendingDelete?
     /// The push asked for a question or review that is answered, withdrawn or replaced meanwhile.
     @State private var focusClosed = false
     /// Width of the icon column of property rows; reminder chips and the new-label field align to it.
@@ -603,6 +604,7 @@ struct TaskDetailView: View {
         .reviewUndoBar()
         .safeAreaInset(edge: .bottom, spacing: 0) { commentComposer }
         .navigationTitle("")
+        .deleteConfirmation($pendingDelete) { app.path = []; dismiss() }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -616,7 +618,7 @@ struct TaskDetailView: View {
                         Label(model.task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle")
                     }
                     Button(role: .destructive) {
-                        Task { await app.deleteTask(model.task); app.path = []; dismiss() }
+                        pendingDelete = .task(model.task)
                     } label: { Label("task.delete", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel(Text("project.more"))

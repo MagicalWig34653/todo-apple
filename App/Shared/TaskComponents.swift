@@ -238,7 +238,7 @@ struct TaskRow: View {
     var showDue = true
     @State private var completing = false
     @State private var scheduling = false
-    @State private var confirmingDelete = false
+    @State private var pendingDelete: PendingDelete?
     @Environment(\.undoManager) private var undoManager
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -258,13 +258,11 @@ struct TaskRow: View {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: task.isDone ? "arrow.uturn.backward" : "checkmark") }.tint(Color.tileGreen)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) { Haptics.warning(); Task { await model.deleteTask(task) } } label: { Label("task.delete", systemImage: "trash") }
+            // No destructive role: the list would animate the row away before the question is answered.
+            Button { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }.tint(.red)
             Button { scheduling = true } label: { Label("task.schedule", systemImage: "calendar") }.tint(Color.tileOrange)
         }
-        .confirmationDialog("task.delete.confirm", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("task.delete", role: .destructive) { Haptics.warning(); Task { await model.deleteTask(task) } }
-            Button("cancel", role: .cancel) {}
-        }
+        .deleteConfirmation($pendingDelete)
         .confirmationDialog("task.schedule", isPresented: $scheduling) {
             Button("due.today") { Task { await meta.schedule(task, to: DueFormat.today(), model) } }
             Button("due.tomorrow") { Task { await meta.schedule(task, to: DueFormat.tomorrow(), model) } }
@@ -291,7 +289,7 @@ struct TaskRow: View {
             Divider()
             Divider()
             ShareLink(item: shareText) { Label("task.share", systemImage: "square.and.arrow.up") }
-            Button(role: .destructive) { confirmingDelete = true } label: { Label("task.delete", systemImage: "trash") }
+            Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
         }
         .draggable(BoardDrag(kind: .task, id: task.id))
         .accessibilityElement(children: .ignore)
@@ -301,7 +299,7 @@ struct TaskRow: View {
         .accessibilityAction { model.path = [task] }
         .accessibilityAction(named: Text(task.isDone ? "task.markOpen" : "task.markDone")) { toggle() }
         .accessibilityAction(named: Text("task.schedule")) { scheduling = true }
-        .accessibilityAction(named: Text("task.delete")) { confirmingDelete = true }
+        .accessibilityAction(named: Text("task.delete")) { pendingDelete = .task(task) }
     }
 
     private var shareText: String { task.description.isEmpty ? task.title : task.title + "\n" + task.description }
