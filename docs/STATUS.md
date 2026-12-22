@@ -12,6 +12,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - App-Symbol aus `App/Icon/Assets.xcassets` (ein Bild je Größe, bis 64 px einreihig), Logo auf dem Anmeldebildschirm. Quelle: Hauptrepo `design/icon/apple`; das Icon-Composer-Paket ist entfernt.
 - `scripts/check-icon.py` rot (774d034), dann 0 Fehler; iOS- und Mac-Build ok; Home-Bildschirm und Anmeldung im Simulator hell/dunkel angesehen.
+- PR #144 gemergt. TestFlight 0.1.1 (93) aus `d49a2b4` am 22.12. über das Upload-Tor hochgeladen (iOS und macOS). iOS und macOS in der Gruppe „intern“, „Was testen“ `de-DE` gesetzt und zurückgelesen.
 - Offen: echtes Gerät, Watch-Oberfläche.
 
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
