@@ -29,11 +29,11 @@ args=(-project Todo.xcodeproj -scheme Todo-iOS -configuration Release
       -derivedDataPath "$OUT/DerivedData")
 [[ -n "${TODO_BUNDLE_PREFIX:-}" ]] && args+=("TODO_BUNDLE_ID_PREFIX=$TODO_BUNDLE_PREFIX")
 [[ -n "${TODO_VERSION:-}" ]] && args+=("MARKETING_VERSION=$TODO_VERSION")
-# Use the Icon Composer icon if the icon agent has added one.
-if compgen -G "App/Icon/AppIcon.icon" >/dev/null; then
+# The app icon lives in the asset catalog (one drawing per size).
+if compgen -G "App/Icon/Assets.xcassets/AppIcon.appiconset" >/dev/null; then
   args+=("ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon")
 else
-  echo "note: App/Icon/AppIcon.icon missing - archive has no app icon (App Store Connect will reject it)." >&2
+  echo "note: App/Icon/Assets.xcassets/AppIcon.appiconset missing - archive has no app icon (App Store Connect will reject it)." >&2
 fi
 
 [[ "${TODO_UNSIGNED:-0}" == "1" ]] || : "${TODO_TEAM_ID:?Set TODO_TEAM_ID to your Apple Developer Team ID}"

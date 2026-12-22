@@ -44,7 +44,7 @@ def check_catalog():
     wrong = []
     for image in images:
         points = float(image["size"].split("x")[0])
-        size = round(points * int(image["scale"].rstrip("x")))
+        size = round(points * int(image.get("scale", "1x").rstrip("x")))
         path = ICONSET / image["filename"]
         if not path.is_file() or struct.unpack(">II", path.read_bytes()[16:24]) != (size, size):
             wrong.append(image["filename"])
