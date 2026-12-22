@@ -90,32 +90,11 @@ final class DeleteConfirmationMacTests: XCTestCase {
         let content = try XCTUnwrap(window.attachedSheet?.contentView)
         let texts = views(content).compactMap { ($0 as? NSTextField)?.stringValue }
         XCTAssertTrue(texts.contains(question), "question, got \(texts)")
-        if let sheet = window.attachedSheet { try await picture(sheet, question.hasPrefix("Projekt") ? "project" : "task") }
         let title = String(localized: key)
         let button = try XCTUnwrap(views(content).compactMap { $0 as? NSButton }.first { $0.title == title }, title)
         button.performClick(nil)
         try await wait("question closed") { window.attachedSheet == nil }
         try await Task.sleep(for: .milliseconds(500))
-    }
-
-    /// Pictures of the sheet for the card, light and dark, only with `TODO_SHOTS=1`; into the sandbox's temporary folder.
-    private func picture(_ sheet: NSWindow, _ name: String) async throws {
-        guard ProcessInfo.processInfo.environment["TODO_SHOTS"] == "1", let view = sheet.contentView?.superview else { return }
-        print("shots: \(FileManager.default.temporaryDirectory.path)")
-        for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
-            sheet.appearance = NSAppearance(named: appearance)
-            try await Task.sleep(for: .milliseconds(500))
-            let rep = try XCTUnwrap(view.bitmapImageRepForCachingDisplay(in: view.bounds))
-            view.cacheDisplay(in: view.bounds, to: rep)
-            // The sheet's glass is not drawn off screen: lay the content on the window colour of the same appearance.
-            let image = NSImage(size: view.bounds.size, flipped: false) { rect in
-                NSAppearance(named: appearance)?.performAsCurrentDrawingAppearance { NSColor.windowBackgroundColor.setFill(); rect.fill() }
-                rep.draw(in: rect)
-                return true
-            }
-            let flat = try XCTUnwrap(image.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:)))
-            try flat.representation(using: .png, properties: [:])?.write(to: FileManager.default.temporaryDirectory.appendingPathComponent("mac-\(name)-\(look).png"))
-        }
     }
 
     private func views(_ root: NSView) -> [NSView] { [root] + root.subviews.flatMap(views) }
