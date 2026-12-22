@@ -191,13 +191,21 @@ enum DuePreset: CaseIterable, Identifiable {
         }
     }
 
-    var date: Date {
+    var date: Date { date(now: AppClock.now) }
+
+    func date(now: Date, calendar: Calendar = .current) -> Date {
         switch self {
-        case .today: DueFormat.today()
-        case .tomorrow: DueFormat.tomorrow()
-        case .weekend: DueFormat.weekend()
-        case .nextWeek: DueFormat.nextWeek()
+        case .today: DueFormat.today(calendar: calendar, now: now)
+        case .tomorrow: DueFormat.tomorrow(calendar: calendar, now: now)
+        case .weekend: DueFormat.weekend(calendar: calendar, now: now)
+        case .nextWeek: DueFormat.nextWeek(calendar: calendar, now: now)
         }
+    }
+
+    /// Presets shown as selected for `due`; `picked` is the chip the user tapped.
+    static func highlighted(for due: Date?, picked: DuePreset?, now: Date = AppClock.now, calendar: Calendar = .current) -> [DuePreset] {
+        guard let due else { return [] }
+        return allCases.filter { calendar.isDate($0.date(now: now, calendar: calendar), inSameDayAs: due) }
     }
 }
 

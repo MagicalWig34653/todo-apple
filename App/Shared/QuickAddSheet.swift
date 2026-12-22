@@ -177,7 +177,7 @@ struct QuickAddSheet: View {
 
     @ViewBuilder private var dueChipItems: some View {
         ForEach(DuePreset.allCases) { preset in
-            dueChip(preset.title, date: preset.date, icon: preset.icon)
+            dueChip(preset)
         }
         Button { pickingDate = true } label: {
             chip(icon: "calendar", text: customDueText, active: isCustomDue, tint: .brand)
@@ -193,19 +193,20 @@ struct QuickAddSheet: View {
 
     private var isCustomDue: Bool {
         guard let due else { return false }
-        return !DuePreset.allCases.contains { Calendar.current.isDate($0.date, inSameDayAs: due) }
+        return DuePreset.highlighted(for: due, picked: nil).isEmpty
     }
 
     private var customDueText: String { isCustomDue ? DueFormat.text(due!) : String(localized: "due.pick") }
 
-    private func dueChip(_ key: LocalizedStringKey, date: Date, icon: String) -> some View {
-        let active = due.map { Calendar.current.isDate($0, inSameDayAs: date) } ?? false
+    private func dueChip(_ preset: DuePreset) -> some View {
+        let date = preset.date
+        let active = DuePreset.highlighted(for: due, picked: nil).contains(preset)
         return Button {
             Haptics.tap()
             dueTouched = true
             due = active ? nil : date
         } label: {
-            chip(icon: icon, text: nil, key: key, active: active, tint: DueFormat.style(date).color == .secondary ? .brand : DueFormat.style(date).color)
+            chip(icon: preset.icon, text: nil, key: preset.title, active: active, tint: DueFormat.style(date).color == .secondary ? .brand : DueFormat.style(date).color)
         }
         .buttonStyle(.plain)
     }
