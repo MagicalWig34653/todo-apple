@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Agenten-Büro: nur Konzept (7BBD6482, f-a0c970aa)
+
+- Konzept-PDF mit Mockups: `design/agent-office/Agenten-Buero-Konzept.pdf`, Quelle `konzept.md`, `mockups.mjs`; Bilder in `design/agent-office/bilder/`. Kein App-Code, kein Build.
+- Offen bei Lino: Ort (eigenes Fenster oder Reiter), Frische (Brain-Meldung oder zusätzlich Mitschriften am Mac), was „Thread“ meint. Nächster Schritt: Review an Lino, danach Bau.
+
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 
 - Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
