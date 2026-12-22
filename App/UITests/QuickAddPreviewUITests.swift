@@ -19,12 +19,13 @@ final class QuickAddPreviewUITests: XCTestCase {
 
     private var look: String { ProcessInfo.processInfo.environment["TODO_TOUR_LOOK"] ?? "light" }
 
-    private func launch() {
+    private func launch(select: String = "today", arguments: [String] = []) {
         let env = ProcessInfo.processInfo.environment
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = env["TODO_UITEST_SERVER"]
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = env["TODO_UITEST_TOKEN"]
-        app.launchEnvironment["TODO_DEBUG_SELECT"] = "today"
+        app.launchEnvironment["TODO_DEBUG_SELECT"] = select
+        app.launchArguments += arguments
         app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
         app.launch()
     }
@@ -86,5 +87,51 @@ final class QuickAddPreviewUITests: XCTestCase {
         XCTAssertTrue(element("quickAddPreviewDue").waitForNonExistence(timeout: 5), "due preview disappears with the text")
         shot("quickadd-\(look)-4-nachher")
         app.terminate()
+    }
+
+    /// Card 1EFDA6B6: every due chip is visible without scrolling, and picking "Nächste Woche" saves next Monday.
+    func testNextWeekPreset() async throws {
+        for (name, dark, size) in [("light", false, nil), ("dark", true, nil),
+                                   ("light-ax", false, "UICTContentSizeCategoryAccessibilityXXXL"),
+                                   ("dark-ax", true, "UICTContentSizeCategoryAccessibilityXXXL")] as [(String, Bool, String?)] {
+            try await appearance(dark: dark)
+            launch(select: "upcoming", arguments: size.map { ["-UIPreferredContentSizeCategoryName", $0] } ?? [])
+            XCTAssertTrue(app.buttons["quickAddButton"].waitForExistence(timeout: 30))
+            app.buttons["quickAddButton"].tap()
+            let field = app.textFields["quickAddTitle"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            let title = "Steuerunterlagen sortieren \(name)"
+            field.typeText(title)
+            if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+            let chip = app.buttons["Nächste Woche"]
+            XCTAssertTrue(chip.waitForExistence(timeout: 5))
+            if size == nil {
+                for label in ["Heute", "Morgen", "Wochenende", "Nächste Woche", "Datum"] {
+                    let frame = app.buttons[label].firstMatch.frame
+                    XCTAssertTrue(app.frame.contains(frame), "\(label) is cut off: \(frame) in \(app.frame)")
+                }
+            }
+            chip.tap()
+            shot("quickadd-nextweek-\(name)-1-chips")
+            app.buttons["quickAddSave"].tap()
+            if size == nil {
+                let row = app.staticTexts[title]
+                XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 10))
+                for _ in 0..<8 where !row.isHittable { app.swipeUp() }
+                XCTAssertTrue(row.waitForExistence(timeout: 10), "the task is listed under Demnächst")
+                // Scroll the row clear of the call button and tab bar, so the picture shows it with its day.
+                if row.frame.maxY > app.frame.height * 0.6 { app.swipeUp(velocity: .slow) }
+                let monday = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Montag")).firstMatch
+                XCTAssertTrue(monday.waitForExistence(timeout: 10), "the saved task is due on Monday")
+                shot("quickadd-nextweek-\(name)-2-gespeichert")
+            }
+            app.terminate()
+        }
+        try await appearance(dark: false)
+    }
+
+    private func appearance(dark: Bool) async throws {
+        let helper = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_HELPER"], "run through scripts/ui-tests.sh")
+        _ = try await URLSession.shared.data(from: try XCTUnwrap(URL(string: "\(helper)/appearance/\(dark ? "dark" : "light")")))
     }
 }

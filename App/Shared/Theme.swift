@@ -167,6 +167,40 @@ enum DueFormat {
     }
 }
 
+/// Due presets every "schedule" place offers, in menu order.
+enum DuePreset: CaseIterable, Identifiable {
+    case today, tomorrow, weekend, nextWeek
+
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .today: "due.today"
+        case .tomorrow: "due.tomorrow"
+        case .weekend: "due.weekend"
+        case .nextWeek: "due.nextWeek"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .today: "sun.max"
+        case .tomorrow: "sunrise"
+        case .weekend: "sofa"
+        case .nextWeek: "calendar.badge.plus"
+        }
+    }
+
+    var date: Date {
+        switch self {
+        case .today: DueFormat.today()
+        case .tomorrow: DueFormat.tomorrow()
+        case .weekend: DueFormat.weekend()
+        case .nextWeek: DueFormat.nextWeek()
+        }
+    }
+}
+
 // MARK: Design system tokens
 
 /// Spacing scale (points). Use these instead of literals so rhythm stays consistent.

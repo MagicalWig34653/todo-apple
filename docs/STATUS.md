@@ -7,6 +7,12 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `scripts/lib/test-server.sh` startet und stoppt den Wegwerf-Server für `mac-{window,push,foryou,link-shots,link-handover}*.sh`. `mac-review-files-e2e.sh` entfällt: `scripts/mac-window-e2e.sh --review-files <App>`.
 - Vorher/nachher gleich (Backend aus todo `d2ba0f1c`, ein Debug-Build): push 14 Zustellungen + 2 Kaltstarts/0 Fehler, foryou 22 Bilder/0 Fehler, link-shots 18 Bilder, link-handover 5 Schritte OK, review-files 5 Dateien. window schlägt vorher wie nachher mit denselben 10 Meldungen fehl (dunkle Seitenleiste `#6C6C6E`), offen.
 - Die zwei Link-Läufe nie gleichzeitig: beide benutzen die App-Kennung `de.linolaske.todo.linkshots`.
+## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
+
+- `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
+- Tests: `QuickAddDuePresetsMacTests` (rot 3b25b7b), `QuickAddPreviewUITests/testNextWeekPreset` (rot f0a0da5; Durchlauf bis „Demnächst“, hell, dunkel, größte Schrift).
+- Nebenfund, nicht geändert: Der gewählte Chip „Wochenende“/„Nächste Woche“ ist nur grau hinterlegt (`DueStyle.later` = `textSecondary`, der Vergleich mit `.secondary` in `QuickAddSheet.dueChip` greift nicht).
+
 ## 22.12.2026 – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d)
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
