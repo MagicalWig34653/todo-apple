@@ -40,7 +40,7 @@ Dein jetziges Fenster bleibt unverändert, bis du es selbst nicht mehr brauchst.
 - **Mac:** dieselbe Meldung. Darum zeigen Mac und PWA dieselben Figuren.
 - **Aufträge, die du aus Todolino gestartet hast:** kennt der Server schon, samt letzten Schritten.
 - **Eigene Sitzungen von Hand:** erscheinen, sobald sie eine Karte übernommen haben.
-- **Neu nötig:** Die Meldung sagt heute nur belegt, frei oder gesperrt. Für „wartet“ mit Grund und „Gerade: …“ muss das Brain zwei kurze Angaben mehr melden.
+- **Neu nötig:** Die Meldung sagt heute nur belegt, frei oder gesperrt. Für „wartet“ mit Grund und „Gerade: …“ muss das Brain zwei kurze Angaben mehr melden: worauf der Agent wartet und was er gerade tut.
 - „hängt“ heißt: seit 20 Minuten kein Lebenszeichen (Vorschlag).
 - Es werden **keine Hooks** in deine Claude-Einstellungen geschrieben, und die Statuszeile bleibt, wie sie ist.
 
@@ -66,7 +66,7 @@ Quellen: [MetroCity](https://jik-a-4.itch.io/metrocity-free-topdown-character-pa
 ## Bedienung
 
 - Viele Agenten: Die Tischgruppen brechen um, die Seite scrollt. Am Handy stehen sie untereinander; die vier Kontingent-Felder rücken dort zu zweit nebeneinander, damit das Büro früher beginnt.
-- PWA: Der leere Sofort-Platz steht als Zeile über dem Büro. Am Handy öffnet der Tipp die Angaben als Blatt von unten.
+- PWA: Der leere Sofort-Platz steht als Zeile über dem Büro; läuft dort ein Auftrag, sitzt die Figur „Sofort“ am Tisch ihres Projekts. Eine überfällige Frist steht wie bei den Kacheln rot an der Figur. Am Handy öffnet der Tipp die Angaben als Blatt von unten.
 - Bewegung: Figuren tippen und wechseln den Platz. Mit „Bewegung reduzieren“ stehen sie still. Jeder Zustand hat zusätzlich ein Wort, nie nur eine Farbe.
-- Klick: Name, Projekt, Karte und was gerade passiert; bei „wartet“ und „hängt“ der Grund. Ohne Karte (frei, gesperrt, Auftrag ohne Karte) gibt es keine Knöpfe.
+- Klick: Name, Projekt, Karte und was gerade passiert, dazu Auftrag, Lebenszeichen, Frist und Marke, soweit gemeldet; bei „wartet“ und „hängt“ der Grund. Ohne Karte (frei, gesperrt, Auftrag ohne Karte) gibt es keine Knöpfe.
 - Bedienung ohne Maus: Jede Figur ist mit Tab erreichbar und wird mit Name, Projekt, Karte und Zustand vorgelesen.

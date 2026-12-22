@@ -70,7 +70,7 @@ const win = (body, sub = summary, extra = '') => `<div class="win ${extra}"><div
 const theme = (t, inner) => `<div class="th-${t}">${inner}</div>`;
 
 const popover = `<div class="popover"><div class="who">${sprite(1, 2)}<div><b>Claude 2</b><span>arbeitet seit 34 Minuten</span></div></div>
-	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd></dl>
+	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Auftrag</dt><dd>Abmeldungen reparieren</dd><dt>Zuletzt</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd><dt>Marke</dt><dd>Vorrang</dd></dl>
 	<div class="acts"><span class="btn prim">Karte öffnen</span><span class="btn">Chat der Karte öffnen</span></div></div>`;
 
 const btn = (t, kind = '') => `<span class="btn ${kind}">${t}</span>`;
@@ -101,13 +101,13 @@ const both = [['Karte öffnen', 'prim'], ['Chat der Karte öffnen', '']];
 const legend = [
 	[A.c1, 'Sitzt am Tisch, Bildschirm leuchtet, tippt.', tip('Claude 1 · arbeitet', [['Projekt:', 'Newsletter'], ['Karte:', A.c1.card], ['Gerade:', 'Die Oberfläche wird gebaut.']], both)],
 	[A.x1, 'Wartet auf etwas, etwa einen Testlauf oder deine Antwort.', tip('Codex 1 · wartet seit 6 Min', [['Projekt:', 'Newsletter'], ['Karte:', A.x1.card], ['Wartet auf:', 'deine Antwort zur Kopfzeile der Mail.']], both)],
-	[A.x2, 'Seit längerem kein Fortschritt. Hier lohnt ein Klick.', tip('Codex 2 · hängt seit 22 Min', [['Projekt:', 'Torwache'], ['Karte:', A.x2.card], ['Grund:', 'Seit 22 Minuten kein neuer Schritt.'], ['Zuletzt:', 'Ein Testlauf wurde gestartet.']], both)],
+	[A.x2, 'Seit 20 Minuten kein Lebenszeichen. Hier lohnt ein Klick.', tip('Codex 2 · hängt seit 22 Min', [['Projekt:', 'Torwache'], ['Karte:', A.x2.card], ['Grund:', 'Seit 22 Minuten kein Lebenszeichen.']], both)],
 	[A.f1, 'Kein Auftrag. Steht in der Pausenecke.', tip('Claude 6 · frei', [['', 'Kein Auftrag, darum auch nichts zu öffnen.']])],
-	[A.b1, 'Leerer Tisch mit Grund.', tip('Codex 3 · gesperrt', [['Grund:', 'Wochengrenze erreicht.'], ['Wieder frei:', 'Donnerstag, 08:00.']])]
+	[A.b1, 'Leerer Tisch mit Grund.', tip('Codex 3 · gesperrt', [['Grund:', 'Wochengrenze erreicht.']])]
 ].map(([f, text, popup]) => `<div class="col"><div class="leg">${figure(f)}<p>${text}</p></div><b>Klick zeigt:</b>${popup}</div>`).join('');
 
 const line = (a, b) => `<div class="line"><span>${a}</span><span class="mut">${b}</span></div>`;
-const places = (body) => `<div class="win mac"><div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><strong>Todolino</strong></div><div class="body"><nav><span class="sel">Für dich</span><span>Aufgaben</span><span>Projekte</span><span>Suche</span></nav><main><h1>Plätze</h1>${body}</main></div></div>`;
+const places = (body) => `<div class="win mac"><div class="titlebar"><span class="lights"><i></i><i></i><i></i></span><strong>Todolino</strong></div><div class="body"><nav><span class="sel">Für dich</span><span>Aufgaben</span><span>Projekte</span><span>Suche</span></nav><main><span class="mut">‹ Für dich</span><h1>Plätze</h1>${body}</main></div></div>`;
 const placesA = places(`<span class="mut">Die Agenten selbst siehst du im Agenten-Büro.</span>
 	<b>Sofort-Platz</b><div class="box">${line('Frei', '')}<div>${btn('Karte wählen …')}</div></div>
 	<b>Warteschlange · 3 warten</b><div class="box">${line('1. Login: Passkey anbieten', 'Newsletter')}${line('2. Pflegebericht entfernen', 'Bestix')}${line('3. Logo, 3 bis 4 Varianten', 'Todolino')}</div>
@@ -121,13 +121,14 @@ const quota = () => `<div class="quota">${[['Kontingent-Ampel', '<span class="am
 const pwaHead = (live = '<span class="live">Live</span> Letzte Meldung gerade eben') => `<div class="phead"><div><h1>Plätze</h1><p>Wer gerade woran arbeitet, wer frei ist und wo es hakt. <a>Mehr erfahren</a></p></div><span class="when">${live}</span></div>`;
 const note = '<div class="note">Wochenziel-Bremse: Codex nur noch für dringende Aufträge.</div>';
 const sum = () => `<p class="sum">${summary} · Sofort-Platz frei</p>`;
-const desktop = (t) => `<div class="pwa desktop th-${t}"><aside><strong>Todolino</strong><span class="new">+ Aufgabe erstellen</span>${nav.map((n) => `<span class="${n === 'Plätze' ? 'sel' : ''}">${n}</span>`).join('')}</aside><main>${pwaHead()}${quota()}${note}<div class="ring block">${sum()}${office()}</div></main></div>`;
+const overdue = (html) => html.replace('hängt · 22 Min</span>', 'hängt · 22 Min</span><span class="late">Frist überfällig</span>');
+const desktop = (t) => `<div class="pwa desktop th-${t}"><aside><strong>Todolino</strong><span class="new">+ Aufgabe erstellen</span>${nav.map((n) => `<span class="${n === 'Plätze' ? 'sel' : ''}">${n}</span>`).join('')}</aside><main>${pwaHead()}${quota()}${note}<div class="ring block">${sum()}${overdue(office())}</div></main></div>`;
 
 const top = '<div class="ptop"><span class="menu">☰</span><span class="plus">+</span><span class="avatar">LB</span></div>';
 const tabs = `<div class="ptabs">${['Für dich', 'Heute', 'Anstehend', 'Suche', 'Menü'].map((n) => `<span>${n}</span>`).join('')}</div>`;
-const phoneOffice = () => `<div class="floor">${room('Newsletter', [figure(A.c1), figure(A.c2), figure(A.x1)])}${room('Torwache', [figure(A.c3), figure(A.x2)])}</div>`;
+const phoneOffice = () => overdue(`<div class="floor">${room('Newsletter', [figure(A.c1), figure(A.c2), figure(A.x1)])}${room('Torwache', [figure(A.c3), figure(A.x2)])}</div>`);
 const sheet = `<div class="shade"></div><div class="sheet"><div class="who">${sprite(1, 2)}<div><b>Claude 2</b><span>arbeitet seit 34 Minuten</span></div></div>
-	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Auftrag</dt><dd>Abmeldungen reparieren</dd><dt>Zeichen</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd></dl>
+	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Auftrag</dt><dd>Abmeldungen reparieren</dd><dt>Zuletzt</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd><dt>Marke</dt><dd>Vorrang</dd></dl>
 	<span class="btn prim">Karte öffnen</span><span class="btn">Chat der Karte öffnen</span></div>`;
 const phone = (t, caption, body, extra = '') => `<figure class="ph-col"><figcaption>${caption}</figcaption><div class="pwa phone th-${t}">${top}<div class="pbody">${body}</div>${tabs}${extra}</div></figure>`;
 const phoneBody = () => `${pwaHead('<span class="live">Automatisch aktualisiert</span> gerade eben')}${quota()}${sum()}${phoneOffice()}`;
@@ -139,7 +140,7 @@ const pwaStates = [
 	pwaCard('Stand veraltet (älter als 15 Minuten)', `<div class="band">Letzte Meldung vor 32 Min. Die Angaben können veraltet sein.</div><div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`),
 	pwaCard('Keine Verbindung', `<div class="band">Aktualisierung fehlgeschlagen, du siehst den letzten Stand. ${btn('Erneut versuchen')}</div><div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`),
 	pwaCard('Fehler beim ersten Laden', message('Die Plätze konnten nicht geladen werden', 'Deine Agenten arbeiten trotzdem weiter.', btn('Erneut versuchen', 'prim'))),
-	pwaCard('Noch nie etwas gemeldet, oder nicht dein Konto', message('Noch keine Meldung', 'Sobald dein Brain zum ersten Mal meldet, sitzen deine Agenten hier.'))
+	pwaCard('Nie gemeldet oder fremdes Konto', message('Noch keine Meldung', 'Sobald dein Brain zum ersten Mal meldet, sitzen deine Agenten hier.'))
 ];
 
 const md = readFileSync(here + 'konzept.md', 'utf8');
@@ -161,8 +162,8 @@ const pages = [
 	page('2-pwa-light', 'PWA am Rechner, hell: „Plätze“ mit Büro', 'Hier prüfen: Büro anstelle der Kacheln (Frage 1). Orange umrandet ist neu.', desktop('light')),
 	page('3-pwa-dark', 'PWA am Rechner, dunkel', 'Hier prüfen: Bleibt alles lesbar? Orange umrandet ist neu.', desktop('dark')),
 	page('4-pwa-phone', 'PWA am Handy: hell, dunkel und nach dem Tipp auf eine Figur', 'Hier prüfen: Reicht dir das am Handy? Weitere Tischgruppen folgen beim Scrollen.', `<div class="phones">${phone('light', 'Hell', phoneBody())}${phone('dark', 'Dunkel', phoneBody())}${phone('light', 'Tipp auf „Claude 2“', phoneBody(), sheet)}</div>`),
-	page('5-mac-click', 'Am Mac: wie bisher, mit Klick auf eine Figur', 'Hier prüfen: Nichts Neues. Sind „Karte“ und „Chat der Karte“ die richtigen zwei Ziele? (Frage 5)', theme('light', win(office('c2') + popover))),
-	page('6-clicks', 'Was die Figuren bedeuten und was ein Klick zeigt', 'Hier prüfen: Weißt du bei jeder Figur, warum sie so dasteht? Gilt am Mac und in der PWA.', theme('light', `<div class="legend">${legend}</div>`)),
+	page('5-mac-click', 'Am Mac: wie bisher, mit Klick auf eine Figur', 'Hier prüfen: Neu sind nur die unteren vier Angaben im Fenster. Sind „Karte“ und „Chat der Karte“ die richtigen zwei Ziele? (Frage 5)', theme('light', win(office('c2') + popover))),
+	page('6-clicks', 'Was die Figuren bedeuten und was ein Klick zeigt', 'Hier prüfen: Weißt du bei jeder Figur, warum sie so dasteht? Gilt am Mac und in der PWA; gemeldete Fristen und Marken stehen beim Klick.', theme('light', `<div class="legend">${legend}</div>`)),
 	page('7-open', 'So kommst du am Mac ins Büro (Frage 2)', 'Hier prüfen: A oder B? Orange umrandet ist neu.', theme('light', `<h3>A (empfohlen): eigenes Fenster, zwei Türen dorthin (Menüleiste und „Dieser Mac“)</h3><div class="doors">${menu}${thisMac}</div><h3>B: ein Reiter auf „Dieser Mac“, weniger Platz</h3>${variantB}`)),
 	page('8-places', 'Was wird aus „Plätze“ in der Mac-App? (Frage 3)', 'Hier prüfen: Die Agenten sollen in der App nur einmal vorkommen. A oder B?', theme('light', `<div class="pair"><div><h3>A (empfohlen): Büro-Fenster, „Plätze“ zeigt den Rest</h3>${placesA}</div><div><h3>B: Büro steckt in „Plätze“ wie in der PWA, kein Fenster</h3>${placesB}</div></div>`)),
 	page('9-states', 'PWA: Laden, leer, veraltet, Fehler', 'Hier prüfen: Ist in jedem Fall klar, was los ist? Am Mac gelten dieselben sechs Fälle.', `<div class="grid">${pwaStates.join('')}</div>`),
@@ -202,7 +203,7 @@ table{border-collapse:collapse;font-size:15px}td,th{border:1px solid #d5d5da;pad
 .cup{position:absolute;right:38px;top:56px;width:12px;height:14px;background:#fff;border:3px solid #6b6f7a;border-radius:0 0 5px 5px}
 .bubble{position:absolute;right:28px;top:0;min-width:24px;height:22px;border-radius:7px;background:#fff;border:2px solid #333;color:#14652c;font-weight:700;font-size:12px;display:flex;align-items:center;justify-content:center;z-index:2}
 .bubble.wait{color:#7a5200}.bubble.stuck{background:#b3160c;border-color:#fff;color:#fff;font-size:16px}.bubble.blocked{color:#555}
-.popover{position:absolute;left:250px;top:262px;width:380px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0006;padding:16px;z-index:5}
+.popover{position:absolute;left:250px;top:196px;width:380px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px #0006;padding:16px;z-index:5}
 .who{display:flex;gap:14px;align-items:center}.who .sprite{position:static;transform:scale(var(--s));margin:0 8px 32px}.who b{display:block;font-size:18px}.who span:not(.sprite){color:var(--mut)}
 dl{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;margin:12px 0}dt{color:var(--mut)}
 .acts,.pfoot{display:flex;gap:10px;align-items:center}
@@ -219,6 +220,7 @@ main{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px}main header
 .pwa.th-light{--bg:#fff;--card:#fff;--side:#fafafa;--ink:#18181b;--mut:#55555e;--line:#e4e4e7;--acc:#1d55d0;--sel:#e8f0fe}
 .pwa.th-dark{--bg:#0a0a0e;--card:#141419;--side:#101014;--ink:#f2f2f4;--mut:#b4b4be;--line:#2a2a31;--acc:#7fa8ff;--sel:#16213a}
 .pwa h1{font-size:24px}.pwa a{color:var(--acc);font-weight:600}
+.late{font-size:11px;font-weight:700;color:#fff;background:#b3160c;border-radius:10px;padding:0 7px;white-space:nowrap}
 .desktop{display:flex;width:1120px;height:778px;border-radius:10px}
 aside{width:176px;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:3px}aside strong{padding:0 8px 8px}aside span{padding:6px 8px;border-radius:8px}aside .sel{background:var(--sel);color:var(--acc);font-weight:700}aside .new{color:var(--acc);font-weight:700}
 .desktop main{padding:14px 18px;gap:9px}.phead{display:flex;justify-content:space-between;gap:8px}.phead p,.when{color:var(--mut);font-size:13px}
@@ -232,7 +234,7 @@ aside{width:176px;background:var(--side);border-right:1px solid var(--line);padd
 .phone .floor{padding:6px;gap:8px;border-radius:8px;margin:0 -6px}.phone .room{flex-basis:100%}.phone .seats{flex-wrap:wrap;column-gap:0}.phone .agent{width:98px;padding:2px 0}.phone .state{white-space:nowrap}.phone .seats{row-gap:4px}.phone .scene{height:90px}.phone .sprite{--s:2.4!important}.phone .desk{width:80px;bottom:2px}.phone .screen{right:4px}.phone .bubble{right:12px}
 .ptabs{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:9px 0 12px;font-size:11px;color:var(--mut);background:var(--bg)}
 .shade{position:absolute;inset:0;background:#0006;z-index:4}.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:18px 18px 0 0;padding:16px;z-index:5;display:flex;flex-direction:column;gap:8px}.sheet dl{margin:4px 0}.sheet .btn{text-align:center;padding:10px}
-.card{border-radius:12px;height:348px;padding:10px;display:flex;flex-direction:column;gap:6px}.card h1{font-size:17px}.card .floor{padding:8px;border-radius:8px}.card .floor>.room{flex-basis:100%}.card .room h4{margin:0}.card .card-title{min-height:30px}.card .floor>.room{padding:4px}.card .scene{height:96px}.card .sprite{--s:2.5!important}.card .desk{bottom:2px}.card .agent{width:104px}.card .message{padding:60px 20px}
+.card{border-radius:12px;height:348px;padding:10px;display:flex;flex-direction:column;gap:6px}.card h1{font-size:17px}.card .floor{padding:8px;border-radius:8px}.card .floor>.room{flex-basis:100%}.card .room h4{margin:0}.card .card-title{min-height:30px}.card .floor>.room{padding:4px}.card .scene{height:96px}.card .sprite{--s:2.5!important}.card .desk{bottom:2px}.card .agent{width:112px}.card .state{white-space:nowrap}.card .message{padding:60px 20px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 figcaption{font-weight:700;margin-bottom:6px;font-size:15px}
 .win.small{width:100%;height:345px}.win.small .scene{height:96px}.win.small .room h4{margin:0}.win.small .desk{bottom:2px}.win.small .card-title{min-height:45px}.win.small .floor{padding:8px}.win.small .floor>.room{flex-basis:100%}.win.small .agent{width:104px}.win.small .sprite{--s:2.5!important}

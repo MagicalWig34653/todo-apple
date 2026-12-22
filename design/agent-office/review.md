@@ -41,6 +41,6 @@ Beim Klick auf eine Figur: Welcher Chat soll aufgehen?
 
 Du siehst jetzt, wie dein Agenten-Büro auch in der PWA aussieht, am Rechner und am Handy, hell und dunkel.
 Neu: Büro in „Plätze“ statt der Kacheln; am Mac bleibt alles wie gehabt. Noch nichts gebaut.
-Geprüft: alle zehn Seiten selbst angesehen; Gegenlesen durch die Abnahme steht aus.
+Geprüft: alle zehn Seiten angesehen, ein zweiter Agent hat gegengelesen, seine Punkte sind eingearbeitet.
 Ansehen: im PDF Seite 2 bis 4 (PWA) und die Tabelle mit den Entscheidungen auf Seite 1.
 Offen: fünf Fragen an der Karte.
