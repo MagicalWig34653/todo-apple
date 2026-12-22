@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 94 – Fälligkeits-Vorwahlen (1EFDA6B6), Upload offen
+
+- iOS und macOS 0.1.1 (94) aus `d7feecc` archiviert (`/private/tmp/todolino-tf-due`), `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweise `orchestrator/runtime/nachweise/todolino-apple-94.json` und `todolino-apple-mac-94.json`, danach `todolino-apple-94/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen.
+
 ## Build 94 iOS – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d), noch nicht hochgeladen
 
 - 0.1.1 (94) aus `38e2071` (main `196c7cb` plus Buildzähler) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
