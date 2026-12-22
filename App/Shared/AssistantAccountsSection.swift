@@ -34,7 +34,11 @@ struct AssistantAccountsSection: View {
                         ForEach(model.assistantCandidates) { candidate in
                             Button { Task { await model.addAssistantAccount(candidate, app) } } label: { Text(verbatim: candidate.name) }
                         }
-                    } label: { Label("settings.assistant.add", systemImage: "plus") }
+                    } label: {
+                        // The whole row opens the menu, not only the words.
+                        Label("settings.assistant.add", systemImage: "plus")
+                            .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
                     .disabled(model.busy)
                     .accessibilityIdentifier("settings.assistant.add")
                 }
