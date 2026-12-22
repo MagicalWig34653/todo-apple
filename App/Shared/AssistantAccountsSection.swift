@@ -45,6 +45,9 @@ struct AssistantAccountsSection: View {
                     .accessibilityIdentifier("settings.assistant.add")
                 }
                 if let note = model.assistantNote { Text(verbatim: note).font(.footnote).accessibilityIdentifier("settings.assistant.note") }
+            } else if model.assistantAccountsLoading {
+                SkeletonRows(count: 2).listRowInsets(EdgeInsets())
+                    .accessibilityIdentifier("settings.assistant.loading")
             } else if model.assistantAccountsFailed {
                 Text("settings.assistant.failed").foregroundStyle(Color.textSecondary)
                 Button("settings.assistant.reload") { Task { await model.loadAssistantAccounts(app) } }
