@@ -39,7 +39,7 @@ final class LogoutUnsentUITests: XCTestCase {
         XCTAssertTrue(field.waitForNonExistence(timeout: 20))
 
         let question = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "noch nicht gesendet")).firstMatch
-        tapSignOut()
+        tapSignOut(picture: "menue-hell")
         XCTAssertTrue(question.waitForExistence(timeout: 10), "signed out without asking")
         shot("frage-hell")
         try call(helper + "/appearance/dark")
@@ -63,6 +63,7 @@ final class LogoutUnsentUITests: XCTestCase {
         XCTAssertTrue(question.waitForExistence(timeout: 10), "settings: signed out without asking")
         question.buttons["Trotzdem abmelden"].tap()
         XCTAssertTrue(loginScreen.waitForExistence(timeout: 40), "signed out after confirming")
+        shot("abgemeldet-hell")
     }
 
     func testNothingUnsentSignsOutAtOnce() throws {
@@ -77,13 +78,14 @@ final class LogoutUnsentUITests: XCTestCase {
 
     private var loginScreen: XCUIElement { app.buttons["Mit Passkey anmelden"] }
 
-    private func tapSignOut() {
+    private func tapSignOut(picture: String? = nil) {
         let avatar = app.buttons["accountMenu"], entry = app.buttons["Abmelden"]
         XCTAssertTrue(avatar.waitForExistence(timeout: 30))
         for _ in 0..<3 where !entry.exists {
             avatar.tap()
             _ = entry.waitForExistence(timeout: 10)
         }
+        if let picture { Thread.sleep(forTimeInterval: 1); shot(picture) }
         entry.tap()
     }
 
