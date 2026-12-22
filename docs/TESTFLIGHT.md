@@ -2,10 +2,9 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
-## Build 95 iOS – Löschen nur nach Rückfrage (`0149A439`, f-0314810d), noch nicht hochgeladen
+## Build 95 iOS – Löschen nur nach Rückfrage (`0149A439`), durch Build 96 ersetzt, nie hochgeladen
 
-- 0.1.1 (95) aus `e030667` archiviert (`/private/tmp/todolino-tf-delete95`): `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
-- Upload wartet auf die Bildsichtung des Brain; dann `runtime/nachweise/todolino-apple-loeschen/upload-befehl-95.sh`, Gruppe „intern“, extern zuweisbar, „Was testen“ per `asc` setzen und zurücklesen.
+- Die Rückfrage (PR #149) steckt in Build 96 (`02701c2`), siehe dort. „Was testen“ von Build 96 wurde am 23.12. um die Löschschritte ergänzt und zurückgelesen.
 
 ## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS hochgeladen, Mac offen
 
