@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
+
+- Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
+- Tests: `AssistantAccountsTests` (4, erst rot in 66dc9da), `AssistantAccountsUITests` (3, hell und dunkel, echtes lokales Backend über `scripts/ui-tests-assignments.sh` mit `TODO_ASSIGN_ONLY=AssistantAccountsUITests`).
+- Geprüft auf `34982f3`: TodoCore 922 Tests, 52 übersprungen, 0 Fehler; `DeployCompareMacTests` 10/0 (ad hoc signiert); CI „Runner“ grün. Mac-, iPad-Ansicht nicht angesehen. TestFlight-Build 90 archiviert, Upload wartet auf die Bildsichtung.
+- Lokal nötig: ein Backend-Binary ab 07.12. (`TODO_BACKEND_BIN`); der Haupt-Checkout steht auf 03.12. und kennt den Assistenten nicht.
+
 ## 20.12.2026 – Nachbesserung nach Abnahme (7BB1167B, 6A354909, f-5d5e620f)
 - Rollenanfrage: „vergeben“ gefüllt mit `onBrand`-Schrift (hell 5,7 : 1, dunkel 6,3 : 1), „Ablehnen“ grau mit Textfarbe (15,9 bzw. 9,9 : 1); bei größter Schrift abgerundete Flächen in voller Breite statt Oval. Hinweis „nicht mehr offen“ sagt, dass die Anfrage entschieden oder hinfällig ist. Neuer Test für die größte Schrift.
 - `test1cHandoverHasTheSameGapAboveAndBelow`: Ursache war der Test. Seit „Mit dem Brain sprechen“ auf der Fragekarte steht, maß er an dessen Trennlinie vorbei bis zu „Ja“. Bis zur Linie sind die Abstände gleich (27,7/27,7 und 51,3/51,3 Punkte).
