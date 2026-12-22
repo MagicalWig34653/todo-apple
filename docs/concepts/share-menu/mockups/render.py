@@ -140,7 +140,7 @@ PHONE = {
                             'Alles andere wird gespeichert.</div>' + PROJECT)),
     "sending": phone(sheet(form_a(FILES, "Dachrinne: Angebot prüfen", "Bis Freitag antworten", save="") +
                            '<p class="center foot" style="margin-top:22px"><span class="spin"></span>Datei 2 von 3 wird gesendet</p>'
-                           '<span class="btn plain">Im Hintergrund weiter</span>')),
+                           '<span class="btn plain">Später senden</span>')),
     "offline": phone(PAGE + sheet('<div class="center"><div class="big">⏱</div><div class="title">Gemerkt, noch nicht gesendet</div>'
                                   '<p class="dim">Keine Verbindung. Todolino sendet die Aufgabe samt Dateien, sobald du die App mit Netz öffnest.</p></div>'
                                   '<span class="btn">Fertig</span>', short=True)),
