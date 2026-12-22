@@ -5,8 +5,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 22.12.2026 – Mac-App Paket 5: notarisierter Wächter, ein Takt, eine Mitteilung (`3DC6164F`, f-ed1d4a40)
 
 - Code liegt in `todolino-waechter` (PR 11) und `orchestrator` (PR 3), beide noch nicht gemergt; dieses Repo hält nur den Stand.
-- Gebaut und geprüft: Build 50 als `~/Downloads/Todolino-Waechter-50.dmg`, „Notarized Developer ID“. Ein Testereignis ergab eine Mitteilung der App und keine von `waechter.py`; 60 Takte ergaben 6 volle und 24 schnelle Läufe. Bild: `docs/screenshots/mac-release/summary-light.png` (dunkel: `summary-dark.png`).
-- Offen: Lino installiert die App (beim ersten Start ggf. Mitteilungen und Schlüsselbund erlauben); Merge von PR 3 und PR 11; Abschalten der zwei launchd-Jobs nur mit Linos Okay (`todolino-waechter/scripts/retire-launchd.sh --apply`).
+- Nachforderung nach der Abnahme (f-665b387d): Ein voller Lauf hält die schnellen Prüfungen nicht mehr auf; je Art läuft höchstens einer. `melde` schreibt unter Sperre. Anzeigename „Todolino Wächter“.
+- Gebaut und geprüft: Build 52 als `~/Downloads/Todolino-Waechter-52.dmg` (Commit `b04b1f3`, „Notarized Developer ID“, App und DMG angenommen). Erststart mit Download-Kennzeichen: macOS fragte einmal nach, dann lief die App. Bei geladenen launchd-Jobs startete sie in 3 Minuten keine Prüfung. Probe neben einem echten vollen launchd-Lauf: die schnellen Prüfungen liefen weiter. Ein Testereignis ergab eine Mitteilung. Bild (gezeichnet, kein Bildschirmfoto): `docs/screenshots/mac-release/summary-light.png` (dunkel: `summary-dark.png`).
+- Offen: Lino installiert die App; Merge von PR 3 und PR 11; Abschalten der zwei launchd-Jobs nur mit Linos Okay (`todolino-waechter/scripts/retire-launchd.sh --apply`).
 
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 
