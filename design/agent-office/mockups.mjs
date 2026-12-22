@@ -1,12 +1,14 @@
 // Design draft (not app code): mockups and concept PDF for the agent office.
-// Usage: node mockups.mjs <dir with node_modules/@playwright/test> <pixel-agents dist/assets> <screenshot of today's window>
+// Usage: node mockups.mjs <PWA web dir (has node_modules with @playwright/test and Inter)> <pixel-agents dist/assets>
+// The PWA frames imitate the real "Plätze" page (web/src/lib/components/seats/) of the backend repository.
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-const [, , playwrightDir, assetDir, todayShot] = process.argv;
-const { chromium } = createRequire(playwrightDir + '/package.json')('@playwright/test');
+const [, , webDir, assetDir] = process.argv;
+const { chromium } = createRequire(webDir + '/package.json')('@playwright/test');
 const here = new URL('./', import.meta.url).pathname;
-const uri = (path) => `data:image/png;base64,${readFileSync(path).toString('base64')}`;
+const uri = (path, type = 'image/png') => `data:${type};base64,${readFileSync(path).toString('base64')}`;
+const inter = uri(`${webDir}/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2`, 'font/woff2');
 const part = (p) => uri(`${assetDir}/wardrobe/${p}.png`);
 
 // Sheets are 8 columns x 3 rows (front, back, side) of 16x32 frames; layers stack on the same grid.
@@ -110,8 +112,35 @@ const placesA = places(`<span class="mut">Die Agenten selbst siehst du im Agente
 	<b>Sofort-Platz</b><div class="box">${line('Frei', '')}<div>${btn('Karte wählen …')}</div></div>
 	<b>Warteschlange · 3 warten</b><div class="box">${line('1. Login: Passkey anbieten', 'Newsletter')}${line('2. Pflegebericht entfernen', 'Bestix')}${line('3. Logo, 3 bis 4 Varianten', 'Todolino')}</div>
 	<b>Aufträge ans Brain</b><div class="box">${line('Agenten-Büro in die Runner-App', 'in Arbeit')}${line('PRs beim Holen wieder anlegen', 'wartet')}</div>`);
-const placesB = places(`<div class="seg"><span>Liste</span><span class="ring sel">Büro</span></div><div class="floor">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>
+const placesB = places(`<span class="mut">Kontingent und Hinweis wie in der PWA.</span><div class="floor">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>
 	<span class="mut">Sofort-Platz, Warteschlange und Aufträge ans Brain stehen darunter.</span>`);
+
+// PWA "Plätze": page head and quota stay, the office replaces the tile groups.
+const nav = ['Für dich', 'Suche', 'Überblick', 'Jetzt', 'Plätze', 'Kosteneffizienz', 'Eingang', 'Heute', 'Anstehend', 'Kalender', 'Teams', 'Mehr'];
+const quota = () => `<div class="quota">${[['Kontingent-Ampel', '<span class="ampel">Gelb</span>'], ['Frei für das Brain', '1,52 Konten'], ['Codex', '34 % verbraucht · 50 % erlaubt'], ['Nächster Reset', '23.12., 08:00 (in 18 Std.)']].map(([k, v]) => `<div class="cell"><i>${k}</i><b>${v}</b></div>`).join('')}</div>`;
+const pwaHead = (live = '<span class="live">Live</span> Letzte Meldung gerade eben') => `<div class="phead"><div><h1>Plätze</h1><p>Wer gerade woran arbeitet, wer frei ist und wo es hakt. <a>Mehr erfahren</a></p></div><span class="when">${live}</span></div>`;
+const note = '<div class="note">Wochenziel-Bremse: Codex nur noch für dringende Aufträge.</div>';
+const sum = () => `<p class="sum">${summary} · Sofort-Platz frei</p>`;
+const desktop = (t) => `<div class="pwa desktop th-${t}"><aside><strong>Todolino</strong><span class="new">+ Aufgabe erstellen</span>${nav.map((n) => `<span class="${n === 'Plätze' ? 'sel' : ''}">${n}</span>`).join('')}</aside><main>${pwaHead()}${quota()}${note}<div class="ring block">${sum()}${office()}</div></main></div>`;
+
+const top = '<div class="ptop"><span class="menu">☰</span><span class="plus">+</span><span class="avatar">LB</span></div>';
+const tabs = `<div class="ptabs">${['Für dich', 'Heute', 'Anstehend', 'Suche', 'Menü'].map((n) => `<span>${n}</span>`).join('')}</div>`;
+const phoneOffice = () => `<div class="floor">${room('Newsletter', [figure(A.c1), figure(A.c2), figure(A.x1)])}${room('Torwache', [figure(A.c3), figure(A.x2)])}</div>`;
+const sheet = `<div class="shade"></div><div class="sheet"><div class="who">${sprite(1, 2)}<div><b>Claude 2</b><span>arbeitet seit 34 Minuten</span></div></div>
+	<dl><dt>Projekt</dt><dd>Newsletter</dd><dt>Karte</dt><dd>Abgemeldete Adressen wieder anmelden</dd><dt>Gerade</dt><dd>Die Tests laufen.</dd><dt>Auftrag</dt><dd>Abmeldungen reparieren</dd><dt>Zeichen</dt><dd>Lebenszeichen vor 2 Min.</dd><dt>Frist</dt><dd>23.12., 10:00</dd></dl>
+	<span class="btn prim">Karte öffnen</span><span class="btn">Chat der Karte öffnen</span></div>`;
+const phone = (t, caption, body, extra = '') => `<figure class="ph-col"><figcaption>${caption}</figcaption><div class="pwa phone th-${t}">${top}<div class="pbody">${body}</div>${tabs}${extra}</div></figure>`;
+const phoneBody = () => `${pwaHead('<span class="live">Automatisch aktualisiert</span> gerade eben')}${quota()}${sum()}${phoneOffice()}`;
+
+const pwaCard = (title, inner) => `<figure class="mini"><figcaption>${title}</figcaption><div class="pwa card th-light"><h1>Plätze</h1>${inner}</div></figure>`;
+const pwaStates = [
+	pwaCard('Erstes Laden', `<div class="floor">${room('', [ghost, ghost, ghost], 'wide')}</div>`),
+	pwaCard('Leer: gerade arbeitet niemand', `<div class="floor">${room('Pausenecke', [figure(A.f1), figure(A.x4)], 'break wide')}</div><div class="strip">Gerade arbeitet niemand. Neue Aufträge erscheinen hier von selbst.</div>`),
+	pwaCard('Stand veraltet (älter als 15 Minuten)', `<div class="band">Letzte Meldung vor 32 Min. Die Angaben können veraltet sein.</div><div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`),
+	pwaCard('Keine Verbindung', `<div class="band">Aktualisierung fehlgeschlagen, du siehst den letzten Stand. ${btn('Erneut versuchen')}</div><div class="floor old">${room('Torwache', [figure(A.c3), figure(A.x2)], 'wide')}</div>`),
+	pwaCard('Fehler beim ersten Laden', message('Die Plätze konnten nicht geladen werden', 'Deine Agenten arbeiten trotzdem weiter.', btn('Erneut versuchen', 'prim'))),
+	pwaCard('Noch nie etwas gemeldet, oder nicht dein Konto', message('Noch keine Meldung', 'Sobald dein Brain zum ersten Mal meldet, sitzen deine Agenten hier.'))
+];
 
 const md = readFileSync(here + 'konzept.md', 'utf8');
 const inline = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>');
@@ -128,19 +157,20 @@ const chapter = (name) => `<h3>${name}</h3>` + md.split(`\n## ${name}\n`)[1].spl
 const page = (file, title, look, body) => ({ file, html: `<section class="page" id="${file}"><h2>${title}</h2><p class="look">${look}</p>${body}</section>` });
 
 const pages = [
-	page('1-overview', 'Agenten-Büro in der Runner-App', 'Konzept · Karte 7BBD6482 · noch nichts gebaut · alle Bilder sind Entwürfe', `<div class="doc">${['Was du bekommst', 'Deine vier Entscheidungen'].map(chapter).join('')}</div>`),
-	page('2-today', 'Heute: dein Pixel-Agents-Fenster', 'Hier prüfen: Fehlt dir im neuen Büro (nächste Seite) etwas, das du heute nutzt?', `<img class="shot" src="${uri(todayShot)}"><div class="doc">${chapter('Heute und neu')}</div>`),
-	page('3-office-light', 'Neu: das Büro (Mac-Fenster, hell)', 'Hier prüfen: Erkennst du auf einen Blick, wer woran arbeitet und wo es hakt? Je Tischgruppe ein Projekt.', theme('light', win(office()))),
-	page('4-office-dark', 'Das Büro, dunkel', 'Hier prüfen: Bleibt alles lesbar?', theme('dark', win(office()))),
-	page('5-click', 'Klick auf eine Figur', 'Hier prüfen: Sind das die richtigen Angaben und die richtigen zwei Ziele? (Entscheidung 3)', theme('light', win(office('c2') + popover))),
-	page('6-clicks', 'Was die Figuren bedeuten und was ein Klick zeigt', 'Hier prüfen: Weißt du bei jeder Figur, warum sie so dasteht und was du tun kannst?', theme('light', `<div class="legend">${legend}</div>`)),
-	page('7-open', 'So kommst du ins Büro (Entscheidung 1)', 'Hier prüfen: A oder B? Orange umrandet ist neu.', theme('light', `<h3>A (empfohlen): eigenes Fenster, zwei Türen dorthin (Menüleiste und „Dieser Mac“)</h3><div class="doors">${menu}${thisMac}</div><h3>B: ein Reiter auf „Dieser Mac“, weniger Platz</h3>${variantB}`)),
-	page('8-places', 'Was wird aus „Plätze“ am Mac? (Entscheidung 4)', 'Hier prüfen: „Plätze“ ist für die App schon geplant und zeigt dieselben Agenten. Sie sollen am Mac nur einmal vorkommen. A oder B?', theme('light', `<div class="pair"><div><h3>A (empfohlen): Büro zeigt die Agenten, „Plätze“ den Rest</h3>${placesA}</div><div><h3>B: Büro ist ein Umschalter in „Plätze“, kein eigenes Fenster</h3>${placesB}</div></div>`)),
-	page('9-edge', 'Laden, leer, veraltet, Fehler', 'Hier prüfen: Ist in jedem Fall klar, was los ist?', theme('light', `<div class="grid">${states.join('')}</div>`)),
-	page('10-details', 'Zum Nachlesen: Angaben, Bedienung, Lizenzen', 'Nichts zu entscheiden.', `<div class="two"><div class="doc">${['Woher die Angaben kommen', 'Bedienung', 'Nicht dabei'].map(chapter).join('')}</div><div class="doc">${chapter('Lizenzen')}</div></div>`)
+	page('1-overview', 'Agenten-Büro am Mac und in der PWA', 'Konzept · Karte 7BBD6482 · noch nichts gebaut · alle Bilder sind Entwürfe', `<div class="doc">${['Was du bekommst', 'Deine fünf Entscheidungen'].map(chapter).join('')}</div>`),
+	page('2-pwa-light', 'PWA am Rechner, hell: „Plätze“ mit Büro', 'Hier prüfen: Büro anstelle der Kacheln (Frage 1). Orange umrandet ist neu.', desktop('light')),
+	page('3-pwa-dark', 'PWA am Rechner, dunkel', 'Hier prüfen: Bleibt alles lesbar? Orange umrandet ist neu.', desktop('dark')),
+	page('4-pwa-phone', 'PWA am Handy: hell, dunkel und nach dem Tipp auf eine Figur', 'Hier prüfen: Reicht dir das am Handy? Weitere Tischgruppen folgen beim Scrollen.', `<div class="phones">${phone('light', 'Hell', phoneBody())}${phone('dark', 'Dunkel', phoneBody())}${phone('light', 'Tipp auf „Claude 2“', phoneBody(), sheet)}</div>`),
+	page('5-mac-click', 'Am Mac: wie bisher, mit Klick auf eine Figur', 'Hier prüfen: Nichts Neues. Sind „Karte“ und „Chat der Karte“ die richtigen zwei Ziele? (Frage 5)', theme('light', win(office('c2') + popover))),
+	page('6-clicks', 'Was die Figuren bedeuten und was ein Klick zeigt', 'Hier prüfen: Weißt du bei jeder Figur, warum sie so dasteht? Gilt am Mac und in der PWA.', theme('light', `<div class="legend">${legend}</div>`)),
+	page('7-open', 'So kommst du am Mac ins Büro (Frage 2)', 'Hier prüfen: A oder B? Orange umrandet ist neu.', theme('light', `<h3>A (empfohlen): eigenes Fenster, zwei Türen dorthin (Menüleiste und „Dieser Mac“)</h3><div class="doors">${menu}${thisMac}</div><h3>B: ein Reiter auf „Dieser Mac“, weniger Platz</h3>${variantB}`)),
+	page('8-places', 'Was wird aus „Plätze“ in der Mac-App? (Frage 3)', 'Hier prüfen: Die Agenten sollen in der App nur einmal vorkommen. A oder B?', theme('light', `<div class="pair"><div><h3>A (empfohlen): Büro-Fenster, „Plätze“ zeigt den Rest</h3>${placesA}</div><div><h3>B: Büro steckt in „Plätze“ wie in der PWA, kein Fenster</h3>${placesB}</div></div>`)),
+	page('9-states', 'PWA: Laden, leer, veraltet, Fehler', 'Hier prüfen: Ist in jedem Fall klar, was los ist? Am Mac gelten dieselben sechs Fälle.', `<div class="grid">${pwaStates.join('')}</div>`),
+	page('10-details', 'Zum Nachlesen: Herkunft der Angaben, Bedienung, Lizenzen', 'Nichts zu entscheiden.', `<div class="two"><div class="doc">${['Woher die Angaben kommen', 'Bedienung', 'Nicht dabei'].map(chapter).join('')}</div><div class="doc">${chapter('Heute und neu')}${chapter('Lizenzen')}</div></div>`)
 ];
 
 const css = `
+@font-face{font-family:Inter;src:url(${inter}) format("woff2");font-weight:100 900}
 @page{size:1200px 900px;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:14px/1.4 "Helvetica Neue",Helvetica,sans-serif;color:#1d1d1f;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -185,6 +215,24 @@ dl{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;margin:12px 0}dt{col
 main{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px}main header{display:flex;justify-content:space-between;align-items:center}main h1{font-size:22px}main header div span{color:var(--mut)}
 .seg{display:flex;background:#e4e4e9;border-radius:8px;padding:2px;align-self:flex-start}.seg span{padding:4px 14px;border-radius:6px}.seg .sel{background:#fff;font-weight:700}
 .legend{display:flex;gap:18px}.tip{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 20px #0003;padding:12px;font-size:13px;display:flex;flex-direction:column;gap:7px;text-align:left}.tip span{display:block}.tip i{font-style:normal;color:var(--mut)}.tip .btn{text-align:center}.col{width:212px;display:flex;flex-direction:column;gap:10px}.pair{display:flex;gap:30px;align-items:flex-start}.pair>div{width:545px;display:flex;flex-direction:column;gap:10px}.pair .win{width:545px}.pair .win.mac .body{height:600px}.pair nav{width:130px}.pair main{gap:8px;padding:14px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:6px}.line{display:flex;justify-content:space-between;gap:10px;align-items:center}.mut{color:var(--mut)}.pair .floor{padding:8px}.pair .room{flex-basis:100%}.pair .scene{height:96px}.pair .sprite{--s:2.5!important}.pair .desk{bottom:2px}.pair .agent{width:112px}.two{display:grid;grid-template-columns:540px 540px;gap:40px}.two .doc{font-size:14px;gap:7px}.two table{font-size:13px}.two td,.two th{padding:5px 7px}.leg{width:212px;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:14px;background:var(--bg);min-height:270px}.leg p{font-size:14px;text-align:center}
+.pwa{font-family:Inter,sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--line);overflow:hidden;position:relative}
+.pwa.th-light{--bg:#fff;--card:#fff;--side:#fafafa;--ink:#18181b;--mut:#55555e;--line:#e4e4e7;--acc:#1d55d0;--sel:#e8f0fe}
+.pwa.th-dark{--bg:#0a0a0e;--card:#141419;--side:#101014;--ink:#f2f2f4;--mut:#b4b4be;--line:#2a2a31;--acc:#7fa8ff;--sel:#16213a}
+.pwa h1{font-size:24px}.pwa a{color:var(--acc);font-weight:600}
+.desktop{display:flex;width:1120px;height:778px;border-radius:10px}
+aside{width:176px;background:var(--side);border-right:1px solid var(--line);padding:14px 10px;display:flex;flex-direction:column;gap:3px}aside strong{padding:0 8px 8px}aside span{padding:6px 8px;border-radius:8px}aside .sel{background:var(--sel);color:var(--acc);font-weight:700}aside .new{color:var(--acc);font-weight:700}
+.desktop main{padding:14px 18px;gap:9px}.phead{display:flex;justify-content:space-between;gap:8px}.phead p,.when{color:var(--mut);font-size:13px}
+.live{display:inline-block;background:#dcfce7;color:#14652c;border-radius:20px;padding:1px 8px;font-weight:600;font-size:12px;margin-right:4px}
+.quota{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.cell{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:6px 11px}.cell i{display:block;font-style:normal;font-size:12px;color:var(--mut)}.cell b{font-size:14px}.ampel{background:#fff0c2;color:#6b4700;border-radius:20px;padding:0 9px}
+.note{border:1px solid var(--line);border-radius:11px;padding:6px 11px;font-size:13px}.sum{font-size:13px;color:var(--mut)}.sum b{color:var(--ink)}.pwa.th-light .sum .bad{color:#b3160c}.pwa.th-dark .sum .bad{color:#ffaaa3}
+.ring.block{display:block;padding:5px 6px}.ring.block .sum{margin-bottom:4px}.desktop .floor{border-radius:8px;padding:9px;gap:9px}.desktop .seats{gap:2px}.desktop .agent{width:130px;padding:2px}.desktop .scene{height:96px}.desktop .sprite{--s:2.5!important}.desktop .desk{bottom:2px}.desktop .room.wide{flex-basis:420px}
+.phones{display:flex;gap:28px;justify-content:center}.phone{width:360px;height:730px;border-radius:30px;border:7px solid #3a3a40;display:flex;flex-direction:column}
+.ptop{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line)}.menu{margin-right:auto;font-size:18px}.plus,.avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;background:#1d55d0;font-weight:700}.plus{font-size:20px}.avatar{background:#2f7d3b;font-size:12px}
+.pbody{flex:1;overflow:hidden;padding:10px 12px 0;display:flex;flex-direction:column;gap:8px}.phone .phead{flex-direction:column;gap:3px}.phone h1{font-size:22px}.phone .quota{grid-template-columns:1fr 1fr}.phone .cell b{font-size:13px}
+.phone .floor{padding:6px;gap:8px;border-radius:8px;margin:0 -6px}.phone .room{flex-basis:100%}.phone .seats{flex-wrap:wrap;column-gap:0}.phone .agent{width:98px;padding:2px 0}.phone .state{white-space:nowrap}.phone .seats{row-gap:4px}.phone .scene{height:90px}.phone .sprite{--s:2.4!important}.phone .desk{width:80px;bottom:2px}.phone .screen{right:4px}.phone .bubble{right:12px}
+.ptabs{display:flex;justify-content:space-around;border-top:1px solid var(--line);padding:9px 0 12px;font-size:11px;color:var(--mut);background:var(--bg)}
+.shade{position:absolute;inset:0;background:#0006;z-index:4}.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-radius:18px 18px 0 0;padding:16px;z-index:5;display:flex;flex-direction:column;gap:8px}.sheet dl{margin:4px 0}.sheet .btn{text-align:center;padding:10px}
+.card{border-radius:12px;height:348px;padding:10px;display:flex;flex-direction:column;gap:6px}.card h1{font-size:17px}.card .floor{padding:8px;border-radius:8px}.card .floor>.room{flex-basis:100%}.card .room h4{margin:0}.card .card-title{min-height:30px}.card .floor>.room{padding:4px}.card .scene{height:96px}.card .sprite{--s:2.5!important}.card .desk{bottom:2px}.card .agent{width:104px}.card .message{padding:60px 20px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 figcaption{font-weight:700;margin-bottom:6px;font-size:15px}
 .win.small{width:100%;height:345px}.win.small .scene{height:96px}.win.small .room h4{margin:0}.win.small .desk{bottom:2px}.win.small .card-title{min-height:45px}.win.small .floor{padding:8px}.win.small .floor>.room{flex-basis:100%}.win.small .agent{width:104px}.win.small .sprite{--s:2.5!important}
@@ -205,7 +253,7 @@ await tab.evaluate(() => document.fonts.ready);
 // Fail loudly when anything is cut off at the page edge.
 const cut = await tab.evaluate(() => [...document.querySelectorAll('.page')].flatMap((p) => {
 	const box = p.getBoundingClientRect();
-	return [...p.querySelectorAll('*')].filter((e) => !e.closest('.sprite') && (e.getBoundingClientRect().bottom > box.bottom + 1 || e.getBoundingClientRect().right > box.right + 1)).slice(0, 2).map((e) => `${p.id}: ${e.tagName}.${e.className}`);
+	return [...p.querySelectorAll('*')].filter((e) => !e.closest('.sprite, .pbody') && (e.getBoundingClientRect().bottom > box.bottom + 1 || e.getBoundingClientRect().right > box.right + 1)).slice(0, 2).map((e) => `${p.id}: ${e.tagName}.${e.className}`);
 }));
 await tab.pdf({ path: here + 'Agenten-Buero-Konzept.pdf', width: '1200px', height: '900px', printBackground: true });
 for (const p of pages) await tab.locator(`[id="${p.file}"]`).screenshot({ path: `${here}bilder/${p.file}.png` });

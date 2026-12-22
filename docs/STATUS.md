@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Agenten-Büro auch in der PWA, nur Konzept (7BBD6482, f-b7a5797d)
+
+- `design/agent-office/`: Konzept-PDF mit 10 Seiten, PWA am Rechner und Handy hell/dunkel; Büro in „Plätze“ statt der Kacheln; Mac unverändert. Kein App- oder PWA-Code.
+- Fragen und Review-Text für die Karte: `design/agent-office/review.md` (Sitzung ohne Todolino-Anmeldung, das Brain trägt ein).
+- Nach Linos Ja auch im Hauptrepo festhalten (PWA-Ansicht „Plätze“, `contracts/seats.yaml` additiv).
+- Neu rendern: `node design/agent-office/mockups.mjs <web-Ordner des Hauptrepos> <pixel-agents dist/assets>`.
+
 ## 22.12.2026 – Agenten-Büro: nur Konzept (7BBD6482, f-a0c970aa)
 
 - Konzept-PDF mit Mockups: `design/agent-office/Agenten-Buero-Konzept.pdf`, Quelle `konzept.md`, `mockups.mjs`; Bilder in `design/agent-office/bilder/`. Kein App-Code, kein Build.
