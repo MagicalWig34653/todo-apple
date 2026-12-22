@@ -80,7 +80,7 @@ Du bist in Safari, Mail, Fotos oder Dateien, tippst auf *Teilen → Todolino →
 #pagebreak()
 #page-title[Senden und Fehler][iPhone · oben hell, unten dunkel]
 #for mode in ("light", "dark") {
-  row(..(("reading", "Inhalt wird gelesen"), ("sending", "Große Dateien"), ("norights", "Kein Schreibrecht"), ("failed", "Eine Datei kam nicht an"), ("login", "Nicht angemeldet")).map(x => shot(x.at(0) + "-" + mode, x.at(1) + if mode == "dark" { ", dunkel" } else { "" }, height: 69mm)))
+  row(..(("reading", "Inhalt wird gelesen"), ("empty", "Nichts Verwertbares"), ("sending", "Große Dateien"), ("norights", "Kein Schreibrecht"), ("failed", "Eine Datei kam nicht an"), ("login", "Nicht angemeldet")).map(x => shot(x.at(0) + "-" + mode, x.at(1) + if mode == "dark" { ", dunkel" } else { "" }, height: 65mm)))
 }
 #check[Verstehst du jede Meldung und weißt, was zu tun ist?]
 

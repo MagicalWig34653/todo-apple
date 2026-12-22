@@ -153,6 +153,8 @@ PHONE = {
     "norights": phone(sheet(nav(faded=True) + '<div class="title">Dachrinne: Angebot prüfen</div>' + FILES +
                             '<div class="banner warn">In „Verein“ darfst du nichts anlegen. Wähle ein anderes Projekt.</div>'
                             '<div class="row"><span>Projekt</span><span><span style="color:#2a9d8f">●</span> Verein ⌄</span></div>')),
+    "empty": phone(PAGE + sheet('<div class="center"><div class="big">∅</div><div class="title">Nichts zu übernehmen</div>'
+                                '<p class="dim">Das kann Todolino nicht übernehmen.</p></div><span class="btn">Schließen</span>', short=True)),
     "login": phone(PAGE + sheet('<div class="center"><div class="big">👤</div><div class="title">Bitte zuerst anmelden</div>'
                                 '<p class="dim">Öffne Todolino, melde dich an und teile dann noch einmal.</p></div>'
                                 '<span class="btn">Schließen</span>', short=True)),
