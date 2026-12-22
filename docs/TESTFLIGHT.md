@@ -2,6 +2,8 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 89 (22.12.2026, `67DE135B` Nachforderung und `35024EC5`)
+Nur iOS 0.1.1 (89) aus `6db0193` archiviert und geprüft; Upload offen bis zur Bildsichtung durch das Brain (`runtime/nachweise/todolino-apple-89.json`, Befehl `todolino-apple-89/upload-befehl.sh`). Ersetzt die nie hochgeladenen Builds 85 und 86 (87 und 88 sind andere Aufträge). „Was testen“ steht in `todolino-apple-89/was-testen.txt`.
 ## Build 87 iOS – Ereigniszeilen, „erledigt“ nur einmal (35024EC5, f-d2bc91db Nachforderung), noch nicht hochgeladen
 
 - 0.1.1 (87) aus `48332b9` (App-Code PR #129 plus Buildzähler) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS. Ersetzt Build 85 (nie hochgeladen); Build 86 gehört zur Karte 67DE135B.
