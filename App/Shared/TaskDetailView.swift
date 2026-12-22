@@ -810,10 +810,9 @@ struct TaskDetailView: View {
         let due = model.planning.dueAt
         return propertyRow("calendar", .tileGreen, "task.due") {
             Menu {
-                Button { setDue(DueFormat.today()) } label: { Label("due.today", systemImage: "sun.max") }
-                Button { setDue(DueFormat.tomorrow()) } label: { Label("due.tomorrow", systemImage: "sunrise") }
-                Button { setDue(DueFormat.weekend()) } label: { Label("due.weekend", systemImage: "sofa") }
-                Button { setDue(DueFormat.nextWeek()) } label: { Label("due.nextWeek", systemImage: "calendar.badge.plus") }
+                ForEach(DuePreset.allCases) { preset in
+                    Button { setDue(preset.date) } label: { Label(preset.title, systemImage: preset.icon) }
+                }
                 Button { if model.planning.dueAt == nil { setDue(DueFormat.tomorrow()) }; withAnimation { pickingDate.toggle() } } label: { Label("due.pick", systemImage: "calendar") }
                 if due != nil { Button(role: .destructive) { pickingDate = false; setDue(nil) } label: { Label("due.none", systemImage: "xmark") } }
             } label: {

@@ -264,10 +264,9 @@ struct TaskRow: View {
         }
         .deleteConfirmation($pendingDelete)
         .confirmationDialog("task.schedule", isPresented: $scheduling) {
-            Button("due.today") { Task { await meta.schedule(task, to: DueFormat.today(), model) } }
-            Button("due.tomorrow") { Task { await meta.schedule(task, to: DueFormat.tomorrow(), model) } }
-            Button("due.weekend") { Task { await meta.schedule(task, to: DueFormat.weekend(), model) } }
-            Button("due.nextWeek") { Task { await meta.schedule(task, to: DueFormat.nextWeek(), model) } }
+            ForEach(DuePreset.allCases) { preset in
+                Button(preset.title) { Task { await meta.schedule(task, to: preset.date, model) } }
+            }
             Button("due.none", role: .destructive) { Task { await meta.schedule(task, to: nil, model) } }
             Button("cancel", role: .cancel) {}
         }
@@ -275,10 +274,9 @@ struct TaskRow: View {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle") }
             Button { model.path = [task] } label: { Label("task.open", systemImage: "arrow.up.forward.square") }
             Menu {
-                Button { Task { await meta.schedule(task, to: DueFormat.today(), model) } } label: { Label("due.today", systemImage: "sun.max") }
-                Button { Task { await meta.schedule(task, to: DueFormat.tomorrow(), model) } } label: { Label("due.tomorrow", systemImage: "sunrise") }
-                Button { Task { await meta.schedule(task, to: DueFormat.weekend(), model) } } label: { Label("due.weekend", systemImage: "sofa") }
-                Button { Task { await meta.schedule(task, to: DueFormat.nextWeek(), model) } } label: { Label("due.nextWeek", systemImage: "calendar.badge.plus") }
+                ForEach(DuePreset.allCases) { preset in
+                    Button { Task { await meta.schedule(task, to: preset.date, model) } } label: { Label(preset.title, systemImage: preset.icon) }
+                }
                 Button(role: .destructive) { Task { await meta.schedule(task, to: nil, model) } } label: { Label("due.none", systemImage: "calendar.badge.minus") }
             } label: { Label("task.schedule", systemImage: "calendar") }
             Menu {
