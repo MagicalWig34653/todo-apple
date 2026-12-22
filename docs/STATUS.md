@@ -27,7 +27,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
 - `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
-- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96, Upload erst nach der Bildsichtung des Brain.
+- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96 (iOS-Archiv fertig, Mac-Archiv baut `runtime/nachweise/todolino-apple-96/upload-befehl.sh` vor dem Upload), Upload erst nach der Bildsichtung des Brain.
 - Nicht angesehen: iPad, Mac-Fenster.
 - Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
 
