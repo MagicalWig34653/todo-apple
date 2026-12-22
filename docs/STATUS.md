@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Löschen nur nach Rückfrage (`0149A439`, f-0314810d)
+
+- Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.
+- Tests: `DeleteConfirmationUITests` (6 Wege, hell und dunkel, echtes lokales Backend; erst rot: 5 Wege löschen ohne Frage, 1 ohne die gemeinsame Frage), `DeleteConfirmationMacTests` (2). Bilder: `docs/screenshots/delete-confirm-0149A439/`.
+- Achtung beim Testen: der Server hat kein `GET /v1/projects/{id}` und `/v1/tasks/{id}` (immer 404); Vorhandensein über die Listen prüfen.
+- TestFlight 0.1.1 (95) ist archiviert, **nicht hochgeladen** (wartet auf die Bildsichtung des Brain, siehe `docs/TESTFLIGHT.md`). Ungeprüft: iPad, Mac dunkel, echtes Gerät.
+- Nebenfunde (nicht geändert): Nach „Projekt löschen“ über das Menü „Mehr“ springt das iPhone auf „Für dich“ statt in die Projektliste; im Aufgabenfenster ist der Projektname oben abgeschnitten.
+
 ## 22.12.2026 – Testserver der Mac-Läufe nur an einer Stelle (`C9CF07AF`, f-79a0edd5)
 
 - `scripts/lib/test-server.sh` startet und stoppt den Wegwerf-Server für `mac-{window,push,foryou,link-shots,link-handover}*.sh`. `mac-review-files-e2e.sh` entfällt: `scripts/mac-window-e2e.sh --review-files <App>`.

@@ -20,6 +20,7 @@ struct ProjectView: View {
     }()
     @State private var showGroups = false
     @State private var showDeploy = false
+    @State private var pendingDelete: PendingDelete?
     /// The plan the deploy sheet opens on (from a notification); nil = the target list.
     @State private var deployPlanID: UUID?
     @State private var title = ""
@@ -76,6 +77,7 @@ struct ProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbarContent }
+        .deleteConfirmation($pendingDelete)
         #if os(iOS)
         // iPhone, open conversation: "‹ Chat" is the one way back, so the bar with its second back button and "Meine Projekte /" steps aside.
         .toolbar(tab == .chat && chatFull && sizeClass != .regular ? .hidden : .automatic, for: .navigationBar)
@@ -196,7 +198,7 @@ struct ProjectView: View {
                     } label: { Label("project.color", systemImage: "paintpalette") }
                     Button { actions.addProject(project.id) } label: { Label("project.addSub", systemImage: "plus") }
                     Divider()
-                    Button(role: .destructive) { Task { await model.deleteProject(project) } } label: { Label("project.delete", systemImage: "trash") }
+                    Button(role: .destructive) { pendingDelete = .project(project) } label: { Label("project.delete", systemImage: "trash") }
                 } label: { Label("project.more", systemImage: "ellipsis") }
             }
         }
