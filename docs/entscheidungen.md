@@ -177,3 +177,10 @@
 
 - Entscheidung: Die App zeigt im Projekt-Chat Zeilen für „Review angefragt“, „Rückfrage gestellt“ und „Karte erledigt“, abgebildet wie `eventLine`/`timeline` in `web/src/lib/chat.ts` (Logik in `ChatEvents`, TodoCore). Quelle ist `GET /v1/activity` (Projekt, 50 Einträge) plus die Kartenliste für „erledigt“; kein neuer Speicher, kein neuer Endpunkt.
 - Grund: Dieselben Regeln und Worte wie die PWA, keine zweite Lösung. Eine Statusänderung zählt nur als „erledigt“, wenn die Karte jetzt erledigt ist. Fehlt der Kartentitel (kein Zugriff), steht „Karte ohne Zugriff“. Nur im Projekt-Chat, nicht in Kartengesprächen. Schlägt das Laden der Zeilen fehl, bleibt der Chat ohne sie benutzbar.
+
+## Teilen-Menü: Konzept (22.12.2026, Karte 2ED1127F, f-94eb8567)
+
+- Stand: nur Konzept (`docs/concepts/share-menu/concept.pdf`), nichts gebaut. Gebaut wird erst nach Linos Ja. Linos Vorgabe (22.12. 16:02): „Ja, auch für Fotos und Dateien“.
+- Offen bei Lino (Empfehlung jeweils zuerst): alle Dateiarten oder nur Fotos/PDF; kurzes Formular oder sofort speichern; 10 MB oder 25 MB je Datei.
+- Vorschlag: Jedes Teilen wird zuerst in der App Group abgelegt und dann gesendet; ohne Netz sendet die App beim nächsten Öffnen. Grund: Anhänge haben heute keine Offline-Warteschlange, und iOS sendet im Hintergrund nicht zuverlässig. Aufgaben-ID vom Client gegen Dopplungen.
+- Vorschlag: Standardprojekt „Eingang“ wie beim schnellen Anlegen. Grund: keine zweite Regel.
