@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 90 iOS – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3), noch nicht hochgeladen
+
+- 0.1.1 (90) aus `34982f3` (PR #138) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
+- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-90.json`, danach `…/todolino-apple-90/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen. Archiv `/private/tmp/todolino-tf-5efac/Todo-iOS.xcarchive`.
+
 ## Build 89 (22.12.2026, `67DE135B` Nachforderung und `35024EC5`)
 Nur iOS 0.1.1 (89) aus `6db0193` archiviert und geprüft; Upload offen bis zur Bildsichtung durch das Brain (`runtime/nachweise/todolino-apple-89.json`, Befehl `todolino-apple-89/upload-befehl.sh`). Ersetzt die nie hochgeladenen Builds 85 und 86 (87 und 88 sind andere Aufträge). „Was testen“ steht in `todolino-apple-89/was-testen.txt`.
 ## Build 87 iOS – Ereigniszeilen, „erledigt“ nur einmal (35024EC5, f-d2bc91db Nachforderung), noch nicht hochgeladen

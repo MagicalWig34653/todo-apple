@@ -19554,6 +19554,116 @@
           }
         }
       }
+    },
+    "settings.assistant": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistent"
+          }
+        }
+      }
+    },
+    "settings.assistant.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den Assistenten haben nur die Konten dieser Liste, auch ein Administrator nur mit Eintrag. Neue Anfragen stehen unter „Für dich“."
+          }
+        }
+      }
+    },
+    "settings.assistant.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Konten eingetragen."
+          }
+        }
+      }
+    },
+    "settings.assistant.add": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konto eintragen"
+          }
+        }
+      }
+    },
+    "settings.assistant.everybody": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Konten haben schon Zugang."
+          }
+        }
+      }
+    },
+    "settings.assistant.remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entfernen"
+          }
+        }
+      }
+    },
+    "settings.assistant.removeNamed %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugang für %@ entfernen"
+          }
+        }
+      }
+    },
+    "settings.assistant.added %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat jetzt Zugang zum Assistenten."
+          }
+        }
+      }
+    },
+    "settings.assistant.removed %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat keinen Zugang mehr."
+          }
+        }
+      }
+    },
+    "settings.assistant.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Konten konnten nicht geladen werden."
+          }
+        }
+      }
+    },
+    "settings.assistant.reload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut laden"
+          }
+        }
+      }
     }
   }
 }

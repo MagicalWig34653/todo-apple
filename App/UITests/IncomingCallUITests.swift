@@ -447,17 +447,28 @@ final class IncomingCallUITests: XCTestCase {
         XCTAssertEqual(sent, expected, message, file: file, line: line)
     }
 
-    /// `POST /v1/calls` on the backend as the brain does it; skips in the server's quiet hours (22:00 to 07:00 Berlin).
+    /// `POST /v1/calls` on the backend as the brain does it. In the server's quiet hours (22:00 to 07:00 Berlin) the account's
+    /// own quiet window is moved to a minute three hours away (`PUT /v1/me/call-settings`, scratch backend), so the test does
+    /// not depend on the time of day.
     private func startRealCall(reason: String) async throws -> UUID {
-        var r = URLRequest(url: URL(string: server + "/v1/calls")!)
-        r.httpMethod = "POST"
-        r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        r.httpBody = try JSONSerialization.data(withJSONObject: ["reason": reason])
-        let (data, response) = try await URLSession.shared.data(for: r)
-        let status = (response as? HTTPURLResponse)?.statusCode
+        func send(_ method: String, _ path: String, _ body: [String: Any]) async throws -> (Data, Int?) {
+            var r = URLRequest(url: URL(string: server + path)!)
+            r.httpMethod = method
+            r.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+            r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            r.httpBody = try JSONSerialization.data(withJSONObject: body)
+            let (data, response) = try await URLSession.shared.data(for: r)
+            return (data, (response as? HTTPURLResponse)?.statusCode)
+        }
+        var (data, status) = try await send("POST", "/v1/calls", ["reason": reason])
         if status == 409, String(decoding: data, as: UTF8.self).contains("quiet_hours") {
-            throw XCTSkip("server quiet hours (22:00 to 07:00 Berlin): no real call can be started now")
+            var berlin = Calendar(identifier: .gregorian)
+            berlin.timeZone = TimeZone(identifier: "Europe/Berlin")!
+            let now = berlin.component(.hour, from: Date()) * 60 + berlin.component(.minute, from: Date())
+            func text(_ minute: Int) -> String { String(format: "%02d:%02d", (minute % 1440) / 60, minute % 60) }
+            let (_, put) = try await send("PUT", "/v1/me/call-settings", ["quietStart": text(now + 180), "quietEnd": text(now + 181)])
+            guard put == 200 else { throw XCTSkip("server quiet hours and the window could not be moved (\(put ?? 0))") }
+            (data, status) = try await send("POST", "/v1/calls", ["reason": reason])
         }
         // Since server 1.96.0 no call rings without voice on the server.
         if status == 409, String(decoding: data, as: UTF8.self).contains("voice_unavailable") {
