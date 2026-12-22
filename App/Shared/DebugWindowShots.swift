@@ -45,7 +45,7 @@ enum DebugWindowShots {
             if let t = m.tasks.first(where: { $0.projectID == m.selectedProjectID }) ?? m.tasks.first { m.path = [t] }
         },
         // Card BE8064D1 (review files on the Mac): the task "Angebot Küche" of LiveReviewFilesTests.testSeedReviewFiles; run with
-        // TODO_DEBUG_WINDOW_ONLY=reviewfiles and VERIFY_SCREENS=reviewfiles (scripts/mac-review-files-e2e.sh).
+        // TODO_DEBUG_WINDOW_ONLY=reviewfiles and VERIFY_SCREENS=reviewfiles (scripts/mac-window-e2e.sh --review-files).
         Step(key: "reviewfiles", item: nil, offset: nil) { m in
             m.path = []; m.selection = .search
             try? await Task.sleep(for: .milliseconds(500))
