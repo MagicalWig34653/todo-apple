@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Mac-App Paket 5: notarisierter Wächter, ein Takt, eine Mitteilung (`3DC6164F`, f-ed1d4a40)
+
+- Code liegt in `todolino-waechter` (PR 11) und `orchestrator` (PR 3), beide noch nicht gemergt; dieses Repo hält nur den Stand.
+- Nachforderung nach der Abnahme (f-665b387d): Ein voller Lauf hält die schnellen Prüfungen nicht mehr auf; je Art läuft höchstens einer. `melde` schreibt unter Sperre. Anzeigename „Todolino Wächter“.
+- Gebaut und geprüft: Build 52 als `~/Downloads/Todolino-Waechter-52.dmg` (Commit `b04b1f3`, „Notarized Developer ID“, App und DMG angenommen). Erststart mit Download-Kennzeichen: macOS fragte einmal nach, dann lief die App. Bei geladenen launchd-Jobs startete sie in 3 Minuten keine Prüfung. Probe neben einem echten vollen launchd-Lauf: die schnellen Prüfungen liefen weiter. Ein Testereignis ergab eine Mitteilung. Bild (gezeichnet, kein Bildschirmfoto): `docs/screenshots/mac-release/summary-light.png` (dunkel: `summary-dark.png`).
+- Offen: Lino installiert die App; Merge von PR 3 und PR 11; Abschalten der zwei launchd-Jobs nur mit Linos Okay (`todolino-waechter/scripts/retire-launchd.sh --apply`).
+
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 
 - Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
@@ -79,7 +86,7 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - „Todolino Wächter“ bringt den Runner mit (`Contents/Helpers/todo-runner`, gebaut aus `TodoRunner`) und installiert ihn auf Knopfdruck nach `~/.local/bin`; ein vorhandener bleibt unangetastet. Die App zeigt „Der Runner fehlt noch“ mit „Runner installieren“; ohne mitgelieferten Runner bleibt die Anleitung.
 - Geprüft: Tests zuerst rot; `ThisMacPageMacTests` 23, WaechterKern 143, TodoCore 891, Runner 201. Ende zu Ende gegen den Server von origin/main: ohne Runner, ungekoppelt → installieren, koppeln, Ordner, erster Auftrag, Abbruch, Freigabe entfernen, Entkoppeln, alles per Klick.
 - Fehlt der Runner, zeigt die Seite nur Kopf, Band und Knopf (Befund der Selbstprüfung; Mac-Suite 158 grün).
-- Nicht per Oberfläche: der Wächter selbst (kein „Developer ID“-Zertifikat, Paket 5) und das Aktualisieren von Wächter und Runner.
+- Nicht per Oberfläche: der Wächter selbst (Paket 5, siehe oben: notarisiertes DMG) und das Aktualisieren von Wächter und Runner.
 - Ausgeliefert: PR #114 und todolino-waechter PR #10 gemergt, TestFlight macOS 0.1.1 (78).
 - Falle: Der Ende-zu-Ende-Test braucht einen aktuellen Server. Ein alter Build ohne die Widerruf-Route antwortet 404, die App wertet das als „schon entfernt“, und die Liste bleibt stehen.
 - TestFlight macOS 0.1.1 (79) enthält auch den Fix für „Nur ansehen“. Offen zu Linos Maßstab vom 3.12.: Der Wächter selbst lässt sich nur per Terminal installieren (Paket 5, Karte 3DC6164F). Ein Wächter ohne eingebauten Runner oder ein älterer zeigt „Der Runner hat ein Problem“ statt des Knopfs.
