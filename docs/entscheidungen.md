@@ -177,3 +177,10 @@
 
 - Entscheidung: Die App zeigt im Projekt-Chat Zeilen für „Review angefragt“, „Rückfrage gestellt“ und „Karte erledigt“, abgebildet wie `eventLine`/`timeline` in `web/src/lib/chat.ts` (Logik in `ChatEvents`, TodoCore). Quelle ist `GET /v1/activity` (Projekt, 50 Einträge) plus die Kartenliste für „erledigt“; kein neuer Speicher, kein neuer Endpunkt.
 - Grund: Dieselben Regeln und Worte wie die PWA, keine zweite Lösung. Eine Statusänderung zählt nur als „erledigt“, wenn die Karte jetzt erledigt ist. Fehlt der Kartentitel (kein Zugriff), steht „Karte ohne Zugriff“. Nur im Projekt-Chat, nicht in Kartengesprächen. Schlägt das Laden der Zeilen fehl, bleibt der Chat ohne sie benutzbar.
+
+## Löschen von Aufgabe und Projekt nur nach Rückfrage (22.12.2026, Karte 0149A439)
+
+- 22.12.2026 Alle Löschwege setzen nur `PendingDelete`; gelöscht wird allein in `DeleteConfirmation.swift`. Grund: ein Bauteil statt Kopien; ein neuer Löschweg fragt so automatisch.
+- 22.12.2026 Wortlaut wie die Web-App: Projekt `projects.deleteConfirm`, Aufgabe auf allen Wegen `card.deleteConfirm` („samt Unteraufgaben endgültig“), nicht die kürzere Listenfrage der Web-App. Grund: ein Wortlaut, und der Server löscht Unteraufgaben wirklich mit.
+- 22.12.2026 Systemhinweis (`alert`) statt `confirmationDialog`. Grund: iPhone und iPad zeigen im Dialog kein „Abbrechen“ (siehe 08.12.).
+- 22.12.2026 Der Wisch-Knopf hat keine `destructive`-Rolle, nur rote Farbe. Grund: die Liste blendet die Zeile sonst schon vor der Antwort aus.
