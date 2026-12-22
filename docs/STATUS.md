@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
+
+- `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
+- Tests: `QuickAddDuePresetsMacTests` (rot 3b25b7b), `QuickAddPreviewUITests/testNextWeekPreset` (rot f0a0da5; Durchlauf bis „Demnächst“, hell, dunkel, größte Schrift).
+- Nebenfund, nicht geändert: Der gewählte Chip „Wochenende“/„Nächste Woche“ ist nur grau hinterlegt (`DueStyle.later` = `textSecondary`, der Vergleich mit `.secondary` in `QuickAddSheet.dueChip` greift nicht).
+
 ## 22.12.2026 – Neues Logo B2 (`AB57FEDE`, f-c052435c)
 
 - App-Symbol aus `App/Icon/Assets.xcassets` (ein Bild je Größe, bis 64 px einreihig), Logo auf dem Anmeldebildschirm. Quelle: Hauptrepo `design/icon/apple`; das Icon-Composer-Paket ist entfernt.
