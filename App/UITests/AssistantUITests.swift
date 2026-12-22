@@ -564,14 +564,52 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Karte wählen"].exists, "the list says what it offers")
         shot("karten-1-liste", "Assistent: nach „#“ stehen die Karten des Projekts über dem Eingabefeld.")
         pick.tap()
-        XCTAssertTrue((field.value as? String)?.contains("#[\(title)](task:") == true, "the pick is a reference")
+        let shown = (field.value as? String) ?? ""
+        XCTAssertEqual(shown.trimmingCharacters(in: .whitespaces), "Wie weit ist #\(title)", "the field shows the title only")
+        XCTAssertFalse(shown.contains("task:"), "no card id in the field")
         XCTAssertTrue(pick.waitForNonExistence(timeout: 5), "the list closes after the pick")
-        shot("karten-2-gewaehlt", "Karte gewählt: so steht der Verweis vor dem Senden im Eingabefeld (wie im Projekt-Chat).")
+        shot("karten-2-gewaehlt", "Karte gewählt: im Feld steht nur der Kartentitel mit #, keine Kennung.")
         app.buttons["assistant.send"].tap()
         let chip = app.buttons["chat.ref.card"].firstMatch
         XCTAssertTrue(chip.waitForExistence(timeout: 20), "the sent message shows the reference")
         XCTAssertEqual(chip.label, title)
         shot("karten-3-gesendet", "Gesendet: die gewählte Karte steht als Verweis mit # in deiner Nachricht.")
+    }
+
+    func testManyCardsAndNoMatchLight() async throws { try await manyCards("hell") }
+    func testManyCardsAndNoMatchDark() async throws { try await manyCards("dunkel") }
+
+    /// Card 67DE135B: a list of eight cards scrolls above the keyboard and leaves the field in reach; no match says so.
+    private func manyCards(_ look: String) async throws {
+        self.look = look
+        try await grantAccess()
+        let project = try await array("/v1/projects", token: token).first { ($0["name"] as? String) == "Todolino" }
+        let projectID = try XCTUnwrap(project?["id"] as? String)
+        for n in 1...9 { try await call(server, "POST", "/v1/tasks", body: ["projectID": projectID, "title": "Testkarte \(n)"], token: token) }
+        launch()
+        openProject("Todolino")
+        openAssistant()
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("Frage zu #Testkarte")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chat.pick.card.'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertEqual(rows.count, 8, "at most eight cards are offered")
+        let list = element("chat.suggestions")
+        XCTAssertLessThan(list.frame.height, 8 * 44, "the list is capped and scrolls")
+        XCTAssertLessThan(list.frame.maxY, field.frame.minY + 1, "the list sits above the field")
+        XCTAssertTrue(field.isHittable, "the field stays in reach")
+        shot("karten-4-viele", "Acht Vorschläge: die Liste scrollt über der Tastatur, das Feld bleibt erreichbar.")
+        let last = rows.element(boundBy: 7)
+        for _ in 0..<4 where !(last.isHittable && last.frame.maxY <= list.frame.maxY) { list.swipeUp() }
+        XCTAssertTrue(last.isHittable && last.frame.maxY <= list.frame.maxY, "the last card can be reached")
+        shot("karten-5-ende", "Liste ganz nach unten gescrollt: auch die letzte Karte ist erreichbar.")
+        field.typeText(" zzz")
+        let none = element("chat.pick.none")
+        XCTAssertTrue(none.waitForExistence(timeout: 10), "no match is said")
+        XCTAssertTrue(app.staticTexts["Keine passende Karte"].exists)
+        XCTAssertEqual(rows.count, 0)
+        shot("karten-6-kein-treffer", "Nichts passt: „Keine passende Karte“ statt einer verschwundenen Liste.")
     }
 
     private func openProject(_ name: String) {

@@ -25,6 +25,8 @@ final class AssistantModel {
     var loadFailed = false
 
     var draft = ""
+    /// Picked references in the draft: shown form -> token (see `ChatPickList`).
+    var draftRefs: [String: String] = [:]
     struct Outgoing: Equatable {
         enum State: Equatable { case sending, failed, rejected(String) }
         let ask: AssistantAsk
@@ -209,7 +211,7 @@ final class AssistantModel {
 
     /// Back into the field, as long as nothing new was typed there.
     func discardOutgoing() {
-        if draft.isEmpty, let text = outgoing?.ask.text { draft = text }
+        if draft.isEmpty, let text = outgoing?.ask.text { (draft, draftRefs) = ChatRefs.collapse(text) }
         outgoing = nil
     }
 
