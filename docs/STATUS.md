@@ -6,6 +6,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
 - Tests: `QuickAddDuePresetsMacTests` (rot 3b25b7b), `QuickAddPreviewUITests/testNextWeekPreset` (rot f0a0da5; Durchlauf bis „Demnächst“, hell, dunkel, größte Schrift).
+- PR #147 gemergt (`7c9e797`), Buildnummer 94 über PR #151. Mac-Suite 163/0, iPhone-Schnell-Hinzufügen 4/4.
+- TestFlight 0.1.1 (94), iOS und macOS aus `d7feecc`: archiviert, **noch nicht hochgeladen** (Bildsichtung Brain offen). Danach `orchestrator/runtime/nachweise/todolino-apple-94/upload-befehl.sh`.
 - Nebenfund, nicht geändert: Der gewählte Chip „Wochenende“/„Nächste Woche“ ist nur grau hinterlegt (`DueStyle.later` = `textSecondary`, der Vergleich mit `.secondary` in `QuickAddSheet.dueChip` greift nicht).
 
 ## 22.12.2026 – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d)
