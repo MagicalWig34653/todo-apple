@@ -7,7 +7,11 @@ Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO
 - 0.1.1 (95) aus `e030667` archiviert (`/private/tmp/todolino-tf-delete95`): `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
 - Upload wartet auf die Bildsichtung des Brain; dann `runtime/nachweise/todolino-apple-loeschen/upload-befehl-95.sh`, Gruppe „intern“, extern zuweisbar, „Was testen“ per `asc` setzen und zurücklesen.
 
-## Build 94 – Fälligkeits-Vorwahlen (1EFDA6B6), Upload offen
+## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), Upload offen
+
+Ersetzt Build 94 (1EFDA6B6). Upload nur nach `upload-tor.py pruefen` mit `brain_gesehen`.
+
+## Build 94 – Fälligkeits-Vorwahlen (1EFDA6B6), überholt, nicht hochladen
 
 - iOS und macOS 0.1.1 (94) aus `d7feecc` archiviert (`/private/tmp/todolino-tf-due`), `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
 - Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweise `orchestrator/runtime/nachweise/todolino-apple-94.json` und `todolino-apple-mac-94.json`, danach `todolino-apple-94/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen.
