@@ -457,7 +457,7 @@ final class AppModel {
 
     /// Sign-out asked for by the person (every "Abmelden"); session expiry goes to `logout(preservingLocalData:)`.
     func requestLogout(from surface: LogoutSurface = .main) async {
-        await logout()
+        if unsentChanges > 0 { logoutPrompt = LogoutPrompt(unsent: unsentChanges, surface: surface) } else { await logout() }
     }
 
     /// `preservingLocalData`: the session expired; queue, cache and notifications stay for the same account signing in again.
@@ -471,6 +471,7 @@ final class AppModel {
     /// False if something else (another sign-out, a server change) took over meanwhile.
     private func endSession(preservingLocalData: Bool) async -> Bool {
         sessionGeneration = UUID()
+        logoutPrompt = nil
         let generation = sessionGeneration
         let logoutClient = unboundClient, logoutUserID = user?.id
         let oldMetaCacheURL = metaCacheURL

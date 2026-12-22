@@ -106,6 +106,7 @@ struct RootView: View {
         case .signedOut: LoginView()
         case .signedIn:
             MainView().onAppear { model.openPendingPushLink() }
+                .modifier(LogoutQuestion())
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { model.openPendingPushLink(); Task { await model.pushSync() } }
                 }
@@ -155,7 +156,7 @@ struct AppCommands: Commands {
 /// Settings window (Cmd+,): account, server, version.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var hub = SettingsHubModel()
+    @State private var hub = SettingsHubModel(logoutSurface: .settings)
 
     var body: some View {
         Form {
@@ -167,11 +168,12 @@ struct SettingsView: View {
             }
             if model.phase == .signedIn { SettingsHubSections(model: hub) }
             if model.phase == .signedIn {
-                Section { Button("logout", role: .destructive) { Task { await model.logout() } } }
+                Section { Button("logout", role: .destructive) { Task { await model.requestLogout(from: .settings) } } }
             }
         }
         .formStyle(.grouped)
         .modifier(ProjectGroupsSheets(model: hub))
+        .modifier(LogoutQuestion(surface: .settings))
         .task(id: model.sessionGeneration) { if model.phase == .signedIn { await hub.load(model) } }
         .frame(minWidth: 460, idealWidth: 460, minHeight: 480, idealHeight: 560)
     }
