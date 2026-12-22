@@ -86,7 +86,7 @@ struct CommandCenterView: View {
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text("cc.title").font(typeSize.isAccessibilitySize ? Font.system(.title, design: .rounded).weight(.bold) : .screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text("cc.title").font(typeSize.isAccessibilitySize ? .screenTitleCompact : .screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     subtitle
                 }
                 Spacer()

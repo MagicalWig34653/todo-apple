@@ -88,7 +88,7 @@ struct LoginView: View {
                 .resizable()
                 .frame(width: min(logoSize, LoginMetrics.logoMax), height: min(logoSize, LoginMetrics.logoMax))
                 .accessibilityHidden(true)
-            Text("app.title").font(.system(.largeTitle, design: .rounded, weight: .bold))
+            Text("app.title").screenTitleStyle()
             Text("login.tagline").font(.body).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
         }
         .padding(.top, Space.xl)

@@ -105,7 +105,7 @@ struct ProjectView: View {
         let content = VStack(alignment: .leading, spacing: Space.xs) {
             TextField(accessible: "project.name", text: $title, axis: .vertical)
                 .lineLimit(1...3).fixedSize(horizontal: false, vertical: true)
-                .font(.screenTitle).textFieldStyle(.plain).focused($titleFocus)
+                .screenTitleStyle().textFieldStyle(.plain).focused($titleFocus)
                 .onSubmit { commitTitle(project) }
                 .onChange(of: title) { _, new in
                     // The wrapping field turns Return into a line break: treat it as "done".

@@ -283,8 +283,57 @@ enum Radius {
 }
 
 /// Type scale. Rounded design for headings gives the app its own voice; all styles scale with Dynamic Type.
+#if os(iOS)
+/// Doto (OFL, `App/Fonts`): only for page titles and big numbers from about 32 pt; everything else keeps the system font.
+enum DisplayFont {
+    static let titleSize: CGFloat = 34
+    static let titleTracking: CGFloat = -1.5
+
+    /// "Bold Text" gets the heaviest cut: a custom font is not emboldened by the system.
+    static var name: String { UIAccessibility.isBoldTextEnabled ? "TodolinoDoto-Black" : "TodolinoDoto-ExtraBold" }
+
+    static func font(size: CGFloat, relativeTo style: Font.TextStyle) -> Font { .custom(name, size: size, relativeTo: style) }
+
+    /// The system's large navigation titles. UIKit bars built afterwards pick it up.
+    @MainActor static func applyNavigationTitles() {
+        guard let base = UIFont(name: name, size: titleSize) else { return }
+        let font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base, maximumPointSize: 52)
+        UINavigationBar.appearance().largeTitleTextAttributes = [.font: font, .kern: titleTracking]
+    }
+}
+#endif
+
 extension Font {
-    static let screenTitle = Font.system(.largeTitle, design: .rounded).weight(.bold)
+    /// The smaller page title some screens use at accessibility text sizes (still 32 pt and more there).
+    static var screenTitleCompact: Font {
+        #if os(iOS)
+        DisplayFont.font(size: 28, relativeTo: .title)
+        #else
+        .system(.title, design: .rounded).weight(.bold)
+        #endif
+    }
+}
+
+extension View {
+    /// A page title drawn by the app itself (not by the navigation bar).
+    func screenTitleStyle() -> some View {
+        #if os(iOS)
+        font(.screenTitle).tracking(DisplayFont.titleTracking)
+        #else
+        font(.screenTitle)
+        #endif
+    }
+}
+
+extension Font {
+    /// Page titles: the dot display font on iPhone and iPad (card 622FE789); the Mac's titles stay below 32 pt and system.
+    static var screenTitle: Font {
+        #if os(iOS)
+        DisplayFont.font(size: DisplayFont.titleSize, relativeTo: .largeTitle)
+        #else
+        .system(.largeTitle, design: .rounded).weight(.bold)
+        #endif
+    }
     static let sectionTitle = Font.system(.subheadline, design: .rounded, weight: .bold)
     static let rowTitle = Font.system(.body, design: .default).weight(.regular)
     static let rowMeta = Font.system(.caption, design: .default).weight(.medium)

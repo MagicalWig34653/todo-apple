@@ -188,7 +188,7 @@ struct ThisMacView: View {
     private var header: some View {
         AdaptiveStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("thismac.title").font(.screenTitle).accessibilityAddTraits(.isHeader)
+                Text("thismac.title").screenTitleStyle().accessibilityAddTraits(.isHeader)
                 Text(verbatim: subtitle).font(.subheadline).foregroundStyle(Color.textSecondary)
                     .accessibilityIdentifier("thismac.subtitle")
             }

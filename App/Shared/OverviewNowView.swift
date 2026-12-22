@@ -58,7 +58,7 @@ struct OverviewNowView: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("now.title")
-                    .font(typeSize.isAccessibilitySize ? Font.system(.title, design: .rounded).weight(.bold) : .screenTitle)
+                    .font(typeSize.isAccessibilitySize ? .screenTitleCompact : .screenTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)

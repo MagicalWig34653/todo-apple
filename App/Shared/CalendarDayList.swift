@@ -43,7 +43,7 @@ struct CalendarDayList: View {
                 }
             }
             Text(verbatim: CalendarFormat.dayLong(model.selectedDay))
-                .font(.screenTitle).lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.7)
+                .screenTitleStyle().lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.7)
                 .accessibilityAddTraits(.isHeader)
             Text(verbatim: summary).font(.subheadline.weight(.medium)).foregroundStyle(Color.textSecondary)
         }

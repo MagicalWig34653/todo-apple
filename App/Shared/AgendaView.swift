@@ -7,7 +7,7 @@ struct ScreenHeader: View {
     var subtitle: String?
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(title).font(.screenTitle).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader).accessibilityIdentifier("screenTitle")
+            Text(title).screenTitleStyle().lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader).accessibilityIdentifier("screenTitle")
             if let subtitle { Text(verbatim: subtitle).font(.subheadline.weight(.medium)).foregroundStyle(Color.textSecondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
