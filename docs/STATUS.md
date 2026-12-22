@@ -6,8 +6,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.
 - Tests: `DeleteConfirmationUITests` (6 Wege, hell und dunkel, echtes lokales Backend; erst rot: 5 Wege löschen ohne Frage, 1 ohne die gemeinsame Frage), `DeleteConfirmationMacTests` (2). Bilder: `docs/screenshots/delete-confirm-0149A439/`.
+- Mac-Bild `mac.png` (hell und dunkel, 23.12.): die ausgelieferte `DeleteConfirmation.swift` mit Platzhalter-Modell per `swiftc` übersetzt und offscreen gerendert, nicht aus der laufenden App; das System-Glas wird offscreen nicht gezeichnet und ist durch eine schlichte Fensterfarbe ersetzt.
 - Achtung beim Testen: der Server hat kein `GET /v1/projects/{id}` und `/v1/tasks/{id}` (immer 404); Vorhandensein über die Listen prüfen.
-- TestFlight: enthalten in 0.1.1 (96), hochgeladen, Gruppe „intern“, „Was testen“ ergänzt. Build 95 entfällt. Ungeprüft: iPad, Mac dunkel (offscreen ohne Glas-Grund, Entscheidung beim Brain), echtes Gerät. Mac-Build mit der Rückfrage noch nicht hochgeladen.
+- TestFlight: enthalten in 0.1.1 (96), hochgeladen, Gruppe „intern“, „Was testen“ ergänzt. Build 95 entfällt. Ungeprüft: iPad, echtes Gerät. Mac-Build mit der Rückfrage noch nicht hochgeladen.
 - Nebenfunde (nicht geändert): Nach „Projekt löschen“ über das Menü „Mehr“ springt das iPhone auf „Für dich“ statt in die Projektliste; im Aufgabenfenster ist der Projektname oben abgeschnitten.
 
 ## 22.12.2026 – Testserver der Mac-Läufe nur an einer Stelle (`C9CF07AF`, f-79a0edd5)
