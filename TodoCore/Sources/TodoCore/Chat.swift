@@ -323,15 +323,25 @@ public enum ChatRefs {
         kind == .card ? "#" + clean(label, fallback: "Karte") : "@" + clean(label, fallback: "Person")
     }
 
-    /// The shown forms in `text` that stand alone (start or blank before, end or blank after); the longest win.
+    /// `shown`, or "… (2)", "… (3)" when another card with the same title is already in `picks`: the text decides the target.
+    public static func uniqueShown(_ shown: String, token: String, in picks: [String: String]) -> String {
+        var candidate = shown
+        var n = 1
+        while let other = picks[candidate], other != token { n += 1; candidate = "\(shown) (\(n))" }
+        return candidate
+    }
+
+    /// The shown forms in `text` that stand alone (no letter or digit directly before or after); the longest win.
     private static func pickedRanges(in text: String, keys: Set<String>) -> [Range<String.Index>] {
         var found: [Range<String.Index>] = []
         for key in keys.sorted(by: { $0.count > $1.count }) where !key.isEmpty {
             var from = text.startIndex
             while from < text.endIndex, let r = text.range(of: key, range: from..<text.endIndex) {
                 from = text.index(after: r.lowerBound)
-                let startsClean = r.lowerBound == text.startIndex || text[text.index(before: r.lowerBound)].isWhitespace
-                let endsClean = r.upperBound == text.endIndex || text[r.upperBound].isWhitespace
+                // Standing alone: no letter or digit touches it, so "#Titel?", "(#Titel)" and "„#Titel“" still count.
+                func joins(_ c: Character) -> Bool { c.isLetter || c.isNumber }
+                let startsClean = r.lowerBound == text.startIndex || !joins(text[text.index(before: r.lowerBound)])
+                let endsClean = r.upperBound == text.endIndex || !joins(text[r.upperBound])
                 if startsClean, endsClean, !found.contains(where: { $0.overlaps(r) }) { found.append(r) }
             }
         }
@@ -355,9 +365,11 @@ public enum ChatRefs {
             switch seg {
             case .text(let t): text += t
             case .card(let title, let id):
-                let shown = shown(.card, label: title); picks[shown] = "#[\(title)](task:\(id))"; text += shown
+                let token = "#[\(title)](task:\(id))"
+                let shown = uniqueShown(shown(.card, label: title), token: token, in: picks); picks[shown] = token; text += shown
             case .user(let name, let id):
-                let shown = shown(.user, label: name); picks[shown] = "@[\(name)](user:\(id))"; text += shown
+                let token = "@[\(name)](user:\(id))"
+                let shown = uniqueShown(shown(.user, label: name), token: token, in: picks); picks[shown] = token; text += shown
             }
         }
         return (text, picks)

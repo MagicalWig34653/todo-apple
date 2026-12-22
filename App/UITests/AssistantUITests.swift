@@ -562,6 +562,8 @@ final class AssistantUITests: XCTestCase {
         let pick = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chat.pick.card.' AND label == %@", title)).firstMatch
         XCTAssertTrue(pick.waitForExistence(timeout: 15), "# offers the cards of the project")
         XCTAssertTrue(app.staticTexts["Karte wählen"].exists, "the list says what it offers")
+        let compact = element("chat.suggestions")
+        XCTAssertLessThan(compact.frame.height, 190, "few cards give a short list, not a full-height box")
         shot("karten-1-liste", "Assistent: nach „#“ stehen die Karten des Projekts über dem Eingabefeld.")
         pick.tap()
         let shown = (field.value as? String) ?? ""
@@ -574,6 +576,55 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(chip.waitForExistence(timeout: 20), "the sent message shows the reference")
         XCTAssertEqual(chip.label, title)
         shot("karten-3-gesendet", "Gesendet: die gewählte Karte steht als Verweis mit # in deiner Nachricht.")
+    }
+
+    func testPunctuationAndSameTitlesLight() async throws { try await punctuation("hell") }
+    func testPunctuationAndSameTitlesDark() async throws { try await punctuation("dunkel") }
+
+    /// Card 67DE135B: a "?" right behind the picked title keeps the reference; two cards with one title stay apart.
+    private func punctuation(_ look: String) async throws {
+        self.look = look
+        try await grantAccess()
+        let project = try await array("/v1/projects", token: token).first { ($0["name"] as? String) == "Todolino" }
+        let projectID = try XCTUnwrap(project?["id"] as? String)
+        var ids: [String] = []
+        for _ in 1...2 {
+            let task = try await call(server, "POST", "/v1/tasks", body: ["projectID": projectID, "title": "Doppelkarte"], token: token)
+            ids.append(try XCTUnwrap(task["id"] as? String))
+        }
+        launch()
+        openProject("Todolino")
+        openAssistant()
+        XCTAssertTrue(field.waitForExistence(timeout: 20))
+        field.tap()
+        field.typeText("Stand von #Doppelkarte")
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chat.pick.card.' AND label == 'Doppelkarte'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20))
+        XCTAssertEqual(rows.count, 2, "both cards with the same title are offered")
+        let firstID = rows.element(boundBy: 0).identifier
+        rows.element(boundBy: 0).tap()
+        field.typeText("und #Doppel")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 10))
+        let other = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chat.pick.card.' AND identifier != %@ AND label == 'Doppelkarte'", firstID)).firstMatch
+        XCTAssertTrue(other.exists, "the other card with this title is offered")
+        other.tap()
+        XCTAssertTrue(((field.value as? String) ?? "").contains("#Doppelkarte (2)"), "the second one is told apart in the field")
+        field.typeText(XCUIKeyboardKey.delete.rawValue + "?")  // the pick adds a blank; remove it
+        let shown = (field.value as? String) ?? ""
+        XCTAssertFalse(shown.contains("task:"), "no card id in the field")
+        XCTAssertTrue(shown.hasSuffix("?"), "the question mark sits right behind the title")
+        shot("karten-7-fragezeichen", "Zwei Karten mit gleichem Titel gewählt, direkt dahinter ein Fragezeichen.")
+        app.buttons["assistant.send"].tap()
+        XCTAssertTrue(app.buttons.matching(identifier: "chat.ref.card").firstMatch.waitForExistence(timeout: 20))
+        let chips = app.buttons.matching(NSPredicate(format: "identifier == 'chat.ref.card' AND label == 'Doppelkarte'"))
+        XCTAssertEqual(chips.count, 2, "both references arrive, also with the question mark")
+        shot("karten-8-fragezeichen-gesendet", "Gesendet: beide Karten stehen als Verweis in der Nachricht, auch die vor dem Fragezeichen.")
+        let conversations = try await array("/v1/assistant/conversations", token: token)
+        let id = try XCTUnwrap(conversations.first?["id"] as? String)
+        let detail = try await call(server, "GET", "/v1/assistant/conversations/\(id)", token: token)
+        let sent = json(["messages": detail["messages"] ?? []])
+        for taskID in ids { XCTAssertTrue(sent.lowercased().contains(taskID.lowercased()), "the message points at both cards: \(taskID) in \(sent.prefix(600))") }
+        XCTAssertTrue(sent.contains(")?"), "the question mark follows the second reference directly")
     }
 
     func testManyCardsAndNoMatchLight() async throws { try await manyCards("hell") }

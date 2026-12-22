@@ -211,6 +211,35 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(ChatRefs.expand("x#Akzentfarbe je Nutzer", picks: [shown: token]), "x#Akzentfarbe je Nutzer", "inside a word")
     }
 
+    func testPunctuationNextToAPickedReferenceKeepsIt() {
+        let shown = ChatRefs.shown(.card, label: "Akzentfarbe je Nutzer")
+        let token = ChatRefs.cardToken(title: "Akzentfarbe je Nutzer", id: UUID(uuidString: taskID)!)
+        for (typed, sent) in [("Wie weit ist \(shown)?", "Wie weit ist \(token)?"), ("\(shown).", "\(token)."), ("\(shown), ok", "\(token), ok"),
+                              ("(\(shown))", "(\(token))"), ("„\(shown)“", "„\(token)“"), ("\(shown)\nzweite Zeile", "\(token)\nzweite Zeile")] {
+            XCTAssertEqual(ChatRefs.expand(typed, picks: [shown: token]), sent)
+            XCTAssertNil(ChatRefs.activeTrigger(in: typed, picked: [shown]), "finished: \(typed)")
+        }
+        XCTAssertEqual(ChatRefs.expand("\(shown)s", picks: [shown: token]), "\(shown)s", "a longer word is not the reference")
+        XCTAssertEqual(ChatRefs.expand("\(shown)2", picks: [shown: token]), "\(shown)2")
+    }
+
+    func testTwoCardsWithTheSameTitleStayApart() {
+        let a = ChatRefs.cardToken(title: "Doppelt", id: UUID(uuidString: "11111111-1111-1111-1111-111111111111")!)
+        let b = ChatRefs.cardToken(title: "Doppelt", id: UUID(uuidString: "22222222-2222-2222-2222-222222222222")!)
+        let c = ChatRefs.cardToken(title: "Doppelt", id: UUID(uuidString: "33333333-3333-3333-3333-333333333333")!)
+        var picks: [String: String] = [:]
+        let first = ChatRefs.uniqueShown(ChatRefs.shown(.card, label: "Doppelt"), token: a, in: picks); picks[first] = a
+        XCTAssertEqual(first, "#Doppelt")
+        XCTAssertEqual(ChatRefs.uniqueShown("#Doppelt", token: a, in: picks), "#Doppelt", "the same card again keeps its text")
+        let second = ChatRefs.uniqueShown("#Doppelt", token: b, in: picks); picks[second] = b
+        let third = ChatRefs.uniqueShown("#Doppelt", token: c, in: picks); picks[third] = c
+        XCTAssertEqual([second, third], ["#Doppelt (2)", "#Doppelt (3)"])
+        XCTAssertEqual(ChatRefs.expand("\(first) und \(second) und \(third)", picks: picks), "\(a) und \(b) und \(c)")
+        let back = ChatRefs.collapse("\(a) \(b)")
+        XCTAssertEqual(back.text, "#Doppelt #Doppelt (2)")
+        XCTAssertEqual(ChatRefs.expand(back.text, picks: back.picks), "\(a) \(b)")
+    }
+
     func testCollapseShowsTokensByTitleAndKeepsThem() {
         let token = ChatRefs.cardToken(title: "Akzentfarbe je Nutzer", id: UUID(uuidString: taskID)!)
         let person = ChatRefs.userToken(name: "Vaty", id: UUID(uuidString: taskID)!)
