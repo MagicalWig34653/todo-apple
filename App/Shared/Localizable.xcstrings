@@ -2,6 +2,48 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "logout.unsent.title %lld": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Änderung ist noch nicht gesendet"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Änderungen sind noch nicht gesendet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "logout.unsent.message": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du dich jetzt abmeldest, geht das Ungesendete verloren."
+          }
+        }
+      }
+    },
+    "logout.unsent.confirm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trotzdem abmelden"
+          }
+        }
+      }
+    },
     "deploy.plan.loading": {
       "localizations": {
         "de": {

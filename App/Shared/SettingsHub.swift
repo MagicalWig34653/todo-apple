@@ -17,6 +17,9 @@ import TodoCore
 /// One page of sections (no nested navigation), shared by the account screen on iPhone/iPad and the Mac settings window.
 @MainActor @Observable
 final class SettingsHubModel {
+    /// The window this hub lives in (the Mac has its own settings window).
+    @ObservationIgnored private let logoutSurface: LogoutSurface
+    init(logoutSurface: LogoutSurface = .main) { self.logoutSurface = logoutSurface }
     var passkeys: [PasskeyInfo] = []
     var sessions: [AccountSession] = []
     var connections: [Connection] = []
@@ -160,7 +163,7 @@ final class SettingsHubModel {
     }
     func revokePasskey(_ k: PasskeyInfo, _ app: AppModel) async { await run(app) { try await $0.revokePasskey(k.id) } }
     func revokeSession(_ s: AccountSession, _ app: AppModel) async {
-        if s.current { await app.logout(); return }
+        if s.current { await app.requestLogout(from: logoutSurface); return }
         await run(app) { try await $0.revokeSession(s.id) }
     }
     func revokeOtherSessions(_ app: AppModel) async { await run(app) { try await $0.revokeOtherSessions() } }
