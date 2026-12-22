@@ -182,6 +182,43 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(ChatRefs.applyPick(to: "Zu #Akz", trigger: trigger, token: token), "Zu \(token) ")
     }
 
+    // MARK: A picked reference shows its title in the field and sends the token
+
+    func testPickedReferenceShowsOnlyItsTitleAndSendsTheToken() {
+        let token = ChatRefs.cardToken(title: "Akzentfarbe je Nutzer", id: UUID(uuidString: taskID)!)
+        let shown = ChatRefs.shown(.card, label: "Akzentfarbe je Nutzer")
+        XCTAssertEqual(shown, "#Akzentfarbe je Nutzer")
+        let text = ChatRefs.applyPick(to: "Zu #Akz", trigger: ChatRefs.activeTrigger(in: "Zu #Akz")!, token: shown)
+        XCTAssertEqual(text, "Zu #Akzentfarbe je Nutzer ")
+        XCTAssertNil(ChatRefs.activeTrigger(in: text, picked: [shown]), "a finished pick does not open the list again")
+        XCTAssertNil(ChatRefs.activeTrigger(in: text + "und mehr", picked: [shown]))
+        XCTAssertEqual(ChatRefs.activeTrigger(in: text + "#Dep", picked: [shown])?.query, "Dep", "a new # after it does")
+        XCTAssertEqual(ChatRefs.expand(text + "bitte", picks: [shown: token]), "Zu \(token) bitte")
+        XCTAssertEqual(ChatRefs.expand(text.trimmingCharacters(in: .whitespaces), picks: [shown: token]), "Zu \(token)")
+    }
+
+    func testPickedTitleWithAMarkInsideStaysOneReference() {
+        let shown = ChatRefs.shown(.card, label: "Fix #12")
+        let token = ChatRefs.cardToken(title: "Fix #12", id: UUID(uuidString: taskID)!)
+        XCTAssertNil(ChatRefs.activeTrigger(in: "\(shown) ", picked: [shown]))
+        XCTAssertEqual(ChatRefs.expand("\(shown) ok", picks: [shown: token]), "\(token) ok")
+    }
+
+    func testEditedReferenceIsPlainTextAgain() {
+        let shown = ChatRefs.shown(.card, label: "Akzentfarbe je Nutzer")
+        let token = ChatRefs.cardToken(title: "Akzentfarbe je Nutzer", id: UUID(uuidString: taskID)!)
+        XCTAssertEqual(ChatRefs.expand("#Akzentfarbe je", picks: [shown: token]), "#Akzentfarbe je")
+        XCTAssertEqual(ChatRefs.expand("x#Akzentfarbe je Nutzer", picks: [shown: token]), "x#Akzentfarbe je Nutzer", "inside a word")
+    }
+
+    func testCollapseShowsTokensByTitleAndKeepsThem() {
+        let token = ChatRefs.cardToken(title: "Akzentfarbe je Nutzer", id: UUID(uuidString: taskID)!)
+        let person = ChatRefs.userToken(name: "Vaty", id: UUID(uuidString: taskID)!)
+        let back = ChatRefs.collapse("Zu \(token) und \(person) ok")
+        XCTAssertEqual(back.text, "Zu #Akzentfarbe je Nutzer und @Vaty ok")
+        XCTAssertEqual(ChatRefs.expand(back.text, picks: back.picks), "Zu \(token) und \(person) ok")
+    }
+
     func testFiltersMatchTitleAndNameCaseInsensitive() {
         struct Card: Equatable { let id: UUID; let title: String }
         let cards = ["Akzentfarbe je Nutzer", "Deploy: Vergleich", "Zeitleiste"].map { Card(id: UUID(), title: $0) }

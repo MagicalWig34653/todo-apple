@@ -298,19 +298,69 @@ public enum ChatRefs {
     public static func userToken(name: String, id: UUID) -> String { "@[\(clean(name, fallback: "Person"))](user:\(id.uuidString))" }
 
     /// The `#` or `@` the end of the text is typing behind (at the start or after a blank, same line), or nil.
-    public static func activeTrigger(in text: String) -> ChatTrigger? {
+    /// `picked` are the shown forms of references already chosen (`shown`): a mark inside one of them is no trigger.
+    public static func activeTrigger(in text: String, picked: Set<String> = []) -> ChatTrigger? {
         let chars = Array(text)
+        let done = picked.isEmpty ? [] : pickedRanges(in: text, keys: picked)
         var i = chars.count - 1
         while i >= 0, chars.count - i <= maxQuery + 1 {
             let c = chars[i]
             if c == "\n" || "[]()".contains(c) { return nil }
             if c == "#" || c == "@" {
+                if done.contains(where: { $0.contains(text.index(text.startIndex, offsetBy: i)) }) { return nil }
                 if i > 0, !chars[i - 1].isWhitespace { return nil }
                 return ChatTrigger(kind: c == "#" ? .card : .user, query: String(chars[(i + 1)...]), start: i)
             }
             i -= 1
         }
         return nil
+    }
+
+    // A picked reference is shown by its title only (`#Titel`, `@Name`); the composer keeps `shown -> token` and sends the token.
+
+    /// How a picked reference reads in the field.
+    public static func shown(_ kind: ChatTrigger.Kind, label: String) -> String {
+        kind == .card ? "#" + clean(label, fallback: "Karte") : "@" + clean(label, fallback: "Person")
+    }
+
+    /// The shown forms in `text` that stand alone (start or blank before, end or blank after); the longest win.
+    private static func pickedRanges(in text: String, keys: Set<String>) -> [Range<String.Index>] {
+        var found: [Range<String.Index>] = []
+        for key in keys.sorted(by: { $0.count > $1.count }) where !key.isEmpty {
+            var from = text.startIndex
+            while from < text.endIndex, let r = text.range(of: key, range: from..<text.endIndex) {
+                from = text.index(after: r.lowerBound)
+                let startsClean = r.lowerBound == text.startIndex || text[text.index(before: r.lowerBound)].isWhitespace
+                let endsClean = r.upperBound == text.endIndex || text[r.upperBound].isWhitespace
+                if startsClean, endsClean, !found.contains(where: { $0.overlaps(r) }) { found.append(r) }
+            }
+        }
+        return found
+    }
+
+    /// The text to send: every shown reference that is still intact becomes its token.
+    public static func expand(_ text: String, picks: [String: String]) -> String {
+        var out = text
+        for r in pickedRanges(in: text, keys: Set(picks.keys)).sorted(by: { $0.lowerBound > $1.lowerBound }) {
+            if let token = picks[String(text[r])] { out.replaceSubrange(r, with: token) }
+        }
+        return out
+    }
+
+    /// The reverse, for a text that comes back into the field (a send that failed): tokens by title, with their picks.
+    public static func collapse(_ body: String) -> (text: String, picks: [String: String]) {
+        var picks: [String: String] = [:]
+        var text = ""
+        for seg in parse(body) {
+            switch seg {
+            case .text(let t): text += t
+            case .card(let title, let id):
+                let shown = shown(.card, label: title); picks[shown] = "#[\(title)](task:\(id))"; text += shown
+            case .user(let name, let id):
+                let shown = shown(.user, label: name); picks[shown] = "@[\(name)](user:\(id))"; text += shown
+            }
+        }
+        return (text, picks)
     }
 
     /// Replaces `#query` or `@query` by the token and one blank.

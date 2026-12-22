@@ -15,12 +15,12 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Bei einer erledigten Karte zählt nur ihr neuester Statuswechsel als „hat die Karte erledigt“; Übernehmen und Ins-Review-Geben erscheinen nicht mehr so. Test zuerst rot (2 Fehler), dann grün (`ChatEventsTests`, 10 Tests); TodoCore 914 Tests grün. Der Seed `CHAT` schreibt jetzt den Ablauf Übernehmen, Review, Annehmen und eine neuere Nachricht; `testEventsLight/Dark` prüfen genau drei Zeilen. Bilder neu in `docs/screenshots/ereigniszeilen/`.
 - Die PWA (`web/src/lib/chat.ts`) hat denselben Fehler und ist nicht Teil dieses Auftrags (Hinweis ans Brain).
 
-## 21.12.2026 – `#` im Assistenten-Feld (`67DE135B`, f-b50fc8e6)
+## 22.12.2026 – `#` im Assistenten-Feld, Nachforderung (`67DE135B`, f-b50fc8e6)
 
-- Die Kartenvorschläge gab es im Assistenten schon seit Chat 10b (07.12., `ChatPickList`, dieselbe Liste wie im Projekt-Chat). Die Karte beschrieb einen älteren Stand; keine zweite Lösung gebaut.
-- Gefunden und behoben: die Kennung `chat.suggestions` überschrieb die Kennungen der einzelnen Vorschläge (`accessibilityElement(children: .contain)`).
-- Neu: `AssistantUITests/testCardSuggestionsLight|Dark` (Seed CHAT) gegen den echten Server, rot (Vorschläge nicht über `chat.pick.card.*` findbar), dann grün; `ChatTabUITests` hell grün, übrige im Sammellauf grün. Bilder: `docs/screenshots/assistant-hash-67DE135B/`.
-- Offen: Nach der Auswahl steht der Verweis bis zum Senden roh im Feld (`#[Titel](task:UUID)`), in App und PWA gleich.
+- Die Kartenvorschläge gab es im Assistenten schon seit Chat 10b (07.12., `ChatPickList`, dieselbe Liste wie im Projekt-Chat); keine zweite Lösung. Dazu: Kennungen der Vorschläge bleiben erhalten (PR #127).
+- Abnahme-Nachforderung: (1) Nach der Auswahl zeigt das Feld nur `#Titel`; die Kennung bleibt unsichtbar und geht beim Senden mit (`ChatRefs.shown/expand/collapse`, `picks` im Chat und `draftRefs` im Assistenten). Gilt auch für den Projekt-Chat (`@Name` ebenso). Die PWA setzt weiter den rohen Text ein; das Brain entscheidet über ihren Teil. (2) Die Liste scrollt ab etwa viereinhalb Zeilen und lässt das Feld erreichbar. (3) Ohne Treffer steht „Keine passende Karte“ / „Keine passende Person“. Außerdem: der Hinweis im Feld „Weitere Frage …“ nennt wieder `#`.
+- Tests: `ChatTests` rot (Kompilierfehler, Funktionen fehlten), dann grün; UI `testCardSuggestions*` (Feld zeigt nur den Titel) und `testManyCardsAndNoMatch*` (8 Karten, scrollt, kein Treffer) rot, dann grün gegen den echten Server; `swift test` in TodoCore 918 Tests grün; `ChatTabUITests/testLight` und `testMessagesDark` grün. Bilder: `docs/screenshots/assistant-hash-67DE135B/` (hell und dunkel, iPhone).
+- Nicht geprüft: iPad, Mac, VoiceOver und große Schrift am Gerät.
 
 ## 21.12.2026 – Ereigniszeilen im Projekt-Chat (`35024EC5`, f-d2bc91db)
 

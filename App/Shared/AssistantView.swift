@@ -559,7 +559,7 @@ private struct AssistantConversationView: View {
         @Bindable var assistant = app.assistant
         let isEmpty = assistant.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(alignment: .leading, spacing: Space.xs) {
-            ChatPickList(draft: $assistant.draft, cards: cards) { focused = true }
+            ChatPickList(draft: $assistant.draft, picks: $assistant.draftRefs, cards: cards) { focused = true }
             HStack(alignment: .bottom, spacing: Space.s) {
                 TextField(accessible: waitsForRunner ? "assistant.placeholderWaiting" : "assistant.placeholder", text: $assistant.draft, axis: .vertical)
                     .font(.subheadline)   // the whole hint "… # verknüpft eine Karte" fits beside "Senden" on 390 pt
@@ -567,9 +567,9 @@ private struct AssistantConversationView: View {
                     .accessibilityLabel(Text("assistant.fieldLabel"))
                     .accessibilityIdentifier("assistant.field")
                     #if os(macOS)
-                    .onSubmit { ask(assistant.draft) }
+                    .onSubmit { askDraft() }
                     #endif
-                Button { ask(assistant.draft) } label: { Text("assistant.send").font(.subheadline.weight(.semibold)) }
+                Button { askDraft() } label: { Text("assistant.send").font(.subheadline.weight(.semibold)) }
                     .buttonStyle(AssistantButtonStyle()).tapTarget()
                     .disabled(isEmpty || assistant.outgoing?.state == .sending)
                     .accessibilityIdentifier("assistant.send")
@@ -590,9 +590,13 @@ private struct AssistantConversationView: View {
         }
     }
 
-    private func ask(_ text: String) {
+    private func askDraft() {
+        ask(ChatRefs.expand(assistant.draft, picks: assistant.draftRefs), fromDraft: true)
+    }
+
+    private func ask(_ text: String, fromDraft: Bool = false) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, assistant.outgoing?.state != .sending else { return }
-        if text == assistant.draft { assistant.draft = "" }
+        if fromDraft { assistant.draft = ""; assistant.draftRefs = [:] }
         focused = false
         assistant.send(text, context: context, app)
     }
