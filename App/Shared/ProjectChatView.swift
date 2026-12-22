@@ -538,6 +538,8 @@ struct ChatPickList: View {
     let picked: () -> Void
     /// Room for about four and a half rows, so a list of eight scrolls above the keyboard instead of pushing the field away.
     @ScaledMetric private var maxRowsHeight: CGFloat = 200
+    /// Measured height of the rows: the list is as high as they are, up to `maxRowsHeight`.
+    @State private var rowsHeight: CGFloat = 0
 
     var body: some View {
         if let t = ChatRefs.activeTrigger(in: draft, picked: Set(picks.keys)), t.kind == .card || people != nil {
@@ -550,11 +552,9 @@ struct ChatPickList: View {
                 } else {
                     Text(t.kind == .card ? "chat.pick.card" : "chat.pick.person").font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary)
                         .padding(.horizontal, Space.m).padding(.top, Space.s)
-                    ViewThatFits(in: .vertical) {
-                        rows(t, found, named)
-                        ScrollView { rows(t, found, named) }
-                    }
-                    .frame(maxHeight: maxRowsHeight)
+                    ScrollView { rows(t, found, named).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 } }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(height: min(rowsHeight, maxRowsHeight))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -574,8 +574,9 @@ struct ChatPickList: View {
 
     private func pick(_ trigger: ChatTrigger, _ label: Text, shown: String, token: String, id: String) -> some View {
         Button {
-            picks[shown] = token
-            draft = ChatRefs.applyPick(to: draft, trigger: trigger, token: shown)
+            let unique = ChatRefs.uniqueShown(shown, token: token, in: picks)
+            picks[unique] = token
+            draft = ChatRefs.applyPick(to: draft, trigger: trigger, token: unique)
             picked()
         } label: { label.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.m).tapTarget() }
         .buttonStyle(.plain).accessibilityIdentifier(id)
