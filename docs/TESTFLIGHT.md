@@ -16,10 +16,9 @@ Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-
 - iOS und macOS 0.1.1 (94) aus `d7feecc` archiviert (`/private/tmp/todolino-tf-due`), `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
 - Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweise `orchestrator/runtime/nachweise/todolino-apple-94.json` und `todolino-apple-mac-94.json`, danach `todolino-apple-94/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen.
 
-## Build 94 iOS – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d), noch nicht hochgeladen
+## Build 94 iOS – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d), überholt, nicht hochladen
 
-- 0.1.1 (94) aus `38e2071` (main `196c7cb` plus Buildzähler) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
-- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-94.json`, danach `…/todolino-apple-94/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen. Archiv `/private/tmp/todolino-tf-logout/Todo-iOS.xcarchive`.
+- Die Nummer 94 wurde zweimal vergeben (parallele Branches). Die Änderung ist mit Build 96 in TestFlight: `02701c2` enthält PR #146 (`196c7cb`), Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ um die Prüfschritte zur Abmelde-Frage ergänzt und gleich zurückgelesen (`orchestrator/runtime/nachweise/f-51802a6d/`).
 
 ## Build 92 iOS – Assistenten-Konten mit Ladezustand (`5EFACBBD`, f-170164d3), noch nicht hochgeladen
 
