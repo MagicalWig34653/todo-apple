@@ -9,6 +9,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Zähler „Fragen“/„Reviews“ und die Marke sinken beim Tipp; 10 s lang hebt eine ältere Antwort sie nicht wieder an.
 - Abmelden löscht den Merkspeicher als Erstes (vorher hinter dem Push-Abbau, der im Simulator hängt; das Hängen selbst besteht weiter).
 - Großer Messfall: `TODO_SEED_BIG=1` (1.500 Karten, 900 erledigt, Karten mit 50 und 200 Anhängen), Test `InstantUITests/testCardsWithManyAttachments`.
+- Gemessen (Sekunden erster/zweiter Besuch, großer Bestand, Last 260–540), 2 s Verzögerung, vorher → nachher: Überblick 4,7/3,5 → 0,9/1,5, Jetzt 3,6/3,2 → 0,8/0,9. Anhang-Karten: nachher 0,5–0,9 s bis zum Anhang-Abschnitt, Vorschaubilder werden nicht erneut geladen.
+- Offen: Projekt und Karte bei 2 s mit großem Bestand sind auf dem Endstand nicht gemessen (Test bricht dort beim Antippen von „Jetzt“ bzw. an der Zeitgrenze ab; Maschine überlastet, interne Platte 13 GB frei).
 
 ## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394, f-e86b3e5f), Stand 20:15
 
