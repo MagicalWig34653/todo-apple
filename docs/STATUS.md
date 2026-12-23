@@ -47,6 +47,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - PR #144 gemergt. TestFlight 0.1.1 (93) aus `d49a2b4` am 22.12. über das Upload-Tor hochgeladen (iOS und macOS). iOS und macOS in der Gruppe „intern“, „Was testen“ `de-DE` gesetzt und zurückgelesen.
 - Offen: echtes Gerät, Watch-Oberfläche.
 
+## 22.12.2026 – Konzept Teilen-Menü (`2ED1127F`, f-94eb8567)
+
+- Konzept-PDF (11 Seiten, 10 für Lino und 1 für Agenten, Mockups iPhone/iPad/Mac, hell und dunkel): `docs/concepts/share-menu/concept.pdf`; Quelle `concept.typ` und `mockups/render.py`. Kein App-Code, kein Test, kein TestFlight.
+- Wartet auf Linos Entscheidung (drei Fragen auf Seite 1). Ungeprüft: Verhalten der Mail-App am Gerät, HIG-Prüfung durch eine zweite Person.
+
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 
 - Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
