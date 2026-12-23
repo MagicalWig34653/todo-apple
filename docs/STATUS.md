@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b), PR #159 offen
+
+- Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
+- Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), dann 4/4 grün. iOS-Build für den Simulator erfolgreich.
+- Offen: `DisclosureStateUITests/testCompletedFoldsWithShowCompletedOn` ist geschrieben, aber **nie gelaufen** (Simulator-Sperre durch andere Projekte belegt); deshalb kein Merge, keine Bilder, kein TestFlight-Build.
+
 ## 22.12.2026 – Löschen nur nach Rückfrage (`0149A439`, f-0314810d)
 
 - Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.

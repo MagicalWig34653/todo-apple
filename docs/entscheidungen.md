@@ -188,3 +188,9 @@
 - 22.12.2026 Wortlaut wie die Web-App: Projekt `projects.deleteConfirm`, Aufgabe auf allen Wegen `card.deleteConfirm` („samt Unteraufgaben endgültig“), nicht die kürzere Listenfrage der Web-App. Grund: ein Wortlaut, und der Server löscht Unteraufgaben wirklich mit.
 - 22.12.2026 Systemhinweis (`alert`) statt `confirmationDialog`. Grund: iPhone und iPad zeigen im Dialog kein „Abbrechen“ (siehe 08.12.).
 - 22.12.2026 Der Wisch-Knopf hat keine `destructive`-Rolle, nur rote Farbe. Grund: die Liste blendet die Zeile sonst schon vor der Antwort aus.
+
+## 23.12.2026 – Abschnitt „Erledigt“ (CB3212DB)
+
+- Entscheidung: Wird „Erledigte anzeigen“ bei offener Seite umgeschaltet, gilt der Schalter wieder und ein früherer Tipp auf „Erledigt“ verfällt.
+- Grund: Sonst hätte der Schalter nach einem Tipp sichtbar keine Wirkung mehr.
+
