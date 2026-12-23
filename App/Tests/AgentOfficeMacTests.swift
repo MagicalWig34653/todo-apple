@@ -247,6 +247,12 @@ final class AgentOfficeMacTests: XCTestCase {
         return { undo.forEach { method_setImplementation($0.0, $0.1) } }
     }
 
+    func testBlockReasonsAreWordsNotKeys() {
+        for category in ["weeklyGoal", "timeWindow", "machineLoad", "disk", "quota", "other", "new"] {
+            XCTAssertFalse(OfficeWords.block(category).hasPrefix("office."), category)
+        }
+    }
+
     func testSpritesComeFromTheAtlas() {
         let image = OfficeSprites.image(look: 7, frame: 0)
         XCTAssertEqual(image.width, 32)

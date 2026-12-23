@@ -20412,7 +20412,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein weiterer Platz hat hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
+            "value": "Ein Platz hat hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
           }
         }
       }
@@ -20422,7 +20422,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld weitere Plätze haben hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
+            "value": "%lld Plätze haben hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
           }
         }
       }

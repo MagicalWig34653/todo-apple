@@ -355,11 +355,23 @@ enum OfficeWords {
         return "\(word) · \(duration(minutes))"
     }
 
+    /// Spelled out: a key put together at run time is looked up as "office.block.%@" and shows as raw text.
+    static func block(_ category: String) -> String {
+        switch category {
+        case "weeklyGoal": String(localized: "office.block.weeklyGoal")
+        case "timeWindow": String(localized: "office.block.timeWindow")
+        case "machineLoad": String(localized: "office.block.machineLoad")
+        case "disk": String(localized: "office.block.disk")
+        case "quota": String(localized: "office.block.quota")
+        default: String(localized: "office.block.other")
+        }
+    }
+
     static func subtitle(_ figure: Office.Figure) -> String {
         switch figure.state {
         case .free: return String(localized: "office.noJob")
         case .blocked:
-            if let category = figure.blockCategory { return String(localized: String.LocalizationValue("office.block.\(category)")) }
+            if let category = figure.blockCategory { return block(category) }
             return figure.blockReason ?? String(localized: "office.noReason")
         default:
             if let title = figure.title { return title }
