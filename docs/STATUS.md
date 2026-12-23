@@ -7,7 +7,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Eigenes Fenster „Agenten-Büro“: je Platz eine Figur mit Name, Projekt, Karte und Zustand; Klick zeigt die Angaben, „Karte öffnen“ und „Chat öffnen“. Zugang: Menü „Fenster“, Knopf auf „Dieser Mac“, `todolino://office`.
 - Daten: `GET /v1/seats` (`TodoCore/Sources/TodoCore/Office.swift`), Ansicht `App/Shared/OfficeView.swift`.
 - Tests: `OfficeTests`, `AgentOfficeMacTests`, echter Lauf gegen ein lokales Backend: `scripts/mac-office-e2e.sh <Meldung.json>`.
-- TestFlight: Mac-Build 98 am 23.12.2026 hochgeladen, interne Gruppe. PR #162 noch nicht gemergt.
+- Abnahme Runde 2: Der Hinweis zu Plätzen ohne Figur nennt die Zahlen der Kopfzeile. Offen, nicht in der App lösbar: Grenze von 24 Plätzen (Meldung und Server), Menüleisten-Eintrag (todolino-waechter#12).
+- TestFlight: Mac-Build 99 am 23.12.2026 hochgeladen, interne Gruppe. PR #162 noch nicht gemergt.
 - Abnahme f-b0930e90 (Needs changes) behoben: Dauer ab Zustand, gezählte Plätze erklärt, Claude/Codex an der Figur, Sperrgrund in Worten (auch Schlüsseltext behoben), Ladeansicht und Kontrast, Test für Öffnen des Fensters und Sprung zu Karte und Chat.
 
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
