@@ -316,7 +316,7 @@ extension AppModel {
 
     /// The first pictures of a card are fetched as soon as its list is known, before their rows ask.
     func warmThumbnails(_ files: [TaskAttachment]) {
-        let first = files.filter { $0.isImage && $0.supersededAt == nil && keptThumbnail($0.id) == nil }.prefix(12)
+        let first = files.filter { $0.isImage && $0.supersededAt == nil }.prefix(12).filter { keptThumbnail($0.id) == nil }
         // Waiting downloads are served newest first, so the top row goes last into the queue.
         for file in first.reversed() { Task { _ = await thumbnail(file.id) } }
     }
