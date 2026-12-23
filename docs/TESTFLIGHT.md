@@ -6,6 +6,10 @@ Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO
 
 - Die Rückfrage (PR #149) steckt in Build 96 (`02701c2`), siehe dort. „Was testen“ von Build 96 wurde am 23.12. um die Löschschritte ergänzt und zurückgelesen.
 
+## Build 98 macOS – Agenten-Büro nach der Abnahme (7BBD6482, f-b0930e90), hochgeladen
+
+- Ersetzt Build 97. Mac 0.1.1 (98) aus `10b2e23` (PR #162), 23.12.2026 15:57 nach grünem Upload-Tor hochgeladen: Build-ID `3ad407bd-4e99-431b-bf40-93b911b6f487`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) per `asc` gelesen und gleich der Datei. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-98.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Gerät, Live-Server.
+
 ## Build 97 macOS – Agenten-Büro (7BBD6482, f-b0930e90), hochgeladen
 
 - Mac 0.1.1 (97) aus `7494fdc` (PR #162) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein iOS-Build (Funktion gibt es nur am Mac).

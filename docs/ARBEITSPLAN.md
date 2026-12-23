@@ -13,7 +13,7 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 
 ## 23.12.2026 Karte 7BBD6482: Agenten-Büro in der Mac-App
 - [x] Ansicht, Tests, Bilder, PR #162 (noch nicht gemergt).
-- [x] TestFlight (Mac): Build 97 hochgeladen.
+- [x] TestFlight (Mac): Build 98 hochgeladen (nach den Korrekturen der Abnahme).
 
 ## 05.12.2026 Karte 1B8D2CE0: App im Aufbau wie die PWA
 - [x] Konzept und PDF `design/app-wie-pwa/`.
