@@ -20,6 +20,7 @@ struct ThisMacView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     @State private var model: ThisMacModel
     @State private var tab: ThisMacTab
     @State private var selected: UUID?
@@ -193,6 +194,8 @@ struct ThisMacView: View {
                     .accessibilityIdentifier("thismac.subtitle")
             }
             Spacer(minLength: Space.s)
+            Button("thismac.office") { openWindow(id: OfficeWindow.id) }
+                .accessibilityIdentifier("thismac.office")
             if model.menu == .ready, !model.showsSetup, !needsRunner {
                 if model.offline {
                     Button("thismac.connect") { Task { await model.load(app) } }

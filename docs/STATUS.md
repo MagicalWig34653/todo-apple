@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – Agenten-Büro in der Mac-App (`7BBD6482`, f-b0930e90)
+
+- Eigenes Fenster „Agenten-Büro“: je Platz eine Figur mit Name, Projekt, Karte und Zustand; Klick zeigt die Angaben, „Karte öffnen“ und „Chat öffnen“. Zugang: Menü „Fenster“, Knopf auf „Dieser Mac“, `todolino://office`.
+- Daten: `GET /v1/seats` (`TodoCore/Sources/TodoCore/Office.swift`), Ansicht `App/Shared/OfficeView.swift`.
+- Tests: `OfficeTests`, `AgentOfficeMacTests`, echter Lauf gegen ein lokales Backend: `scripts/mac-office-e2e.sh <Meldung.json>`.
+
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
 - Tasten, Abhak-Tasten, Sprechtaste mit Tagesanzeige, System-Leiste (Suche als Such-Tab, klein beim Scrollen), eigene Symbole, Haptik in `Theme.swift`; Akzent Orange, Status als Ampel, Hellgrau/Creme/Dunkel; Seitentitel in Doto. Entscheidungen: `docs/entscheidungen.md`.

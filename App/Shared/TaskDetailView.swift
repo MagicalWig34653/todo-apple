@@ -515,7 +515,11 @@ struct TaskDetailView: View {
                     focusClosed = false
                     guard focusRequest != nil else { return }
                     // Offline there is no fresh reading: nothing to claim.
-                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focused == nil }
+                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focusRequest?.focus != .chat && focused == nil }
+                    if focusRequest?.focus == .chat {
+                        try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
+                        if !Task.isCancelled { withAnimation { proxy.scrollTo(Self.chatAnchor, anchor: .top) } }
+                    }
                 }
                 .task(id: focused) {
                     guard let focused else { return }
@@ -537,6 +541,7 @@ struct TaskDetailView: View {
         case .question(let id): context.questions.first { $0.isOpen && (id == nil || $0.id == id) }?.id
             ?? context.answeredQuestions.first { $0.id == id }?.id
         case .review(let id): context.review.flatMap { id == nil || $0.id == id ? $0.id : nil }
+        case .chat: nil
         }
     }
 
@@ -544,6 +549,8 @@ struct TaskDetailView: View {
     private func needsAnAnswer(_ context: TaskContext) -> Bool {
         context.questions.contains(where: \.isOpen) || context.review?.isPending == true
     }
+
+    private static let chatAnchor = "card.chat"
 
     private var detail: some View {
         ScrollView {
@@ -593,6 +600,7 @@ struct TaskDetailView: View {
                 ConversationView(model: model.chat, title: "chat.title.task")
                     .padding(Space.m)
                     .cardSurface()
+                    .id(Self.chatAnchor)
                 activityCard
             }
             .padding(.top, Space.s).padding(.bottom, Space.xxl)
