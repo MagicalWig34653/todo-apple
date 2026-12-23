@@ -12,8 +12,8 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
 ## 23.12.2026 Karte 7BBD6482: Agenten-Büro in der Mac-App
-- [ ] Ansicht, Tests, Bilder, PR.
-- [ ] TestFlight (Mac) nach grünem Upload-Tor.
+- [x] Ansicht, Tests, Bilder, PR #162 (noch nicht gemergt).
+- [x] TestFlight (Mac): Build 97 hochgeladen.
 
 ## 05.12.2026 Karte 1B8D2CE0: App im Aufbau wie die PWA
 - [x] Konzept und PDF `design/app-wie-pwa/`.
