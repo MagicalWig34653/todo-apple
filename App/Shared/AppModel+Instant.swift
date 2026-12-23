@@ -5,7 +5,13 @@ import TodoCore
 /// with stays gone, however old the next answer is.
 extension AppModel {
     /// Answers only from what this account has already received; nil when nobody is signed in.
-    var rememberedClient: APIClient? { client?.remembered }
+    var rememberedClient: APIClient? {
+        #if DEBUG
+        // Tests of what a screen shows before its first answer (loading, failure) switch the remembered answers off.
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_FIRST_LOAD"] != nil { return nil }
+        #endif
+        return client?.remembered
+    }
 
     /// Cache of one server and account, next to its sync database.
     static func cacheDirectory(server: String, user: UUID) -> URL? {
@@ -24,7 +30,7 @@ extension AppModel {
         let directory = Self.cacheDirectory(server: serverURL, user: user.id)
         #if DEBUG
         // A test signs in with a token: like a fresh installation, so no earlier run shows through.
-        if ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil { try? FileManager.default.removeItem(at: directory) }
+        if let directory, ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil { try? FileManager.default.removeItem(at: directory) }
         #endif
         cache = ResponseCache(directory: directory)
         settled = cache?.settled ?? []

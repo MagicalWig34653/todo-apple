@@ -60,7 +60,8 @@ final class InstantUITests: XCTestCase {
     /// Every page seen before shows content at the next tap, without waiting for the server. Writes the timings.
     func testVisitedPagesShowContentAtOnce() throws {
         var lines: [String] = []
-        for delay in [0.3, 2.0] {
+        // `TEST_RUNNER_TODO_TOUR_VIDEO=1`: only the slow connection, for a short screen recording.
+        for delay in ProcessInfo.processInfo.environment["TODO_TOUR_VIDEO"] == "1" ? [2.0] : [0.3, 2.0] {
             try control([:])
             launch()
             try control(["all": ["delay": delay]])
