@@ -2,6 +2,12 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 100 iOS – ohne Laden und Springen (`C5E985D4`, f-486944e5), archiviert, noch nicht hochgeladen
+
+- Stand `98f0c26` (iOS 0.1.1 (100), `usesNonExemptEncryption=false`, Signatur geprüft), Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-100/`.
+- Wartet auf das Upload-Tor (Bildsichtung Brain): `orchestrator/runtime/nachweise/todolino-apple-100.json`, danach `f-486944e5/upload-befehl.sh`.
+- Vor dem Upload: Der Stand hat den Geräte-Look, aber nicht die Toddler-Farben aus Build 99. Erst die Farben zusammenführen und neu archivieren, sonst verschwinden sie für die Tester wieder.
+
 ## Build 98 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 
 - macOS 0.1.1 (98) ist auf TestFlight (aus `10b2e23`, hochgeladen vom Auftrag Agenten-Büro) und enthält die Korrektur: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ wurde am 23.12. um den Absatz zu „Erledigt“ ergänzt und zurückgelesen.

@@ -60,6 +60,9 @@ final class OverviewNowModel {
         }
         loading = true
         defer { loading = false }
+        if data == nil, let old = app.rememberedClient, case .loaded(let previous)? = try? await old.fetchOverviewNow(), data == nil {
+            data = previous
+        }
         do {
             switch try await client.fetchOverviewNow() {
             case .loaded(let next):

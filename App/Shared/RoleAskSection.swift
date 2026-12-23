@@ -26,6 +26,7 @@ final class RoleAskModel {
         LiveHub.shared.subscribe(self) { [weak self] in
             if let self, self.busy.isEmpty { await self.load(app) }
         }
+        if rows.isEmpty, let old = try? await app.rememberedClient?.roleAsks(), rows.isEmpty { rows = old.filter { !app.isSettled($0.requestID) } }
         sequence += 1
         let mine = sequence
         let task = Task { await fetch(app, client, mine, clearResults: clearResults) }
@@ -58,6 +59,7 @@ final class RoleAskModel {
             if grant { _ = try await client.setGrant(projectID: ask.projectID, principalType: .person, principalID: ask.userID, role: ask.role) }
             else { try await client.declineRoleAsk(projectID: ask.projectID, userID: ask.userID) }
             Haptics.success()
+            if let request = ask.requestID { app.settle(request) }
             results[ask.id] = grant ? String(localized: "roleAsk.granted \(ask.userName) \(ask.role.title)") : String(localized: "roleAsk.declined")
             if highlighted == ask.id { highlighted = nil }
         } catch { await app.handle(error) }

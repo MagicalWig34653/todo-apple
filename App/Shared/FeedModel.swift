@@ -10,6 +10,8 @@ final class FeedModel {
     private(set) var loadingMore = false
     private(set) var unsupported = false
     private(set) var failed = false
+    /// Only the latest request is applied: an older answer never brings a handled entry back.
+    @ObservationIgnored private var sequence = 0
     private(set) var busy: Set<String> = []
     var errorKey: String?
     /// Pending reviews that wait for a variant choice: their feed items must lead to the card instead of offering "Annehmen".
@@ -82,13 +84,22 @@ final class FeedModel {
     }
 
     func load(_ app: AppModel) async {
-        guard let client = app.client, !loading else { return }
+        guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in
             if let self, self.busy.isEmpty { await self.load(app) }
         }
-        loading = true; defer { loading = false }
+        sequence += 1
+        let mine = sequence
+        loading = true; defer { if mine == sequence { loading = false } }
+        if !state.loaded, let old = app.rememberedClient {
+            if let page = try? await old.feed(limit: 30), !state.loaded { state.replace(with: page) }
+            if let pending = try? await old.reviews(state: .pending, limit: 200) { choiceReviewIDs = pending.choiceReviewIDs }
+        }
+        let requestedAt = Date()
         do {
             let page = try await client.feed(limit: 30)
+            guard mine == sequence else { return }
+            app.reconcile(open: page.needsYou.flatMap { [$0.questionID, $0.reviewID] }, requestedAt: requestedAt)
             var next = state
             next.replace(with: page)
             if next != state { state = next }
@@ -105,6 +116,7 @@ final class FeedModel {
         } catch is CancellationError {
             // The screen went away (tab switch); it loads again when it appears.
         } catch {
+            guard mine == sequence else { return }
             failed = true
             if !state.loaded { errorKey = AppModel.key(for: error) }
         }
@@ -122,15 +134,21 @@ final class FeedModel {
     func perform(_ item: FeedNeedsYou, _ action: FeedAction, input: String? = nil, _ app: AppModel) async {
         guard let client = app.client, !busy.contains(item.id) else { return }
         busy.insert(item.id)
+        // An answer or decision leaves every list at the tap; only a real failure brings it back.
+        let settling = item.questionID ?? item.reviewID
+        if let id = item.questionID, let input { app.sentAnswers[id] = input }
+        if let settling { app.settle(settling) }
+        var failed = false
         do {
             try await client.perform(action, input: input)
             state.remove(needsYouID: item.id)
             Haptics.success()
         } catch APIError.conflict { errorKey = "feed.error.alreadyHandled"
-        } catch let error where ReviewVariantError(error) == .variantRequired { errorKey = "review.variants.error.required"
-        } catch APIError.forbidden { errorKey = "error.forbidden"
-        } catch is CancellationError {
-        } catch { errorKey = AppModel.key(for: error) }
+        } catch let error where ReviewVariantError(error) == .variantRequired { failed = true; errorKey = "review.variants.error.required"
+        } catch APIError.forbidden { failed = true; errorKey = "error.forbidden"
+        } catch is CancellationError { failed = true
+        } catch { failed = true; errorKey = AppModel.key(for: error) }
+        if failed, let settling { app.unsettle(settling) }
         busy.remove(item.id)
         await load(app)
         await app.reload()

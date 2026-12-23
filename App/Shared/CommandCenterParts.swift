@@ -337,6 +337,8 @@ struct QuestionAnswerView: View {
     let busy: Bool
     /// Card 18ADA170: set when the question can be talked through with the Brain (button "Mit dem Brain sprechen").
     var talkFocus: PhoneFocus?
+    /// What was typed before a send that failed; the field starts with it again.
+    var draft = ""
     let onAnswer: (String) -> Void
     @State private var text = ""
 
@@ -385,6 +387,7 @@ struct QuestionAnswerView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.priority(2).opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
+        .onAppear { if text.isEmpty, options.isEmpty { text = draft } }
     }
 
     private func send() {
@@ -565,20 +568,20 @@ struct CommandCardView: View {
                     .font(.footnote).foregroundStyle(Color.dueOverdue)
             }
             if let update = card.latestUpdate { latest(update) }
-            ForEach(card.questions) { q in
+            ForEach(card.questions.filter { !app.isSettled($0.id) }) { q in
                 QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askedByLabel, blocking: q.blocking, askedAt: q.createdAt,
-                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
+                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
                     Task { await cc.answer(questionID: q.id, with: answer, app) }
                 }
             }
             if card.openQuestionCount > card.questions.count {
                 Text("cc.question.moreOpen \(card.openQuestionCount - card.questions.count)").font(.caption).foregroundStyle(Color.textSecondary)
             }
-            if let review = card.pendingReview {
+            if let review = card.pendingReview, !app.isSettled(review.id) {
                 ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
                     variants: review.variants, busy: cc.busy.contains(card.task.id),
-                    onDecision: { decision, note in Task { await cc.decide(taskID: card.task.id, decision, note: note, app) } },
-                    onChoose: { variantID in Task { await cc.decide(taskID: card.task.id, .accept, note: nil, variantID: variantID, app) } })
+                    onDecision: { decision, note in Task { await cc.decide(taskID: card.task.id, reviewID: review.id, decision, note: note, app) } },
+                    onChoose: { variantID in Task { await cc.decide(taskID: card.task.id, reviewID: review.id, .accept, note: nil, variantID: variantID, app) } })
                     .environment(\.variantTaskID, card.task.id)
             }
             if !card.builds.isEmpty { BuildStrip(builds: card.builds, total: card.buildCount) }
