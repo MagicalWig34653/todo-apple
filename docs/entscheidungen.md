@@ -204,3 +204,11 @@
 - Alle Tabs-Zahlen gelb mit dunkler Schrift (vorher rot bei blockierend); was blockiert, steht weiter in „Für dich“ und im VoiceOver-Text.
 - Punkteschrift Doto (HITL 22.12. 22:36): nur Seitentitel und große Zahlen ab etwa 32 pt, Schnitt 800 mit `ROND` 100, alles andere wie bisher. Die Schrift liegt mit Lizenz in `App/Fonts`, kein Abruf von außen (`DisplayFontTests`). Als feste Schnitte `TodolinoDoto-ExtraBold`/`-Black` (`scripts/build-display-font.py`): „Fetter Text“ nimmt Black, und der Doppelpunkt ist in der Schrift selbst zwei runde Punkte, damit er auch in Titeln stimmt und VoiceOver normalen Text liest.
 - Seitentitel in Doto wachsen mit der Textgröße, sind aber gedeckelt (Leiste oben 44 pt, Projektname Bedienungshilfen-Stufe 2, bis vier Zeilen): darüber passen „Einstellungen“ und lange Projektnamen nicht mehr ins Bild. Große Zahlen ab 32 pt hat die iPhone-App noch nicht; die Anruf-Zeit ist kleiner und bleibt Systemschrift.
+
+## Toddler-Farben mit Display P3 (23.12.2026, Karte B381F508, f-9db01394)
+
+- Lino 23.12.: „P3 sieht super aus. bitte so einbauen“. Die Werte stehen als `display-p3` im Asset-Katalog (nicht als `Color(.displayP3, …)` im Code): Farben leben in dieser App nur im Katalog, das Ergebnis ist dasselbe.
+- Akzent (`Brand`, `AccentColor`) `#ff6a1a`, Sprechtaste `#ff9152` → `#f25408`, Kante `#9a3603` (nur sRGB). Gelb `#ffc81f`, Grün hell `#17834a`, dunkel `#33b06c`.
+- Rot ist geteilt: Text `DueOverdue` `#8c0f20` / `#ff7a80` (sRGB), gefüllte Flächen und Punkte `StatusAlarm` `#a30f22` / `#d4213a`. Zeichen auf Alarmrot sind in beiden Modi weiß (`OnStatus`).
+- Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
+- Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).

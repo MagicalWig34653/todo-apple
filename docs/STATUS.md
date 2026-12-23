@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394), Stand: gebaut, App noch nicht übersetzt
+
+- Neue Werte im Asset-Katalog (`display-p3`), neues `StatusAlarm` für gefüllte rote Flächen und Punkte, rote Schrift in `DueOverdue`. Werte, Regeln und gemeldete Kontraste: `docs/entscheidungen.md`. Gilt durch den gemeinsamen Katalog auch für iPad und Mac.
+- Geprüft: Farbwerte am mit `actool` übersetzten Katalog (vorher 22 Abweichungen, danach 0; `orchestrator/runtime/nachweise/f-9db01394/`). Toddler-Katalog: design-languages `09289d8`, gepusht.
+- **Nicht geprüft:** `xcodebuild` lief nicht (kein freier Bauplatz; Last bis 242, 24 Wartende). Die Swift-Änderungen sind nie übersetzt, `DeviceStyleMacTests.testToddlerColoursUseTheApprovedValues` lief nie, keine iPhone-Bilder, kein TestFlight-Build, Branch nicht gepusht.
+- Nächster Schritt: `orchestrator/runtime/nachweise/f-9db01394/heavy-steps.sh`, dann Bilder an die Karte, Upload-Tor und TestFlight (Buildnummer ab 98: 97 ist als Mac-Build vergeben, der Zähler hier steht auf 96). „Was testen“: `was-testen.txt` im selben Ordner.
+
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 
 - Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
