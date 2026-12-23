@@ -182,7 +182,7 @@ final class AppModel {
     /// Changes waiting to be sent.
     var pendingChanges = 0
     /// Everything not yet confirmed by the server: queued sync mutations plus outbox edits.
-    var unsentChanges: Int { pendingChanges + legacyOutboxSnapshot.pending + shareItems.count }
+    var unsentChanges: Int { pendingChanges + legacyOutboxSnapshot.pending }
     /// Shared from other apps and not on the server yet (AppModel+Share).
     var shareItems: [SharedItem] = []
     @ObservationIgnored let shareBox = ShareBox.appGroup()
@@ -464,7 +464,9 @@ final class AppModel {
 
     /// Sign-out asked for by the person (every "Abmelden"); session expiry goes to `logout(preservingLocalData:)`.
     func requestLogout(from surface: LogoutSurface = .main) async {
-        if unsentChanges > 0 { logoutPrompt = LogoutPrompt(unsent: unsentChanges, surface: surface) } else { await logout() }
+        // Shared items have their own banner, not the sync bar, but signing out removes them too.
+        let unsent = unsentChanges + shareItems.count
+        if unsent > 0 { logoutPrompt = LogoutPrompt(unsent: unsent, surface: surface) } else { await logout() }
     }
 
     /// `preservingLocalData`: the session expired; queue, cache and notifications stay for the same account signing in again.

@@ -45,6 +45,8 @@ final class ShareMenuUITests: XCTestCase {
         openShareSheet(title: title)
         let project = try XCTUnwrap(try projects().first { $0.name != "Eingang" }, "seeded project")
         chooseProject(project.name)
+        XCTAssertFalse(safari.datePickers.firstMatch.exists, "a date is shown although none was chosen")
+        Thread.sleep(forTimeInterval: 2)
         shot("teilen-formular-hell")
         try call(helper + "/appearance/dark")
         Thread.sleep(forTimeInterval: 2)
@@ -82,6 +84,8 @@ final class ShareMenuUITests: XCTestCase {
         app.launch()
         let banner = app.buttons["shareQueueBanner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 60), "nothing shown as waiting")
+        XCTAssertGreaterThanOrEqual(app.buttons["accountMenu"].frame.minY, banner.frame.maxY, "banner covers the navigation bar")
+        XCTAssertFalse(app.staticTexts["Änderungen warten auf Übertragung"].exists, "shared item counted twice")
         shot("offline-wartet-hell")
         banner.tap()
         XCTAssertTrue(app.staticTexts["Wartet auf Netz"].waitForExistence(timeout: 10))
@@ -104,9 +108,10 @@ final class ShareMenuUITests: XCTestCase {
         signIn()
         photos.launch()
         for label in ["Fortfahren", "Continue", "Weiter"] where photos.buttons[label].waitForExistence(timeout: 3) { photos.buttons[label].tap() }
-        let picture = photos.images.matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", "Foto", "Photo")).firstMatch
+        // The thumbnails of the library grid; other images on the screen are chrome.
+        let picture = photos.images.matching(identifier: "PXGGridLayout-Info").firstMatch
         XCTAssertTrue(picture.waitForExistence(timeout: 30), photos.debugDescription)
-        picture.tap()
+        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         let share = photos.buttons.matching(NSPredicate(format: "label == 'Teilen' OR label == 'Share'")).firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 15), photos.debugDescription)
         share.tap()

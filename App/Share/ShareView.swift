@@ -84,8 +84,12 @@ private struct ShareForm: View {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(FlowLayout(spacing: Space.s))
                     layout { ForEach(DuePreset.allCases) { chip($0) } }
                 }
-                DatePicker("due.pick", selection: Binding(get: { model.due ?? DueFormat.tomorrow() }, set: { model.due = $0 }))
-                    .foregroundStyle(model.due == nil ? .secondary : .primary)
+                if let due = model.due {
+                    DatePicker("due.pick", selection: Binding(get: { due }, set: { model.due = $0 }))
+                    Button("due.none", role: .destructive) { model.due = nil }
+                } else {
+                    Button { model.due = DueFormat.tomorrow() } label: { Label("due.pick", systemImage: "calendar") }
+                }
                 Picker("task.priority", selection: $model.priority) {
                     Text("priority.p4").tag(0)
                     Text("priority.p3").tag(1)

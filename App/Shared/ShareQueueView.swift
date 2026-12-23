@@ -7,19 +7,20 @@ struct ShareQueueBanner: ViewModifier {
     @State private var showing = false
 
     func body(content: Content) -> some View {
-        content
-            .safeAreaInset(edge: .top, spacing: 0) {
-                if !model.shareItems.isEmpty {
-                    Button { showing = true } label: {
-                        Label("share.queue.banner \(model.shareItems.count)", systemImage: "tray.and.arrow.up")
-                            .font(.footnote.weight(.medium)).foregroundStyle(Color.primary)
-                            .frame(maxWidth: .infinity, minHeight: TapTarget.minimum)
-                            .background(Color.canvasRaised)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("shareQueueBanner")
+        // A stack, not a safe area inset: an inset on the tab view does not push the navigation bars down.
+        VStack(spacing: 0) {
+            if !model.shareItems.isEmpty {
+                Button { showing = true } label: {
+                    Label("share.queue.banner \(model.shareItems.count)", systemImage: "tray.and.arrow.up")
+                        .font(.footnote.weight(.medium)).foregroundStyle(Color.primary)
+                        .frame(maxWidth: .infinity, minHeight: TapTarget.minimum)
+                        .background(Color.canvasRaised)
                 }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("shareQueueBanner")
             }
+            content
+        }
             .sheet(isPresented: $showing) { ShareQueueSheet() }
     }
 }
