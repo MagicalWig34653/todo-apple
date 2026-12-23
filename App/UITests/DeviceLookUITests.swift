@@ -8,11 +8,12 @@ final class DeviceLookUITests: XCTestCase {
     private var app: XCUIApplication!
     private var server = ""
     private var token = ""
-    private let projectName = "Gartenhaus"
+    private let projectName = "Gartenhaus Seeblick"
     private var projectID = ""
 
     override func setUp() async throws {
-        continueAfterFailure = false
+        // Not `false`: a failing async test on the main actor stalls xcodebuild.
+        continueAfterFailure = true
         let env = ProcessInfo.processInfo.environment
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
             throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
@@ -112,6 +113,7 @@ final class DeviceLookUITests: XCTestCase {
             try await titles(long, prefix: "20-title-default")
             try await helper("/size/accessibility-extra-extra-extra-large")
             try await titles(long, prefix: "21-title-largest")
+            try await longTitleOfSettings()
             try await helper("/size/large")
             try await helper("/bold_text/on")
             try await titles(long, prefix: "22-title-bold")
@@ -129,16 +131,20 @@ final class DeviceLookUITests: XCTestCase {
         try await attach("\(prefix)-for-you")
         openProject(project)
         try await attach("\(prefix)-project")
+    }
+
+    /// "Einstellungen" is the longest title of the navigation bar. The menu cannot be scrolled at the largest size, so
+    /// open the screen at the default size and enlarge the text there.
+    private func longTitleOfSettings() async throws {
+        try await helper("/size/large")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let avatar = app.buttons["accountMenu"]
         XCTAssertTrue(avatar.waitForExistence(timeout: 10), "account menu")
         avatar.tap()
-        // At the largest text size the menu scrolls; the entry may be below its fold.
-        let settings = app.buttons["Einstellungen"]
-        for _ in 0..<3 where !settings.waitForExistence(timeout: 3) { app.collectionViews.element(boundBy: app.collectionViews.count - 1).swipeUp() }
-        XCTAssertTrue(settings.exists, "settings entry")
-        settings.tap()
-        try await attach("\(prefix)-settings")
+        app.buttons["Einstellungen"].tap()
+        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10), "settings")
+        try await helper("/size/accessibility-extra-extra-extra-large")
+        try await attach("21-title-largest-settings")
     }
 
     private func launch() {
