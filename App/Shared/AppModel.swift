@@ -72,6 +72,8 @@ final class AppModel {
     var settled: Set<String> = []
     /// When an item was dealt with in this run (see `reconcile`).
     @ObservationIgnored var settledAt: [String: Date] = [:]
+    /// The command-center screens of this session, already decoded.
+    @ObservationIgnored var commandSnapshots: [CommandCenterOptions: CommandSnapshot] = [:]
     /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
     var sentAnswers: [UUID: String] = [:]
     var sentDecisions: [UUID: ReviewDecision] = [:]
@@ -493,7 +495,7 @@ final class AppModel {
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
         let oldCache = cache
-        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]
         await oldEngine?.invalidate()
         await oldOutbox?.invalidate()
         initialDataLoaded = false

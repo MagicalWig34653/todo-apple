@@ -314,7 +314,7 @@ public struct CommandCenter: Codable, Sendable, Equatable {
 }
 
 /// Options for `GET /v1/command-center`. `projectID == nil` means account scope.
-public struct CommandCenterOptions: Sendable, Equatable {
+public struct CommandCenterOptions: Sendable, Hashable {
     public enum View: String, Sendable { case kanban, list }
     public enum Sort: String, Sendable, CaseIterable { case attention, updated, due, progress, title }
 

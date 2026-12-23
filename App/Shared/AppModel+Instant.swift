@@ -111,13 +111,19 @@ extension AppModel {
     /// Fetches the neighbouring screens and the cards that wait for this person, so their first tap already has content.
     func preload() async {
         guard let client else { return }
+        let generation = sessionGeneration
         async let forMe = try? client.forMe()
         async let feed = try? client.feed(limit: 30)
         async let now = try? client.fetchOverviewNow()
         async let questions = try? client.questions(state: .open, limit: 200)
         async let center = try? client.commandCenter(CommandCenterModel.options(projectID: nil, mode: CommandCenterModel.storedMode, sort: .attention))
         let waiting = await forMe
-        _ = await (feed, now, questions, center)
+        _ = await (feed, now)
+        let options = CommandCenterModel.options(projectID: nil, mode: CommandCenterModel.storedMode, sort: .attention)
+        let (overview, open) = await (center, questions)
+        if let overview, let open, generation == sessionGeneration, commandSnapshots[options] == nil {
+            commandSnapshots[options] = .init(center: overview, questions: open)
+        }
         let cards = (waiting?.questions.map(\.taskID) ?? []) + (waiting?.reviews.map(\.taskID) ?? [])
         for taskID in cards.prefix(8) {
             guard !Task.isCancelled else { return }

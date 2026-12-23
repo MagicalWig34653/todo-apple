@@ -1,6 +1,11 @@
 import SwiftUI
 import TodoCore
 
+struct CommandSnapshot {
+    let center: CommandCenter
+    let questions: [Question]
+}
+
 /// State of one command-center screen: the whole account (`projectID == nil`) or one project including sub-projects.
 /// The aggregate is computed by the server at request time (no sync feed), so the screen refetches on appear,
 /// when the app returns to the foreground and on pull-to-refresh.
@@ -77,6 +82,13 @@ final class CommandCenterModel {
 
     // MARK: Loading
 
+    /// Fills the screen before its first frame from what it showed last in this session: decoding the remembered answer
+    /// takes a moment, long enough for a placeholder to flash on every visit.
+    func seed(_ app: AppModel) {
+        guard data == nil, let old = app.commandSnapshots[options] else { return }
+        data = old.center; questions = old.questions; loadedMode = mode
+    }
+
     func refresh(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in
@@ -104,6 +116,7 @@ final class CommandCenterModel {
             app.reconcile(open: q.map(\.id), requestedAt: requestedAt)
             if data != c { data = c }
             if questions != q { questions = q }
+            app.commandSnapshots[options] = .init(center: c, questions: q)
             if projectID == nil { app.commandSummary = c.summary; app.attentionStale = false }
             unsupported = false; loadFailed = false
             loadedMode = mode

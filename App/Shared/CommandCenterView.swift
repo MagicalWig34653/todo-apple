@@ -49,6 +49,7 @@ struct CommandCenterView: View {
         .navigationTitle("cc.title")
         #endif
         .toolbar { toolbarContent }
+        .onAppear { cc.seed(app) }
         .task { await cc.refresh(app) }
         .task { await app.refreshCommandSummary() }
         .waitingDeploySheet($openedDeploy)
