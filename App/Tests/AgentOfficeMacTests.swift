@@ -122,7 +122,7 @@ final class AgentOfficeMacTests: XCTestCase {
         let host = open(OfficeView(model: OfficeModel(response: try Self.sample(), now: now), reload: {}, open: { _ in }), size: size, dark: false)
         try await waitUntil("figures") { self.element(host, "office.figure.Codex 2") != nil }
         let label = value(try XCTUnwrap(element(host, "office.figure.Codex 2")), "accessibilityLabel") as? String
-        XCTAssertEqual(label, "Codex 2, Torwache, DNS-Prüfung beim Servernamen, hängt · 22 Min")
+        XCTAssertEqual(label, "Codex 2, Torwache, DNS-Prüfung beim Servernamen, hängt · 2 Min")
     }
 
     func testModelKeepsTheLastReportWhenReloadingFails() async throws {
