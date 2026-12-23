@@ -80,23 +80,23 @@ final class ForMeModel {
 
     func answer(_ question: Question, with text: String, _ app: AppModel) async {
         app.sentAnswers[question.id] = text
-        await act(question.id, app) { client in
+        await act(question.id, .question, app) { client in
             _ = try await client.answerQuestion(question.id, answer: text)
         }
 
     }
 
     func decide(_ review: Review, _ decision: ReviewDecision, note: String?, variantID: String? = nil, _ app: AppModel) async {
-        await act(review.id, app) { client in
+        await act(review.id, .review, app) { client in
             let decided = try await client.decideReview(taskID: review.taskID, decision: decision, note: note, variantID: variantID)
             app.offerReviewUndo(for: decided, message: AppModel.decisionMessage(for: decided, decision: decision))
         }
     }
 
-    private func act(_ id: UUID, _ app: AppModel, _ work: (APIClient) async throws -> Void) async {
+    private func act(_ id: UUID, _ kind: CountedKind, _ app: AppModel, _ work: (APIClient) async throws -> Void) async {
         guard let client = app.client, !busy.contains(id) else { return }
         busy.insert(id)
-        app.settle(id)
+        app.settle(id, as: kind)
         do { try await work(client); Haptics.success() }
         catch let error where ReviewVariantError(error) != nil { app.unsettle(id); app.noticeKey = AppModel.key(for: ReviewVariantError(error)!) }
         // Somebody else was faster: it stays gone.

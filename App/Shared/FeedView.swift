@@ -327,7 +327,7 @@ struct FeedView: View {
 struct AgentOverviewCard: View {
     @Environment(AppModel.self) private var app
 
-    private var summary: CommandSummary { app.commandSummary ?? CommandSummary() }
+    private var summary: CommandSummary { app.shown(app.commandSummary ?? CommandSummary()) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {

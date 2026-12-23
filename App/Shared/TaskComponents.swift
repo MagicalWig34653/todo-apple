@@ -280,6 +280,7 @@ struct TaskRow: View {
             Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
         }
         .draggable(BoardDrag(kind: .task, id: task.id))
+        .task(id: task.id) { await model.prefetch(task.id) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: task.title))
         .accessibilityValue(Text(verbatim: accessibilitySummary))

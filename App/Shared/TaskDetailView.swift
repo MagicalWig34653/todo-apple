@@ -240,7 +240,7 @@ final class TaskDetailModel {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
         app.sentAnswers[question.id] = text
-        app.settle(question.id)
+        app.settle(question.id, as: .question)
         do { _ = try await client.answerQuestion(question.id, answer: text); Haptics.success() }
         // Somebody else was faster: it stays gone.
         catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
@@ -253,7 +253,7 @@ final class TaskDetailModel {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
         let reviewID = context?.review?.id
-        if let reviewID { app.sentDecisions[reviewID] = decision; app.settle(reviewID) }
+        if let reviewID { app.sentDecisions[reviewID] = decision; app.settle(reviewID, as: .review) }
         do {
             let review = try await client.decideReview(taskID: task.id, decision: decision, note: note, variantID: variantID)
             app.offerReviewUndo(for: review, message: AppModel.decisionMessage(for: review, decision: decision))
@@ -319,6 +319,9 @@ final class TaskDetailModel {
             async let f = client.attachments(taskID: task.id)
             async let l = client.labels(taskID: task.id)
             async let al = client.labels()
+            async let agent = loadSubtasks(app)
+            async let links: Void = loadLinks(app)
+            async let pipe: Void = loadPipeline(app)
             let planned = try await p
             // Keep queued (not yet confirmed) edits visible instead of the older server state.
             task = (app.pendingChanges > 0 ? app.tasks.first { $0.id == task.id } : nil) ?? planned.task
@@ -327,9 +330,7 @@ final class TaskDetailModel {
             allLabels = LabelEditing.applying(app.outboxSnapshot, to: try await al.items)
             labels = Self.applyOutbox(try await l.items, task: task.id, known: allLabels, app.outboxSnapshot)
             loaded = true
-            await loadSubtasks(app)
-            await loadLinks(app)
-            await loadPipeline(app)
+            _ = await (agent, links, pipe)
             await loadStartBindings(app)
         } catch APIError.transport {
             offlineFallback(app, meta)

@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
+
+- Karte: Agent-Block, Verknüpfungen und Ablauf werden mit den übrigen Feldern zugleich geholt; sichtbare Kartenzeilen holen ihren Inhalt vorab (eine Karte zur Zeit, höchstens drei Anfragen, damit der Tipp nicht wartet).
+- Anhänge: nur ein kleines Vorschaubild je Bild wird gemerkt (je Konto, beim Abmelden gelöscht), höchstens vier Downloads zugleich, Zeilen entstehen erst beim Sichtbarwerden. Die Originalgröße der Server-Vorschau bleibt offen (Server, Karte 0192C7E4).
+- Zähler „Fragen“/„Reviews“ und die Marke sinken beim Tipp; 10 s lang hebt eine ältere Antwort sie nicht wieder an.
+- Abmelden löscht den Merkspeicher als Erstes (vorher hinter dem Push-Abbau, der im Simulator hängt; das Hängen selbst besteht weiter).
+- Großer Messfall: `TODO_SEED_BIG=1` (1.500 Karten, 900 erledigt, Karten mit 50 und 200 Anhängen), Test `InstantUITests/testCardsWithManyAttachments`.
+
 ## 23.12.2026 – iPhone ohne Laden und Springen (`C5E985D4`, f-486944e5)
 
 - Gemerkte Serverantworten je Server und Konto (`TodoCore/ResponseCache`), jede Ansicht zeigt zuerst den letzten Stand; Nachbarseiten und wartende Karten werden nach dem ersten Abgleich vorgeladen (`App/Shared/AppModel+Instant.swift`).

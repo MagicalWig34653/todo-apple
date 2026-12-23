@@ -72,6 +72,10 @@ final class AppModel {
     var settled: Set<String> = []
     /// When an item was dealt with in this run (see `reconcile`).
     @ObservationIgnored var settledAt: [String: Date] = [:]
+    var countCaps: [CountedKind: CountCap] = [:]
+    @ObservationIgnored var prefetched: Set<UUID> = []
+    @ObservationIgnored let prefetchSlots = Slots(1)
+    @ObservationIgnored let thumbnailSlots = Slots(4)
     /// The command-center screens of this session, already decoded.
     @ObservationIgnored var commandSnapshots: [CommandCenterOptions: CommandSnapshot] = [:]
     /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
@@ -495,7 +499,9 @@ final class AppModel {
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
         let oldCache = cache
-        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; countCaps = [:]; prefetched = []
+        // First thing: nothing of the account stays on disk, even if a later step of the sign-out hangs.
+        if !preservingLocalData { oldCache?.remove() }
         await oldEngine?.invalidate()
         await oldOutbox?.invalidate()
         initialDataLoaded = false
@@ -505,7 +511,6 @@ final class AppModel {
             try? await oldEngine?.reset()
             try? await oldOutbox?.reset()
             if let url = oldMetaCacheURL { try? FileManager.default.removeItem(at: url) }
-            oldCache?.remove()
         }
         guard generation == sessionGeneration else { return false }
         metaCacheURL = nil
@@ -921,7 +926,7 @@ final class AppModel {
 
     /// Open questions, pending reviews, role requests and waiting deploys across the account (badge on the command-center entry).
     var commandSummary: CommandSummary?
-    var attentionCount: Int { (commandSummary?.waitingForMe ?? 0) + waitingDeploys().count }
+    var attentionCount: Int { (commandSummary.map(shown)?.waitingForMe ?? 0) + waitingDeploys().count }
 
     /// The last review decision that can still be taken back (bar at the bottom while the server's undo window lasts).
     var reviewUndo: ReviewUndoOffer?

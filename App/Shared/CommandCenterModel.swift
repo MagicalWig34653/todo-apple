@@ -212,7 +212,7 @@ final class CommandCenterModel {
         guard let client = app.client, !value.isEmpty, !busy.contains(questionID) else { return }
         busy.insert(questionID); defer { busy.remove(questionID) }
         app.sentAnswers[questionID] = value
-        app.settle(questionID)
+        app.settle(questionID, as: .question)
         do {
             _ = try await client.answerQuestion(questionID, answer: value)
             Haptics.success()
@@ -234,7 +234,7 @@ final class CommandCenterModel {
         guard let client = app.client, !busy.contains(taskID) else { return }
         busy.insert(taskID); defer { busy.remove(taskID) }
         app.sentDecisions[reviewID] = decision
-        app.settle(reviewID)
+        app.settle(reviewID, as: .review)
         do {
             let review = try await client.decideReview(taskID: taskID, decision: decision, note: note, variantID: variantID)
             app.offerReviewUndo(for: review, message: AppModel.decisionMessage(for: review, decision: decision))
