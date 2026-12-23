@@ -253,6 +253,15 @@ final class AgentOfficeMacTests: XCTestCase {
         }
     }
 
+    /// The note about seats without a figure names them by the same counts as the header, never a second total.
+    func testHiddenSeatsAreNamedWithTheNumbersOfTheHeader() throws {
+        let response = try SeatsResponse.decode(Data(#"{"serverTime":"2026-12-23T13:12:00Z","snapshot":{"updatedAt":"2026-12-23T13:11:00Z","stale":false,"header":{"hiddenRunning":13,"hiddenFree":2},"seats":[]}}"#.utf8))
+        let note = try XCTUnwrap(OfficeWords.hidden(Office(response, now: now)))
+        XCTAssertTrue(note.contains("13 weitere belegt, 2 frei"), note)
+        XCTAssertFalse(note.contains("15"), note)
+        XCTAssertNil(OfficeWords.hidden(Office(try Self.sample(), now: now)))
+    }
+
     func testSpritesComeFromTheAtlas() {
         let image = OfficeSprites.image(look: 7, frame: 0)
         XCTAssertEqual(image.width, 32)

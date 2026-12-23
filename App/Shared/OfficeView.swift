@@ -240,9 +240,8 @@ struct OfficeView: View {
                     Text("office.nobody").font(.callout)
                         .accessibilityIdentifier("office.nobody")
                 }
-                if office.hidden > 0 {
-                    Label(office.hidden == 1 ? String(localized: "office.hidden.one") : String(localized: "office.hidden.many \(office.hidden)"),
-                          systemImage: "info.circle")
+                if let note = OfficeWords.hidden(office) {
+                    Label(note, systemImage: "info.circle")
                         .font(.callout)
                         .padding(Space.s)
                         .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.s))
@@ -356,6 +355,16 @@ enum OfficeWords {
     }
 
     /// Spelled out: a key put together at run time is looked up as "office.block.%@" and shows as raw text.
+    /// The seats the report only counts, in the words and numbers of the header: no second total to reconcile.
+    static func hidden(_ office: Office) -> String? {
+        let parts = [(office.hiddenRunning, String(localized: "office.count.hidden")),
+                     (office.hiddenFree, String(localized: "office.count.free")),
+                     (office.hiddenBlocked, String(localized: "office.count.blocked"))]
+            .filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }
+        guard !parts.isEmpty else { return nil }
+        return String(localized: "office.hidden \(parts.joined(separator: ", "))")
+    }
+
     static func block(_ category: String) -> String {
         switch category {
         case "weeklyGoal": String(localized: "office.block.weeklyGoal")

@@ -20407,22 +20407,12 @@
         }
       }
     },
-    "office.hidden.one": {
+    "office.hidden %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Platz hat hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
-          }
-        }
-      }
-    },
-    "office.hidden.many %lld": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Plätze haben hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
+            "value": "Ohne Figur: %@. Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
           }
         }
       }
