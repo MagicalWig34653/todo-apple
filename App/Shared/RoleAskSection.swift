@@ -90,7 +90,7 @@ struct RoleAskSection: View {
         let busy = model.busy.contains(ask.id)
         return VStack(alignment: .leading, spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("roleAsk.kind").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                Text("roleAsk.kind").font(.caption.weight(.semibold)).foregroundStyle(Color.brandText)
                 Text("roleAsk.title \(ask.userName) \(role)").font(.subheadline.weight(.semibold))
                 Text("roleAsk.in \(ask.projectName)").font(.caption).foregroundStyle(Color.textSecondary)
             }

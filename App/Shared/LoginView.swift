@@ -88,7 +88,7 @@ struct LoginView: View {
                 .resizable()
                 .frame(width: min(logoSize, LoginMetrics.logoMax), height: min(logoSize, LoginMetrics.logoMax))
                 .accessibilityHidden(true)
-            Text("app.title").font(.system(.largeTitle, design: .rounded, weight: .bold))
+            Text("app.title").screenTitleStyle()
             Text("login.tagline").font(.body).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
         }
         .padding(.top, Space.xl)
@@ -160,7 +160,7 @@ struct LoginView: View {
         }
         .buttonStyle(.borderless)
         .font(.body.weight(.medium))
-        .tint(Color.brand)
+        .tint(.brandText)
         .controlSize(.large)
     }
 }
@@ -185,7 +185,7 @@ private struct ConnectionBadge: View {
         switch state {
         case .unknown: Circle().fill(Color.textSecondary.opacity(0.5)).scaledSquare(Space.s, relativeTo: .caption)
         case .checking: ProgressView().controlSize(.small)
-        case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dueToday)
+        case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.statusDone)
         case .failed: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.dueOverdue)
         }
     }
@@ -321,7 +321,7 @@ private struct ServerSheet: View {
     @ViewBuilder private var statusView: some View {
         switch connection {
         case .ok:
-            Label("login.status.ok", systemImage: "checkmark.circle.fill").foregroundStyle(Color.dueToday).font(.subheadline.weight(.medium))
+            Label("login.status.ok", systemImage: "checkmark.circle.fill").foregroundStyle(Color.statusDone).font(.subheadline.weight(.medium))
         case .failed:
             ErrorBanner(key: model.errorKey ?? "error.network")
         case .checking:
@@ -463,7 +463,7 @@ private struct RecoverySheet: View {
                 }
             } else {
                 Label("recovery.accepted", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Color.dueToday).font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.statusDone).font(.subheadline.weight(.medium))
             }
             FieldRow(title: "recovery.passkeyName") {
                 TextField(accessible: "recovery.passkeyName", text: $passkeyName)

@@ -141,9 +141,9 @@ struct AttachmentsSection: View {
                 supersededFold(groups.superseded)
             }
             HStack {
-                PhotosPicker(selection: $pickedPhoto, matching: .images) { Label("attachment.addPhoto", systemImage: "photo.badge.plus").font(.subheadline).foregroundStyle(Color.brand).tapTarget() }
+                PhotosPicker(selection: $pickedPhoto, matching: .images) { Label("attachment.addPhoto", systemImage: "photo.badge.plus").font(.subheadline).foregroundStyle(Color.brandText).tapTarget() }
                 Spacer()
-                Button { importing = true } label: { Label("attachment.addFile", systemImage: "paperclip").font(.subheadline).foregroundStyle(Color.brand).tapTarget() }.buttonStyle(.plain)
+                Button { importing = true } label: { Label("attachment.addFile", systemImage: "paperclip").font(.subheadline).foregroundStyle(Color.brandText).tapTarget() }.buttonStyle(.plain)
                 if model.uploading { ProgressView() }
             }
             .disabled(model.uploading)

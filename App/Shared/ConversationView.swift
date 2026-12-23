@@ -283,7 +283,7 @@ struct ChatComposer: View {
                     if model.sending { ProgressView() } else {
                         Image(systemName: model.canSend ? "arrow.up.circle.fill" : "arrow.up.circle")
                             .font(inline ? .title2 : .title)
-                            .foregroundStyle(model.canSend ? Color.brand : Color.textSecondary)
+                            .foregroundStyle(model.canSend ? Color.brandText : Color.textSecondary)
                     }
                 }
                 .tapTarget()

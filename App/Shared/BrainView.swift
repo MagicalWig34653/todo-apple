@@ -266,7 +266,7 @@ struct BrainBubble: View {
                 }
                 Text(active ? "brain.stop" : (message.isMine ? "brain.playMine" : "brain.play")).font(.subheadline.weight(.semibold))
             }
-            .foregroundStyle(Color.brand)
+            .foregroundStyle(Color.brandText)
             .tapTarget()
         }
         .buttonStyle(.plain)
@@ -316,7 +316,7 @@ struct OutgoingBubble: View {
                             .accessibilityIdentifier("brain.sendFailed")
                         AdaptiveStack(spacing: Space.s) {
                             Button("brain.retry") { Task { await model.retry(item, app) } }
-                                .buttonStyle(.borderedProminent).tapTarget()
+                                .buttonStyle(.primaryKey).tapTarget()
                                 .accessibilityIdentifier("brain.retry")
                             Button("brain.discard", role: .destructive) { model.discard(item) }
                                 .buttonStyle(.bordered).tapTarget()

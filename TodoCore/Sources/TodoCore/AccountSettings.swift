@@ -5,7 +5,7 @@ import Foundation
 
 // MARK: Appearance
 
-public enum ColorSchemeChoice: String, Codable, Sendable, CaseIterable { case system, light, dark }
+public enum ColorSchemeChoice: String, Codable, Sendable, CaseIterable { case system, light, cream, dark }
 
 public struct Appearance: Codable, Sendable, Equatable {
     public var colorScheme: String

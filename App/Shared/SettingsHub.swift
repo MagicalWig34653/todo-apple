@@ -232,6 +232,7 @@ struct SettingsHubSections: View {
             Picker("settings.appearance.scheme", selection: schemeBinding) {
                 Text("settings.appearance.system").tag(ColorSchemeChoice.system)
                 Text("settings.appearance.light").tag(ColorSchemeChoice.light)
+                Text("settings.appearance.cream").tag(ColorSchemeChoice.cream)
                 Text("settings.appearance.dark").tag(ColorSchemeChoice.dark)
             }
             .pickerStyle(.segmented)

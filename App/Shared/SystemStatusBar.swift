@@ -103,7 +103,7 @@ struct SystemStatusRow: View {
     private func color(_ ampel: Ampel?) -> Color {
         if stale { return .textSecondary }
         switch ampel {
-        case .gruen: return .dueToday
+        case .gruen: return .statusDone
         case .gelb: return .priority(2)
         case .rot: return .dueOverdue
         case nil: return .textSecondary

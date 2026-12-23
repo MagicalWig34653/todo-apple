@@ -188,7 +188,7 @@ struct ThisMacView: View {
     private var header: some View {
         AdaptiveStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("thismac.title").font(.screenTitle).accessibilityAddTraits(.isHeader)
+                Text("thismac.title").screenTitleStyle().accessibilityAddTraits(.isHeader)
                 Text(verbatim: subtitle).font(.subheadline).foregroundStyle(Color.textSecondary)
                     .accessibilityIdentifier("thismac.subtitle")
             }
@@ -355,7 +355,7 @@ struct ThisMacView: View {
         case .running, .worksUntil: .blue
         case .unclear, .failed: .dueOverdue
         case .waitingForAnswer: .dueTomorrow
-        case .finished: .dueToday
+        case .finished: .statusDone
         case .queued, .planned, .cancelled: .textSecondary
         }
     }
@@ -454,7 +454,7 @@ struct ThisMacView: View {
                 Text("thismac.cancelling").foregroundStyle(Color.textSecondary)
             }
         case .confirmed:
-            ThisMacBanner(tint: .dueToday, symbol: "checkmark", title: "thismac.cancelled", text: "thismac.cancelledText")
+            ThisMacBanner(tint: .statusDone, symbol: "checkmark", title: "thismac.cancelled", text: "thismac.cancelledText")
         case .none:
             if row.canCancel {
                 Button("thismac.cancel") { confirming = row }
@@ -485,7 +485,7 @@ struct ThisMacView: View {
             }
         }
         if let added = model.added {
-            ThisMacBanner(tint: .dueToday, symbol: "checkmark.circle.fill", title: "thismac.folder.added \(added.folder)",
+            ThisMacBanner(tint: .statusDone, symbol: "checkmark.circle.fill", title: "thismac.folder.added \(added.folder)",
                           text: "thismac.folder.addedText \(projectName(added.projectID) ?? added.folder)")
         }
         if list.isEmpty {
@@ -500,7 +500,7 @@ struct ThisMacView: View {
         } else {
             card(list) { folder in
                 HStack(spacing: Space.m) {
-                    Circle().fill(folder.folder == nil ? Color.textSecondary : Color.dueToday)
+                    Circle().fill(folder.folder == nil ? Color.textSecondary : Color.statusDone)
                         .frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(verbatim: projectName(folder)).font(.body.weight(.semibold))
@@ -530,7 +530,7 @@ struct ThisMacView: View {
     private var entries: [Entry] {
         var all: [(Date, Color, String, String?)] = (model.board.finished + model.board.stopped).compactMap { row in
             switch row.line {
-            case .finished(let at?, _, _): (at, .dueToday, row.title, line(row))
+            case .finished(let at?, _, _): (at, .statusDone, row.title, line(row))
             case .failed(let at?): (at, .dueOverdue, row.title, line(row))
             case .cancelled(let at?): (at, .textSecondary, row.title, line(row))
             default: nil
@@ -656,7 +656,7 @@ struct ThisMacView: View {
             HStack(spacing: Space.m) {
                 Group {
                     if step.id == 1 && paired {
-                        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color.dueToday)
+                        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color.statusDone)
                     } else {
                         Text(verbatim: "\(step.id)").font(.body.weight(.semibold))
                             .frame(width: Space.xl, height: Space.xl).overlay(Circle().stroke(Color.hairline))
@@ -715,7 +715,7 @@ struct ThisMacView: View {
 
     static func color(_ level: String) -> Color {
         switch level {
-        case "gruen": .dueToday
+        case "gruen": .statusDone
         case "gelb": .dueTomorrow
         case "rot": .dueOverdue
         default: .textSecondary

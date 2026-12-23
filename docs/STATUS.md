@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
+
+- Tasten, Abhak-Tasten, Sprechtaste mit Tagesanzeige, System-Leiste (Suche als Such-Tab, klein beim Scrollen), eigene Symbole, Haptik in `Theme.swift`; Akzent Orange, Status als Ampel, Hellgrau/Creme/Dunkel; Seitentitel in Doto. Entscheidungen: `docs/entscheidungen.md`.
+- Tests: `DayProgressTests`, `DisplayFontTests`, `DeviceStyleMacTests`, `DeviceBarUITests` und `DeviceLookUITests` (echtes lokales Backend; Bilder im Ergebnisbündel). Jeweils zuerst rot, außer `DeviceLookUITests` (nach dem Bau als Durchlauf ergänzt).
+- TestFlight **noch nicht**: erst sieht Lino die Bilder an der Karte.
+- Offen: Bei der größten Textgröße wird bei einem sehr langen Projektnamen die vierte Zeile halb abgeschnitten (`ProjectPage.header`). Vorschlag `.layoutPriority(1)` am Titelfeld, noch nicht geprüft.
+- Offen: echtes Gerät (Haptik), iPad, Aufnahme-Vollbild und die Neugestaltung von Für dich/Board/Aufgabe (nicht im ersten Schritt), Akzentwahl aus dem Konto.
+
 ## 22.12.2026 – Löschen nur nach Rückfrage (`0149A439`, f-0314810d)
 
 - Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.
