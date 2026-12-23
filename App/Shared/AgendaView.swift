@@ -7,7 +7,7 @@ struct ScreenHeader: View {
     var subtitle: String?
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xxs) {
-            Text(title).font(.screenTitle).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader).accessibilityIdentifier("screenTitle")
+            Text(title).screenTitleStyle().lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader).accessibilityIdentifier("screenTitle")
             if let subtitle { Text(verbatim: subtitle).font(.subheadline.weight(.medium)).foregroundStyle(Color.textSecondary) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -53,7 +53,7 @@ struct TodayView: View {
                     AdaptiveStack {
                         SectionHeaderLabel(title: "agenda.overdue", count: overdue.count, tint: .dueOverdue)
                         Button("agenda.reschedule") { Task { for p in overdue { await meta.schedule(p.task, to: DueFormat.today(), model) } } }
-                            .font(.caption.weight(.semibold)).foregroundStyle(Color.brand).textCase(nil)
+                            .font(.caption.weight(.semibold)).foregroundStyle(Color.brandText).textCase(nil)
                             .padding(.horizontal, Space.s).padding(.vertical, Space.xs).background(Color.brand.opacity(0.07), in: Capsule()).tapTarget().buttonStyle(.plain)
                     }
                 }
@@ -167,7 +167,7 @@ struct UpNextView: View {
                     } description: {
                         Text("upNext.failedHint").foregroundStyle(Color.textSecondary)
                     } actions: {
-                        Button("upNext.reload") { Task { await model.reloadAgenda() } }.buttonStyle(.borderedProminent).accessibilityIdentifier("upNext.reload")
+                        Button("upNext.reload") { Task { await model.reloadAgenda() } }.buttonStyle(.primaryKey).accessibilityIdentifier("upNext.reload")
                     }
                     .accessibilityIdentifier("upNext.failed")
                 } else {

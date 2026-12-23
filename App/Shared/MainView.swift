@@ -60,7 +60,10 @@ struct MainView: View {
         .modifier(PhoneEntryHost())
         #endif
         .reviewUndoBar(model.path.last == nil)
-        .tint(.brand)
+        .tint(.brandText)
+        #if os(iOS)
+        .toggleStyle(SwitchToggleStyle(tint: .brand))   // switches carry the accent
+        #endif
         .environment(meta)
         .environment(\.projectActions, ProjectActions(
             addProject: { newProjectName = ""; newProjectParent = .some($0) },
@@ -86,7 +89,7 @@ struct MainView: View {
                 .modifier(AssistantSheet(shown: detailAsSheet))
                 .environment(model).environment(meta)
                 // Sheets do not inherit the root tint; without this, bordered buttons in the detail turned system blue.
-                .tint(.brand)
+                .tint(.brandText)
                 #if os(macOS)
                 .frame(minWidth: 520, idealWidth: 560, minHeight: 600, idealHeight: 680)
                 #endif
@@ -95,7 +98,7 @@ struct MainView: View {
         .modifier(AssistantSheet(shown: detailAsSheet && model.path.last == nil))
         .sheet(item: $shareProject) { ShareView(project: $0) }
         // Card 80738AEA: a sheet instead of an alert, so the new project can join groups right away.
-        .sheet(isPresented: newProjectPresented) { NewProjectSheet(parentID: newProjectParent ?? nil).environment(model).tint(.brand) }
+        .sheet(isPresented: newProjectPresented) { NewProjectSheet(parentID: newProjectParent ?? nil).environment(model).tint(.brandText) }
         .alert("sync.conflict.title", isPresented: conflictPresented) {
             Button("sync.conflict.keepMine") { Task { await model.resolveConflict(keepMine: true) } }
             Button("sync.conflict.useServer", role: .destructive) { Task { await model.resolveConflict(keepMine: false) } }
@@ -317,6 +320,8 @@ struct PhoneTabs: View {
     @Environment(TaskMeta.self) private var meta
     @State private var tab: PhoneTab = .forYou
     @State private var paths: [PhoneTab: [SidebarItem]] = [:]
+    /// Voice messages recorded with the talk key in the bar.
+    @State private var talk = BrainModel()
 
     private func pathBinding(_ t: PhoneTab) -> Binding<[SidebarItem]> {
         Binding(get: { paths[t] ?? [] }, set: { paths[t] = $0 })
@@ -332,13 +337,12 @@ struct PhoneTabs: View {
     }
 
     var body: some View {
-        tabView
+        barred
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SyncStatusBar()
         }
         #if os(iOS)
-        .background(TabBadgeColors(colors: [0: model.attentionMark.blocking > 0 ? Color.attentionBlocking : Color(rgb: AttentionPalette.quietFill),
-                                            2: Color(rgb: AttentionPalette.quietFill)],
+        .background(TabBadgeColors(colors: [0: .signal, 1: .signal, 2: .signal], text: .signalInk,
                                    refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count) \(model.chatUnread?.total ?? 0)"))
         #endif
         .onAppear { syncFromSelection(model.selection) }
@@ -347,35 +351,63 @@ struct PhoneTabs: View {
         .onChange(of: paths) { _, _ in reportSelection(of: tab) }
     }
 
+    /// From iOS 26 the day meter and the talk key sit in the bar's accessory, and the bar folds away while scrolling.
+    @ViewBuilder private var barred: some View {
+        #if os(iOS)
+        if #available(iOS 26, *) {
+            accessorized
+                .tabBarMinimizeBehavior(.onScrollDown)
+                .modifier(TalkSheets(brain: talk))
+        } else {
+            tabView
+        }
+        #else
+        tabView
+        #endif
+    }
+
+    #if os(iOS)
+    @available(iOS 26, *)
+    @ViewBuilder private var accessorized: some View {
+        if #available(iOS 26.1, *) {
+            // #brain has its own microphone under the text field.
+            tabView.tabViewBottomAccessory(isEnabled: model.selection != .brain) { TalkAccessory(brain: talk) }
+        } else {
+            tabView.tabViewBottomAccessory { TalkAccessory(brain: talk) }
+        }
+    }
+    #endif
+
     /// The iOS 18 tab API, only for VoiceOver (card A3A7ACFA): a `tabItem` takes no value of its own and iOS reads the bare
     /// number as "2 Objekte". iOS 17 has no other way and keeps that.
     @ViewBuilder private var tabView: some View {
         if #available(iOS 18, macOS 15, *) {
             TabView(selection: $tab) {
-                spokenTab(.forYou, "view.feed", "sparkles")
-                spokenTab(.tasks, "view.plan", "checklist")
-                spokenTab(.projects, "view.projects", "folder")
-                spokenTab(.search, "view.search", "magnifyingglass")
+                spokenTab(.forYou, "view.feed", "tab.foryou")
+                spokenTab(.tasks, "view.plan", "tab.tasks")
+                spokenTab(.projects, "view.projects", "tab.projects")
+                spokenTab(.search, "view.search", "tab.search")
             }
         } else {
             TabView(selection: $tab) {
-                itemTab(.forYou, "view.feed", "sparkles")
-                itemTab(.tasks, "view.plan", "checklist")
-                itemTab(.projects, "view.projects", "folder")
-                itemTab(.search, "view.search", "magnifyingglass")
+                itemTab(.forYou, "view.feed", "tab.foryou")
+                itemTab(.tasks, "view.plan", "tab.tasks")
+                itemTab(.projects, "view.projects", "tab.projects")
+                itemTab(.search, "view.search", "tab.search")
             }
         }
     }
 
     @available(iOS 18, macOS 15, *)
     private func spokenTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some TabContent<PhoneTab> {
-        Tab(title, systemImage: symbol, value: t) { screen(t) }
+        // The search tab stands apart at the end of the bar (from iOS 26 as its own round key).
+        Tab(title, image: symbol, value: t, role: t == .search ? .search : nil) { screen(t) }
             .badge(badge(t))
             .accessibilityValue(Text(verbatim: spoken(t) ?? ""), isEnabled: spoken(t) != nil)
     }
 
     private func itemTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some View {
-        screen(t).tabItem { Label(title, systemImage: symbol) }.tag(t).badge(badge(t))
+        screen(t).tabItem { Label(title, image: symbol) }.tag(t).badge(badge(t))
     }
 
     @ViewBuilder private func screen(_ t: PhoneTab) -> some View {
@@ -411,10 +443,7 @@ struct PhoneTabs: View {
             root()
                 #if os(iOS)
                 // Card 18ADA170: fixed on every tab root, inside the tab's own safe area so the floating tab bar never covers it.
-                .safeAreaInset(edge: .bottom, spacing: 0) {
-                    // Card 152847DF: capped like other bar chrome. Uncapped, the largest text sizes covered half the screen.
-                    PhoneEntryButton(look: .bar).dynamicTypeSize(...DynamicTypeSize.accessibility1).padding(.horizontal, Space.page).padding(.vertical, Space.xs).frame(maxWidth: .infinity).background(Color.canvas)
-                }
+                .modifier(PhoneEntryBar())
                 #endif
                 // Tab roots only: pushed screens keep their own toolbar (project actions, command-center mode).
                 .accountMenu()
@@ -442,6 +471,22 @@ struct PhoneTabs: View {
         if tab != target { tab = target }
     }
 }
+
+#if os(iOS)
+/// Before iOS 26 there is no bar accessory: "Mit dem Brain sprechen" stays fixed above the tabs.
+private struct PhoneEntryBar: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) {
+            content
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) {
+                // Card 152847DF: capped like other bar chrome. Uncapped, the largest text sizes covered half the screen.
+                PhoneEntryButton(look: .bar).dynamicTypeSize(...DynamicTypeSize.accessibility1).padding(.horizontal, Space.page).padding(.vertical, Space.xs).frame(maxWidth: .infinity).background(Color.canvas)
+            }
+        }
+    }
+}
+#endif
 
 /// "Aufgaben": list (Heute, Anstehend, Als Nächstes, Eingang as segments) or calendar; labels and filters from the toolbar.
 struct PlanView: View {

@@ -133,7 +133,7 @@ struct AgentContextCard: View {
                 Text(verbatim: "\(context.progress.percent) %").font(.subheadline.weight(.semibold)).monospacedDigit()
                 CommandFormat.progressText(context.progress).font(.caption).foregroundStyle(Color.textSecondary)
             }
-            ProgressView(value: Double(min(max(context.progress.percent, 0), 100)), total: 100).tint(LanePresentation.color("running"))
+            ProgressView(value: Double(min(max(context.progress.percent, 0), 100)), total: 100).tint(.brand)
             if let note = latestNote {
                 MarkdownText(note.note).font(.subheadline).lineLimit(6).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Space.s) {

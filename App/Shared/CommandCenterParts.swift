@@ -6,12 +6,9 @@ import TodoCore
 enum LanePresentation {
     static func color(_ key: String) -> Color {
         switch key {
-        case "running": Color.priority(1)
-        case "question": Color.priority(2)
-        case "review": Color.chipPurple
-        case "ready": Color.chipTeal
+        case "running", "question", "review": Color.statusWaiting
         case "blocked": Color.dueOverdue
-        case "done": Color.dueToday
+        case "done": Color.statusDone
         default: Color.textSecondary
         }
     }
@@ -174,20 +171,12 @@ struct FlowLayout: Layout {
 /// Quiet answer chip for question options: brand tint with a brand outline and primary text (readable on the tinted
 /// question card), wraps to at most three lines and never grows wider than its container.
 struct AnswerChipStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Color.primary)
+        DeviceKeyStyle().makeBody(configuration: configuration)
+            .font(.subheadline)
             .multilineTextAlignment(.leading)
             .lineLimit(3)
             .truncationMode(.tail)
-            .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-            .frame(minHeight: TapTarget.minimum)
-            .background(Color.brand.opacity(configuration.isPressed ? 0.24 : 0.12), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.brand.opacity(0.6), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.5)
     }
 }
 
@@ -377,7 +366,7 @@ struct QuestionAnswerView: View {
                         .textFieldStyle(.roundedBorder).lineLimit(1...5)
                         .onSubmit(send)
                     Button(action: send) { Image(systemName: "paperplane.fill").tapTarget() }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.primaryKey)
                         .disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityLabel(Text("cc.question.send"))
                 }
@@ -465,7 +454,7 @@ struct ReviewDecisionView: View {
                     .font(.footnote).foregroundStyle(Color.textSecondary)
                 }
                 let send = Button("cc.review.sendChanges") { sendChanges() }
-                    .buttonStyle(.borderedProminent).tint(Color.chipPurple).controlSize(.large)
+                    .buttonStyle(.primaryKey)
                     .disabled(busy || !ReviewNote.allows(.requestChanges, draft: note))
                 let cancel = Button("cancel") { closeNote() }.buttonStyle(.bordered).controlSize(.large)
                 ViewThatFits(in: .horizontal) {
@@ -508,8 +497,7 @@ struct ReviewDecisionView: View {
     /// Greyed out while locked: the explicit label colour would otherwise keep the active look on the system's grey fill.
     private var acceptButton: some View {
         Button { accept() } label: { Label("cc.review.accept", systemImage: "checkmark") }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(acceptLocked ? Color.hairline : Color.brand)
-            .foregroundStyle(acceptLocked ? Color.textSecondary : Color.onBrand).controlSize(.large)
+            .buttonStyle(.primaryKey)
             .disabled(busy || acceptLocked)
             .accessibilityHint(acceptLocked ? Text("cc.review.accept.lockedHint") : Text(verbatim: ""))
     }
@@ -624,7 +612,7 @@ struct CommandCardView: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            ProgressView(value: Double(max(0, min(100, card.progress.percent))), total: 100).tint(laneColor).frame(minHeight: 6)
+            ProgressView(value: Double(max(0, min(100, card.progress.percent))), total: 100).tint(.brand).frame(minHeight: 6)
             HStack(spacing: Space.s) {
                 Text(verbatim: "\(card.progress.percent) %").monospacedDigit().fontWeight(.semibold)
                 CommandFormat.progressText(card.progress)
@@ -659,7 +647,7 @@ struct CommandCardView: View {
             ForEach(card.subtasks) { s in
                 HStack(spacing: Space.s) {
                     Image(systemName: s.status == "done" ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(s.status == "done" ? Color.dueToday : Color.textSecondary)
+                        .foregroundStyle(s.status == "done" ? Color.statusDone : Color.textSecondary)
                     Text(verbatim: s.title).lineLimit(1).strikethrough(s.status == "done")
                     Spacer(minLength: Space.xs)
                     Text(verbatim: "\(s.progressPercent) %").foregroundStyle(Color.textSecondary).monospacedDigit()

@@ -113,22 +113,28 @@ extension Color {
 struct TabBadgeColors: UIViewRepresentable {
     /// Badge colour by tab index; tabs not named keep the system's.
     let colors: [Int: Color]
+    var text: Color
     /// Changes whenever SwiftUI may have rebuilt the items.
     let refresh: String
 
     func makeUIView(context: Context) -> Probe { Probe() }
     func updateUIView(_ view: Probe, context: Context) {
         view.colors = colors.mapValues { UIColor($0) }
+        view.text = UIColor(text)
         view.apply()
     }
 
     final class Probe: UIView {
         var colors: [Int: UIColor] = [:]
+        var text = UIColor.white
         override func didMoveToWindow() { super.didMoveToWindow(); apply() }
         func apply() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let root = window?.rootViewController, let items = Self.tabs(in: root)?.tabBar.items else { return }
-                for (i, color) in colors where i < items.count { items[i].badgeColor = color }
+                for (i, color) in colors where i < items.count {
+                    items[i].badgeColor = color
+                    for state: UIControl.State in [.normal, .selected] { items[i].setBadgeTextAttributes([.foregroundColor: text], for: state) }
+                }
             }
         }
         private static func tabs(in c: UIViewController) -> UITabBarController? {

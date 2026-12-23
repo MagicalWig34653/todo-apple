@@ -126,7 +126,7 @@ struct ForMeSection: View {
     }
 
     private func openButton(_ id: UUID, open: @escaping () -> Void) -> some View {
-        Button(action: open) { Text("forMe.open").fontWeight(.semibold).foregroundStyle(Color.brand).tapTarget() }
+        Button(action: open) { Text("forMe.open").fontWeight(.semibold).foregroundStyle(Color.brandText).tapTarget() }
             .buttonStyle(.plain).font(.footnote)
             .padding(.horizontal, Space.xs)
             .accessibilityIdentifier("forMe.open.\(id.uuidString)")

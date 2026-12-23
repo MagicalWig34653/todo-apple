@@ -171,7 +171,7 @@ private struct NowActiveRow: View {
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 3).multilineTextAlignment(.leading)
             }
             if let percent = item.percent {
-                ProgressView(value: Double(percent), total: 100).tint(muted ? Color.textSecondary : LanePresentation.color("running"))
+                ProgressView(value: Double(percent), total: 100).tint(muted ? Color.textSecondary : Color.brand)
                     .accessibilityLabel(Text("now.progress \(percent)"))
             }
             FlowLayout(spacing: Space.s) {
@@ -222,7 +222,7 @@ private struct NowWaitingRow: View {
             // Both open the task detail: it holds the answer field and the review decision.
             if item.isQuestion {
                 Button { open(item.taskID, item.projectID, item.taskTitle) } label: { Text("now.answer").frame(minHeight: TapTarget.minimum - Space.l) }
-                    .buttonStyle(.borderedProminent).tint(.brand)
+                    .buttonStyle(.primaryKey)
                     .accessibilityIdentifier("now.block.answer")
             } else {
                 Button { open(item.taskID, item.projectID, item.taskTitle) } label: { Text("now.look").frame(minHeight: TapTarget.minimum - Space.l) }

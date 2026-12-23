@@ -1014,14 +1014,14 @@ struct TaskDetailView: View {
             }
             ForEach(model.subtasks) { sub in
                 HStack(spacing: Space.xs) {
-                    TaskCheckbox(checked: sub.isDone, priority: 0, size: 20) { Haptics.success(); Task { await model.toggleSubtask(sub, app) } }
+                    TaskCheckbox(checked: sub.isDone, priority: 0, size: 20) { Haptics.check(); Task { await model.toggleSubtask(sub, app) } }
                     Text(verbatim: sub.title).font(.subheadline).strikethrough(sub.isDone)
                         .foregroundStyle(sub.isDone ? Color.textSecondary : Color.primary)
                     Spacer()
                 }
             }
             HStack(spacing: Space.s) {
-                Image(systemName: "plus").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand).scaledSquare(24, relativeTo: .footnote)
+                Image(systemName: "plus").font(.footnote.weight(.semibold)).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .footnote)
                 TextField(accessible: "subtask.add", text: $newSubtask).font(.subheadline).submitLabel(.done).accessibilityIdentifier("subtask.add").onSubmit {
                     let t = newSubtask; newSubtask = ""
                     Task { await model.addSubtask(t, app); await meta.refresh(app) }

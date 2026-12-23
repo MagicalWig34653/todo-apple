@@ -124,7 +124,7 @@ struct OverviewFilterBar: View {
                 Image(systemName: "chevron.down").font(.caption2).accessibilityHidden(true)
             }
             .font(.subheadline.weight(value == nil ? .regular : .semibold))
-            .foregroundStyle(value == nil ? Color.primary : Color.brand)
+            .foregroundStyle(value == nil ? Color.primary : Color.brandText)
             .padding(.horizontal, Space.m).padding(.vertical, Space.s)
             .background(value == nil ? Color.canvasRaised : Color.brand.opacity(0.14), in: Capsule())
             .overlay(Capsule().strokeBorder(value == nil ? Color.hairline : Color.brand.opacity(0.5), lineWidth: 0.5))
@@ -281,14 +281,14 @@ struct OverviewFilterEmpty: View {
         if app.overviewFilters[projectID]?.milestoneID != nil, cc.milestones == nil {
             if cc.milestonesFailed {
                 state("ofilter.failed", symbol: "wifi.exclamationmark", title: "ofilter.milestone.failed", message: "ofilter.milestone.failed.message") {
-                    Button("forMe.retry") { Task { await cc.retryMilestones(app) } }.buttonStyle(.borderedProminent)
+                    Button("forMe.retry") { Task { await cc.retryMilestones(app) } }.buttonStyle(.primaryKey)
                 }
             } else {
                 ProgressView("ofilter.milestone.loading")
             }
         } else {
             state("ofilter.empty", symbol: "line.3.horizontal.decrease.circle", title: "ofilter.empty.title", message: "ofilter.empty.message") {
-                if !compact { Button("ofilter.reset") { app.overviewFilters[projectID] = nil }.buttonStyle(.borderedProminent) }
+                if !compact { Button("ofilter.reset") { app.overviewFilters[projectID] = nil }.buttonStyle(.primaryKey) }
             }
         }
     }

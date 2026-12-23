@@ -113,7 +113,7 @@ private struct WaitingDeploySheet: ViewModifier {
     func body(content: Content) -> some View {
         content.sheet(item: $opened, onDismiss: { Task { await app.refreshCommandSummary() } }) { item in
             if let project = app.projects.first(where: { $0.id == item.projectID }) {
-                DeployTargetsSheet(project: project, planID: item.planID).environment(app).tint(.brand)
+                DeployTargetsSheet(project: project, planID: item.planID).environment(app).tint(.brandText)
             } else {
                 // Not in the local data yet: the way of the notification, which loads it or says it is gone.
                 Color.clear.onAppear { opened = nil; app.open(.deployPlan(planID: item.planID, projectID: item.projectID)) }

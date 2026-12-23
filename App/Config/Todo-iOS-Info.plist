@@ -18,6 +18,12 @@
 	<array>
 		<string>INStartCallIntent</string>
 	</array>
+	<!-- Display font for big titles and numbers, shipped with its license (App/Fonts, card 622FE789). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>TodolinoDoto-ExtraBold.ttf</string>
+		<string>TodolinoDoto-Black.ttf</string>
+	</array>
 	<key>NSSiriUsageDescription</key>
 	<string>Mit Siri rufst du das Brain zurück: Sag „Brain mit Todolino anrufen“.</string>
 	<key>CFBundleURLTypes</key>

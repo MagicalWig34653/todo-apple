@@ -92,9 +92,9 @@ struct ProjectView: View {
             deployPlanID = request.planID; showDeploy = true; model.deployPlanRequest = nil
         }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }
-        .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brand) } }
+        .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brandText) } }
         .sheet(isPresented: $showDeploy, onDismiss: { deployPlanID = nil }) {
-            if let project { DeployTargetsSheet(project: project, planID: deployPlanID).id(deployPlanID).environment(model).tint(.brand) }
+            if let project { DeployTargetsSheet(project: project, planID: deployPlanID).id(deployPlanID).environment(model).tint(.brandText) }
         }
         .onChange(of: project?.name) { _, new in if !titleFocus { title = new ?? "" } }
         .refreshable { await model.reload() }
@@ -104,8 +104,9 @@ struct ProjectView: View {
     private func header(_ project: Project) -> some View {
         let content = VStack(alignment: .leading, spacing: Space.xs) {
             TextField(accessible: "project.name", text: $title, axis: .vertical)
-                .lineLimit(1...3).fixedSize(horizontal: false, vertical: true)
-                .font(.screenTitle).textFieldStyle(.plain).focused($titleFocus)
+                .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
+                // The dot font is wide: past this size a long name no longer fits its four lines.
+                .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
                 .onSubmit { commitTitle(project) }
                 .onChange(of: title) { _, new in
                     // The wrapping field turns Return into a line break: treat it as "done".

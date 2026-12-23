@@ -114,7 +114,7 @@ struct ResponsibilityLine: View {
                         Button { handOver(person.userID) } label: { Text(verbatim: person.displayName) }
                     }
                 } label: {
-                    Text("assign.handover").fontWeight(.semibold).foregroundStyle(Color.brand).tapTarget()
+                    Text("assign.handover").fontWeight(.semibold).foregroundStyle(Color.brandText).tapTarget()
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)

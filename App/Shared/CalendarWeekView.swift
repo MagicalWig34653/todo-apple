@@ -89,7 +89,7 @@ struct CalendarWeekView: View {
                         Label { Text("calendar.unscheduled") } icon: { Image(systemName: "tray.full") }
                             .font(.subheadline.weight(.semibold)).tapTarget()
                     }
-                    .buttonStyle(.plain).foregroundStyle(Color.brand)
+                    .buttonStyle(.plain).foregroundStyle(Color.brandText)
                     .accessibilityValue(Text("calendar.unscheduledCount \(model.unscheduled.count)"))
                     .accessibilityIdentifier("calendar.unscheduledButton")
                 }

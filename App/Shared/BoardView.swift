@@ -66,7 +66,7 @@ struct BoardView: View {
                         .textFieldStyle(.roundedBorder).focused($columnFocus)
                         .onSubmit { commit() }
                     HStack {
-                        Button("board.column.add") { commit() }.buttonStyle(.borderedProminent).disabled(newColumnName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        Button("board.column.add") { commit() }.buttonStyle(.primaryKey).disabled(newColumnName.trimmingCharacters(in: .whitespaces).isEmpty)
                         Button("cancel") { addingColumn = false; newColumnName = "" }.buttonStyle(.bordered)
                     }
                     .controlSize(.small)
@@ -192,7 +192,7 @@ struct BoardColumnView: View {
 
     private var emptyColumn: some View {
         VStack(spacing: Space.xs) {
-            Image(systemName: targeted ? "arrow.down.circle.fill" : "tray").font(.title3).foregroundStyle(targeted ? Color.brand : Color.textSecondary)
+            Image(systemName: targeted ? "arrow.down.circle.fill" : "tray").font(.title3).foregroundStyle(targeted ? Color.brandText : Color.textSecondary)
             Text("board.lane.empty").font(.footnote).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, minHeight: emptyColumnHeight)
@@ -228,7 +228,7 @@ struct BoardColumnView: View {
                     .textFieldStyle(.plain).focused($focus)
                     .onSubmit { submit() }
                 HStack {
-                    Button("board.task.add") { submit() }.buttonStyle(.borderedProminent).disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("board.task.add") { submit() }.buttonStyle(.primaryKey).disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                     Button("cancel") { adding = false; draft = "" }.buttonStyle(.bordered)
                 }
                 .controlSize(.small)

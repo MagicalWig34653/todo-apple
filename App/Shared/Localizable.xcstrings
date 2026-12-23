@@ -8267,7 +8267,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hell"
+            "value": "Hellgrau"
           }
         }
       }
@@ -19723,6 +19723,126 @@
           "stringUnit": {
             "state": "translated",
             "value": "Erneut laden"
+          }
+        }
+      }
+    },
+    "settings.appearance.cream": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creme"
+          }
+        }
+      }
+    },
+    "day.today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute"
+          }
+        }
+      }
+    },
+    "day.progress %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld von %2$lld"
+          }
+        }
+      }
+    },
+    "day.nothingDue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts fällig"
+          }
+        }
+      }
+    },
+    "talk.record": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnachricht aufnehmen"
+          }
+        }
+      }
+    },
+    "talk.send": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachnachricht senden"
+          }
+        }
+      }
+    },
+    "talk.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gedrückt halten für eine Sprachnachricht"
+          }
+        }
+      }
+    },
+    "talk.recording": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufnahme %@"
+          }
+        }
+      }
+    },
+    "talk.release": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loslassen sendet, nach links wischen verwirft"
+          }
+        }
+      }
+    },
+    "talk.discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loslassen verwirft"
+          }
+        }
+      }
+    },
+    "talk.sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An das Brain gesendet"
+          }
+        }
+      }
+    },
+    "talk.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendet. Die Aufnahme liegt im Brain."
           }
         }
       }
