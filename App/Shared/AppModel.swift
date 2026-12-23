@@ -66,6 +66,15 @@ final class AppModel {
     /// Host of the configured server, used in error texts.
     var serverHost: String { URL(string: serverURL)?.host ?? serverURL }
     var busy = false
+    /// Remembered server answers of the signed-in account (`AppModel+Instant`).
+    @ObservationIgnored var cache: ResponseCache?
+    /// Questions, reviews and requests the person has dealt with, hidden in every list.
+    var settled: Set<String> = []
+    /// When an item was dealt with in this run (see `reconcile`).
+    @ObservationIgnored var settledAt: [String: Date] = [:]
+    /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
+    var sentAnswers: [UUID: String] = [:]
+    var sentDecisions: [UUID: ReviewDecision] = [:]
     /// Changes whenever a session starts or ends (sign-in, sign-out, other server). Work that belongs to the previous
     /// value is thrown away; `client` hands out clients that are bound to it.
     var sessionGeneration = UUID() { didSet { fence.current = sessionGeneration } }
@@ -249,7 +258,9 @@ final class AppModel {
     var client: APIClient? {
         guard signOutsRunning == 0, let client = unboundClient else { return nil }
         let generation = sessionGeneration, fence = fence
-        return client.bound { fence.current == generation }
+        var bound = client.bound { fence.current == generation }
+        if phase == .signedIn { bound.cache = cache }
+        return bound
     }
 
     private var unboundClient: APIClient? {
@@ -372,6 +383,7 @@ final class AppModel {
         UserDefaults.standard.set(identity, forKey: Self.lastAccountKey)
         user = account
         cachedUser = account
+        openCache(for: account)
         phase = .signedIn
         await beginSync()
     }
@@ -480,6 +492,8 @@ final class AppModel {
         let oldMetaCacheURL = metaCacheURL
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
+        let oldCache = cache
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]
         await oldEngine?.invalidate()
         await oldOutbox?.invalidate()
         initialDataLoaded = false
@@ -489,6 +503,7 @@ final class AppModel {
             try? await oldEngine?.reset()
             try? await oldOutbox?.reset()
             if let url = oldMetaCacheURL { try? FileManager.default.removeItem(at: url) }
+            oldCache?.remove()
         }
         guard generation == sessionGeneration else { return false }
         metaCacheURL = nil
@@ -519,8 +534,7 @@ final class AppModel {
         else { return nil }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // One database per server and account; a different account never sees another one's cache.
-        let server = serverURL.unicodeScalars.map { $0.properties.isAlphabetic || $0.properties.numericType != nil ? Character($0) : "_" }
-        return dir.appendingPathComponent("sync-\(String(server))-\(user.id.uuidString).sqlite").path
+        return dir.appendingPathComponent("sync-\(Self.fileSafe(serverURL))-\(user.id.uuidString).sqlite").path
     }
 
     /// Opens the local store, shows what is cached right away, then syncs and keeps syncing in the background.
@@ -550,6 +564,8 @@ final class AppModel {
         // A cache that already holds feed planning (contract 1.4.0) serves chips and due dates offline right away.
         metaFromFeed = !cached.planning.isEmpty
         publish(cached)
+        await showRemembered()
+        guard generation == sessionGeneration, self.engine === engine else { return }
         // A cached project is enough to open a tapped notification right away, also without network.
         openPendingPushLink()
         await syncNow()
@@ -557,6 +573,7 @@ final class AppModel {
         selectDefaultIfNeeded()
         initialDataLoaded = true
         openPendingPushLink()
+        Task { await preload() }
         syncLoop = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.syncInterval)
@@ -569,6 +586,7 @@ final class AppModel {
     func publish(_ snap: SyncSnapshot) {
         projects = snap.projects
         tasks = snap.tasks
+        overlayAgenda()
         columns = snap.columns
         pendingChanges = snap.pending
         conflict = snap.conflicts.first
@@ -888,6 +906,7 @@ final class AppModel {
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
         if let next { upNext = next }
+        overlayAgenda()
         upNextFailed = nextOutcome.failed(previous: upNextFailed)
         agendaLoaded = true
     }
@@ -948,10 +967,8 @@ final class AppModel {
     func refreshCommandSummary() async {
         guard let client else { return }
         let generation = sessionGeneration
-        var options = CommandCenterOptions(view: .kanban)
-        options.laneLimit = 3; options.updatesLimit = 0
         do {
-            let center = try await client.commandCenter(options)
+            let center = try await client.commandCenter(Self.summaryOptions)
             guard generation == sessionGeneration else { return }
             commandSummary = center.summary
             attentionStale = false

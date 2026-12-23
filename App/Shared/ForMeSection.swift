@@ -11,16 +11,16 @@ struct ForMeSection: View {
     let changed: () async -> Void
 
     var body: some View {
-        if model.phase != .hidden {
+        if model.shownPhase(app) != .hidden {
             VStack(alignment: .leading, spacing: Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text("forMe.title").font(Font.sectionTitle).foregroundStyle(Color.textSecondary)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("forMe.title")
-                    let count = (model.data?.count ?? 0) + app.assistant.requests.count + roleAsks.pending.count
+                    let count = (model.visible(app)?.count ?? 0) + app.assistant.requests.count + roleAsks.pending.count
                     if count > 0 { CountBadge(count: count) }
                 }
-                switch model.phase {
+                switch model.shownPhase(app) {
                 case .loading:
                     SkeletonRows(count: 2)
                         .accessibilityElement(children: .ignore)
@@ -36,7 +36,7 @@ struct ForMeSection: View {
                             .cardSurface()
                             .accessibilityIdentifier("forMe.empty")
                     }
-                case .content: if let data = model.data { entries(data) }
+                case .content: if let data = model.visible(app) { entries(data) }
                 case .hidden: EmptyView()
                 }
                 if !app.assistant.requests.isEmpty { AssistantRequestsSection() }
@@ -69,7 +69,7 @@ struct ForMeSection: View {
                                    taskTitle: q.taskTitle,
                                    responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: q.projectID, assigneeID: q.assigneeID,
                                                                       assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: changed),
-                                   busy: model.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
+                                   busy: model.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
                     Task { await model.answer(q, with: answer, app) }
                 }
                 openButton(q.id) { open(q.taskID, q.projectID, q.taskTitle, .question(q.id)) }

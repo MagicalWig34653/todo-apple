@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – iPhone ohne Laden und Springen (`C5E985D4`, f-486944e5)
+
+- Gemerkte Serverantworten je Server und Konto (`TodoCore/ResponseCache`), jede Ansicht zeigt zuerst den letzten Stand; Nachbarseiten und wartende Karten werden nach dem ersten Abgleich vorgeladen (`App/Shared/AppModel+Instant.swift`).
+- Beantwortetes und Entschiedenes verschwindet beim Tipp; zurück nur bei Fehler (mit Meldung und getipptem Text). Ältere Antworten werden verworfen. Abgehakte Karten springen in den Datumslisten nicht zurück.
+- Messung mit 30 Projekten, 600 Karten (`scripts/seed-load.py`), erneutes Öffnen bei 2 s Verzögerung, vorher → nachher: Überblick 2,8 → 0,9 s, Jetzt 2,7 → 0,8 s, Projekt 0,9 → 0,9 s, Karte 6,4 → 0,6 s (Grundzeit des Testwerkzeugs ca. 0,5–0,9 s). Beide Antwort-Tests (`InstantUITests`) vorher rot, nachher grün.
+- Lauf: `TODO_UITEST_LOAD=1 TODO_TOUR_OUT=<ordner> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/InstantUITests`.
+- Unter `TODO_DEBUG_TOKEN` (Testläufe) startet die App mit leerem Merkspeicher.
+- Offen: echtes Gerät, iPad; Größe des Merkspeichers ist bis zum Abmelden nicht begrenzt.
+
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
 - Tasten, Abhak-Tasten, Sprechtaste mit Tagesanzeige, System-Leiste (Suche als Such-Tab, klein beim Scrollen), eigene Symbole, Haptik in `Theme.swift`; Akzent Orange, Status als Ampel, Hellgrau/Creme/Dunkel; Seitentitel in Doto. Entscheidungen: `docs/entscheidungen.md`.

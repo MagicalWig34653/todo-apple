@@ -32,7 +32,7 @@ struct FeedView: View {
     /// With the today section below, due and overdue items would show twice; agent items (question, review, blocked) stay.
     private var needsYouItems: [FeedNeedsYou] {
         // What "Für mich" above already lists is not repeated here.
-        let needs = forMe.remaining(model.state.needsYou)
+        let needs = forMe.remaining(model.state.needsYou).filter { !app.isSettled($0.questionID) && !app.isSettled($0.reviewID) }
         guard showsAgentOverview else { return needs }
         return needs.filter { $0.kind != "due" && $0.kind != "overdue" }
     }
@@ -55,12 +55,12 @@ struct FeedView: View {
                 if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
                 WaitingDeploysSection(items: deploys, opened: $openedDeploy)
                 // "Nothing waits for you" would contradict open confirmations or new messages right below it.
-                if !Self.debugPostsOnly, forMe.phase != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
+                if !Self.debugPostsOnly, forMe.shownPhase(app) != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
                     ForMeSection(model: forMe, roleAsks: roleAsks) { await reload() }
                 }
                 if showsAgentOverview { AgentOverviewCard() }
                 // Part of "Für mich"; on its own only where that section is not shown.
-                if !app.assistant.requests.isEmpty, forMe.phase == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
+                if !app.assistant.requests.isEmpty, forMe.shownPhase(app) == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
                 if model.unsupported {
                     EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)
                 } else if !model.state.loaded {
@@ -535,6 +535,8 @@ private struct NeedsYouCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
+        // A typed answer that failed to send is in the field again.
+        .onAppear { if text.isEmpty, let id = item.questionID, let sent = app.sentAnswers[id], item.actions.first?.requiresInput == true { text = sent } }
         .alert(Text(verbatim: input?.label ?? ""), isPresented: Binding(get: { input != nil }, set: { if !$0 { input = nil } })) {
             TextField(accessible: "feed.note", text: $text)
             Button("save") { if let input { act(input, text) }; text = ""; input = nil }
