@@ -330,7 +330,7 @@ final class TaskDetailModel {
             task = (app.pendingChanges > 0 ? app.tasks.first { $0.id == task.id } : nil) ?? planned.task
             planning = app.outboxSnapshot.planning[task.id] ?? planned.planning
             activity = try await a.items; attachments = try await f
-            app.warmThumbnails(attachments)
+            app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
             allLabels = LabelEditing.applying(app.outboxSnapshot, to: try await al.items)
             labels = Self.applyOutbox(try await l.items, task: task.id, known: allLabels, app.outboxSnapshot)
             loaded = true
@@ -354,7 +354,7 @@ final class TaskDetailModel {
         let known = await loadSubtasks(app, client: old)
         await loadLinks(app, client: old)
         await loadPipeline(app, client: old)
-        if files != nil, known { ready = true; app.warmThumbnails(attachments) }
+        if files != nil, known { ready = true; app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? []) }
     }
 
     /// Live refresh: only what others change behind the user's back (activity, attachments, subtasks), and only if it
