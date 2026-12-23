@@ -18,6 +18,8 @@ extension Color {
     /// Alarm red for filled surfaces and dots; red text uses `dueOverdue`.
     static let statusAlarm = Color("StatusAlarm")
     static let onStatus = Color("OnStatus")
+    /// A status colour as a filled dot: red text colour becomes alarm red.
+    var asDot: Color { self == .dueOverdue ? .statusAlarm : self }
     static let checkRim = Color("CheckRim")
     static let signal = Color("Signal")
     static let signalInk = Color("SignalInk")

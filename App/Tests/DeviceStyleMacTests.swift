@@ -105,6 +105,11 @@ import XCTest
         }
     }
 
+    func testRedStatusDotsUseAlarmRed() {
+        XCTAssertEqual(Color.dueOverdue.asDot, .statusAlarm)
+        XCTAssertEqual(Color.statusDone.asDot, .statusDone)
+    }
+
     func testCreamSwitchesTheSurfaces() {
         let model = AppModel()
         let old = model.colorScheme

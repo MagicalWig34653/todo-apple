@@ -2,7 +2,7 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
-## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394), Stand: gebaut, App noch nicht übersetzt
+## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394), Stand: Änderungen eingetragen, App noch nicht übersetzt
 
 - Neue Werte im Asset-Katalog (`display-p3`), neues `StatusAlarm` für gefüllte rote Flächen und Punkte, rote Schrift in `DueOverdue`. Werte, Regeln und gemeldete Kontraste: `docs/entscheidungen.md`. Gilt durch den gemeinsamen Katalog auch für iPad und Mac.
 - Geprüft: Farbwerte am mit `actool` übersetzten Katalog (vorher 22 Abweichungen, danach 0; `orchestrator/runtime/nachweise/f-9db01394/`). Toddler-Katalog: design-languages `09289d8`, gepusht.

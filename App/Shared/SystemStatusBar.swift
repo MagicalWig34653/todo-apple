@@ -135,7 +135,7 @@ struct SystemStatusRow: View {
 
     private func chip(_ title: LocalizedStringKey, color: Color, @ViewBuilder detail: () -> some View) -> some View {
         HStack(spacing: Space.xs) {
-            Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
+            Circle().fill(color.asDot).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(title).foregroundStyle(Color.textSecondary)
             detail().foregroundStyle(color)
         }
