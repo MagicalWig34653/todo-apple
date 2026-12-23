@@ -8,6 +8,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Tests: `TodoCore/Tests/TodoCoreTests/ShareBoxTests.swift`, `App/UITests/ShareMenuUITests.swift` (Safari, ohne Netz, Foto). `scripts/ui-tests.sh` signiert den Simulator-Build jetzt ad hoc.
 - Neue Kennungen beim nächsten signierten Archiv: App-ID `de.linolaske.todo.share`, App-Gruppe `group.de.linolaske.todo`.
 - Offen: andere Dateiarten (Server), Mac-Erweiterung.
+- Nachtrag: UI-Tests 3/3 grün, Mac-Bau grün, PR #163 (CI grün). Bilder: `docs/screenshots/share-menu-2ED1127F/`.
+- **TestFlight blockiert:** Build 97 ist reserviert, das Archiv scheitert an der fehlenden App-Gruppe (siehe `docs/entscheidungen.md`). Nächster Schritt: Gruppe im Entwicklerkonto anlegen, dann `TODO_BUILD_NUMBER=97 scripts/testflight-archive.sh`, Upload-Tor, PR #163 mergen.
+
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 
 - Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
