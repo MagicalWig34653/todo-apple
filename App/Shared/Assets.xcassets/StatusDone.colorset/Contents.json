@@ -3,24 +3,24 @@
     {
       "idiom": "universal",
       "color": {
-        "color-space": "srgb",
+        "color-space": "display-p3",
         "components": {
           "alpha": "1.000",
-          "red": "0x0C",
-          "green": "0x5C",
-          "blue": "0x30"
+          "red": "0.195",
+          "green": "0.516",
+          "blue": "0.290"
         }
       }
     },
     {
       "idiom": "universal",
       "color": {
-        "color-space": "srgb",
+        "color-space": "display-p3",
         "components": {
           "alpha": "1.000",
-          "red": "0x5F",
-          "green": "0xD0",
-          "blue": "0x8A"
+          "red": "0.303",
+          "green": "0.693",
+          "blue": "0.423"
         }
       },
       "appearances": [
