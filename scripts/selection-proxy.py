@@ -11,6 +11,7 @@ failed and cancelled states can be seen and asserted.
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
                   up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations)
+                  The rule "all" ({"delay": 2}) delays every request (measuring a slow connection).
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
                 A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
@@ -57,6 +58,8 @@ def rule_name(method, path):
         return "chat-threads"
     if method == "GET" and path.startswith("/v1/projects/") and path.endswith("/comments"):
         return "project-comments"  # the messages of the project chat
+    if method == "POST" and path.startswith("/v1/questions/") and path.endswith("/answer"):
+        return "answer"
     if method == "PUT" and path.endswith("/assignee"):
         return "assign"
     if method == "PUT" and path.startswith("/v1/me/favorites/"):
@@ -119,7 +122,7 @@ class Proxy(BaseHTTPRequestHandler):
             return self.reply(200, [("content-type", "application/json")], json.dumps(log).encode())
         name = rule_name(self.command, path)
         rule = rules.get(name, {}) if name else {}
-        time.sleep(rule.get("delay", 0))
+        time.sleep(rules.get("all", {}).get("delay", 0) + rule.get("delay", 0))
         # "hold": true keeps the request until the next /__control replaces the rules (the app gives up after its 60 s timeout);
         # the rule that replaces it then applies to the held request.
         if rule.get("hold"):

@@ -53,8 +53,8 @@ final class TaskDetailModel {
 
     /// Reads the card's agent context again; false if there was no answer (offline), the last reading then stays.
     @discardableResult
-    func loadSubtasks(_ app: AppModel) async -> Bool {
-        guard let client = app.client, let context = try? await client.taskContext(task.id) else { return false }
+    func loadSubtasks(_ app: AppModel, client: APIClient? = nil) async -> Bool {
+        guard let client = client ?? app.client, let context = try? await client.taskContext(task.id) else { return false }
         subtasks = context.subtasks
         if self.context != context { self.context = context }
         if criteria != context.criteria, !criteriaBusy { criteria = context.criteria }
@@ -97,8 +97,8 @@ final class TaskDetailModel {
     }
 
     /// Prerequisites and milestone; failures (older server, offline) just leave the section out.
-    func loadLinks(_ app: AppModel) async {
-        guard let client = app.client else { return }
+    func loadLinks(_ app: AppModel, client: APIClient? = nil) async {
+        guard let client = client ?? app.client else { return }
         async let d = try? client.dependencies(taskID: task.id)
         async let m = try? client.milestones(projectID: task.projectID)
         let (deps, stones) = await (d, m)
@@ -108,8 +108,8 @@ final class TaskDetailModel {
     }
 
     /// Failures (older server, offline) just leave the card out.
-    func loadPipeline(_ app: AppModel) async {
-        guard let client = app.client else { return }
+    func loadPipeline(_ app: AppModel, client: APIClient? = nil) async {
+        guard let client = client ?? app.client else { return }
         pipelineSequence += 1
         let mine = pipelineSequence
         guard let fresh = try? await client.taskPipelineIfAvailable(taskID: task.id), mine == pipelineSequence else { return }
@@ -239,8 +239,12 @@ final class TaskDetailModel {
     func answer(_ question: Question, with text: String, _ app: AppModel) async {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
+        app.sentAnswers[question.id] = text
+        app.settle(question.id)
         do { _ = try await client.answerQuestion(question.id, answer: text); Haptics.success() }
-        catch { await app.handle(error) }
+        // Somebody else was faster: it stays gone.
+        catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
+        catch { app.unsettle(question.id); await app.handle(error) }
         await loadSubtasks(app)
         await app.refreshCommandSummary()
     }
@@ -248,13 +252,22 @@ final class TaskDetailModel {
     func decide(_ decision: ReviewDecision, note: String?, variantID: String? = nil, _ app: AppModel) async {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
+        let reviewID = context?.review?.id
+        if let reviewID { app.sentDecisions[reviewID] = decision; app.settle(reviewID) }
         do {
             let review = try await client.decideReview(taskID: task.id, decision: decision, note: note, variantID: variantID)
             app.offerReviewUndo(for: review, message: AppModel.decisionMessage(for: review, decision: decision))
             Haptics.success()
         }
-        catch let error where ReviewVariantError(error) != nil { app.noticeKey = AppModel.key(for: ReviewVariantError(error)!) }
-        catch { await app.handle(error) }
+        catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
+        catch let error where ReviewVariantError(error) != nil {
+            if let reviewID { app.unsettle(reviewID) }
+            app.noticeKey = AppModel.key(for: ReviewVariantError(error)!)
+        }
+        catch {
+            if let reviewID { app.unsettle(reviewID) }
+            await app.handle(error)
+        }
         await loadSubtasks(app)
         await app.reload()
         await app.refreshCommandSummary()
@@ -295,6 +308,7 @@ final class TaskDetailModel {
         // cached values plus the unsent outbox edits; chat, activity and attachments stay empty while offline.
         let local = app.tasks.first { $0.id == task.id }
         if let local { task = local }
+        await showRemembered(app)
         chat.onChange = { [weak self] in
             guard let self, let items = try? await client.activity(taskID: self.task.id, limit: 30).items else { return }
             if self.activity != items { self.activity = items }
@@ -320,6 +334,19 @@ final class TaskDetailModel {
         } catch APIError.transport {
             offlineFallback(app, meta)
         } catch { await app.handle(error) }
+    }
+
+    /// What was shown last for this card, right away; the fresh answers below then replace only what changed.
+    private func showRemembered(_ app: AppModel) async {
+        guard !loaded, let old = app.rememberedClient else { return }
+        if let planned = try? await old.planning(taskID: task.id) { planning = app.outboxSnapshot.planning[task.id] ?? planned.planning }
+        if let items = try? await old.activity(taskID: task.id, limit: 30).items { activity = items }
+        if let files = try? await old.attachments(taskID: task.id) { attachments = files }
+        if let all = try? await old.labels().items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
+        if let own = try? await old.labels(taskID: task.id).items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
+        await loadSubtasks(app, client: old)
+        await loadLinks(app, client: old)
+        await loadPipeline(app, client: old)
     }
 
     /// Live refresh: only what others change behind the user's back (activity, attachments, subtasks), and only if it
@@ -515,7 +542,11 @@ struct TaskDetailView: View {
                     focusClosed = false
                     guard focusRequest != nil else { return }
                     // Offline there is no fresh reading: nothing to claim.
-                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focused == nil }
+                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focusRequest?.focus != .chat && focused == nil }
+                    if focusRequest?.focus == .chat {
+                        try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
+                        if !Task.isCancelled { withAnimation { proxy.scrollTo(Self.chatAnchor, anchor: .top) } }
+                    }
                 }
                 .task(id: focused) {
                     guard let focused else { return }
@@ -537,6 +568,7 @@ struct TaskDetailView: View {
         case .question(let id): context.questions.first { $0.isOpen && (id == nil || $0.id == id) }?.id
             ?? context.answeredQuestions.first { $0.id == id }?.id
         case .review(let id): context.review.flatMap { id == nil || $0.id == id ? $0.id : nil }
+        case .chat: nil
         }
     }
 
@@ -544,6 +576,8 @@ struct TaskDetailView: View {
     private func needsAnAnswer(_ context: TaskContext) -> Bool {
         context.questions.contains(where: \.isOpen) || context.review?.isPending == true
     }
+
+    private static let chatAnchor = "card.chat"
 
     private var detail: some View {
         ScrollView {
@@ -593,6 +627,7 @@ struct TaskDetailView: View {
                 ConversationView(model: model.chat, title: "chat.title.task")
                     .padding(Space.m)
                     .cardSurface()
+                    .id(Self.chatAnchor)
                 activityCard
             }
             .padding(.top, Space.s).padding(.bottom, Space.xxl)

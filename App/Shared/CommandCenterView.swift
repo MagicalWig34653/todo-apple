@@ -49,6 +49,7 @@ struct CommandCenterView: View {
         .navigationTitle("cc.title")
         #endif
         .toolbar { toolbarContent }
+        .onAppear { cc.seed(app) }
         .task { await cc.refresh(app) }
         .task { await app.refreshCommandSummary() }
         .waitingDeploySheet($openedDeploy)
@@ -90,7 +91,7 @@ struct CommandCenterView: View {
                     subtitle
                 }
                 Spacer()
-                if cc.loading { ProgressView().controlSize(.small) }
+                if cc.loading, cc.data == nil { ProgressView().controlSize(.small) }
             }
             Picker("cc.section", selection: $cc.section) {
                 Text("cc.section.overview").tag(CommandCenterModel.Section.overview)
@@ -404,7 +405,7 @@ struct QuestionsSection: View {
 
     var body: some View {
         List {
-            ForEach(cc.questions) { q in
+            ForEach(cc.questions.filter { !app.isSettled($0.id) }) { q in
                 VStack(alignment: .leading, spacing: Space.s) {
                     if let project = q.projectName {
                         HStack(spacing: Space.xs) {
@@ -414,7 +415,7 @@ struct QuestionsSection: View {
                         .font(.caption).foregroundStyle(Color.textSecondary)
                     }
                     QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
-                        taskTitle: q.taskTitle, busy: cc.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
+                        taskTitle: q.taskTitle, busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
                         Task { await cc.answer(questionID: q.id, with: answer, app) }
                     }
                 }
@@ -426,7 +427,7 @@ struct QuestionsSection: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .readableWidth()
-        .overlay { if cc.questions.isEmpty { EmptyState(symbol: "checkmark.bubble", title: "cc.questions.empty", message: "cc.questions.emptyHint") } }
+        .overlay { if cc.questions.allSatisfy({ app.isSettled($0.id) }) { EmptyState(symbol: "checkmark.bubble", title: "cc.questions.empty", message: "cc.questions.emptyHint") } }
         .refreshable { await cc.refresh(app) }
     }
 }

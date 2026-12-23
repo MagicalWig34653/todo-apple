@@ -2,17 +2,39 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
-## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394), Stand 17:15
+## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394, f-e86b3e5f), Stand 20:15
 
 - Neue Werte im Asset-Katalog (`display-p3`), neues `StatusAlarm` für gefüllte rote Flächen und Punkte (`Color.asDot`), rote Schrift in `DueOverdue`. Werte, Regeln und gemeldete Kontraste: `docs/entscheidungen.md`. Gilt durch den gemeinsamen Katalog auch für iPad und Mac.
-- iPhone-Durchlauf grün (`DeviceLookUITests.testCheckOffTalkKeyAndTabBar`), Bilder vorher/nachher in `orchestrator/runtime/nachweise/f-9db01394/bilder/`. Toddler-Katalog: design-languages `09289d8`, gepusht.
-- Offen: siehe `docs/ARBEITSPLAN.md`. TestFlight: Build 99 reserviert (nur iOS; 97/98 anderweitig vergeben), Upload erst nach Bildsichtung durch das Brain: `orchestrator/runtime/nachweise/f-9db01394/upload-befehl.sh`. Aufnahme-Bilder hell/dunkel: UI-Test `testRecordingKeyColours`; neues Grün als Text („Verbunden“) hell/dunkel: `testGreenStatusColours`. Protokoll: `orchestrator/runtime/nachweise/f-9db01394/ios-run-green-recording.log`.
+- TestFlight: iOS-Build 99 (Stand `ae6164c`) verarbeitet, interne Gruppe „intern“, extern zuweisbar (nicht zugewiesen, nicht eingereicht), „Was testen“ de-DE gegengelesen, ohne Exportbeschränkung.
+- Achtung: Das für iOS-Build 100 (`C5E985D4`) gebaute Archiv ist ohne diese Farben. Vor dessen Upload von `main` mit neuer Nummer neu archivieren.
+- Offen: Kontraste entscheidet Lino; Ansehen am echten iPhone.
+
+## 23.12.2026 – Agenten-Büro in der Mac-App (`7BBD6482`, f-b0930e90)
+
+- Eigenes Fenster „Agenten-Büro“: je Platz eine Figur mit Name, Projekt, Karte und Zustand; Klick zeigt die Angaben, „Karte öffnen“ und „Chat öffnen“. Zugang: Menü „Fenster“, Knopf auf „Dieser Mac“, `todolino://office`.
+- Daten: `GET /v1/seats` (`TodoCore/Sources/TodoCore/Office.swift`), Ansicht `App/Shared/OfficeView.swift`.
+- Tests: `OfficeTests`, `AgentOfficeMacTests`, echter Lauf gegen ein lokales Backend: `scripts/mac-office-e2e.sh <Meldung.json>`.
+- Abnahme Runde 2: Der Hinweis zu Plätzen ohne Figur nennt die Zahlen der Kopfzeile. Offen, nicht in der App lösbar: Grenze von 24 Plätzen (Meldung und Server), Menüleisten-Eintrag (todolino-waechter#12).
+- TestFlight: Mac-Build 99 am 23.12.2026 hochgeladen, interne Gruppe. PR #162 noch nicht gemergt.
+- Abnahme f-b0930e90 (Needs changes) behoben: Dauer ab Zustand, gezählte Plätze erklärt, Claude/Codex an der Figur, Sperrgrund in Worten (auch Schlüsseltext behoben), Ladeansicht und Kontrast, Test für Öffnen des Fensters und Sprung zu Karte und Chat.
+
+## 23.12.2026 – iPhone ohne Laden und Springen (`C5E985D4`, f-486944e5)
+
+- Gemerkte Serverantworten je Server und Konto (`TodoCore/ResponseCache`), jede Ansicht zeigt zuerst den letzten Stand; Nachbarseiten und wartende Karten werden nach dem ersten Abgleich vorgeladen (`App/Shared/AppModel+Instant.swift`).
+- Beantwortetes und Entschiedenes verschwindet beim Tipp; zurück nur bei Fehler (mit Meldung und getipptem Text). Ältere Antworten werden verworfen. Abgehakte Karten springen in den Datumslisten nicht zurück.
+- Messung mit 30 Projekten, 600 Karten (`scripts/seed-load.py`), erneutes Öffnen bei 2 s Verzögerung, vorher → nachher: Überblick 2,8 → 0,9 s, Jetzt 2,7 → 0,8 s, Projekt 0,9 → 0,9 s, Karte 6,4 → 0,6 s (Grundzeit des Testwerkzeugs ca. 0,5–0,9 s). Beide Antwort-Tests (`InstantUITests`) vorher rot, nachher grün.
+- Lauf: `TODO_UITEST_LOAD=1 TODO_TOUR_OUT=<ordner> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/InstantUITests`.
+- Unter `TODO_DEBUG_TOKEN` (Testläufe) startet die App mit leerem Merkspeicher.
+- Überblick: beim erneuten Öffnen blitzt kein Platzhalter mehr auf (`commandSnapshots`, im Video vor der Korrektur gesehen).
+- Karte beim ersten Besuch: vorgeladen sind nur die ersten 8 wartenden Karten; bei den übrigen steht der Titel sofort, Frage und Chat kommen erst mit der Serverantwort.
+- Nebenfund (auch auf `main` rot): `LogoutUnsentUITests.testNothingUnsentSignsOutAtOnce`; „Abmelden“ hängt im Simulator in `PushCoordinator.accountWillSignOut`, bevor der Server gefragt wird.
+- Offen: echtes Gerät, iPad; Größe des Merkspeichers ist bis zum Abmelden nicht begrenzt; volle UI-Suite nicht komplett gelaufen (betroffene 12 Klassen).
 
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 
 - Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
 - Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), auf `dc23922` (mit Geräte-Look) 4/4 grün; `DisclosureStateUITests` (iPhone-Simulator, lokales Backend) 2/2 grün.
-- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159. TestFlight: siehe `docs/TESTFLIGHT.md`.
+- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159 gemergt (`7b328da`). TestFlight: macOS 98 enthält die Korrektur, iOS 98 ist offen (`docs/TESTFLIGHT.md`).
 
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 

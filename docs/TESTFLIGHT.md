@@ -2,9 +2,33 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 100 iOS – ohne Laden und Springen (`C5E985D4`, f-486944e5), archiviert, noch nicht hochgeladen
+
+- Stand `98f0c26` (iOS 0.1.1 (100), `usesNonExemptEncryption=false`, Signatur geprüft), Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-100/`.
+- Wartet auf das Upload-Tor (Bildsichtung Brain): `orchestrator/runtime/nachweise/todolino-apple-100.json`, danach `f-486944e5/upload-befehl.sh`.
+- Vor dem Upload: Der Stand hat den Geräte-Look, aber nicht die Toddler-Farben aus Build 99. Erst die Farben zusammenführen und neu archivieren, sonst verschwinden sie für die Tester wieder.
+
+## Build 98 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
+
+- macOS 0.1.1 (98) ist auf TestFlight (aus `10b2e23`, hochgeladen vom Auftrag Agenten-Büro) und enthält die Korrektur: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ wurde am 23.12. um den Absatz zu „Erledigt“ ergänzt und zurückgelesen.
+- iOS 0.1.1 (98) ist **noch nicht archiviert und nicht hochgeladen**: Stand `21a41f7` (Branch `release/ios-done-toggle-cb3212db`) = Build 96 plus Korrektur, ohne Geräte-Look. Nach der Bildsichtung: `orchestrator/runtime/nachweise/todolino-apple-cb3212db/upload-befehl.sh`.
+
 ## Build 95 iOS – Löschen nur nach Rückfrage (`0149A439`), durch Build 96 ersetzt, nie hochgeladen
 
 - Die Rückfrage (PR #149) steckt in Build 96 (`02701c2`), siehe dort. „Was testen“ von Build 96 wurde am 23.12. um die Löschschritte ergänzt und zurückgelesen.
+
+## Build 99 macOS – Agenten-Büro, zweite Abnahmerunde (7BBD6482, f-b0930e90), hochgeladen
+
+- Ersetzt Build 98. Mac 0.1.1 (99) aus `fdd5353` (PR #162), 23.12.2026 19:02 nach grünem Upload-Tor hochgeladen: Build-ID `cbf4638a-a8ee-47d1-a2d7-4b5c327a17bd`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) gesetzt. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-99.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Mac.
+
+## Build 98 macOS – Agenten-Büro nach der Abnahme (7BBD6482, f-b0930e90), hochgeladen
+
+- Ersetzt Build 97. Mac 0.1.1 (98) aus `10b2e23` (PR #162), 23.12.2026 15:57 nach grünem Upload-Tor hochgeladen: Build-ID `3ad407bd-4e99-431b-bf40-93b911b6f487`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) per `asc` gelesen und gleich der Datei. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-98.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Gerät, Live-Server.
+
+## Build 97 macOS – Agenten-Büro (7BBD6482, f-b0930e90), hochgeladen
+
+- Mac 0.1.1 (97) aus `7494fdc` (PR #162) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein iOS-Build (Funktion gibt es nur am Mac).
+- 23.12.2026 13:04 nach grünem Upload-Tor hochgeladen: Build-ID `ba28df14-cca3-4cd4-9696-18354122f54e`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) per `asc` gelesen und gleich der Datei. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-97.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Gerät, Live-Server.
 
 ## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS hochgeladen, Mac offen
 
