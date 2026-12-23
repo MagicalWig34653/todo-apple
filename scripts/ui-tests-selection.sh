@@ -37,7 +37,7 @@ fi
 mkdir -p "$out/bilder" "$out/tests"
 
 xcodegen generate >/dev/null
-sim="$(xcrun simctl create "todo-selection-$$" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
+sim="$(xcrun simctl create "todo-selection-$$" "iPhone 18 Pro" "${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}")"
 status=0
 only=(); for t in ${TODO_SELECTION_ONLY:-SelectionPendingTests}; do only+=("-only-testing:Todo-iOS-UITests/$t"); done
 for look in ${TODO_SELECTION_LOOKS:-hell dunkel}; do

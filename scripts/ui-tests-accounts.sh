@@ -64,7 +64,7 @@ for look in ${TODO_ACCOUNTS_LOOKS:-hell dunkel}; do
   sleep 1
   kill -0 "$proxy_pid" 2>/dev/null || die "proxy exited"
   # A fresh simulator per look: the notification permission and the keychain are part of what is tested.
-  sim="$(xcrun simctl create "todo-accounts-$$-$look" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
+  sim="$(xcrun simctl create "todo-accounts-$$-$look" "iPhone 18 Pro" "${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}")"
   # The look is the system appearance of the simulator (the app follows it, also after its own reset on sign-out).
   xcrun simctl boot "$sim" >/dev/null 2>&1 || true
   xcrun simctl ui "$sim" appearance "$([[ $look == dunkel ]] && echo dark || echo light)"

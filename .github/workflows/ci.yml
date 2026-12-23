@@ -1,0 +1,183 @@
+name: CI
+
+# Full test suite and builds of every Apple target on GitHub's Macs, unsigned and without any secret, so runs from fork
+# pull requests are safe. The backend the apps are tested against is built from the public repository next door.
+# At most 5 macOS jobs run at a time (the account limit of GitHub-hosted runners).
+on:
+  push:
+    branches: ['**']
+    paths-ignore: ['docs/**', 'design/**', '*.md']
+  pull_request:
+    paths-ignore: ['docs/**', 'design/**', '*.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  HOMEBREW_NO_AUTO_UPDATE: 1
+
+jobs:
+  backend:
+    name: Backend (test server)
+    # Own branches are covered by their push run; pull_request only for forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          repository: MagicalWig34653/todo
+          path: server
+          persist-credentials: false
+      - name: Server revision
+        id: server
+        run: echo "sha=$(git -C server rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        id: cache
+        with:
+          path: server-bin
+          key: server-${{ runner.os }}-xcode27-${{ steps.server.outputs.sha }}
+      - name: Build the server
+        if: steps.cache.outputs.cache-hit != 'true'
+        working-directory: server
+        run: |
+          swift build --product App
+          bin="$(swift build --show-bin-path)"
+          mkdir -p ../server-bin
+          cp "$bin/App" ../server-bin/
+          find "$bin" -maxdepth 1 -name '*.bundle' -exec cp -R {} ../server-bin/ \;
+      - name: Pack
+        run: tar -czf server-bin.tgz server-bin
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: server-bin
+          path: server-bin.tgz
+          retention-days: 1
+
+  checks:
+    name: Core, runner, Mac and builds
+    needs: backend
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: server-bin
+      - name: Toolchain
+        run: |
+          tar -xzf server-bin.tgz
+          echo "TODO_BACKEND_BIN=$PWD/server-bin/App" >> "$GITHUB_ENV"
+          xcodebuild -version
+          xcrun simctl list runtimes
+          brew install xcodegen
+      # For AssistantSafeModeTests: the real CLI against a local stand-in API, no login and no cost.
+      - name: Claude CLI
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.346
+          echo "TODO_RUNNER_CLAUDE=$(command -v claude)" >> "$GITHUB_ENV"
+      - name: Server checkout (contract fixtures)
+        run: git clone --depth 1 https://github.com/MagicalWig34653/todo.git "$RUNNER_TEMP/server"
+      - name: TodoCore tests
+        if: ${{ !cancelled() }}
+        env:
+          TODO_MAIN_REPO: ${{ runner.temp }}/server
+        run: swift test --package-path TodoCore
+      - name: TodoRunner tests
+        if: ${{ !cancelled() }}
+        run: swift test --package-path TodoRunner
+      - name: Tests against a real backend
+        if: ${{ !cancelled() }}
+        run: scripts/ci-live-tests.sh
+      - name: Script self-tests
+        if: ${{ !cancelled() }}
+        run: |
+          scripts/build-number-selftest.sh
+          scripts/ui-tests-selftest.sh
+      - name: Mac app tests
+        if: ${{ !cancelled() }}
+        run: |
+          xcodegen generate
+          xcodebuild test -project Todo.xcodeproj -scheme Todo-macOS -destination 'platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/dd-mac" -collect-test-diagnostics never CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS= DEVELOPMENT_TEAM=
+      - name: Build iPhone, iPad and Watch (unsigned)
+        if: ${{ !cancelled() }}
+        run: |
+          xcodegen generate
+          for target in "Todo-iOS:iOS Simulator" "Todo-watchOS:watchOS Simulator"; do
+            xcodebuild build -project Todo.xcodeproj -scheme "${target%%:*}" -destination "generic/platform=${target#*:}" \
+              -derivedDataPath "$RUNNER_TEMP/dd-${target%%:*}" CODE_SIGNING_ALLOWED=NO
+          done
+      - name: Mac window end-to-end (off-screen)
+        if: ${{ !cancelled() }}
+        env:
+          TODO_MAIN_REPO: ${{ runner.temp }}/main-repo
+          TODO_WINDOW_OUT: ${{ runner.temp }}/mac-window
+        run: |
+          # The script looks for the server binary at <main repo>/.build/debug/App.
+          mkdir -p "$TODO_MAIN_REPO/.build/debug" && cp -R server-bin/. "$TODO_MAIN_REPO/.build/debug/"
+          xcodebuild build -project Todo.xcodeproj -scheme Todo-macOS -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/dd-e2e" \
+            TODO_BUNDLE_ID_PREFIX=de.linolaske.todo.cie2e ENABLE_APP_SANDBOX=NO CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual \
+            PROVISIONING_PROFILE_SPECIFIER= CODE_SIGN_ENTITLEMENTS= DEVELOPMENT_TEAM=
+          app="$(find "$RUNNER_TEMP/dd-e2e/Build/Products/Debug" -maxdepth 1 -name '*.app' | head -1)"
+          scripts/mac-window-e2e.sh "$app/Contents/MacOS/$(basename "$app" .app)"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: mac-window
+          path: ${{ runner.temp }}/mac-window
+          if-no-files-found: ignore
+          retention-days: 3
+
+  ui:
+    name: iPhone UI tests (${{ matrix.shard }})
+    needs: backend
+    runs-on: xcode-27
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [default-1, default-2, seeded, per-method]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: server-bin
+      - name: Toolchain
+        run: |
+          tar -xzf server-bin.tgz
+          echo "TODO_BACKEND_BIN=$PWD/server-bin/App" >> "$GITHUB_ENV"
+          runtime="$(xcrun simctl list runtimes -j | python3 -I -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(max(r, key=lambda x: [int(p) for p in x["version"].split(".")])["identifier"])')"
+          echo "TODO_UITEST_RUNTIME=$runtime" >> "$GITHUB_ENV"
+          echo "$runtime"
+          brew install xcodegen
+      - name: Runner binary (assistant tests)
+        if: matrix.shard == 'per-method'
+        run: |
+          swift build --package-path TodoRunner
+          echo "TODO_UITEST_RUNNER_BIN=$(swift build --package-path TodoRunner --show-bin-path)/todo-runner" >> "$GITHUB_ENV"
+      - name: UI tests
+        env:
+          CI_UI_OUT: ${{ runner.temp }}/ui
+        run: scripts/ci-ui-tests.py ${{ matrix.shard }}
+      - name: Keep logs and result bundles of failed runs
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ui-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/ui/**/*.log
+            ${{ runner.temp }}/ui/**/result.xcresult
+          if-no-files-found: ignore
+          retention-days: 3
