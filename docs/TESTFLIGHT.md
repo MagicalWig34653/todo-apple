@@ -7,9 +7,9 @@ Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO
 - 0.1.1 (95) aus `e030667` archiviert (`/private/tmp/todolino-tf-delete95`): `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
 - Upload wartet auf die Bildsichtung des Brain; dann `runtime/nachweise/todolino-apple-loeschen/upload-befehl-95.sh`, Gruppe „intern“, extern zuweisbar, „Was testen“ per `asc` setzen und zurücklesen.
 
-## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS hochgeladen, Mac offen
+## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS und macOS hochgeladen
 
-Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und gelesen. Mac: Archiv und Upload offen (`runtime/nachweise/todolino-apple-96/upload-befehl.sh`).
+Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und gelesen. Mac: Upload am 23.12.2026 über das Upload-Tor, Build-ID `73b532a7-0745-43f6-adf8-2055030463e0`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und wortgleich gelesen.
 
 ## Build 94 – Fälligkeits-Vorwahlen (1EFDA6B6), überholt, nicht hochladen
 
