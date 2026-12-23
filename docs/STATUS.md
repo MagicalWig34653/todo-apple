@@ -10,6 +10,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Offen: andere Dateiarten (Server), Mac-Erweiterung.
 - Nachtrag: UI-Tests 3/3 grün, Mac-Bau grün, PR #163 (CI grün). Bilder: `docs/screenshots/share-menu-2ED1127F/`.
 - **TestFlight blockiert:** Build 97 ist reserviert, das Archiv scheitert an der fehlenden App-Gruppe (siehe `docs/entscheidungen.md`). Nächster Schritt: Gruppe im Entwicklerkonto anlegen, dann `TODO_BUILD_NUMBER=97 scripts/testflight-archive.sh`, Upload-Tor, PR #163 mergen.
+- **Vor dem Mergen:** `LogoutUnsentUITests` erneut laufen lassen. Am 23.12. 13:40 (Last sehr hoch) war `testNothingUnsentSignsOutAtOnce` rot (nach „Abmelden“ kein Anmeldebild), der zweite Test grün. Ursache offen; ob `main` denselben Fehler hat, ist nicht geprüft. Die Wiederholung bekam bis 16:35 keinen Rechenplatz.
 
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 
