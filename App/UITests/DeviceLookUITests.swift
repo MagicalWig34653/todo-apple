@@ -102,6 +102,28 @@ final class DeviceLookUITests: XCTestCase {
         try await Task.sleep(for: .seconds(2))
     }
 
+    /// The recording key in alarm red with its white glyph, light and dark (the simulator has no microphone).
+    func testRecordingKeyColours() async throws {
+        for (look, name) in [("/appearance/light", "30-recording-light"), ("/appearance/dark", "31-recording-dark")] {
+            try await helper(look)
+            app = XCUIApplication()
+            app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+            app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+            app.launchEnvironment["TODO_DEBUG_SELECT"] = "brain"
+            app.launchEnvironment["TODO_DEBUG_VOICE_FILE"] =
+                URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "Fixtures/voice-sample.m4a").path
+            app.launchEnvironment["TODO_DEBUG_VOICE_MUTE"] = "1"
+            app.launchEnvironment["TODO_DEBUG_VOICE_CONSENT"] = "granted"
+            app.launchEnvironment["TODO_DEBUG_VOICE_AUTOSTART"] = "1"
+            app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", "system"]
+            app.launch()
+            XCTAssertTrue(app.descendants(matching: .any)["brain.recording"].firstMatch.waitForExistence(timeout: 25), "recording")
+            try await attach(name)
+            app.terminate()
+        }
+        try await helper("/appearance/light")
+    }
+
     /// Page titles in the dot font at the largest text size and with "Bold Text": a long name with Latin extended letters
     /// and a colon wraps and stays readable.
     func testTitlesAtTheLargestAndBoldText() async throws {
