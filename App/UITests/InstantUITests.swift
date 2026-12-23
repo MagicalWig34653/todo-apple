@@ -108,6 +108,7 @@ final class InstantUITests: XCTestCase {
                     // Rows are built as they come on screen, so scroll there; the scrolling counts into the picture time.
                     reveal(file)
                     XCTAssertTrue(file.exists && file.isHittable, "\(name): the first picture row")
+                    app.swipeUp(velocity: .slow)  // a screen full of rows, not only the first one
                     // All pictures on screen: wait until no more magenta appears for longer than one more download takes.
                     var most = 0, completeAfter = 0.0, lastRise = Date()
                     while Date().timeIntervalSince(lastRise) < 2 * delay + 2, Date().timeIntervalSince(start) < 90 {
