@@ -2,11 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
-## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394), Stand 16:25
+## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394), Stand 16:45
 
 - Neue Werte im Asset-Katalog (`display-p3`), neues `StatusAlarm` für gefüllte rote Flächen und Punkte (`Color.asDot`), rote Schrift in `DueOverdue`. Werte, Regeln und gemeldete Kontraste: `docs/entscheidungen.md`. Gilt durch den gemeinsamen Katalog auch für iPad und Mac.
 - iPhone-Durchlauf grün (`DeviceLookUITests.testCheckOffTalkKeyAndTabBar`), Bilder vorher/nachher in `orchestrator/runtime/nachweise/f-9db01394/bilder/`. Toddler-Katalog: design-languages `09289d8`, gepusht.
-- Offen: siehe `docs/ARBEITSPLAN.md`. TestFlight-Buildnummer ab 98 (97 ist als Mac-Build vergeben).
+- Offen: siehe `docs/ARBEITSPLAN.md`. TestFlight: Build 99 reserviert (nur iOS; 97/98 anderweitig vergeben), Upload erst nach Bildsichtung durch das Brain: `orchestrator/runtime/nachweise/f-9db01394/upload-befehl.sh`. Aufnahme-Bilder hell/dunkel: UI-Test `testRecordingKeyColours` grün.
 
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 

@@ -14,8 +14,9 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 ## 23.12.2026 Karte B381F508: Toddler-Farben mit Display P3
 
 - [x] Farbwerte, Code, Test, Toddler-Katalog
-- [ ] Mac-Test und iPhone-Durchlauf mit Bildern (hell, dunkel), dann Push
-- [ ] TestFlight mit „Was testen“
+- [x] Mac-Test (6/6) und iPhone-Durchlauf mit Bildern (hell, dunkel, Aufnahme), Push
+- [ ] TestFlight Build 99 (nur iOS): Brain sieht Bilder, dann `orchestrator/runtime/nachweise/f-9db01394/upload-befehl.sh`
+- [ ] Linos Entscheidung zum hellen Grün (Kontrast 3,9 / 3,6 statt 4,5)
 
 ## 05.12.2026 Karte 1B8D2CE0: App im Aufbau wie die PWA
 - [x] Konzept und PDF `design/app-wie-pwa/`.
