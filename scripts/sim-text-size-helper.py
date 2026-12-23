@@ -49,6 +49,11 @@ class Handler(BaseHTTPRequestHandler):
                     time.sleep(gap)
         elif kind == "appearance" and re.fullmatch(r"light|dark", rest):
             ok = simctl("appearance", rest)
+        elif kind == "bold_text" and rest in {"on", "off"}:
+            # "Bold Text" has no `simctl ui` option; apps launched afterwards read this setting.
+            ok = subprocess.run(["xcrun", "simctl", "spawn", udid, "defaults", "write", "com.apple.Accessibility",
+                                 "EnhancedTextLegibilityEnabled", "-bool", "YES" if rest == "on" else "NO"],
+                                capture_output=True).returncode == 0
         elif kind == "shot" and shots and re.fullmatch(r"[A-Za-z0-9_.-]+", rest):
             ok = subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", f"{shots}/{rest}.png"], capture_output=True).returncode == 0
         self.send_response(200 if ok else 400)

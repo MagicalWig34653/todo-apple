@@ -216,14 +216,9 @@ public struct CallKitLedger: Equatable, Sendable {
     }
 
     /// `CXAnswerCallAction`. "answered" goes to the server only once the conversation runs (`conversationStarted`):
-    /// the brain writes its matter as text for every call nobody talked in (missed). Without a conversation
-    /// (`canConverse` false) the call ends at once and the app shows it with its reason (Abnahme f-e98633bf B1).
-    public mutating func answer(_ uuid: UUID, canConverse: Bool) -> [CallKitEffect]? {
+    /// the brain writes its matter as text for every call nobody talked in (missed, `conversationEnded`).
+    public mutating func answer(_ uuid: UUID) -> [CallKitEffect]? {
         guard let call = calls[uuid], call.phase == .ringing, let callID = call.callID else { return nil }
-        guard canConverse else {
-            calls[uuid] = nil
-            return [.reportOutcome(callID: callID, .missed), .reportEnded(call: uuid, reason: .remoteEnded), .showCall(callID: callID)]
-        }
         calls[uuid]?.phase = .connecting
         return [.startConversation(call: uuid, callID: callID)]
     }
@@ -245,12 +240,10 @@ public struct CallKitLedger: Equatable, Sendable {
         return [.reportEnded(call: uuid, reason: .unanswered)] + (call.callID.map { [.reportOutcome(callID: $0, .missed)] } ?? [])
     }
 
-    /// Tapping a brain call in the Phone app's recents, or Siri. nil for a foreign handle or while a call runs. Without a
-    /// conversation no CallKit call starts (it could only fail): the app shows the latest call instead.
-    public mutating func callback(handle: String?, call uuid: UUID, canConverse: Bool) -> [CallKitEffect]? {
+    /// Tapping a brain call in the Phone app's recents, or Siri. nil for a foreign handle or while a call runs.
+    public mutating func callback(handle: String?, call uuid: UUID) -> [CallKitEffect]? {
         let ours = CallProviderSettings.standard.handle
         guard let handle, handle.caseInsensitiveCompare(ours) == .orderedSame, !isBusy else { return nil }
-        guard canConverse else { return [.showCall(callID: nil)] }
         calls[uuid] = Call(callID: nil, callerName: VoIPCallPayload.defaultCallerName, outgoing: true, phase: .dialing)
         return [.requestStart(call: uuid, handle: ours)]
     }

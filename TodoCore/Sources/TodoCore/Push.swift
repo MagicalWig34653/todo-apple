@@ -262,12 +262,20 @@ public enum PushLink: Equatable, Sendable {
     case assistant(conversationID: UUID?, subjectID: UUID?)
     /// `todolino://frage/<id>` from outside (`QuestionLink`): only the question is known, the app looks up its card.
     case question(id: UUID)
+    /// Chat notification (card 14B4D9C5): the chat tab of that project.
+    case projectChat(UUID)
+    /// A deploy waiting for approval (card 5BD05C0D): that plan, opened in the deploy sheet of its project.
+    case deployPlan(planID: UUID, projectID: UUID)
+    /// A role request on "Für dich" (card 7BB1167B): the notification names the request and its project.
+    case roleAsk(requestID: UUID?, projectID: UUID?)
 }
 
 /// What to bring up on an opened card; nil = the open question or pending review, whichever the id (older server) names.
 public enum CardFocus: Equatable, Hashable, Sendable {
     case question(UUID?)
     case review(UUID?)
+    /// The chat of the card (agent office).
+    case chat
 }
 
 /// The top-level `userInfo` fields the server sends plus `aps.category`, `aps.badge`, `aps.thread-id`.
@@ -286,8 +294,8 @@ extension PushLink {
     public var requiredProjectID: UUID? {
         switch self {
         case .task(_, let projectID), .commandCenter(_, let projectID), .card(_, let projectID, _): projectID
-        case .project(let id): id
-        case .forYou, .assistant, .question: nil
+        case .project(let id), .projectChat(let id), .deployPlan(_, let id): id
+        case .forYou, .assistant, .question, .roleAsk: nil
         }
     }
 
@@ -310,6 +318,8 @@ public struct PushPayload: Equatable, Sendable {
         case dailyBrief = "daily_brief"
         /// Chat 10b: answer, access request or its decision.
         case assistant
+        /// Chat message in a project (card 14B4D9C5): opens the project chat.
+        case chat
     }
 
     public let kind: Kind?
@@ -340,8 +350,14 @@ public struct PushPayload: Equatable, Sendable {
 
     /// Default tap destination. `test` and unknown kinds open nothing.
     public var link: PushLink? {
+        // Comes as `kind: comment` without a task, so apps that do not know it open the project.
+        if category == PushIdentifiers.roleRequest { return .roleAsk(requestID: subjectID, projectID: projectID) }
         switch kind {
         case .reminder, .comment:
+            // The deploy push and its reminder (push.yaml 1.7.0): no task, `subjectID` is the plan.
+            if category == PushIdentifiers.deploy, taskID == nil, let projectID, let subjectID {
+                return .deployPlan(planID: subjectID, projectID: projectID)
+            }
             if let taskID { return .task(taskID: taskID, projectID: projectID) }
             return projectID.map(PushLink.project)
         case .actionRequest:
@@ -357,6 +373,9 @@ public struct PushPayload: Equatable, Sendable {
             return .commandCenter(taskID: nil, projectID: nil)
         case .assistant:
             return .assistant(conversationID: threadID.flatMap { UUID(uuidString: $0) }, subjectID: subjectID)
+        case .chat:
+            // Without a project there is no chat to open: "Für dich" is the fallback, never a tap that does nothing.
+            return projectID.map(PushLink.projectChat) ?? .forYou(requestID: nil)
         case .test, nil:
             return nil
         }
@@ -373,6 +392,8 @@ public enum PushIdentifiers {
     public static let dailyBrief = "TODO_DAILY_BRIEF"
     public static let assignment = "TODO_ASSIGNMENT"
     public static let assistant = "TODO_ASSISTANT"
+    public static let deploy = "TODO_DEPLOY"
+    public static let roleRequest = "TODO_ROLE_REQUEST"
     public static let actionDone = "TODO_DONE"
     public static let actionSnooze = "TODO_SNOOZE"
     public static let actionAnswer = "TODO_ANSWER"
@@ -429,6 +450,7 @@ public enum PushGrouping {
         case PushIdentifiers.dailyBrief: "push.summary.dailyBrief"
         case PushIdentifiers.assignment: "push.summary.assignments"
         case PushIdentifiers.assistant: "push.summary.assistant"
+        case PushIdentifiers.roleRequest: "push.summary.roleRequests"
         default: nil
         }
     }

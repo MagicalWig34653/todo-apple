@@ -16,6 +16,18 @@ public enum RunnerServerError: Error, Equatable, Sendable {
     case transport(String)
     case invalidResponse
 
+    /// The one place an unsuccessful HTTP status becomes an error (REST runner and voice runner).
+    init(status: Int, reason: String) {
+        switch status {
+        case 400: self = .badRequest(reason)
+        case 401: self = .unauthorized
+        case 404: self = .notFound
+        case 409: self = .conflict(reason)
+        case 410: self = .gone(reason)
+        default: self = .http(status, reason)
+        }
+    }
+
     /// The caller no longer owns the run; it must stop publishing for it.
     public var isOwnershipLoss: Bool {
         switch self { case .conflict, .gone: true; default: false }
@@ -101,14 +113,7 @@ public struct URLSessionRunnerServer: RunnerServer {
         guard let http = response as? HTTPURLResponse else { throw RunnerServerError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let reason = (try? JSONDecoder().decode(Failure.self, from: data))?.reason ?? ""
-            switch http.statusCode {
-            case 400: throw RunnerServerError.badRequest(reason)
-            case 401: throw RunnerServerError.unauthorized
-            case 404: throw RunnerServerError.notFound
-            case 409: throw RunnerServerError.conflict(reason)
-            case 410: throw RunnerServerError.gone(reason)
-            default: throw RunnerServerError.http(http.statusCode, reason)
-            }
+            throw RunnerServerError(status: http.statusCode, reason: reason)
         }
         do { return try makeDecoder().decode(R.self, from: data) }
         catch { throw RunnerServerError.invalidResponse }

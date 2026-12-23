@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftUI
 import TodoCore
 
 enum SidebarItem: Hashable {
@@ -30,6 +31,20 @@ private final class SessionFence: @unchecked Sendable {
     }
 }
 
+/// One chat conversation of a project: `key` as the server names it (`project`, `task:<id>`).
+struct ChatConversationRequest: Equatable {
+    let projectID: UUID
+    let key: String
+}
+
+/// The window a sign-out was asked for in; the question appears there.
+enum LogoutSurface { case main, settings }
+
+struct LogoutPrompt: Equatable {
+    let unsent: Int
+    let surface: LogoutSurface
+}
+
 @MainActor @Observable
 final class AppModel {
     enum Phase { case launching, signedOut, signedIn }
@@ -46,9 +61,22 @@ final class AppModel {
     var errorDetail: String?
     /// Restricted bearer from a redeemed recovery code (memory only; valid for minutes).
     var recoveryToken: RecoveryToken?
+    /// Set while the person has to decide whether to sign out although changes are still unsent.
+    var logoutPrompt: LogoutPrompt?
     /// Host of the configured server, used in error texts.
     var serverHost: String { URL(string: serverURL)?.host ?? serverURL }
     var busy = false
+    /// Remembered server answers of the signed-in account (`AppModel+Instant`).
+    @ObservationIgnored var cache: ResponseCache?
+    /// Questions, reviews and requests the person has dealt with, hidden in every list.
+    var settled: Set<String> = []
+    /// When an item was dealt with in this run (see `reconcile`).
+    @ObservationIgnored var settledAt: [String: Date] = [:]
+    /// The command-center screens of this session, already decoded.
+    @ObservationIgnored var commandSnapshots: [CommandCenterOptions: CommandSnapshot] = [:]
+    /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
+    var sentAnswers: [UUID: String] = [:]
+    var sentDecisions: [UUID: ReviewDecision] = [:]
     /// Changes whenever a session starts or ends (sign-in, sign-out, other server). Work that belongs to the previous
     /// value is thrown away; `client` hands out clients that are bound to it.
     var sessionGeneration = UUID() { didSet { fence.current = sessionGeneration } }
@@ -95,10 +123,18 @@ final class AppModel {
     var newProjectRequests = 0
     /// Detail navigation path (task details pushed on the detail stack).
     var path: [TodoTask] = []
+    /// Cards behind a `#` reference that this account may not read ("Karte ohne Zugriff"); asked once per card and session.
+    private(set) var deniedCards: Set<UUID> = []
+    @ObservationIgnored private var checkedCards: Set<UUID> = []
+    /// VoiceOver announcement of new chat messages; tests replace it to read what was said.
+    @ObservationIgnored var announce: @MainActor (String) -> Void = { AccessibilityNotification.Announcement($0).post() }
     /// Assistant of this session (`AssistantModel`).
     var assistant = AssistantModel()
     /// Project whose chat should show ("Zum Projekt-Chat"); the project page takes it and clears it.
     var projectChatRequest: UUID?
+    /// The conversation itself (not the list) that should open: a tapped chat notification or "Gespräch öffnen" on "Für dich".
+    /// `ProjectChatView` takes it and clears it.
+    var chatConversationRequest: ChatConversationRequest?
     /// Calls from the brain and the card after a call without a conversation (card 20B90D05, iPhone).
     let callLog = CallLog()
     /// True while the open task is shown as a sheet (compact width, iPad accessibility text sizes), false for the inspector.
@@ -115,9 +151,14 @@ final class AppModel {
     /// Confirmation request a tapped push notification wants to bring up in "Für dich"; the feed scrolls to its card and
     /// clears this once the request was found, or after a refresh without it (`FeedView.resolveConfirmationFocus`).
     var confirmationFocus: UUID?
+    /// A tapped role request notification (card 7BB1167B), until "Für dich" has found the request.
+    var roleAskFocus: RoleAskFocus?
     /// The question or review a tapped push wants to see on its card; cleared when that card is closed.
     struct CardFocusRequest: Equatable { let taskID: UUID; let focus: CardFocus }
     var cardFocus: CardFocusRequest?
+    /// A tapped deploy notification: the project page of `projectID` opens its deploy sheet on that plan.
+    struct DeployPlanRequest: Equatable { let planID: UUID; let projectID: UUID }
+    var deployPlanRequest: DeployPlanRequest?
     /// Roles and assignable people per project; a new one per session.
     var directory = AssigneeDirectory()
     /// Filter of each project overview; kept while the app runs, dropped with the session.
@@ -127,6 +168,7 @@ final class AppModel {
     @ObservationIgnored var initialDataLoaded = false
     #if DEBUG
     @ObservationIgnored var debugLinks = 0 // links handed over by the system, for scripts/mac-link-handover.sh
+    @ObservationIgnored var debugOpenedConversation: UUID? // project whose chat a tap opened, for scripts/mac-push-e2e.sh
     #endif
     @ObservationIgnored var pushLinkRefreshing = false
     var today: [PlanningTask] = []
@@ -139,7 +181,10 @@ final class AppModel {
     var noticeKey: String?
     /// Account appearance (`/v1/me/preferences`, shared with the PWA); cached on the device so the app starts in it.
     var colorScheme: ColorSchemeChoice = ColorSchemeChoice(rawValue: UserDefaults.standard.string(forKey: "appearance.colorScheme") ?? "") ?? .system {
-        didSet { UserDefaults.standard.set(colorScheme.rawValue, forKey: "appearance.colorScheme") }
+        didSet {
+            UserDefaults.standard.set(colorScheme.rawValue, forKey: "appearance.colorScheme")
+            Tone.shared.cream = colorScheme == .cream
+        }
     }
 
     // Sync (local store + background sync; REST fallback if the server has no usable sync feed)
@@ -202,7 +247,7 @@ final class AppModel {
             if ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil,
                initialURL.map({ ServerIdentity.origin($0) }) == ServerIdentity.origin(url) { return debugStore }
             #endif
-            return KeychainTokenStore(account: ServerIdentity.origin(url))
+            return SessionStores.forServer(ServerIdentity.origin(url))
         }
         fence.current = sessionGeneration
     }
@@ -215,7 +260,9 @@ final class AppModel {
     var client: APIClient? {
         guard signOutsRunning == 0, let client = unboundClient else { return nil }
         let generation = sessionGeneration, fence = fence
-        return client.bound { fence.current == generation }
+        var bound = client.bound { fence.current == generation }
+        if phase == .signedIn { bound.cache = cache }
+        return bound
     }
 
     private var unboundClient: APIClient? {
@@ -230,7 +277,8 @@ final class AppModel {
     }()
 
     /// Last signed-in account, so a launch without network can still open the local store.
-    private var cachedUser: User? {
+    /// Also read by an answered call before the session is open (card 6135A4BD).
+    private(set) var cachedUser: User? {
         get { UserDefaults.standard.data(forKey: "cachedUser." + serverURL).flatMap { try? JSONDecoder().decode(User.self, from: $0) } }
         set { UserDefaults.standard.set(newValue.flatMap { try? JSONEncoder().encode($0) }, forKey: "cachedUser." + serverURL) }
     }
@@ -241,7 +289,6 @@ final class AppModel {
     }
 
     var tree: [ProjectNode] { ProjectTree.build(projects) }
-    var visibleTasks: [TodoTask] { tasks.filter { $0.projectID == selectedProjectID } }
 
     func start() async {
         PushCoordinator.shared.model = self
@@ -338,6 +385,7 @@ final class AppModel {
         UserDefaults.standard.set(identity, forKey: Self.lastAccountKey)
         user = account
         cachedUser = account
+        openCache(for: account)
         phase = .signedIn
         await beginSync()
     }
@@ -424,6 +472,11 @@ final class AppModel {
         await run { try await $0.passwordLogin(username: username, password: password) }
     }
 
+    /// Sign-out asked for by the person (every "Abmelden"); session expiry goes to `logout(preservingLocalData:)`.
+    func requestLogout(from surface: LogoutSurface = .main) async {
+        if unsentChanges > 0 { logoutPrompt = LogoutPrompt(unsent: unsentChanges, surface: surface) } else { await logout() }
+    }
+
     /// `preservingLocalData`: the session expired; queue, cache and notifications stay for the same account signing in again.
     func logout(preservingLocalData: Bool = false) async {
         signOutsRunning += 1
@@ -435,11 +488,14 @@ final class AppModel {
     /// False if something else (another sign-out, a server change) took over meanwhile.
     private func endSession(preservingLocalData: Bool) async -> Bool {
         sessionGeneration = UUID()
+        logoutPrompt = nil
         let generation = sessionGeneration
         let logoutClient = unboundClient, logoutUserID = user?.id
         let oldMetaCacheURL = metaCacheURL
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
+        let oldCache = cache
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]
         await oldEngine?.invalidate()
         await oldOutbox?.invalidate()
         initialDataLoaded = false
@@ -449,6 +505,7 @@ final class AppModel {
             try? await oldEngine?.reset()
             try? await oldOutbox?.reset()
             if let url = oldMetaCacheURL { try? FileManager.default.removeItem(at: url) }
+            oldCache?.remove()
         }
         guard generation == sessionGeneration else { return false }
         metaCacheURL = nil
@@ -459,10 +516,10 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
-        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; attentionStale = false; runningCards = []; selection = nil
+        user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; deniedCards = []; checkedCards = []; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
-        assistant = AssistantModel(); projectChatRequest = nil
-        path = []; detailDrafts = [:]; confirmationFocus = nil; cardFocus = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
+        assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
+        path = []; detailDrafts = [:]; confirmationFocus = nil; roleAskFocus = nil; cardFocus = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut
@@ -479,8 +536,7 @@ final class AppModel {
         else { return nil }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // One database per server and account; a different account never sees another one's cache.
-        let server = serverURL.unicodeScalars.map { $0.properties.isAlphabetic || $0.properties.numericType != nil ? Character($0) : "_" }
-        return dir.appendingPathComponent("sync-\(String(server))-\(user.id.uuidString).sqlite").path
+        return dir.appendingPathComponent("sync-\(Self.fileSafe(serverURL))-\(user.id.uuidString).sqlite").path
     }
 
     /// Opens the local store, shows what is cached right away, then syncs and keeps syncing in the background.
@@ -510,6 +566,8 @@ final class AppModel {
         // A cache that already holds feed planning (contract 1.4.0) serves chips and due dates offline right away.
         metaFromFeed = !cached.planning.isEmpty
         publish(cached)
+        await showRemembered()
+        guard generation == sessionGeneration, self.engine === engine else { return }
         // A cached project is enough to open a tapped notification right away, also without network.
         openPendingPushLink()
         await syncNow()
@@ -517,6 +575,7 @@ final class AppModel {
         selectDefaultIfNeeded()
         initialDataLoaded = true
         openPendingPushLink()
+        Task { await preload() }
         syncLoop = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.syncInterval)
@@ -529,6 +588,7 @@ final class AppModel {
     func publish(_ snap: SyncSnapshot) {
         projects = snap.projects
         tasks = snap.tasks
+        overlayAgenda()
         columns = snap.columns
         pendingChanges = snap.pending
         conflict = snap.conflicts.first
@@ -848,6 +908,7 @@ final class AppModel {
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
         if let next { upNext = next }
+        overlayAgenda()
         upNextFailed = nextOutcome.failed(previous: upNextFailed)
         agendaLoaded = true
     }
@@ -858,9 +919,9 @@ final class AppModel {
     /// False until the first agenda load finished (lists show skeleton rows instead of an empty state).
     var agendaLoaded = false
 
-    /// Open questions and pending reviews across the account (badge on the command-center entry).
+    /// Open questions, pending reviews, role requests and waiting deploys across the account (badge on the command-center entry).
     var commandSummary: CommandSummary?
-    var attentionCount: Int { (commandSummary?.openQuestions ?? 0) + (commandSummary?.pendingReviews ?? 0) }
+    var attentionCount: Int { (commandSummary?.waitingForMe ?? 0) + waitingDeploys().count }
 
     /// The last review decision that can still be taken back (bar at the bottom while the server's undo window lasts).
     var reviewUndo: ReviewUndoOffer?
@@ -872,10 +933,19 @@ final class AppModel {
     /// Lage-Ampel of the watcher (bar on "Für dich" and in the sidebar).
     let systemStatus = SystemStatusModel()
 
-    /// "Für dich" as a whole: everything that waits, with the blocking questions among it.
+    /// Offline or a server error keeps the chip and asks again next time.
+    func checkCardAccess(_ id: UUID) async {
+        guard let client, checkedCards.insert(id).inserted else { return }
+        let generation = sessionGeneration
+        let answer = await client.mayReadCard(taskID: id)
+        guard generation == sessionGeneration else { return }
+        if answer == false { deniedCards.insert(id) } else if answer == nil { checkedCards.remove(id) }
+    }
+
+    /// "Für dich" as a whole: everything that waits, with the blocking questions among it, and the conversations with news.
     var attentionMark: AttentionMark {
         let blocking = commandSummary?.attentionByProject.values.reduce(0) { $0 + $1.blocking } ?? 0
-        return AttentionMark(count: attentionCount, blocking: min(blocking, attentionCount))
+        return .forYou(attention: attentionCount, blocking: blocking, unread: chatUnread)
     }
 
     /// The last reload of `commandSummary` failed: the sidebar marks may be out of date.
@@ -899,10 +969,8 @@ final class AppModel {
     func refreshCommandSummary() async {
         guard let client else { return }
         let generation = sessionGeneration
-        var options = CommandCenterOptions(view: .kanban)
-        options.laneLimit = 3; options.updatesLimit = 0
         do {
-            let center = try await client.commandCenter(options)
+            let center = try await client.commandCenter(Self.summaryOptions)
             guard generation == sessionGeneration else { return }
             commandSummary = center.summary
             attentionStale = false
@@ -1150,4 +1218,9 @@ final class AppModel {
         default: "error.generic"
         }
     }
+}
+
+struct RoleAskFocus: Equatable {
+    var requestID: UUID?
+    var projectID: UUID?
 }

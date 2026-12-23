@@ -21,14 +21,22 @@ struct AttentionBadges: View {
                     .background(Color.attentionBlocking, in: Capsule())
             }
             if mark.open > 0 {
-                part(mark.open, symbols: total ? [] : symbols)
-                    .foregroundStyle(Color.attentionQuiet)
-                    .overlay(Capsule(style: .circular).strokeBorder(Color.attentionQuiet, lineWidth: 1))
+                quiet(mark.open, symbols: total ? [] : symbols)
+            }
+            // Deploys have their own part; the total of "Für dich" counts them with the rest.
+            if mark.deploys > 0 {
+                quiet(mark.deploys, symbols: total ? [] : [WaitingDeploysSection.symbol])
             }
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: Self.words(mark, total: total)))
+    }
+
+    private func quiet(_ n: Int, symbols: [String]) -> some View {
+        part(n, symbols: symbols)
+            .foregroundStyle(Color.attentionQuiet)
+            .overlay(Capsule(style: .circular).strokeBorder(Color.attentionQuiet, lineWidth: 1))
     }
 
     private var symbols: [String] {
@@ -103,26 +111,30 @@ extension Color {
 #if os(iOS)
 /// SwiftUI draws every tab badge red; the colour per tab is only settable on the UIKit item. Text stays SwiftUI's.
 struct TabBadgeColors: UIViewRepresentable {
-    let blocking: Bool
+    /// Badge colour by tab index; tabs not named keep the system's.
+    let colors: [Int: Color]
+    var text: Color
     /// Changes whenever SwiftUI may have rebuilt the items.
     let refresh: String
-    let tabs: [Int]
 
     func makeUIView(context: Context) -> Probe { Probe() }
     func updateUIView(_ view: Probe, context: Context) {
-        view.color = UIColor(blocking ? Color.attentionBlocking : Color(rgb: AttentionPalette.quietFill))
-        view.tabs = tabs
+        view.colors = colors.mapValues { UIColor($0) }
+        view.text = UIColor(text)
         view.apply()
     }
 
     final class Probe: UIView {
-        var color = UIColor.systemRed
-        var tabs: [Int] = []
+        var colors: [Int: UIColor] = [:]
+        var text = UIColor.white
         override func didMoveToWindow() { super.didMoveToWindow(); apply() }
         func apply() {
             DispatchQueue.main.async { [weak self] in
                 guard let self, let root = window?.rootViewController, let items = Self.tabs(in: root)?.tabBar.items else { return }
-                for i in tabs where i < items.count { items[i].badgeColor = color }
+                for (i, color) in colors where i < items.count {
+                    items[i].badgeColor = color
+                    for state: UIControl.State in [.normal, .selected] { items[i].setBadgeTextAttributes([.foregroundColor: text], for: state) }
+                }
             }
         }
         private static func tabs(in c: UIViewController) -> UITabBarController? {

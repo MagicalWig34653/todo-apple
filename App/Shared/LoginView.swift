@@ -1,35 +1,6 @@
 import SwiftUI
 import TodoCore
 
-/// Logo mark: three nested rounded cards with a checkmark (the app icon motif), drawn in the brand color.
-struct LogoMark: View {
-    var size: CGFloat = 88
-
-    var body: some View {
-        let card = size * 0.62
-        let step = size * 0.13
-        let radius = size * 0.18
-        ZStack(alignment: .topLeading) {
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Color.brand.opacity(0.28)).frame(width: card, height: card)
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Color.brand.opacity(0.58)).frame(width: card, height: card).offset(x: step, y: step)
-            RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .fill(Color.brand).frame(width: card, height: card).offset(x: step * 2, y: step * 2)
-                .shadow(color: Color.brand.opacity(0.35), radius: size * 0.1, y: size * 0.04)
-                .overlay {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: card * 0.46, weight: .heavy))
-                        .foregroundStyle(Color.onBrand)
-                        .offset(x: step * 2, y: step * 2)
-                }
-        }
-        .frame(width: card + step * 2, height: card + step * 2, alignment: .topLeading)
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 private enum ConnectionState: Equatable {
     case unknown, checking, ok, failed
 }
@@ -113,8 +84,11 @@ struct LoginView: View {
 
     private var header: some View {
         VStack(spacing: Space.m) {
-            LogoMark(size: min(logoSize, LoginMetrics.logoMax))
-            Text("app.title").font(.system(.largeTitle, design: .rounded, weight: .bold))
+            Image("Logo")
+                .resizable()
+                .frame(width: min(logoSize, LoginMetrics.logoMax), height: min(logoSize, LoginMetrics.logoMax))
+                .accessibilityHidden(true)
+            Text("app.title").screenTitleStyle()
             Text("login.tagline").font(.body).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
         }
         .padding(.top, Space.xl)
@@ -186,7 +160,7 @@ struct LoginView: View {
         }
         .buttonStyle(.borderless)
         .font(.body.weight(.medium))
-        .tint(Color.brand)
+        .tint(.brandText)
         .controlSize(.large)
     }
 }
@@ -211,7 +185,7 @@ private struct ConnectionBadge: View {
         switch state {
         case .unknown: Circle().fill(Color.textSecondary.opacity(0.5)).scaledSquare(Space.s, relativeTo: .caption)
         case .checking: ProgressView().controlSize(.small)
-        case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.dueToday)
+        case .ok: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.statusDone)
         case .failed: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.dueOverdue)
         }
     }
@@ -347,7 +321,7 @@ private struct ServerSheet: View {
     @ViewBuilder private var statusView: some View {
         switch connection {
         case .ok:
-            Label("login.status.ok", systemImage: "checkmark.circle.fill").foregroundStyle(Color.dueToday).font(.subheadline.weight(.medium))
+            Label("login.status.ok", systemImage: "checkmark.circle.fill").foregroundStyle(Color.statusDone).font(.subheadline.weight(.medium))
         case .failed:
             ErrorBanner(key: model.errorKey ?? "error.network")
         case .checking:
@@ -489,7 +463,7 @@ private struct RecoverySheet: View {
                 }
             } else {
                 Label("recovery.accepted", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Color.dueToday).font(.subheadline.weight(.medium))
+                    .foregroundStyle(Color.statusDone).font(.subheadline.weight(.medium))
             }
             FieldRow(title: "recovery.passkeyName") {
                 TextField(accessible: "recovery.passkeyName", text: $passkeyName)

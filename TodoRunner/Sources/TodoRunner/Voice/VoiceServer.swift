@@ -93,14 +93,7 @@ public struct URLSessionVoiceServer: VoiceServer {
         guard let http = response as? HTTPURLResponse else { throw RunnerServerError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let reason = (try? JSONDecoder().decode(Failure.self, from: data))?.reason ?? ""
-            switch http.statusCode {
-            case 400: throw RunnerServerError.badRequest(reason)
-            case 401: throw RunnerServerError.unauthorized
-            case 404: throw RunnerServerError.notFound
-            case 409: throw RunnerServerError.conflict(reason)
-            case 410: throw RunnerServerError.gone(reason)
-            default: throw RunnerServerError.http(http.statusCode, reason)
-            }
+            throw RunnerServerError(status: http.statusCode, reason: reason)
         }
         return (data, http.statusCode)
     }

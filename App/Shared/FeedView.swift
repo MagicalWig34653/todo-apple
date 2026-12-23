@@ -13,7 +13,9 @@ struct FeedView: View {
     var showsSystemStatus = false
     @State private var model = FeedModel()
     @State private var forMe = ForMeModel()
+    @State private var roleAsks = RoleAskModel()
     @State private var shown: FeedImage?
+    @State private var openedDeploy: WaitingDeploy?
 
     /// Today's rows shown inline; the rest is one tap away in "Aufgaben".
     private static let todayLimit = 5
@@ -30,10 +32,12 @@ struct FeedView: View {
     /// With the today section below, due and overdue items would show twice; agent items (question, review, blocked) stay.
     private var needsYouItems: [FeedNeedsYou] {
         // What "Für mich" above already lists is not repeated here.
-        let needs = forMe.remaining(model.state.needsYou)
+        let needs = forMe.remaining(model.state.needsYou).filter { !app.isSettled($0.questionID) && !app.isSettled($0.reviewID) }
         guard showsAgentOverview else { return needs }
         return needs.filter { $0.kind != "due" && $0.kind != "overdue" }
     }
+
+    private var hasMessagesForYou: Bool { !(app.chatUnread?.forYou.isEmpty ?? true) }
 
     private var todayTasks: [TodoTask] {
         let overdue = meta.overdue.map(\.task)
@@ -43,26 +47,31 @@ struct FeedView: View {
 
     var body: some View {
         let today = showsAgentOverview ? todayTasks : []
+        let deploys = Self.debugPostsOnly ? [] : app.waitingDeploys()
         ScrollViewReader { proxy in
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.m) {
                 if showsSystemStatus { SystemStatusBar() }
                 if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
-                // "Nothing waits for you" would contradict the open confirmations right below it.
-                if !Self.debugPostsOnly, forMe.phase != .empty || model.decisionCards.isEmpty { ForMeSection(model: forMe) { await reload() } }
+                WaitingDeploysSection(items: deploys, opened: $openedDeploy)
+                // "Nothing waits for you" would contradict open confirmations or new messages right below it.
+                if !Self.debugPostsOnly, forMe.shownPhase(app) != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
+                    ForMeSection(model: forMe, roleAsks: roleAsks) { await reload() }
+                }
                 if showsAgentOverview { AgentOverviewCard() }
                 // Part of "Für mich"; on its own only where that section is not shown.
-                if !app.assistant.requests.isEmpty, forMe.phase == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
+                if !app.assistant.requests.isEmpty, forMe.shownPhase(app) == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
                 if model.unsupported {
                     EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)
                 } else if !model.state.loaded {
                     if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
                     else { SkeletonRows(count: 5) }
-                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty {
+                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && roleAsks.rows.isEmpty && !hasMessagesForYou && deploys.isEmpty {
                     EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
                 } else {
                     if !model.decisionCards.isEmpty, !Self.debugPostsOnly { confirmations }
                     if !needsYouItems.isEmpty, !Self.debugPostsOnly { needsYou }
+                    if !Self.debugPostsOnly { ChatForYouSection() }
                     if !today.isEmpty { todaySection(today) }
                     if !model.state.posts.isEmpty { posts }
                 }
@@ -80,12 +89,18 @@ struct FeedView: View {
             guard focus != nil else { return }
             Task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
         }
+        .onChange(of: app.roleAskFocus) { _, focus in
+            guard focus != nil else { return }
+            Task { await resolveRoleAskFocus(proxy) }
+        }
         .task(id: model.state.loaded) { resolveConfirmationFocus(proxy, refreshed: false) }
         // Start tab on iPhone: capture from here too, like the PWA's global "+" (it was the only main tab without it).
         .quickAdd()
         .navigationTitle("view.feed")
-        .refreshable { await reload() }
+        .refreshable { await reload(clearResults: true) }
+        .waitingDeploySheet($openedDeploy)
         .task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
+        .task { await resolveRoleAskFocus(proxy) }
         .task { if showsSystemStatus { await app.systemStatus.poll(app) } }
         .onChange(of: scenePhase) { _, phase in if phase == .active, showsAgentOverview { Task { await app.refreshCommandSummary() } } }
         .sheet(item: $shown) { image in
@@ -124,10 +139,25 @@ struct FeedView: View {
         }
     }
 
-    private func reload() async {
+    /// A tapped role request notification (`AppModel.roleAskFocus`): fetch the list, scroll to the request and outline it;
+    /// one that is not open any more gets a notice. Without a connection nothing is claimed.
+    private func resolveRoleAskFocus(_ proxy: ScrollViewProxy) async {
+        guard let focus = app.roleAskFocus, app.client != nil, await roleAsks.load(app), app.roleAskFocus == focus else { return }
+        app.roleAskFocus = nil
+        guard let ask = RoleAsk.tapped(in: roleAsks.pending, requestID: focus.requestID, projectID: focus.projectID) else {
+            app.noticeKey = "notice.roleAskGone"
+            return
+        }
+        roleAsks.highlighted = ask.id
+        try? await Task.sleep(for: .milliseconds(400)) // the card is laid out, and "Für mich" above has its height
+        withAnimation { proxy.scrollTo(ask.id, anchor: .center) }
+    }
+
+    private func reload(clearResults: Bool = false) async {
+        async let roles = roleAsks.load(app, clearResults: clearResults)
         async let mine: Void = forMe.load(app)
         async let assistant: Void = app.assistant.loadRequests(app)
-        guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant); return }
+        guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant, roles); return }
         async let feed: Void = model.load(app)
         async let summary: Void = app.refreshCommandSummary()
         async let agenda: Void = app.reloadAgenda()
@@ -145,7 +175,7 @@ struct FeedView: View {
                         Text("forYou.today.all")
                         Image(systemName: "chevron.right").font(.caption2.weight(.bold)).accessibilityHidden(true)
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brandText)
                     .tapTarget()
                 }
                 .buttonStyle(.plain)
@@ -310,7 +340,7 @@ struct AgentOverviewCard: View {
                             Text("forYou.openCommandCenter")
                             Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                         }
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brandText)
                     }
                     AdaptiveStack(spacing: Space.s) {
                         stat("running", count: summary.running, title: "cc.lane.running")
@@ -377,7 +407,7 @@ private struct RunningCardRow: View {
                     Spacer(minLength: Space.s)
                     Text(verbatim: "\(card.progress.percent) %").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Color.textSecondary)
                 }
-                ProgressView(value: Double(card.progress.percent), total: 100).tint(LanePresentation.color("running")).accessibilityHidden(true)
+                ProgressView(value: Double(card.progress.percent), total: 100).tint(.brand).accessibilityHidden(true)
                 if let note = card.latestUpdate?.text, !note.isEmpty {
                     MarkdownText(note).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(2).multilineTextAlignment(.leading)
                 }
@@ -399,8 +429,7 @@ private struct ActionStyle: ViewModifier {
     let primary: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if primary {
-            content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Color.brand)
-                .foregroundStyle(Color.onBrand)
+            content.buttonStyle(.primaryKey)
         } else {
             content.buttonStyle(AnswerChipStyle())
         }
@@ -476,7 +505,7 @@ private struct NeedsYouCard: View {
                     HStack(alignment: .bottom, spacing: Space.s) {
                         TextField(accessible: "cc.question.placeholder", text: $text, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...5)
                         Button { act(item.actions[0], text); text = "" } label: { Image(systemName: "paperplane.fill").tapTarget() }
-                            .buttonStyle(.borderedProminent).disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .buttonStyle(.primaryKey).disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .accessibilityLabel(Text("cc.question.send"))
                     }
                 } else {
@@ -506,6 +535,8 @@ private struct NeedsYouCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
+        // A typed answer that failed to send is in the field again.
+        .onAppear { if text.isEmpty, let id = item.questionID, let sent = app.sentAnswers[id], item.actions.first?.requiresInput == true { text = sent } }
         .alert(Text(verbatim: input?.label ?? ""), isPresented: Binding(get: { input != nil }, set: { if !$0 { input = nil } })) {
             TextField(accessible: "feed.note", text: $text)
             Button("save") { if let input { act(input, text) }; text = ""; input = nil }
@@ -574,7 +605,7 @@ private struct PostCard: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Button(action: open) {
                 HStack(alignment: .top, spacing: Space.s) {
-                    Image(systemName: symbol).font(.subheadline).foregroundStyle(Color.brand).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
+                    Image(systemName: symbol).font(.subheadline).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         (Text(verbatim: actor.isEmpty ? "" : actor + " ") + Text(title)).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                         if let text = post.text, !text.isEmpty { MarkdownText(text).font(.subheadline).multilineTextAlignment(.leading).lineLimit(3).truncationMode(.tail) }

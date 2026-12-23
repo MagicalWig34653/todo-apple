@@ -11,6 +11,10 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 23.12.2026 Karte 7BBD6482: Agenten-Büro in der Mac-App
+- [x] Ansicht, Tests, Bilder, PR #162 (noch nicht gemergt).
+- [x] TestFlight (Mac): Build 99 hochgeladen (nach der zweiten Abnahmerunde).
+
 ## 05.12.2026 Karte 1B8D2CE0: App im Aufbau wie die PWA
 - [x] Konzept und PDF `design/app-wie-pwa/`.
 - [ ] Linos Rückmeldung; vorher 65124E26 mergen.
@@ -138,3 +142,8 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 - Neues macOS-XCTest-Target muss vom Aufrufer mit XcodeGen erzeugt werden. Ungebundene alte Tokens nicht migriert: erneute Anmeldung nötig. Brain-Manifest zusätzlich, bestehende Sync-/Outbox-Pfade unverändert.
 - `.workspace.local.json` fehlt hier; Originaldatei verweist auf veraltete Documents-Pfade. Hauptrepo unter `~/Development/PhpstormProjects/todo` gelesen.
 - Keine bekannten verbleibenden Implementierungsbefunde aus 1–9; Kompilierung, Testausführung, Gerät/Keychain/Sandbox bleiben ausdrücklich offen. Alle beauftragten Änderungen einschließlich Bericht werden lokal committet. Nächster Schritt: Aufrufer führt Befehle im Bericht und betroffene Apple-Builds aus.
+
+## „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2, 16.12.2026)
+
+- [x] Abschnitt und „Gespräch öffnen“ (iPhone, iPad, Mac), Tests erst rot, dann grün.
+- [x] TestFlight-Build 71 mit „Was testen“ (16.12.2026).

@@ -54,7 +54,7 @@ struct ConfirmationCard: View {
             } else if step == .ask {
                 FlowLayout(spacing: Space.s) {
                     Button { step = .confirm } label: { Text("confirm.confirm") }
-                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.brand).modifier(ProminentLabelColor())
+                        .buttonStyle(.primaryKey)
                         .accessibilityIdentifier("confirm.confirm")
                     Button { decide(false) } label: { Text("confirm.reject") }
                         .buttonStyle(AnswerChipStyle())
@@ -97,7 +97,7 @@ struct ConfirmationCard: View {
             }
             FlowLayout(spacing: Space.s) {
                 Button(role: .destructive) { decide(true) } label: { Text(busy ? "confirm.busy" : "confirm.run") }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).modifier(ProminentLabelColor())
+                    .buttonStyle(.destructiveKey)
                     .disabled(!ready || busy)
                     .accessibilityIdentifier("confirm.run")
                 Button { step = .ask; typed = ""; ticked = false } label: { Text("confirm.cancel") }
@@ -223,7 +223,7 @@ struct BundleCard: View {
                     .multilineTextAlignment(.leading)
                 Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption2.weight(.bold)).accessibilityHidden(true)
             }
-            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+            .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brandText)
             .tapTarget()
         }
         .buttonStyle(.plain)
@@ -241,7 +241,7 @@ struct BundleCard: View {
                 } label: {
                     HStack(spacing: Space.s) {
                         Image(systemName: ticked ? "checkmark.square.fill" : "square")
-                            .font(.body).foregroundStyle(ticked ? Color.brand : Color.textSecondary)
+                            .font(.body).foregroundStyle(ticked ? Color.brandText : Color.textSecondary)
                             .scaledSquare(24).accessibilityHidden(true)
                         Text(verbatim: item.name).font(.subheadline)
                             .lineLimit(typeSize.isAccessibilitySize ? nil : 2).truncationMode(.middle)
@@ -276,7 +276,7 @@ struct BundleCard: View {
                 Button(role: .destructive) { decide(.confirm) } label: {
                     Text(verbatim: busy ? String(localized: "confirm.busy") : BundleRules.deleteButton(selection.ids.count).localized)
                 }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.dueOverdue).modifier(ProminentLabelColor())
+                    .buttonStyle(.destructiveKey)
                     .accessibilityIdentifier("bundle.delete")
                 Button { decide(.reject) } label: {
                     Text(verbatim: BundleRules.rejectButton(selected: selection.ids.count, total: selection.total).localized)

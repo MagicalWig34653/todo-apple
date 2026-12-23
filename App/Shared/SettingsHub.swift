@@ -17,6 +17,9 @@ import TodoCore
 /// One page of sections (no nested navigation), shared by the account screen on iPhone/iPad and the Mac settings window.
 @MainActor @Observable
 final class SettingsHubModel {
+    /// The window this hub lives in (the Mac has its own settings window).
+    @ObservationIgnored private let logoutSurface: LogoutSurface
+    init(logoutSurface: LogoutSurface = .main) { self.logoutSurface = logoutSurface }
     var passkeys: [PasskeyInfo] = []
     var sessions: [AccountSession] = []
     var connections: [Connection] = []
@@ -25,6 +28,15 @@ final class SettingsHubModel {
     var mandates: [BrainMandate] = []
     /// Card 209CC3F7: released internal deploy targets; nil for everybody who is no administrator.
     var deployAllowList: DeployAllowList?
+    /// Card 5EFACBBD: accounts with access to the assistant; nil for everybody who is no administrator and for
+    /// servers without the assistant.
+    var assistantAccounts: [AssistantAccount]?
+    /// Active accounts that can still be added.
+    var assistantCandidates: [AdminAccount] = []
+    var assistantAccountsFailed = false
+    var assistantAccountsLoading = false
+    /// What the last change did, shown next to the list.
+    var assistantNote: String?
     /// Open sheets of the groups sections (`ProjectGroupsSheets` on the host).
     var editingGroup: GroupTarget?
     var editingSelection: SelectionTarget?
@@ -38,6 +50,7 @@ final class SettingsHubModel {
 
     private func forget() {
         passkeys = []; sessions = []; connections = []; groups = []; mandates = []; deployAllowList = nil
+        assistantAccounts = nil; assistantCandidates = []; assistantAccountsFailed = false; assistantNote = nil
         editingGroup = nil; editingSelection = nil; preferences = nil; pairing = nil; loaded = false; errorKey = nil
     }
 
@@ -52,6 +65,8 @@ final class SettingsHubModel {
         async let p = try? client.preferences()
         async let g = try? client.projectGroups()
         async let m = try? client.brainMandates()
+        // Next to the others, so its placeholder does not wait for them.
+        async let assistant: Void = loadAssistantAccounts(app)
         let (keys, sessions, connections, prefs) = await (k, s, c, p)
         let (groups, mandates) = await (g, m)
         guard generation == app.sessionGeneration else { return }
@@ -64,8 +79,64 @@ final class SettingsHubModel {
         let allowList: DeployAllowList? = app.user?.isAdmin == true ? try? await client.deployAllowList() : nil
         guard generation == app.sessionGeneration else { return }
         deployAllowList = allowList
+        await assistant
+        guard generation == app.sessionGeneration else { return }
         loaded = true
     }
+
+    /// Administrators only. A failed read is shown (with "Erneut laden"), never an empty list.
+    func loadAssistantAccounts(_ app: AppModel) async {
+        guard let client = app.client, app.user?.isAdmin == true else { return }
+        let generation = app.sessionGeneration
+        assistantAccountsLoading = true
+        defer { assistantAccountsLoading = false }
+        do {
+            async let list = client.assistantAccounts()
+            async let all = client.adminAccounts()
+            let (accounts, users) = try await (list, all)
+            guard generation == app.sessionGeneration else { return }
+            assistantAccounts = accounts
+            assistantCandidates = users.candidates(without: accounts)
+            assistantAccountsFailed = false
+        } catch is CancellationError {
+        } catch APIError.notFound {
+            assistantAccounts = nil; assistantAccountsFailed = false
+        } catch {
+            guard generation == app.sessionGeneration else { return }
+            assistantAccounts = nil; assistantAccountsFailed = true
+        }
+    }
+
+    func addAssistantAccount(_ account: AdminAccount, _ app: AppModel) async {
+        await changeAssistantAccess(app, note: String(localized: "settings.assistant.added \(account.name)")) {
+            try await $0.addAssistantAccount(account.id)
+        }
+    }
+
+    func removeAssistantAccount(_ account: AssistantAccount, _ app: AppModel) async {
+        await changeAssistantAccess(app, note: String(localized: "settings.assistant.removed \(account.name)")) {
+            try await $0.removeAssistantAccount(account.userID)
+        }
+    }
+
+    private func changeAssistantAccess(_ app: AppModel, note: String, _ work: (APIClient) async throws -> Void) async {
+        assistantNote = nil
+        var done = false
+        await run(app) { try await work($0); done = true }
+        guard done else { return }
+        assistantNote = note
+        // The own entry decides whether this device offers the assistant.
+        await app.assistant.loadStatus(app)
+    }
+
+    #if DEBUG
+    static func preview(accounts: [String], candidates: [String]) -> SettingsHubModel {
+        let model = SettingsHubModel()
+        model.assistantAccounts = accounts.map { AssistantAccount(userID: UUID(), name: $0) }
+        model.assistantCandidates = candidates.map { AdminAccount(id: UUID(), name: $0) }
+        return model
+    }
+    #endif
 
     /// Applies at once on this device and stores it in the account (shared with the PWA).
     func setScheme(_ scheme: ColorSchemeChoice, _ app: AppModel) async {
@@ -92,7 +163,7 @@ final class SettingsHubModel {
     }
     func revokePasskey(_ k: PasskeyInfo, _ app: AppModel) async { await run(app) { try await $0.revokePasskey(k.id) } }
     func revokeSession(_ s: AccountSession, _ app: AppModel) async {
-        if s.current { await app.logout(); return }
+        if s.current { await app.requestLogout(from: logoutSurface); return }
         await run(app) { try await $0.revokeSession(s.id) }
     }
     func revokeOtherSessions(_ app: AppModel) async { await run(app) { try await $0.revokeOtherSessions() } }
@@ -161,6 +232,7 @@ struct SettingsHubSections: View {
             Picker("settings.appearance.scheme", selection: schemeBinding) {
                 Text("settings.appearance.system").tag(ColorSchemeChoice.system)
                 Text("settings.appearance.light").tag(ColorSchemeChoice.light)
+                Text("settings.appearance.cream").tag(ColorSchemeChoice.cream)
                 Text("settings.appearance.dark").tag(ColorSchemeChoice.dark)
             }
             .pickerStyle(.segmented)
@@ -246,7 +318,7 @@ struct SettingsHubSections: View {
             Button("settings.runner.pair") { Task { await model.pair(label: runnerLabel, app) } }
                 .disabled(model.busy || runnerLabel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 .accessibilityIdentifier("settings.runner.pair")
-            Button { app.selection = .runner } label: { Label("view.runner", systemImage: "terminal") }
+            Button { app.selection = .runner } label: { AgentsView.label }
         } header: { Text("settings.runner") } footer: { Text("settings.runner.hint") }
         .alert("settings.passkeys.add", isPresented: $askPasskeyName) {
             TextField(accessible: "settings.passkeys.name", text: $newPasskeyName)
@@ -259,6 +331,8 @@ struct SettingsHubSections: View {
         .alert(LocalizedStringKey(model.errorKey ?? ""), isPresented: Binding(get: { model.errorKey != nil }, set: { if !$0 { model.errorKey = nil } })) {
             Button("ok") {}
         }
+
+        if model.assistantAccounts != nil || model.assistantAccountsFailed || model.assistantAccountsLoading { AssistantAccountsSection(model: model) }
 
         if let list = model.deployAllowList { DeployAllowListSection(list: list) }
     }

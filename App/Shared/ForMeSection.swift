@@ -6,20 +6,21 @@ import TodoCore
 struct ForMeSection: View {
     @Environment(AppModel.self) private var app
     let model: ForMeModel
+    let roleAsks: RoleAskModel
     /// After a handover: reload this section and the feed below.
     let changed: () async -> Void
 
     var body: some View {
-        if model.phase != .hidden {
+        if model.shownPhase(app) != .hidden {
             VStack(alignment: .leading, spacing: Space.s) {
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                     Text("forMe.title").font(Font.sectionTitle).foregroundStyle(Color.textSecondary)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("forMe.title")
-                    let count = (model.data?.count ?? 0) + app.assistant.requests.count
+                    let count = (model.visible(app)?.count ?? 0) + app.assistant.requests.count + roleAsks.pending.count
                     if count > 0 { CountBadge(count: count) }
                 }
-                switch model.phase {
+                switch model.shownPhase(app) {
                 case .loading:
                     SkeletonRows(count: 2)
                         .accessibilityElement(children: .ignore)
@@ -27,18 +28,19 @@ struct ForMeSection: View {
                         .accessibilityIdentifier("forMe.loading")
                 case .failed: failure
                 case .empty:
-                    // A waiting request for the assistant is something that waits.
-                    if app.assistant.requests.isEmpty {
+                    // A waiting request (assistant or role) is something that waits.
+                    if app.assistant.requests.isEmpty, roleAsks.rows.isEmpty {
                         Label("forMe.empty", systemImage: "checkmark.circle")
                             .font(.subheadline).foregroundStyle(Color.textSecondary)
                             .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
                             .cardSurface()
                             .accessibilityIdentifier("forMe.empty")
                     }
-                case .content: if let data = model.data { entries(data) }
+                case .content: if let data = model.visible(app) { entries(data) }
                 case .hidden: EmptyView()
                 }
                 if !app.assistant.requests.isEmpty { AssistantRequestsSection() }
+                if !roleAsks.rows.isEmpty { RoleAskSection(model: roleAsks) }
             }
         }
     }
@@ -67,7 +69,7 @@ struct ForMeSection: View {
                                    taskTitle: q.taskTitle,
                                    responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: q.projectID, assigneeID: q.assigneeID,
                                                                       assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: changed),
-                                   busy: model.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
+                                   busy: model.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
                     Task { await model.answer(q, with: answer, app) }
                 }
                 openButton(q.id) { open(q.taskID, q.projectID, q.taskTitle, .question(q.id)) }
@@ -124,7 +126,7 @@ struct ForMeSection: View {
     }
 
     private func openButton(_ id: UUID, open: @escaping () -> Void) -> some View {
-        Button(action: open) { Text("forMe.open").fontWeight(.semibold).foregroundStyle(Color.brand).tapTarget() }
+        Button(action: open) { Text("forMe.open").fontWeight(.semibold).foregroundStyle(Color.brandText).tapTarget() }
             .buttonStyle(.plain).font(.footnote)
             .padding(.horizontal, Space.xs)
             .accessibilityIdentifier("forMe.open.\(id.uuidString)")

@@ -34,6 +34,8 @@ struct QuickAddSheet: View {
     @State private var title = ""
     @State private var notes = ""
     @State private var due: Date?
+    /// The tapped due chip; nil when the date came from the text, the caller or the date picker.
+    @State private var pickedPreset: DuePreset?
     @State private var priority = 0
     @State private var project: UUID?
     @State private var labelIDs: Set<UUID> = []
@@ -161,66 +163,77 @@ struct QuickAddSheet: View {
                         .accessibilityIdentifier("quickAddPreviewRepeat")
                 }
             }
-            .font(.footnote.weight(.medium)).foregroundStyle(Color.brand)
+            .font(.footnote.weight(.medium)).foregroundStyle(Color.brandText)
             .transition(.opacity)
         }
     }
 
-    /// Due chips: one scrolling row, or a column from the accessibility sizes on so no chip is cut off.
+    /// Due chips: wrapping rows, or a column from the accessibility sizes on, so no chip is cut off.
     @ViewBuilder private var dueChips: some View {
         if typeSize.isAccessibilitySize {
             VStack(alignment: .leading, spacing: Space.s) { dueChipItems }
         } else {
-            ScrollView(.horizontal, showsIndicators: false) { HStack(spacing: Space.s) { dueChipItems } }
+            FlowLayout(spacing: Space.s) { dueChipItems }
         }
     }
 
     @ViewBuilder private var dueChipItems: some View {
-        dueChip("due.today", date: DueFormat.today(), icon: "sun.max")
-        dueChip("due.tomorrow", date: DueFormat.tomorrow(), icon: "sunrise")
-        dueChip("due.weekend", date: DueFormat.weekend(), icon: "sofa")
+        ForEach(DuePreset.allCases) { preset in
+            dueChip(preset)
+        }
         Button { pickingDate = true } label: {
-            chip(icon: "calendar", text: customDueText, active: isCustomDue, tint: .brand)
+            chip(icon: "calendar", text: customDueText, active: isCustomDue, tint: .brand, filled: true)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isCustomDue ? .isSelected : [])
         .popover(isPresented: $pickingDate) {
-            DatePicker("", selection: Binding(get: { due ?? DueFormat.tomorrow() }, set: { dueTouched = true; due = $0 }), displayedComponents: [.date, .hourAndMinute])
-                .datePickerStyle(.graphical).labelsHidden().padding(Space.l)
-                .presentationCompactAdaptation(.popover)
+            DatePicker("", selection: Binding(get: { due ?? DueFormat.tomorrow() }, set: { dueTouched = true; pickedPreset = nil; due = $0 }), displayedComponents: [.date, .hourAndMinute])
+                .datePickerStyle(.graphical).labelsHidden()
+                // A popover takes this size; without it the calendar is squeezed into the room beside the chip.
+                .frame(minWidth: 320, minHeight: 380).padding(Space.l)
+                // Compact width: a sheet, so the keyboard and the chip position cannot clip the calendar.
+                .presentationCompactAdaptation(.sheet)
+                .presentationDetents([.fraction(0.7), .large])
+                .presentationDragIndicator(.visible)
         }
     }
 
 
     private var isCustomDue: Bool {
         guard let due else { return false }
-        return ![DueFormat.today(), DueFormat.tomorrow(), DueFormat.weekend()].contains { Calendar.current.isDate($0, inSameDayAs: due) }
+        return highlighted.isEmpty
     }
+
+    private var highlighted: [DuePreset] { DuePreset.highlighted(for: due, picked: pickedPreset) }
 
     private var customDueText: String { isCustomDue ? DueFormat.text(due!) : String(localized: "due.pick") }
 
-    private func dueChip(_ key: LocalizedStringKey, date: Date, icon: String) -> some View {
-        let active = due.map { Calendar.current.isDate($0, inSameDayAs: date) } ?? false
+    private func dueChip(_ preset: DuePreset) -> some View {
+        let active = highlighted.contains(preset)
         return Button {
             Haptics.tap()
             dueTouched = true
-            due = active ? nil : date
+            pickedPreset = active ? nil : preset
+            due = active ? nil : preset.date
         } label: {
-            chip(icon: icon, text: nil, key: key, active: active, tint: DueFormat.style(date).color == .secondary ? .brand : DueFormat.style(date).color)
+            chip(icon: preset.icon, text: nil, key: preset.title, active: active, tint: .brand, filled: true)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private func chip(icon: String, text: String?, key: LocalizedStringKey? = nil, active: Bool, tint: Color) -> some View {
+    /// `filled`: the selected state is a solid `tint` surface (due chips), readable without telling colors apart.
+    private func chip(icon: String, text: String?, key: LocalizedStringKey? = nil, active: Bool, tint: Color, filled: Bool = false) -> some View {
         HStack(spacing: Space.xs) {
             Image(systemName: icon).font(.footnote)
             if let key { Text(key) } else if let text { Text(verbatim: text) }
         }
-        .fixedSize(horizontal: true, vertical: false)
+        .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: false)
         .font(.footnote.weight(.medium))
-        .foregroundStyle(active ? tint : Color.textSecondary)
+        .foregroundStyle(active ? (filled ? Color.onBrand : tint) : Color.textSecondary)
         .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-        .background(active ? tint.opacity(0.10) : Color.canvasRaised, in: Capsule())
-        .overlay(Capsule().strokeBorder(active ? tint.opacity(0.5) : Color.hairline, lineWidth: 1))
+        .background(active ? (filled ? tint : tint.opacity(0.10)) : Color.canvasRaised, in: Capsule())
+        .overlay(Capsule().strokeBorder(active ? tint.opacity(filled ? 1 : 0.5) : Color.hairline, lineWidth: 1))
         .contentShape(Capsule())
         .tapTarget()
     }
@@ -249,7 +262,7 @@ struct QuickAddSheet: View {
             }
         } label: {
             chip(icon: "tag", text: labelIDs.isEmpty ? nil : String(labelIDs.count), key: labelIDs.isEmpty ? "task.labels" : nil,
-                active: !labelIDs.isEmpty, tint: .brand)
+                active: !labelIDs.isEmpty, tint: .brandText)
         }
         .menuStyle(.button).buttonStyle(.plain)
     }

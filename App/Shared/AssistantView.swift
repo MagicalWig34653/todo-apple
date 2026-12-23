@@ -34,7 +34,8 @@ struct AssistantPanel: View {
             case .sheet:
                 NavigationStack {
                     content
-                        .navigationTitle("assistant.title")
+                        // The long way back fills the bar ("Assistent" was cut to "Assi…"); the page has its own heading.
+                        .navigationTitle(ready && assistant.showsHistory ? Text(verbatim: "") : Text("assistant.title"))
                         #if os(iOS)
                         .navigationBarTitleDisplayMode(.inline)
                         #endif
@@ -56,7 +57,7 @@ struct AssistantPanel: View {
                 .background(Color.canvas)
             }
         }
-        .tint(.brand)
+        .tint(.brandText)
         .task(id: assistant.reloads) {
             await assistant.start(app)
             await assistant.poll(app)
@@ -137,7 +138,7 @@ struct AssistantPanel: View {
                         .accessibilityLabel(Text("assistant.context.remove \(label)"))
                         .accessibilityIdentifier("assistant.context.remove")
                     }
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(Color.brandText)
                     .frame(maxWidth: 280, alignment: .leading)
                     .fixedSize()
                     .background(Color.brand.opacity(0.12), in: Capsule())
@@ -198,7 +199,7 @@ private struct AssistantBlocked: View {
                 switch status.requestStep {
                 case .ask:
                     Button { Task { await app.assistant.askForAccess(app) } } label: { Text("assistant.blocked.ask").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large).disabled(app.assistant.asking)
+                        .buttonStyle(.primaryKey).disabled(app.assistant.asking)
                 case .asked: note("assistant.blocked.asked", id: "assistant.asked")
                 case .declined: note("assistant.blocked.declined", id: "assistant.declined")
                 case .unavailable: EmptyView()
@@ -424,7 +425,7 @@ private struct AssistantConversationView: View {
             ForEach(sources, id: \.self) { source in
                 if source.isTask {
                     Button { leave { app.open(.task(taskID: source.id, projectID: source.projectID)) } } label: {
-                        Text(verbatim: "# \(source.title)").font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(Color.brand)
+                        Text(verbatim: "# \(source.title)").font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(Color.brandText)
                             .padding(.horizontal, Space.s).padding(.vertical, Space.xs).frame(maxWidth: 240)
                             .fixedSize()
                             .background(Color.brand.opacity(0.10), in: Capsule())
@@ -558,7 +559,7 @@ private struct AssistantConversationView: View {
         @Bindable var assistant = app.assistant
         let isEmpty = assistant.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(alignment: .leading, spacing: Space.xs) {
-            ChatPickList(draft: $assistant.draft, cards: cards) { focused = true }
+            ChatPickList(draft: $assistant.draft, picks: $assistant.draftRefs, cards: cards) { focused = true }
             HStack(alignment: .bottom, spacing: Space.s) {
                 TextField(accessible: waitsForRunner ? "assistant.placeholderWaiting" : "assistant.placeholder", text: $assistant.draft, axis: .vertical)
                     .font(.subheadline)   // the whole hint "… # verknüpft eine Karte" fits beside "Senden" on 390 pt
@@ -566,9 +567,9 @@ private struct AssistantConversationView: View {
                     .accessibilityLabel(Text("assistant.fieldLabel"))
                     .accessibilityIdentifier("assistant.field")
                     #if os(macOS)
-                    .onSubmit { ask(assistant.draft) }
+                    .onSubmit { askDraft() }
                     #endif
-                Button { ask(assistant.draft) } label: { Text("assistant.send").font(.subheadline.weight(.semibold)) }
+                Button { askDraft() } label: { Text("assistant.send").font(.subheadline.weight(.semibold)) }
                     .buttonStyle(AssistantButtonStyle()).tapTarget()
                     .disabled(isEmpty || assistant.outgoing?.state == .sending)
                     .accessibilityIdentifier("assistant.send")
@@ -589,9 +590,13 @@ private struct AssistantConversationView: View {
         }
     }
 
-    private func ask(_ text: String) {
+    private func askDraft() {
+        ask(ChatRefs.expand(assistant.draft, picks: assistant.draftRefs), fromDraft: true)
+    }
+
+    private func ask(_ text: String, fromDraft: Bool = false) {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, assistant.outgoing?.state != .sending else { return }
-        if text == assistant.draft { assistant.draft = "" }
+        if fromDraft { assistant.draft = ""; assistant.draftRefs = [:] }
         focused = false
         assistant.send(text, context: context, app)
     }
@@ -677,7 +682,7 @@ private struct AssistantActionCard: View {
                 Text(busy ? "assistant.action.sending" : comment ? "assistant.action.comment.send" : "assistant.action.order.send")
                     .font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
+            .buttonStyle(.primaryKey)
             .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.send")
         case .edit:
             if draft == nil {
@@ -689,7 +694,7 @@ private struct AssistantActionCard: View {
             Button { if let projectID = action.projectID { Task { await assistant.askRole(message, projectID: projectID, app) } } } label: {
                 Text(verbatim: ChatWording.roleAskLabel(.comment)).font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
+            .buttonStyle(.primaryKey)
             .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.role")
         case .discard: plain("assistant.action.discard", id: "discard") { Task { await assistant.perform(.discard, on: message, app) } }
         case .open: plain("assistant.action.openCard", id: "open", action: openCard)
@@ -834,10 +839,10 @@ struct AssistantRequestsSection: View {
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(app.assistant.requests) { request in
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("assistant.title").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                    Text("assistant.title").font(.caption.weight(.semibold)).foregroundStyle(Color.brandText)
                     Text("assistant.ask.title \(request.name)").font(.subheadline.weight(.semibold))
                     HStack(spacing: Space.s) {
-                        Button("assistant.ask.approve") { decide(request, true) }.buttonStyle(.borderedProminent)
+                        Button("assistant.ask.approve") { decide(request, true) }.buttonStyle(.primaryKey)
                             .accessibilityIdentifier("assistant.ask.approve")
                         Button("assistant.ask.decline") { decide(request, false) }.buttonStyle(AssistantButtonStyle())
                             .accessibilityIdentifier("assistant.ask.decline")

@@ -33,6 +33,7 @@ final class ProjectChatModel {
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
+        if threads == nil, let old = try? await app.rememberedClient?.chatThreads(projectID: projectID), threads == nil { threads = old; loaded = true }
         do {
             let new = try await client.chatThreads(projectID: projectID)
             if new != threads { threads = new }
@@ -98,11 +99,16 @@ final class ChatConversationModel {
     let key: String
     var messages: [ChatMessage] = []
     var questions: [Question] = []
+    /// Project chat only: review, question and done lines of the project (card 35024EC5), from `GET /v1/activity`.
+    var events: [ActivityItem] = []
+    var doneTasks: Set<UUID> = []
     var outbox: [ChatOutgoing] = []
     /// When the last message of this person arrived at the server (shows "Gesendet 19:42 · …").
     var lastSent: Date?
     var loaded = false
     var loadFailed = false
+    /// True after the first successful read: only what arrives after that is announced.
+    @ObservationIgnored private var read = false
     /// No connection: the last read or send did not reach the server. Messages already on the screen stay.
     var offline = false
     /// Waits between the automatic tries to send what is waiting; the last one repeats.
@@ -113,21 +119,33 @@ final class ChatConversationModel {
         self.projectID = projectID; self.key = key; self.retryDelays = retryDelays.isEmpty ? [.seconds(5)] : retryDelays
     }
 
+    /// Messages with the event lines between them, in time order.
+    var entries: [ChatTimelineEntry] { ChatEvents.timeline(messages: messages, events: events, doneTasks: doneTasks) }
+
     private var taskID: UUID? { key.hasPrefix("task:") ? UUID(uuidString: String(key.dropFirst(5))) : nil }
 
     private func fetch(_ client: APIClient) async throws -> [ChatMessage] {
-        if let taskID { return try await client.comments(taskID: taskID).filter { !$0.isAttachment }.map(ChatMessage.init) }
+        if let taskID { return try await client.comments(taskID: taskID).map(ChatMessage.init) }
         return try await client.projectComments(projectID).map(ChatMessage.init)
     }
 
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
+        if messages.isEmpty, let old = app.rememberedClient, let previous = try? await fetch(old), messages.isEmpty, !previous.isEmpty {
+            messages = previous; loaded = true
+            if taskID == nil { await loadEvents(old) }
+        }
         do {
             let new = try await fetch(client)
-            if new != messages { messages = new }
+            if new != messages {
+                if read, let said = ChatWording.announceNew(known: messages, next: new, me: app.user?.id) { app.announce(said) }
+                messages = new
+            }
+            read = true
             loadFailed = false
             offline = false
+            if taskID == nil { await loadEvents(client) }
             if let taskID {
                 let open = (try? await client.questions(projectID: projectID, taskID: taskID, state: .open)) ?? questions
                 if open != questions { questions = open }
@@ -136,6 +154,17 @@ final class ChatConversationModel {
         } catch APIError.transport { offline = true; loadFailed = messages.isEmpty
         } catch { loadFailed = messages.isEmpty }
         loaded = true
+    }
+
+    /// Silent: the lines are a bonus, so a failed read keeps what is shown and never turns the chat into an error.
+    private func loadEvents(_ client: APIClient) async {
+        guard let feed = try? await client.activityFeed(projectID: projectID, limit: 50) else { return }
+        let items = feed.items.filter { ChatEvents.kinds.contains($0.kind) }
+        if items.contains(where: { $0.kind == "task.status_changed" }), let tasks = try? await client.tasks(projectID: projectID) {
+            let done = Set(tasks.filter(\.isDone).map(\.id))
+            if done != doneTasks { doneTasks = done }
+        }
+        if items != events { events = items }
     }
 
     func send(_ text: String, _ app: AppModel) async {

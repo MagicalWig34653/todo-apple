@@ -66,7 +66,7 @@ struct BoardView: View {
                         .textFieldStyle(.roundedBorder).focused($columnFocus)
                         .onSubmit { commit() }
                     HStack {
-                        Button("board.column.add") { commit() }.buttonStyle(.borderedProminent).disabled(newColumnName.trimmingCharacters(in: .whitespaces).isEmpty)
+                        Button("board.column.add") { commit() }.buttonStyle(.primaryKey).disabled(newColumnName.trimmingCharacters(in: .whitespaces).isEmpty)
                         Button("cancel") { addingColumn = false; newColumnName = "" }.buttonStyle(.bordered)
                     }
                     .controlSize(.small)
@@ -192,7 +192,7 @@ struct BoardColumnView: View {
 
     private var emptyColumn: some View {
         VStack(spacing: Space.xs) {
-            Image(systemName: targeted ? "arrow.down.circle.fill" : "tray").font(.title3).foregroundStyle(targeted ? Color.brand : Color.textSecondary)
+            Image(systemName: targeted ? "arrow.down.circle.fill" : "tray").font(.title3).foregroundStyle(targeted ? Color.brandText : Color.textSecondary)
             Text("board.lane.empty").font(.footnote).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity, minHeight: emptyColumnHeight)
@@ -228,7 +228,7 @@ struct BoardColumnView: View {
                     .textFieldStyle(.plain).focused($focus)
                     .onSubmit { submit() }
                 HStack {
-                    Button("board.task.add") { submit() }.buttonStyle(.borderedProminent).disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button("board.task.add") { submit() }.buttonStyle(.primaryKey).disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                     Button("cancel") { adding = false; draft = "" }.buttonStyle(.bordered)
                 }
                 .controlSize(.small)
@@ -264,6 +264,7 @@ struct BoardCard: View {
     let board: BoardModel
     let column: BoardColumn
     @State private var completing = false
+    @State private var pendingDelete: PendingDelete?
 
     private var planning: PlanningData? { meta.planning(for: task.id) }
     private var checked: Bool { task.isDone != completing }
@@ -294,6 +295,7 @@ struct BoardCard: View {
         .padding(.horizontal, Space.m).padding(.vertical, Space.s)
         .cardSurface(radius: Radius.m)
         .sensoryFeedback(.success, trigger: completing) { _, now in now }
+        .deleteConfirmation($pendingDelete)
         .contextMenu {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle") }
             Button { model.path = [task] } label: { Label("task.open", systemImage: "arrow.up.forward.square") }
@@ -302,7 +304,7 @@ struct BoardCard: View {
                     Button { move(to: target) } label: { Label { targetTitle(target) } icon: { Image(systemName: "rectangle.split.3x1") } }
                 }
             } label: { Label("board.moveToColumn", systemImage: "arrow.left.arrow.right") }
-            Button(role: .destructive) { Haptics.warning(); Task { await model.deleteTask(task) } } label: { Label("task.delete", systemImage: "trash") }
+            Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
         }
         // VoiceOver: one element with the state as value; moving between columns has actions because drag is not accessible.
         .accessibilityElement(children: .ignore)
@@ -337,28 +339,10 @@ struct BoardCard: View {
         return parts.joined(separator: ", ")
     }
 
-    @ViewBuilder private var metaLine: some View {
-        let labels = meta.labels(for: task.id)
-        let due = planning?.dueAt
-        let sub = meta.subtaskProgress[task.id]
-        let priority = planning?.priority ?? 0
-        let agent = meta.agentState(for: task)
-        if agent != nil || due != nil || !labels.isEmpty || sub != nil || (priority > 0 && !task.isDone) {
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.s))
-            layout {
-                if let agent { AgentStateItem(state: agent) }
-                if priority > 0 && !task.isDone {
-                    MetaItem(symbol: "flag.fill", text: "P\(4 - priority)", tint: Color.priority(priority), textTint: Color.textSecondary)
-                }
-                if let due {
-                    MetaItem(symbol: planning?.recurrence != nil ? "arrow.triangle.2.circlepath" : "calendar", text: DueFormat.text(due),
-                             tint: task.isDone ? Color.textSecondary : DueFormat.style(due).color)
-                }
-                if let sub { MetaItem(symbol: "checklist", text: "\(sub.done)/\(sub.total)") }
-                ForEach(labels.prefix(2)) { LabelChip(name: $0.name) }
-            }
-            .font(.rowMeta)
-        }
+    private var metaLine: some View {
+        TaskMetaLine(agent: meta.agentState(for: task), priority: planning?.priority ?? 0, isDone: task.isDone,
+                     due: planning?.dueAt, recurring: planning?.recurrence != nil,
+                     subtasks: meta.subtaskProgress[task.id], labels: meta.labels(for: task.id))
     }
 
     private func toggle() {

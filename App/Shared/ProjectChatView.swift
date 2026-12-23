@@ -45,12 +45,28 @@ struct ProjectChatView: View {
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
         #endif
         .task { await model.load(app) }
+        // A tapped chat notification or "Gespräch öffnen" on "Für dich" opens the conversation itself, not just the list.
+        .onChange(of: model.loaded, initial: true) { openRequestedConversation() }
+        .onChange(of: app.chatConversationRequest) { openRequestedConversation() }
         // Regular width starts with the project chat, as in the mock-up.
         .onChange(of: model.loaded) { _, loaded in
             if loaded, split, model.selectedKey == nil { model.selectedKey = ChatThread.projectKey }
         }
         .onChange(of: split) { _, nowSplit in
             if nowSplit, model.selectedKey == nil { model.selectedKey = ChatThread.projectKey }
+        }
+    }
+
+    private func openRequestedConversation() {
+        guard model.loaded, let request = app.chatConversationRequest, request.projectID == projectID else { return }
+        app.chatConversationRequest = nil
+        model.selectedKey = request.key
+        Task {
+            // A chat that was already on screen may not list this conversation yet.
+            if model.selected == nil { await model.load(app) }
+            #if DEBUG
+            if model.selected != nil { app.debugOpenedConversation = projectID }
+            #endif
         }
     }
 
@@ -222,6 +238,7 @@ struct ChatConversationView: View {
     let showBack: Bool
     @State private var model: ChatConversationModel
     @State private var draft = ""
+    @State private var picks: [String: String] = [:]
 
     /// `model`: ready-made state (tests and pictures of the states without a server).
     init(chat: ProjectChatModel, thread: ChatThread, showBack: Bool, model: ChatConversationModel? = nil) {
@@ -253,7 +270,7 @@ struct ChatConversationView: View {
         }
     }
 
-    private var lastID: String { "end-\(model.messages.count)-\(model.outbox.count)" }
+    private var lastID: String { "end-\(model.entries.count)-\(model.outbox.count)" }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -268,7 +285,7 @@ struct ChatConversationView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(Space.l).background(.bar)
             } else {
-                ChatMessageComposer(projectID: chat.projectID, thread: thread, draft: $draft, regular: sizeClass == .regular, threads: chat.threads?.threads ?? []) { text in
+                ChatMessageComposer(projectID: chat.projectID, thread: thread, draft: $draft, picks: $picks, regular: sizeClass == .regular, threads: chat.threads?.threads ?? []) { text in
                     Task { await model.send(text, app) }
                 }
             }
@@ -324,13 +341,18 @@ struct ChatConversationView: View {
                             .padding(.top, Space.xl)
                     }
                     ForEach(model.questions) { q in ChatQuestionRow(question: q, thread: thread, chat: chat, canAnswer: chat.role >= .comment) }
-                    ForEach(model.messages) { m in
-                        ChatMessageBubble(message: m, me: app.user?.id)
-                            .contextMenu {
-                                if thread.kind == .project, m.sender(me: app.user?.id) == .me {
-                                    Button("comment.delete", role: .destructive) { Task { await model.delete(m, app) } }
+                    ForEach(model.entries) { entry in
+                        switch entry {
+                        case .message(let m):
+                            ChatMessageBubble(message: m, me: app.user?.id)
+                                .contextMenu {
+                                    if thread.kind == .project, m.sender(me: app.user?.id) == .me {
+                                        Button("comment.delete", role: .destructive) { Task { await model.delete(m, app) } }
+                                    }
                                 }
-                            }
+                        case .event(_, let text, _):
+                            ChatEventLine(text: text)
+                        }
                     }
                     ForEach(model.outbox) { o in ChatOutgoingRow(item: o, resend: { Task { await model.resend(o, app) } }, discard: { model.discard(o) }) }
                     if let sent = model.lastSent, model.outbox.isEmpty {
@@ -348,6 +370,18 @@ struct ChatConversationView: View {
     }
 }
 
+/// One calm line between the messages: review asked, question asked, card done (project chat only).
+struct ChatEventLine: View {
+    let text: String
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(.caption).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).padding(.horizontal, Space.m)
+            .accessibilityIdentifier("chat.event")
+    }
+}
+
 struct ChatMessageBubble: View {
     let message: ChatMessage
     let me: UUID?
@@ -359,7 +393,7 @@ struct ChatMessageBubble: View {
         VStack(alignment: mine ? .trailing : .leading, spacing: Space.xxs) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(verbatim: name(who)).font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
-                ChatRefText(raw: message.body)
+                ChatMessageContent(text: message.body, files: message.files)
             }
             .padding(.horizontal, Space.m).padding(.vertical, Space.s)
             .background(mine ? Color.brand.opacity(0.16) : Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.l))
@@ -381,139 +415,6 @@ struct ChatMessageBubble: View {
     }
 }
 
-/// Message text with `#` and `@` chips (outlined capsules, as in the mock-up) instead of tokens; a card chip opens the card.
-struct ChatRefText: View {
-    @Environment(AppModel.self) private var app
-    let raw: String
-    /// Assistant answers: bold, italic, code and links around the chips work too.
-    var markdown = false
-    var font: Font = .subheadline
-    /// Gap between two words of a line with chips: the width of a space, which the system's text is smaller on the Mac.
-    @ScaledMetric(relativeTo: .subheadline) private var wordGap = ChatRefText.space
-    #if os(macOS)
-    private static let space: CGFloat = 3
-    #else
-    private static let space: CGFloat = 4
-    #endif
-
-    private enum Piece: Identifiable {
-        case word(Int, AttributedString), lineBreak(Int), card(Int, title: String, id: UUID), person(Int, name: String)
-        var id: Int {
-            switch self { case .word(let i, _), .lineBreak(let i), .card(let i, _, _), .person(let i, _): i }
-        }
-    }
-
-    private var pieces: [Piece] {
-        var out: [Piece] = []
-        func add(_ make: (Int) -> Piece) { out.append(make(out.count)) }
-        func card(_ title: String, _ id: String) {
-            if let uuid = UUID(uuidString: id) { add { .card($0, title: title, id: uuid) } } else { add { .word($0, AttributedString("# \(title)")) } }
-        }
-        if markdown {
-            for piece in MarkdownFormat.pieces(raw) {
-                switch piece {
-                case .word(let w): add { .word($0, w) }
-                case .lineBreak: add { .lineBreak($0) }
-                case .card(let title, let id): card(title, id)
-                case .person(let name): add { .person($0, name: name) }
-                }
-            }
-            return out
-        }
-        for seg in ChatRefs.parse(raw) {
-            switch seg {
-            case .text(let t):
-                let lines = t.components(separatedBy: "\n")
-                for (n, line) in lines.enumerated() {
-                    if n > 0 { add { .lineBreak($0) } }
-                    for w in line.split(separator: " ", omittingEmptySubsequences: true) { add { .word($0, AttributedString(String(w))) } }
-                }
-            case .card(let title, let id): card(title, id)
-            case .user(let name, _): add { .person($0, name: name) }
-            }
-        }
-        return out
-    }
-
-    private var hasRefs: Bool { ChatRefs.parse(raw).contains { if case .text = $0 { false } else { true } } }
-
-    var body: some View {
-        if hasRefs { flow } else { Text(verbatim: raw).font(font).textSelection(.enabled) }
-    }
-
-    private var flow: some View {
-        ChatFlowLayout(spacing: wordGap, lineSpacing: 4, centered: markdown) {
-            ForEach(pieces) { piece in
-                switch piece {
-                case .word(_, let w):
-                    // Punctuation sticks to what stands before it ("… Chip." without a gap).
-                    Text(w).font(font).layoutValue(key: ChatGlue.self, value: w.characters.first.map { ".,;:!?)".contains($0) } ?? false)
-                case .lineBreak: Color.clear.frame(width: 0, height: 0).layoutValue(key: ChatLineBreak.self, value: true)
-                case .card(_, let title, let id):
-                    Button { app.open(.task(taskID: id, projectID: app.tasks.first { $0.id == id }?.projectID)) } label: { chip("#", title) }
-                        .buttonStyle(.plain).focusEffectDisabled().accessibilityLabel(Text(verbatim: title)).accessibilityHint(Text("chat.ref.hint"))
-                        .accessibilityAddTraits(.isLink).accessibilityIdentifier("chat.ref.card")
-                case .person(_, let name):
-                    chip("@", name).accessibilityLabel(Text(verbatim: "@\(name)")).accessibilityIdentifier("chat.ref.person")
-                }
-            }
-        }
-    }
-
-    private func chip(_ mark: String, _ title: String) -> some View {
-        Text(verbatim: "\(mark) \(title)").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand)
-            .padding(.horizontal, Space.s).padding(.vertical, 3).frame(minHeight: 26)
-            .background(Color.brand.opacity(0.10), in: Capsule())
-            .overlay(Capsule().inset(by: 0.5).stroke(Color.brand.opacity(0.55), lineWidth: 1))
-    }
-}
-
-private struct ChatLineBreak: LayoutValueKey { static let defaultValue = false }
-private struct ChatGlue: LayoutValueKey { static let defaultValue = false }
-
-/// Words and chips left to right, wrapping at the proposed width; a `ChatLineBreak` view starts a new line.
-struct ChatFlowLayout: Layout {
-    var spacing: CGFloat
-    var lineSpacing: CGFloat
-    /// Centers every item in its line, so words sit level with the taller reference capsules.
-    var centered = false
-
-    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (frames: [CGRect], size: CGSize) {
-        var frames: [CGRect] = []
-        var x: CGFloat = 0, y: CGFloat = 0, lineHeight: CGFloat = 0, maxX: CGFloat = 0, lineStart = 0
-        func centerLine() {
-            guard centered else { return }
-            for i in lineStart..<frames.count { frames[i].origin.y += (lineHeight - frames[i].height) / 2 }
-        }
-        for v in subviews {
-            if v[ChatLineBreak.self] {
-                centerLine()
-                frames.append(CGRect(x: x, y: y, width: 0, height: 0))
-                y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count
-                continue
-            }
-            let size = v.sizeThatFits(.unspecified)
-            if v[ChatGlue.self], x > 0 { x -= spacing - 1 }
-            if x > 0, x + size.width > width + 0.5 { centerLine(); y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count }
-            frames.append(CGRect(x: x, y: y, width: size.width, height: size.height))
-            x += size.width + spacing; lineHeight = max(lineHeight, size.height); maxX = max(maxX, x - spacing)
-        }
-        centerLine()
-        return (frames, CGSize(width: maxX, height: y + lineHeight))
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        arrange(proposal.width ?? .infinity, subviews).size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let laidOut = arrange(bounds.width, subviews)
-        for (v, f) in zip(subviews, laidOut.frames) {
-            v.place(at: CGPoint(x: bounds.minX + f.minX, y: bounds.minY + f.minY), anchor: .topLeading, proposal: ProposedViewSize(width: f.width, height: f.height))
-        }
-    }
-}
-
 struct ChatOutgoingRow: View {
     let item: ChatOutgoing
     let resend: () -> Void
@@ -521,7 +422,7 @@ struct ChatOutgoingRow: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: Space.xs) {
-            Text(verbatim: item.text).font(.subheadline).padding(.horizontal, Space.m).padding(.vertical, Space.s)
+            ChatMessageContent(text: item.text).padding(.horizontal, Space.m).padding(.vertical, Space.s)
                 .background(Color.brand.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.l))
             switch item.state {
             case .sending: Text("chat.sending").font(.caption).foregroundStyle(Color.textSecondary)
@@ -579,6 +480,8 @@ struct ChatMessageComposer: View {
     let projectID: UUID
     let thread: ChatThread
     @Binding var draft: String
+    /// Picked references: what the field shows -> the token that is sent.
+    @Binding var picks: [String: String]
     let regular: Bool
     /// Cards with a conversation: offered next to the cards the app already holds.
     let threads: [ChatThread]
@@ -596,7 +499,7 @@ struct ChatMessageComposer: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            ChatPickList(draft: $draft, cards: knownCards, people: people) { focused = true }
+            ChatPickList(draft: $draft, picks: $picks, cards: knownCards, people: people) { focused = true }
             HStack(alignment: .bottom, spacing: Space.s) {
                 TextField(accessible: thread.kind == .project ? "chat.placeholder.project" : "chat.placeholder.card", text: $draft, axis: .vertical)
                     .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($focused)
@@ -619,39 +522,61 @@ struct ChatMessageComposer: View {
 
     private func submit() {
         guard !empty else { return }
-        let text = draft; draft = ""
+        let text = ChatRefs.expand(draft, picks: picks); draft = ""; picks = [:]
         send(text)
     }
 }
 
 /// The cards (`#`) and people (`@`) offered while one is being typed; used by the chat and the assistant field.
+/// A pick shows only its title in the field; `picks` remembers the token that goes out with the message.
 struct ChatPickList: View {
     @Binding var draft: String
+    @Binding var picks: [String: String]
     let cards: [(id: UUID, title: String)]
-    var people: [Assignee] = []
+    /// nil: this field has no `@` (the assistant).
+    var people: [Assignee]?
     let picked: () -> Void
+    /// Room for about four and a half rows, so a list of eight scrolls above the keyboard instead of pushing the field away.
+    @ScaledMetric private var maxRowsHeight: CGFloat = 200
+    /// Measured height of the rows: the list is as high as they are, up to `maxRowsHeight`.
+    @State private var rowsHeight: CGFloat = 0
 
     var body: some View {
-        if let t = ChatRefs.activeTrigger(in: draft) {
+        if let t = ChatRefs.activeTrigger(in: draft, picked: Set(picks.keys)), t.kind == .card || people != nil {
             let found = t.kind == .card ? ChatRefs.filterCards(cards, query: t.query, title: \.title) : []
-            let named = t.kind == .user ? ChatRefs.filterCards(people, query: t.query, title: \.displayName) : []
-            if !found.isEmpty || !named.isEmpty {
-                VStack(alignment: .leading, spacing: 0) {
+            let named = t.kind == .user ? ChatRefs.filterCards(people ?? [], query: t.query, title: \.displayName) : []
+            VStack(alignment: .leading, spacing: 0) {
+                if found.isEmpty && named.isEmpty {
+                    Text(t.kind == .card ? "chat.pick.none.card" : "chat.pick.none.person").font(.subheadline).foregroundStyle(Color.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(Space.m).accessibilityIdentifier("chat.pick.none")
+                } else {
                     Text(t.kind == .card ? "chat.pick.card" : "chat.pick.person").font(.caption.weight(.semibold)).foregroundStyle(Color.textSecondary)
                         .padding(.horizontal, Space.m).padding(.top, Space.s)
-                    ForEach(found, id: \.id) { c in pick(t, Text(verbatim: c.title), token: ChatRefs.cardToken(title: c.title, id: c.id), id: "chat.pick.card.\(c.id)") }
-                    ForEach(named) { p in pick(t, Text(verbatim: p.displayName), token: ChatRefs.userToken(name: p.displayName, id: p.userID), id: "chat.pick.person") }
+                    ScrollView { rows(t, found, named).onGeometryChange(for: CGFloat.self) { $0.size.height } action: { rowsHeight = $0 } }
+                        .scrollBounceBehavior(.basedOnSize)
+                        .frame(height: min(rowsHeight, maxRowsHeight))
                 }
-                .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m))
-                .overlay(RoundedRectangle(cornerRadius: Radius.m).strokeBorder(Color.hairline))
-                .accessibilityIdentifier("chat.suggestions")
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.m))
+            .overlay(RoundedRectangle(cornerRadius: Radius.m).strokeBorder(Color.hairline))
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("chat.suggestions")
         }
     }
 
-    private func pick(_ trigger: ChatTrigger, _ label: Text, token: String, id: String) -> some View {
+    private func rows(_ t: ChatTrigger, _ found: [(id: UUID, title: String)], _ named: [Assignee]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(found, id: \.id) { c in pick(t, Text(verbatim: c.title), shown: ChatRefs.shown(.card, label: c.title), token: ChatRefs.cardToken(title: c.title, id: c.id), id: "chat.pick.card.\(c.id)") }
+            ForEach(named) { p in pick(t, Text(verbatim: p.displayName), shown: ChatRefs.shown(.user, label: p.displayName), token: ChatRefs.userToken(name: p.displayName, id: p.userID), id: "chat.pick.person") }
+        }
+    }
+
+    private func pick(_ trigger: ChatTrigger, _ label: Text, shown: String, token: String, id: String) -> some View {
         Button {
-            draft = ChatRefs.applyPick(to: draft, trigger: trigger, token: token)
+            let unique = ChatRefs.uniqueShown(shown, token: token, in: picks)
+            picks[unique] = token
+            draft = ChatRefs.applyPick(to: draft, trigger: trigger, token: unique)
             picked()
         } label: { label.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.m).tapTarget() }
         .buttonStyle(.plain).accessibilityIdentifier(id)

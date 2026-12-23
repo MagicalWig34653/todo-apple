@@ -20,6 +20,9 @@ struct ProjectView: View {
     }()
     @State private var showGroups = false
     @State private var showDeploy = false
+    @State private var pendingDelete: PendingDelete?
+    /// The plan the deploy sheet opens on (from a notification); nil = the target list.
+    @State private var deployPlanID: UUID?
     @State private var title = ""
     @State private var descriptionText = ""
     @FocusState private var titleFocus: Bool
@@ -74,6 +77,7 @@ struct ProjectView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar { toolbarContent }
+        .deleteConfirmation($pendingDelete)
         #if os(iOS)
         // iPhone, open conversation: "‹ Chat" is the one way back, so the bar with its second back button and "Meine Projekte /" steps aside.
         .toolbar(tab == .chat && chatFull && sizeClass != .regular ? .hidden : .automatic, for: .navigationBar)
@@ -83,9 +87,15 @@ struct ProjectView: View {
         .onChange(of: model.projectChatRequest, initial: true) {
             if model.projectChatRequest == projectID { tab = .chat; model.projectChatRequest = nil }
         }
+        .onChange(of: model.deployPlanRequest, initial: true) {
+            guard let request = model.deployPlanRequest, request.projectID == projectID else { return }
+            deployPlanID = request.planID; showDeploy = true; model.deployPlanRequest = nil
+        }
         .onChange(of: project?.description) { _, new in if !descriptionFocus { descriptionText = new ?? "" } }
-        .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brand) } }
-        .sheet(isPresented: $showDeploy) { if let project { DeployTargetsSheet(project: project).environment(model).tint(.brand) } }
+        .sheet(isPresented: $showGroups) { if let project { ProjectGroupsOfProjectSheet(project: project).environment(model).tint(.brandText) } }
+        .sheet(isPresented: $showDeploy, onDismiss: { deployPlanID = nil }) {
+            if let project { DeployTargetsSheet(project: project, planID: deployPlanID).id(deployPlanID).environment(model).tint(.brandText) }
+        }
         .onChange(of: project?.name) { _, new in if !titleFocus { title = new ?? "" } }
         .refreshable { await model.reload() }
         .quickAdd(projectID: projectID)
@@ -94,8 +104,9 @@ struct ProjectView: View {
     private func header(_ project: Project) -> some View {
         let content = VStack(alignment: .leading, spacing: Space.xs) {
             TextField(accessible: "project.name", text: $title, axis: .vertical)
-                .lineLimit(1...3).fixedSize(horizontal: false, vertical: true)
-                .font(.screenTitle).textFieldStyle(.plain).focused($titleFocus)
+                .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
+                // The dot font is wide: past this size a long name no longer fits its four lines.
+                .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
                 .onSubmit { commitTitle(project) }
                 .onChange(of: title) { _, new in
                     // The wrapping field turns Return into a line break: treat it as "done".
@@ -188,7 +199,7 @@ struct ProjectView: View {
                     } label: { Label("project.color", systemImage: "paintpalette") }
                     Button { actions.addProject(project.id) } label: { Label("project.addSub", systemImage: "plus") }
                     Divider()
-                    Button(role: .destructive) { Task { await model.deleteProject(project) } } label: { Label("project.delete", systemImage: "trash") }
+                    Button(role: .destructive) { pendingDelete = .project(project) } label: { Label("project.delete", systemImage: "trash") }
                 } label: { Label("project.more", systemImage: "ellipsis") }
             }
         }
@@ -267,7 +278,9 @@ struct ProjectListView: View {
     let projectID: UUID
     let board: BoardModel
     let options: ProjectDisplayPrefs
-    @State private var doneExpanded = false
+    /// The reader's own choice; nil follows "show completed", which only sets the starting state.
+    @State private var doneToggled: Bool?
+    private var doneExpanded: Bool { doneToggled ?? options.showCompleted }
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     /// `taskRowInsets` indent rows by `Space.page`; on regular width the page margin is larger, so the list adds the difference.
@@ -343,11 +356,11 @@ struct ProjectListView: View {
             }
             if !done.isEmpty {
                 Section {
-                    if doneExpanded || options.showCompleted { ForEach(done) { TaskRow(task: $0, showProject: false).taskRowInsets() } }
+                    if doneExpanded { ForEach(done) { TaskRow(task: $0, showProject: false).taskRowInsets() } }
                 } header: {
-                    Button { withAnimation { doneExpanded.toggle() } } label: {
+                    Button { withAnimation { doneToggled = !doneExpanded } } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "chevron.right").rotationEffect(.degrees(doneExpanded || options.showCompleted ? 90 : 0)).font(.caption.weight(.bold))
+                            Image(systemName: "chevron.right").rotationEffect(.degrees(doneExpanded ? 90 : 0)).font(.caption.weight(.bold))
                             Text("task.completed")
                             Text(verbatim: String(done.count)).fontWeight(.regular)
                             Spacer()
@@ -356,12 +369,14 @@ struct ProjectListView: View {
                         .tapTarget()
                     }
                     .buttonStyle(.plain)
+                    .accessibilityValue(Text(doneExpanded ? "now.block.expanded" : "now.block.collapsed"))
                 }
             }
         }
         .taskListStyle()
         .contentMargins(.horizontal, rowMargin, for: .scrollContent)
         .readableWidth()
+        .onChange(of: options.showCompleted) { doneToggled = nil }
         .overlay { if open.isEmpty && done.isEmpty && children.isEmpty { EmptyState(symbol: "checklist", title: "project.empty", message: "project.emptyHint", tint: model.projectColor(projectID)) } }
     }
 }

@@ -17,13 +17,15 @@ public struct AttentionMark: Sendable, Equatable {
     public let count: Int
     public let blocking: Int
     public let reviews: Int
+    /// Deploys waiting for approval, part of `count`.
+    public let deploys: Int
 
-    public init(count: Int = 0, blocking: Int = 0, reviews: Int = 0) {
-        self.count = count; self.blocking = blocking; self.reviews = reviews
+    public init(count: Int = 0, blocking: Int = 0, reviews: Int = 0, deploys: Int = 0) {
+        self.count = count; self.blocking = blocking; self.reviews = reviews; self.deploys = deploys
     }
 
     /// The quiet part beside the blocking one, so the strong number never stands for more than what blocks.
-    public var open: Int { max(0, count - blocking) }
+    public var open: Int { max(0, count - blocking - deploys) }
     public var openKind: Kind {
         let r = min(reviews, open)
         return r == 0 ? .question : r == open ? .review : .mixed
@@ -32,15 +34,16 @@ public struct AttentionMark: Sendable, Equatable {
     /// Sum over several projects, e.g. a collapsed parent with its sub-projects.
     public static func sum(_ ids: [UUID], in marks: [UUID: AttentionMark]) -> AttentionMark {
         ids.compactMap { marks[$0] }.reduce(AttentionMark()) {
-            AttentionMark(count: $0.count + $1.count, blocking: $0.blocking + $1.blocking, reviews: $0.reviews + $1.reviews)
+            AttentionMark(count: $0.count + $1.count, blocking: $0.blocking + $1.blocking, reviews: $0.reviews + $1.reviews,
+                          deploys: $0.deploys + $1.deploys)
         }
     }
 
-    /// Phone tab badge (one per tab on iOS): while something blocks only that number, with the warning sign, on red;
-    /// otherwise the total on the quiet colour. So red never stands for more than what blocks.
+    /// Phone tab badge (one per tab on iOS): everything that waits, with the warning sign while something blocks (like the
+    /// PWA's tab). The split into blocking and open is spoken and shown in the lists.
     public var tabBadge: String? {
-        if blocking > 0 { return "⚠︎ " + Self.capped(blocking, max: 9) }
-        return count > 0 ? Self.capped(count, max: 9) : nil
+        guard count > 0 else { return nil }
+        return (blocking > 0 ? "⚠︎ " : "") + Self.capped(count, max: 9)
     }
 
     /// Above `max` a mark reads "max+" so it keeps its width; spoken words keep the exact number.
@@ -78,6 +81,19 @@ public enum AttentionPalette {
     }
 }
 
+extension AttentionMark {
+    /// "Für dich" (`forYouTotal` of the PWA): the conversations that concern the person count next to questions and
+    /// reviews; only questions block.
+    public static func forYou(attention: Int, blocking: Int, unread: ChatUnread?) -> AttentionMark {
+        AttentionMark(count: attention + (unread?.forYou.count ?? 0), blocking: min(blocking, attention))
+    }
+}
+
+extension ChatUnread {
+    /// Badge of the "Projekte" tab: the new messages over all projects, nil without any (`tab-chat-new` of the PWA).
+    public var tabBadge: String? { total > 0 ? AttentionMark.capped(total, max: 99) : nil }
+}
+
 extension CommandSummary {
     /// Projects without anything open are left out.
     public var attentionByProject: [UUID: AttentionMark] {
@@ -85,6 +101,10 @@ extension CommandSummary {
         for e in concerningByProject ?? [] where e.questions + e.reviews > 0 {
             let count = e.questions + e.reviews
             out[e.projectID] = AttentionMark(count: count, blocking: min(e.blocking, count), reviews: e.reviews)
+        }
+        for d in waiting(at: Date()) {
+            let mark = out[d.projectID] ?? AttentionMark()
+            out[d.projectID] = AttentionMark(count: mark.count + 1, blocking: mark.blocking, reviews: mark.reviews, deploys: mark.deploys + 1)
         }
         return out
     }

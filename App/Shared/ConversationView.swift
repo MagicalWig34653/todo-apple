@@ -13,6 +13,8 @@ final class ConversationModel {
     var draft = ""
     var loaded = false
     var failed = false
+    /// True after the first successful read: only what arrives after that is announced.
+    @ObservationIgnored private var read = false
     var sending = false
     /// Runs after a message was sent or deleted (for example to refresh the activity list).
     @ObservationIgnored var onChange: (@MainActor () async -> Void)?
@@ -33,9 +35,9 @@ final class ConversationModel {
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.refresh(app) }
+        if !loaded, let old = try? await app.rememberedClient?.comments(taskID: taskID, thread: thread), !loaded { items = old; loaded = true }
         do {
-            let list = try await client.comments(taskID: taskID, thread: thread)
-            if list != items { items = list }
+            adopt(try await client.comments(taskID: taskID, thread: thread), app)
             failed = false
         } catch APIError.transport {
             failed = true
@@ -52,8 +54,18 @@ final class ConversationModel {
     func refresh(_ app: AppModel) async {
         guard loaded, !sending, let client = app.client,
               let list = try? await client.comments(taskID: taskID, thread: thread) else { return }
-        if list != items { items = list }
+        adopt(list, app)
         failed = false
+    }
+
+    private func adopt(_ list: [Comment], _ app: AppModel) {
+        if list != items {
+            if read, let said = ChatWording.announceNew(known: items.map { ChatMessage($0) }, next: list.map { ChatMessage($0) }, me: app.user?.id) {
+                app.announce(said)
+            }
+            items = list
+        }
+        read = true
     }
 
     func send(_ app: AppModel) async {
@@ -216,27 +228,14 @@ struct ChatBubble: View {
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
         // Leave room on the other side so the sides stay readable; at accessibility sizes use the full width.
         .padding(mine ? .leading : .trailing, typeSize.isAccessibilitySize ? 0 : Space.xxl)
-        .accessibilityElement(children: .combine)
+        // A combined element would swallow the card chips: only a message with references stays a container.
+        .accessibilityElement(children: !comment.isAttachment && ChatRefs.hasReferences(comment.body) ? .contain : .combine)
         .accessibilityIdentifier(agent ? "chat.bubble.agent" : mine ? "chat.bubble.mine" : "chat.bubble.other")
     }
 
-    @ViewBuilder private var content: some View {
-        if comment.isAttachment {
-            VStack(alignment: .leading, spacing: Space.xs) {
-                let files = comment.attachments ?? []
-                if files.isEmpty {
-                    Label { Text(verbatim: comment.body) } icon: { Image(systemName: "paperclip") }
-                } else {
-                    ForEach(files) { a in
-                        Label { Text(verbatim: a.filename).lineLimit(typeSize.isAccessibilitySize ? nil : 2) } icon: {
-                            Image(systemName: a.isImage ? "photo" : "doc.richtext")
-                        }
-                    }
-                }
-            }
-        } else {
-            MarkdownText(comment.body)
-        }
+    private var content: some View {
+        let message = ChatMessage(comment)
+        return ChatMessageContent(text: message.body, files: message.files, markdown: true)
     }
 }
 
@@ -285,7 +284,7 @@ struct ChatComposer: View {
                     if model.sending { ProgressView() } else {
                         Image(systemName: model.canSend ? "arrow.up.circle.fill" : "arrow.up.circle")
                             .font(inline ? .title2 : .title)
-                            .foregroundStyle(model.canSend ? Color.brand : Color.textSecondary)
+                            .foregroundStyle(model.canSend ? Color.brandText : Color.textSecondary)
                     }
                 }
                 .tapTarget()

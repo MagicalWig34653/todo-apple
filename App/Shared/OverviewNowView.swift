@@ -9,6 +9,7 @@ struct OverviewNowView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var model: OverviewNowModel
+    @State private var openedDeploy: WaitingDeploy?
 
     init(model: OverviewNowModel? = nil) {
         #if DEBUG
@@ -22,6 +23,7 @@ struct OverviewNowView: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
                 header
+                WaitingDeploysSection(items: app.waitingDeploys(), opened: $openedDeploy)
                 content
             }
             .pageMargins().padding(.vertical, Space.l)
@@ -44,6 +46,8 @@ struct OverviewNowView: View {
             }
         }
         .task { await model.refresh(app) }
+        .task { await app.refreshCommandSummary() }
+        .waitingDeploySheet($openedDeploy)
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.refresh(app) } } }
         .accessibilityIdentifier("now.screen")
     }
@@ -54,11 +58,11 @@ struct OverviewNowView: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             HStack(alignment: .firstTextBaseline) {
                 Text("now.title")
-                    .font(typeSize.isAccessibilitySize ? Font.system(.title, design: .rounded).weight(.bold) : .screenTitle)
+                    .font(typeSize.isAccessibilitySize ? .screenTitleCompact : .screenTitle)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                if model.loading { ProgressView().controlSize(.small) }
+                if model.loading, model.data == nil { ProgressView().controlSize(.small) }
             }
             Text("now.hint").font(.subheadline).foregroundStyle(Color.textSecondary)
             if let at = model.fetchedAt {
@@ -81,7 +85,7 @@ struct OverviewNowView: View {
             if model.loadFailed {
                 VStack(spacing: Space.m) {
                     EmptyState(symbol: "wifi.exclamationmark", title: "now.error")
-                    Button("now.retry") { Task { await model.refresh(app) } }.buttonStyle(.borderedProminent).tapTarget()
+                    Button("now.retry") { Task { await model.refresh(app) } }.buttonStyle(.primaryKey).tapTarget()
                 }
                 .frame(maxWidth: .infinity)
             } else {
@@ -217,6 +221,7 @@ private struct StatBadge: View {
 // MARK: Details
 
 private struct OverviewProjectDetails: View {
+    @Environment(AppModel.self) private var app
     let project: OverviewProject
     let now: Date
     let open: (UUID) -> Void
@@ -240,8 +245,8 @@ private struct OverviewProjectDetails: View {
             }
             if project.hasOpenItems {
                 OverviewSection("now.section.waiting") {
-                    ForEach(project.openQuestions, id: \.listID) { OpenItemRow(item: $0, isQuestion: true, now: now, open: open) }
-                    ForEach(project.pendingReviews, id: \.listID) { OpenItemRow(item: $0, isQuestion: false, now: now, open: open) }
+                    ForEach(project.openQuestions.filter { !app.isSettled($0.id) }, id: \.listID) { OpenItemRow(item: $0, isQuestion: true, now: now, open: open) }
+                    ForEach(project.pendingReviews.filter { !app.isSettled($0.id) }, id: \.listID) { OpenItemRow(item: $0, isQuestion: false, now: now, open: open) }
                 }
             }
             if !project.builds.isEmpty {
@@ -292,7 +297,7 @@ private struct RunningRow: View {
                     }
                 }
                 if let percent = task.percent {
-                    ProgressView(value: Double(percent), total: 100).tint(LanePresentation.color("running"))
+                    ProgressView(value: Double(percent), total: 100).tint(.brand)
                         .accessibilityLabel(Text("now.progress \(percent)"))
                 }
                 note
@@ -387,7 +392,7 @@ private struct OpenItemRow: View {
             // Same destination for both: the task detail holds the answer field and the review decision.
             if isQuestion {
                 Button { open(item.taskID) } label: { Text("now.answer").frame(minHeight: TapTarget.minimum - Space.l) }
-                    .buttonStyle(.borderedProminent).tint(.brand)
+                    .buttonStyle(.primaryKey)
                     .accessibilityIdentifier("now.answer")
             } else {
                 Button { open(item.taskID) } label: { Text("now.look").frame(minHeight: TapTarget.minimum - Space.l) }

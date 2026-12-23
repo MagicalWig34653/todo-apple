@@ -85,6 +85,7 @@ final class OverviewFilterUITests: XCTestCase {
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+        app.launchEnvironment["TODO_DEBUG_FIRST_LOAD"] = "1"  // loading and failure of a list not shown before
         app.launchEnvironment["TODO_DEBUG_SELECT"] = "projects"
         app.launchEnvironment["TODO_DEBUG_CC_MODE"] = "list"
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dark" ? "dark" : "light",

@@ -36,6 +36,8 @@ final class ReviewFilesServerE2E: XCTestCase {
         shot("variante-pdf")
         tile.tap()
         XCTAssertTrue(app.navigationBars["Angebot-Eiche"].waitForExistence(timeout: 20), "tap opens the PDF")
+        // Quick Look animates the page in; a picture taken at once shows page 1 blurred under the bar.
+        Thread.sleep(forTimeInterval: 2)
         shot("pdf-geoeffnet")
         app.terminate(); app.launch()
 
@@ -65,6 +67,8 @@ final class ReviewFilesServerE2E: XCTestCase {
         app.terminate(); app.launch()
         XCTAssertTrue(tile.waitForExistence(timeout: 30))
         scroll(to: more)
+        XCTAssertFalse(app.buttons["attachment.more.Angebot-Stein.pdf"].label.contains("Überholt"), "start picture: not yet marked")
+        shot("ausgang-markieren")
         more.tap()
         shot("menue")
         app.buttons["Als überholt markieren"].tap()
@@ -81,8 +85,12 @@ final class ReviewFilesServerE2E: XCTestCase {
         scroll(to: row("Angebot-Stein.pdf"))
         shot("markiert")
         app.buttons["attachment.more.Angebot-Stein.pdf"].tap()
+        shot("wieder-menue")
         app.buttons["Wieder gültig"].tap()
         XCTAssertTrue(row("Angebot-Stein.pdf").waitForExistence(timeout: 20), "valid again")
+        XCTAssertFalse(folded.exists && folded.label == "Überholt (2)", "the display of two replaced files is gone")
+        scroll(to: row("Angebot-Stein.pdf"))
+        shot("wieder-gueltig")
         XCTAssertEqual(app.buttons["attachments.older"].label, "Ältere Anhänge (2)", "back among the valid files")
     }
 

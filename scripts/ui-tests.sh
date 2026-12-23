@@ -7,9 +7,10 @@
 # Env (all optional):
 #   TODO_BACKEND_BIN   backend binary; default <mainRepo>/.build/debug/App, mainRepo from .workspace.local.json
 #   TODO_UITEST_CONFIRMATIONS=1  also seed three pending confirmation requests (push tap on action_request)
+#   TODO_UITEST_LOAD=1  after the seed, fill the account with a lot of data (scripts/seed-load.py: 30 projects, 600 cards)
 #   TODO_UITEST_PORT   default 28080 (the app's default server); a taken port is refused, never killed
 #   TODO_UITEST_SEEDS  space-separated TODO_LIVE_SEED_* switches, default "FEED STATE BOARD W3" (all set to 1)
-#   TODO_UITEST_RUNTIME simulator runtime id, default com.apple.CoreSimulator.SimRuntime.iOS-27-0
+#   TODO_UITEST_RUNTIME simulator runtime id, default com.apple.CoreSimulator.SimRuntime.iOS-27-3
 #   TODO_UITEST_BUNDLES=1  seed bundled deletion requests instead of the demo data (DeletionBundleUITests) and make the database
 #                      refuse one comment request; TODO_TOUR_LOOK=dunkel
 #                      and TODO_TOUR_OUT=<dir> are passed to the test for its pictures
@@ -19,7 +20,7 @@
 #                      TODO_UITEST_ALL=1 TODO_UITEST_SEED_FILTER=<seed> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/<class>
 #                        AuditTimesServerE2E, ReviewVariantsServerE2E  LiveReviewVariantsTests/testSeedVariantReviews
 #                        ZeitanzeigeServerE2E                          LiveZeitanzeigeTests/testSeedZeitanzeige
-#                      ChatTabUITests and SidebarAttentionUITests are skipped too unless TODO_UITEST_SEEDS names CHAT or SIDEBAR
+#                      ChatTabUITests, SidebarAttentionUITests and RoleAskUITests are skipped too unless TODO_UITEST_SEEDS names CHAT, SIDEBAR or ROLEASK
 #   TODO_UITEST_RETRIES failed tests are repeated up to this many times (default 1, 0 = none; accessibility audits and lazy stacks
 #                      flake once in a while); a test that passed on a retry is still reported as such by xcodebuild
 #   TODO_UITEST_HELPER_PORT  loopback port of scripts/sim-text-size-helper.py (default 28090), started for the run so UI tests can
@@ -29,19 +30,22 @@
 #   TODO_UITEST_RUNNER_BIN  todo-runner binary; starts scripts/assistant-runner-control.py (port TODO_UITEST_RUNNER_PORT,
 #                      default 28097) for AssistantUITests, with the stand-in scripts/assistant-fake-claude.py as claude
 #                      (TODO_UITEST_CLAUDE replaces it; TODO_UITEST_REAL_CLAUDE=1 tells the test the real CLI answers)
+#   TODO_UITEST_PHONE=1  the backend talks to scripts/telefon-openai-standin.py instead of OpenAI (port TODO_UITEST_AI_PORT, default
+#                      28098), for IncomingCallUITests' answered-call conversation
 #   TODO_UITEST_POST_CMD  shell command run after xcodebuild against the same backend (env TODO_UITEST_SERVER/TOKEN); its exit code is reported, not returned
 #   TODO_UITEST_TMP    scratch directory (default mktemp); TODO_UITEST_KEEP=1 keeps it
 set -euo pipefail
 cd "$(dirname "$0")/.."
 port="${TODO_UITEST_PORT:-28080}"
 base="http://127.0.0.1:$port"
-runtime="${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-0}"
+runtime="${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}"
 scratch="${TODO_UITEST_TMP:-$(mktemp -d)}"
-backend_pid="" sim_created="" helper_pid="" proxy_pid="" control_pid=""
+backend_pid="" sim_created="" helper_pid="" proxy_pid="" control_pid="" ai_pid=""
 
 die() { echo "ui-tests: $*" >&2; exit 2; }
 cleanup() {
   local code=$?
+  [[ -n "$ai_pid" ]] && kill "$ai_pid" 2>/dev/null && wait "$ai_pid" 2>/dev/null || true
   [[ -n "$control_pid" ]] && kill "$control_pid" 2>/dev/null && wait "$control_pid" 2>/dev/null || true
   [[ -n "$helper_pid" ]] && kill "$helper_pid" 2>/dev/null && wait "$helper_pid" 2>/dev/null || true
   [[ -n "$proxy_pid" ]] && kill "$proxy_pid" 2>/dev/null && wait "$proxy_pid" 2>/dev/null || true
@@ -67,6 +71,13 @@ fi
 
 mkdir -p "$scratch"
 export DATABASE_DRIVER=sqlite DB_NAME="$scratch/ui.sqlite" RP_ID=localhost RP_ORIGIN="http://localhost:$port" OAUTH_ISSUER="$base" BOOTSTRAP_TOKEN=dev-bootstrap-only
+if [[ "${TODO_UITEST_PHONE:-0}" == "1" ]]; then
+  ai_port="${TODO_UITEST_AI_PORT:-28098}"
+  nc -z 127.0.0.1 "$ai_port" 2>/dev/null && die "port $ai_port is already in use; stop it or set TODO_UITEST_AI_PORT"
+  python3 -I scripts/telefon-openai-standin.py "$ai_port" "$scratch/standin.log" >"$scratch/standin.out" 2>&1 & ai_pid=$!
+  export OPENAI_API_KEY="sk-uitest-standin" TODO_OPENAI_BASE_URL="http://127.0.0.1:$ai_port" TODO_TTS_MONTHLY_LIMIT_CENTS=500
+  export TEST_RUNNER_TODO_UITEST_PHONE=1
+fi
 "$bin" migrate --yes >"$scratch/migrate.log" 2>&1 || { cat "$scratch/migrate.log" >&2; die "migrate failed"; }
 "$bin" serve --hostname 127.0.0.1 --port "$port" >"$scratch/backend.log" 2>&1 & backend_pid=$!
 for _ in $(seq 1 60); do curl -fs "$base/health/ready" >/dev/null 2>&1 && break; kill -0 "$backend_pid" 2>/dev/null || { cat "$scratch/backend.log" >&2; die "backend exited"; }; sleep 1; done
@@ -89,6 +100,11 @@ if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then token="$(cat "$scratch/token")
   # The database refuses to update one comment request: bulk deciding reports it as server_error (server card DCF70AB8).
   sqlite3 "$DB_NAME" "CREATE TRIGGER broken BEFORE UPDATE ON action_requests WHEN OLD.rowid = (SELECT MIN(rowid) FROM action_requests WHERE tool = 'delete_comment') BEGIN SELECT RAISE(ABORT, 'broken row'); END"
 else token="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$scratch/seed.json")"; fi
+
+if [[ "${TODO_UITEST_LOAD:-0}" == "1" ]]; then
+  python3 -I scripts/seed-load.py "$base" "$token" >"$scratch/load.log" 2>&1 || { tail -20 "$scratch/load.log" >&2; die "load seed failed"; }
+  export TEST_RUNNER_TODO_UITEST_LOAD=1 TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}" TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}"
+fi
 
 sim="${TODO_UITEST_DEVICE:-}"
 if [[ -z "$sim" ]]; then
@@ -119,6 +135,7 @@ skip=(-skip-testing:Todo-iOS-UITests/AuditTimesServerE2E -skip-testing:Todo-iOS-
 # These need their own seed, fresh per test (see their headers); with that seed they run.
 [[ " ${TODO_UITEST_SEEDS:-} " == *" CHAT "* ]] || skip+=(-skip-testing:Todo-iOS-UITests/ChatTabUITests)
 [[ " ${TODO_UITEST_SEEDS:-} " == *" SIDEBAR "* ]] || skip+=(-skip-testing:Todo-iOS-UITests/SidebarAttentionUITests)
+[[ " ${TODO_UITEST_SEEDS:-} " == *" ROLEASK "* ]] || skip+=(-skip-testing:Todo-iOS-UITests/RoleAskUITests)
 [[ "${TODO_UITEST_ALL:-0}" == "1" ]] && skip=()
 retry=(); (( ${TODO_UITEST_RETRIES:-1} > 0 )) && retry=(-retry-tests-on-failure -test-iterations $(( ${TODO_UITEST_RETRIES:-1} + 1 )))
 set +e

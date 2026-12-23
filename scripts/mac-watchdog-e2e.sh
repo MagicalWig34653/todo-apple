@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [[ $# -lt 2 || "$2" != /private/tmp/* ]]; then
-    echo "Usage: $0 <watchdog checkout> </private/tmp/build-directory> [--legacy-client <signed-v1-bundle>]" >&2
+    echo "Usage: $0 <watchdog checkout> </private/tmp/build-directory> --backend <App> --out <dir>" >&2
     exit 64
 fi
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -22,7 +22,7 @@ build() {
         xcodegen generate
         "$sparsam" xcodebuild build -scheme "$scheme" -configuration Debug -destination 'platform=macOS' \
             -derivedDataPath "$out/$products" CODE_SIGNING_ALLOWED=NO PRODUCT_BUNDLE_IDENTIFIER="$identifier" \
-            WATCHDOG_APP_GROUP="$group"
+            WATCHDOG_APP_GROUP="$group" RUNNER_SOURCE="$root/TodoRunner"
     ) > "$out/$products.log" 2>&1 || { tail -60 "$out/$products.log" >&2; return 1; }
 }
 

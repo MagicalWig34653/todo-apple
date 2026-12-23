@@ -174,7 +174,7 @@ public enum DeployProblem {
         "deploy_github_base_unknown", "deploy_github_branch_exists", "deploy_github_pr_failed",
         // Card EABB035C: choice, plan, run and diff.
         "deploy_selection_invalid", "deploy_diff_unavailable", "deploy_diff_too_large", "deploy_diff_secret",
-        "deploy_stage_not_supported", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",
+        "deploy_stage_not_supported", "deploy_plan_decided", "deploy_plan_stale", "deploy_plan_blocked", "deploy_plan_expired", "deploy_plan_limit",
         "deploy_target_busy", "deploy_plan_content_missing", "deploy_verify_failed",
         // Card 682BB5C2: production only encrypted and with the person's confirmation.
         "deploy_prod_confirm_required", "deploy_prod_unencrypted",

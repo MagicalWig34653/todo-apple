@@ -7,6 +7,8 @@
 #   TODO_SERVER_DIR   server checkout (default ../k5-t2u-e2e-server next to this worktree); needs a built `.build/debug/App`
 #                     (the script builds it via tools/sparsam when missing: `swift build --product App`)
 #   TODO_SERVER_BIN   explicit path to the App binary (overrides TODO_SERVER_DIR/.build/debug/App)
+#   TODO_E2E_SERVER_WITHOUT_CALL_ID=1  the binary predates the `callID` field (voice.yaml < 1.9.0): the answered call then
+#                     runs as before, without the reason
 #   TODO_SMOKE_PORT   first of 3 ports (default 28940: server 1, server 2, stand-in)
 set -eu
 cd "$(dirname "$0")/.."
@@ -26,7 +28,7 @@ pids=""
 
 cleanup() {
   for p in $pids; do kill "$p" 2>/dev/null || true; done   # only processes this script started
-  docker rm -f "$name" >/dev/null 2>&1 || true
+  docker rm -fv "$name" >/dev/null 2>&1 || true
   rm -rf "$scratch"
 }
 trap cleanup EXIT
@@ -67,6 +69,7 @@ start smoke_nokey "$p2"
 echo "== TodoCore PhoneE2ETests"
 set +e
 (cd "$root/TodoCore" && TODO_E2E_SERVER="http://127.0.0.1:$p1" TODO_E2E_NOKEY_SERVER="http://127.0.0.1:$p2" \
+  TODO_E2E_STANDIN_LOG="$scratch/standin.log" \
   $sparsam swift test --filter PhoneE2ETests)
 rc=$?
 set -e

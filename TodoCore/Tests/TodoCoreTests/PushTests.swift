@@ -226,6 +226,25 @@ final class PushTests: XCTestCase {
         XCTAssertNil(PushPayload(userInfo: info(kind: "test")).link)
     }
 
+    /// Card 5BD05C0D: the deploy notification and its reminder after 4 hours (same payload, other title) open the waiting
+    /// plan, not just the project. Bytes as `deliverDeploy` of the backend sends them (contracts/push.yaml 1.7.0).
+    func testDeployPayloadAndItsReminderOpenTheWaitingPlan() throws {
+        for title in ["Deploy wartet auf Freigabe", "Deploy wartet noch"] {
+            let json = #"{"aps":{"alert":{"body":"Ein Deploy wartet auf deine Freigabe.","title":"\#(title)"},"badge":1,"category":"TODO_DEPLOY","mutable-content":1,"sound":"default","thread-id":"\#(pid.uuidString)"},"kind":"comment","projectID":"\#(pid.uuidString)","subjectID":"\#(sid.uuidString)","url":"/project/\#(pid.uuidString)/deploy?target=\#(tid.uuidString)&plan=\#(sid.uuidString)"}"#
+            let userInfo = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [AnyHashable: Any])
+            let payload = PushPayload(userInfo: userInfo)
+            XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.systemDefault, payload: payload),
+                           .open(.deployPlan(planID: sid, projectID: pid)), title)
+        }
+        XCTAssertEqual(PushLink.deployPlan(planID: sid, projectID: pid).requiredProjectID, pid)
+    }
+
+    /// Without the plan id there is only the project; other comment notifications keep their destinations.
+    func testDeployPayloadWithoutAPlanOpensTheProject() {
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", project: pid, category: "TODO_DEPLOY")).link, .project(pid))
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", project: pid, subject: sid, category: "TODO_ROLE_REQUEST")).link, .roleAsk(requestID: sid, projectID: pid))
+    }
+
     /// The exact bytes `PushMessage.payload()` of the backend sends (sorted keys, uppercase UUIDs), decoded the way
     /// APNs hands them to the app as `userInfo`.
     func testBackendPayloadBytesResolveToTaskLink() throws {
@@ -292,6 +311,24 @@ final class PushTests: XCTestCase {
         XCTAssertNil(PushPayload(userInfo: info(kind: "action_request_v2")).link)
         XCTAssertNil(PushPayload(userInfo: info(kind: "weekly_brief")).kind)
         XCTAssertNil(PushPayload(userInfo: info(kind: "test")).link, "test still opens nothing")
+    }
+
+    /// Karte 14B4D9C5 (L1): a chat notification opens the project chat; without a project there is nothing to open.
+    func testChatPayloadOpensTheProjectChat() throws {
+        let json = #"{"aps":{"alert":{"body":"Neue Nachricht","title":"Chat"},"category":"TODO_CHAT","mutable-content":1,"thread-id":"\#(pid.uuidString)"},"kind":"chat","projectID":"\#(pid.uuidString)"}"#
+        let userInfo = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(json.utf8)) as? [AnyHashable: Any])
+        let payload = PushPayload(userInfo: userInfo)
+        XCTAssertEqual(payload.kind, .chat)
+        XCTAssertEqual(payload.link, .projectChat(pid))
+        XCTAssertEqual(PushResponseAction.resolve(actionIdentifier: PushIdentifiers.systemDefault, payload: payload), .open(.projectChat(pid)))
+        XCTAssertEqual(PushLink.projectChat(pid).requiredProjectID, pid)
+        XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [], initialDataLoaded: false), .wait)
+        XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [], initialDataLoaded: true), .refresh)
+        XCTAssertEqual(PushLink.projectChat(pid).readiness(knownProjects: [pid], initialDataLoaded: true), .now)
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "chat")).link, .forYou(requestID: nil), "no project: \"Für dich\" instead of a tap that does nothing")
+        XCTAssertEqual(PushGrouping.threadIdentifier(for: payload), pid.uuidString)
+        // Other kinds keep their destination.
+        XCTAssertEqual(PushPayload(userInfo: info(kind: "comment", task: tid, project: pid)).link, .task(taskID: tid, projectID: pid))
     }
 
     func testPayloadIsTolerant() {

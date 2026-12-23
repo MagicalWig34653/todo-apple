@@ -1,6 +1,11 @@
 import SwiftUI
 import TodoCore
 
+struct CommandSnapshot {
+    let center: CommandCenter
+    let questions: [Question]
+}
+
 /// State of one command-center screen: the whole account (`projectID == nil`) or one project including sub-projects.
 /// The aggregate is computed by the server at request time (no sync feed), so the screen refetches on appear,
 /// when the app returns to the foreground and on pull-to-refresh.
@@ -33,12 +38,14 @@ final class CommandCenterModel {
     }
     var sort: CommandCenterOptions.Sort = .attention
     private var loadedMode: Mode?
+    /// Only the latest request is applied: an older answer never brings an answered question back.
+    @ObservationIgnored private var sequence = 0
 
     static let modeKey = "pref.commandCenter.mode"
 
     init(projectID: UUID?) {
         self.projectID = projectID
-        var initial = Mode(rawValue: UserDefaults.standard.string(forKey: Self.modeKey) ?? "") ?? .kanban
+        var initial = Self.storedMode
         #if DEBUG
         if let forced = ProcessInfo.processInfo.environment["TODO_DEBUG_CC_MODE"], let m = Mode(rawValue: forced) { initial = m }
         #endif
@@ -59,7 +66,11 @@ final class CommandCenterModel {
         return !(data.lanes ?? []).allSatisfy { $0.cards.isEmpty } || !(data.items ?? []).isEmpty
     }
 
-    private var options: CommandCenterOptions {
+    static var storedMode: Mode { Mode(rawValue: UserDefaults.standard.string(forKey: modeKey) ?? "") ?? .kanban }
+
+    private var options: CommandCenterOptions { Self.options(projectID: projectID, mode: mode, sort: sort) }
+
+    static func options(projectID: UUID?, mode: Mode, sort: CommandCenterOptions.Sort) -> CommandCenterOptions {
         var o = CommandCenterOptions(projectID: projectID, view: mode == .kanban ? .kanban : .list)
         o.sort = sort
         if mode == .list { o.includeSubtasks = true; o.limit = 100 }
@@ -71,21 +82,41 @@ final class CommandCenterModel {
 
     // MARK: Loading
 
+    /// Fills the screen before its first frame from what it showed last in this session: decoding the remembered answer
+    /// takes a moment, long enough for a placeholder to flash on every visit.
+    func seed(_ app: AppModel) {
+        guard data == nil, let old = app.commandSnapshots[options] else { return }
+        data = old.center; questions = old.questions; loadedMode = mode
+    }
+
     func refresh(_ app: AppModel) async {
-        guard let client = app.client, !loading else { return }
+        guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in
             // Not while a question is being answered; live refresh must not disturb input.
             if let self, self.busy.isEmpty { await self.refresh(app) }
         }
+        sequence += 1
+        let mine = sequence
         loading = true
-        defer { loading = false }
-        async let filterData: Void = refreshFilterData(app)
+        defer { if mine == sequence { loading = false } }
+        if data == nil, let old = app.rememberedClient {
+            if let c = try? await old.commandCenter(options), data == nil { data = c; loadedMode = mode }
+            if questions.isEmpty, let q = try? await old.questions(projectID: projectID, state: .open, limit: 200) { questions = q }
+            // The people list stays with the directory: it asks the server and must not hold the cards back.
+            if let projectID, milestones == nil, let list = try? await old.milestones(projectID: projectID), milestones == nil { milestones = list }
+            if projectID != nil, savedFilters == nil, let list = try? await old.savedFilters(), savedFilters == nil { savedFilters = list }
+        }
+        async let filterData: Void = refreshFilterData(app, client: client)
+        let requestedAt = Date()
         do {
             async let center = client.commandCenter(options)
             async let open = client.questions(projectID: projectID, state: .open, limit: 200)
             let (c, q) = try await (center, open)
+            guard mine == sequence else { return }
+            app.reconcile(open: q.map(\.id), requestedAt: requestedAt)
             if data != c { data = c }
             if questions != q { questions = q }
+            app.commandSnapshots[options] = .init(center: c, questions: q)
             if projectID == nil { app.commandSummary = c.summary; app.attentionStale = false }
             unsupported = false; loadFailed = false
             loadedMode = mode
@@ -97,6 +128,7 @@ final class CommandCenterModel {
         } catch is CancellationError {
             // The screen went away (tab switch); it loads again when it appears.
         } catch {
+            guard mine == sequence else { return }
             loadFailed = true
             if data == nil { errorKey = AppModel.key(for: error) }
         }
@@ -104,8 +136,8 @@ final class CommandCenterModel {
     }
 
     /// Milestones, saved filters and assignable people. A failure never hides the cards; the menus say what is missing.
-    private func refreshFilterData(_ app: AppModel) async {
-        guard let client = app.client, let projectID else { return }
+    private func refreshFilterData(_ app: AppModel, client: APIClient) async {
+        guard let projectID else { return }
         async let people: Void = app.directory.load(projectID, app)
         async let stored: Void = loadSavedFilters(client)
         do {
@@ -179,26 +211,30 @@ final class CommandCenterModel {
         let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let client = app.client, !value.isEmpty, !busy.contains(questionID) else { return }
         busy.insert(questionID); defer { busy.remove(questionID) }
+        app.sentAnswers[questionID] = value
+        app.settle(questionID)
         do {
             _ = try await client.answerQuestion(questionID, answer: value)
             Haptics.success()
         } catch APIError.conflict(let reason) where reason == "question_already_answered" {
             errorKey = "cc.error.alreadyAnswered"
         } catch APIError.invalidInput(let reason) where reason == "invalid_answer_option" {
-            errorKey = "cc.error.invalidOption"
+            app.unsettle(questionID); errorKey = "cc.error.invalidOption"
         } catch APIError.forbidden {
-            errorKey = "cc.error.forbiddenAnswer"
-        } catch is CancellationError {
+            app.unsettle(questionID); errorKey = "cc.error.forbiddenAnswer"
+        } catch is CancellationError { app.unsettle(questionID)
         } catch {
-            errorKey = AppModel.key(for: error)
+            app.unsettle(questionID); errorKey = AppModel.key(for: error)
         }
         await refresh(app)
     }
 
     /// `variantID`: the chosen variant when accepting a review with variants (one tap, no extra dialog; the undo bar is the safety net).
-    func decide(taskID: UUID, _ decision: ReviewDecision, note: String?, variantID: String? = nil, _ app: AppModel) async {
+    func decide(taskID: UUID, reviewID: UUID, _ decision: ReviewDecision, note: String?, variantID: String? = nil, _ app: AppModel) async {
         guard let client = app.client, !busy.contains(taskID) else { return }
         busy.insert(taskID); defer { busy.remove(taskID) }
+        app.sentDecisions[reviewID] = decision
+        app.settle(reviewID)
         do {
             let review = try await client.decideReview(taskID: taskID, decision: decision, note: note, variantID: variantID)
             app.offerReviewUndo(for: review, message: AppModel.decisionMessage(for: review, decision: decision))
@@ -206,12 +242,12 @@ final class CommandCenterModel {
         } catch APIError.conflict(let reason) where reason == "no_pending_review" {
             errorKey = "cc.error.noPendingReview"
         } catch APIError.forbidden {
-            errorKey = "cc.error.forbiddenReview"
+            app.unsettle(reviewID); errorKey = "cc.error.forbiddenReview"
         } catch let error where ReviewVariantError(error) != nil {
-            errorKey = AppModel.key(for: ReviewVariantError(error)!)
-        } catch is CancellationError {
+            app.unsettle(reviewID); errorKey = AppModel.key(for: ReviewVariantError(error)!)
+        } catch is CancellationError { app.unsettle(reviewID)
         } catch {
-            errorKey = AppModel.key(for: error)
+            app.unsettle(reviewID); errorKey = AppModel.key(for: error)
         }
         await refresh(app)
         await app.reload()

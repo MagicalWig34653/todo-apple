@@ -218,6 +218,14 @@ extension APIClient {
         try await send("GET", "v1/planning/tasks/\(taskID.uuidString)")
     }
 
+    /// Whether the person may read the card a `#` reference points to (`mayReadCard` of the PWA): only a clear refusal
+    /// (403, 404) says no; nil = unknown (offline, server error).
+    public func mayReadCard(taskID: UUID) async -> Bool? {
+        do { try await sendNoContent("GET", "v1/planning/tasks/\(taskID.uuidString)"); return true }
+        catch APIError.forbidden, APIError.notFound { return false }
+        catch { return nil }
+    }
+
     /// Replaces all planning data of the task.
     public func setPlanning(taskID: UUID, _ data: PlanningData) async throws -> PlanningTask {
         try await send("PUT", "v1/planning/tasks/\(taskID.uuidString)", body: data)

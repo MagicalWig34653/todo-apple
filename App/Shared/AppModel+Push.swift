@@ -82,10 +82,25 @@ extension AppModel {
             path = []
             confirmationFocus = requestID
             selection = .feed
+        case .roleAsk(let requestID, let projectID):
+            path = []
+            roleAskFocus = RoleAskFocus(requestID: requestID, projectID: projectID)
+            selection = .feed
         case .assistant(let conversationID, let subjectID):
             openAssistantPush(conversationID: conversationID, subjectID: subjectID)
         case .question(let id):
             openQuestionLink(id)
+        case .projectChat(let id):
+            openConversation(projectID: id, key: ChatThread.projectKey)
+        case .deployPlan(let planID, let projectID):
+            path = []
+            if projects.contains(where: { $0.id == projectID }) {
+                deployPlanRequest = DeployPlanRequest(planID: planID, projectID: projectID)
+                selection = .project(projectID)
+            } else {
+                noticeKey = "notice.deployPushMissing"
+                selection = .projects
+            }
         }
     }
 

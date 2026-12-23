@@ -39,8 +39,9 @@ enum NotificationCategorySetup {
             actions: [action(PushIdentifiers.actionOpen, "push.action.open", foreground: true)],
             intentIdentifiers: [], options: [])
         let assistant = UNNotificationCategory(identifier: PushIdentifiers.assistant, actions: [], intentIdentifiers: [], options: [])
+        let roleRequest = UNNotificationCategory(identifier: PushIdentifiers.roleRequest, actions: [], intentIdentifiers: [], options: [])
         // Notifications of one project stack as a group (`thread-id`); the summary line says what the hidden ones are.
-        let categories = [reminder, question, review, comment, confirmation, dailyBrief, assignment, assistant].map(withSummary)
+        let categories = [reminder, question, review, comment, confirmation, dailyBrief, assignment, assistant, roleRequest].map(withSummary)
         UNUserNotificationCenter.current().setNotificationCategories(Set(categories))
     }
 
@@ -137,7 +138,7 @@ enum PushActions {
             return await model.markDoneFromPush(taskID: taskID, projectID: projectID)
         }
         guard let projectID, let url = URL(string: AppConfig.savedBaseURL) else { return false }
-        let client = APIClient(baseURL: url, tokenStore: KeychainTokenStore(account: ServerIdentity.origin(url)))
+        let client = APIClient(baseURL: url, tokenStore: SessionStores.forServer(ServerIdentity.origin(url)))
         guard client.hasStoredSession() else { return false }
         do {
             guard let task = try await client.tasks(projectID: projectID).first(where: { $0.id == taskID }) else { return false }
@@ -153,6 +154,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NotificationDelegate.shared.install()
         #if os(iOS)
+        DisplayFont.applyNavigationTitles()
+        for change in [UIContentSizeCategory.didChangeNotification, UIAccessibility.boldTextStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(forName: change, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { DisplayFont.applyNavigationTitles() }
+            }
+        }
         CallCoordinator.shared.start()
         #endif
         return true
@@ -186,6 +193,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NotificationDelegate.shared.install()
+        #if DEBUG
+        DebugLaunch.deliverLaunchPushIfRequested()
+        #endif
     }
 
     func application(_ application: NSApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

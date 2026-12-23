@@ -53,8 +53,8 @@ final class TaskDetailModel {
 
     /// Reads the card's agent context again; false if there was no answer (offline), the last reading then stays.
     @discardableResult
-    func loadSubtasks(_ app: AppModel) async -> Bool {
-        guard let client = app.client, let context = try? await client.taskContext(task.id) else { return false }
+    func loadSubtasks(_ app: AppModel, client: APIClient? = nil) async -> Bool {
+        guard let client = client ?? app.client, let context = try? await client.taskContext(task.id) else { return false }
         subtasks = context.subtasks
         if self.context != context { self.context = context }
         if criteria != context.criteria, !criteriaBusy { criteria = context.criteria }
@@ -97,8 +97,8 @@ final class TaskDetailModel {
     }
 
     /// Prerequisites and milestone; failures (older server, offline) just leave the section out.
-    func loadLinks(_ app: AppModel) async {
-        guard let client = app.client else { return }
+    func loadLinks(_ app: AppModel, client: APIClient? = nil) async {
+        guard let client = client ?? app.client else { return }
         async let d = try? client.dependencies(taskID: task.id)
         async let m = try? client.milestones(projectID: task.projectID)
         let (deps, stones) = await (d, m)
@@ -108,8 +108,8 @@ final class TaskDetailModel {
     }
 
     /// Failures (older server, offline) just leave the card out.
-    func loadPipeline(_ app: AppModel) async {
-        guard let client = app.client else { return }
+    func loadPipeline(_ app: AppModel, client: APIClient? = nil) async {
+        guard let client = client ?? app.client else { return }
         pipelineSequence += 1
         let mine = pipelineSequence
         guard let fresh = try? await client.taskPipelineIfAvailable(taskID: task.id), mine == pipelineSequence else { return }
@@ -239,8 +239,12 @@ final class TaskDetailModel {
     func answer(_ question: Question, with text: String, _ app: AppModel) async {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
+        app.sentAnswers[question.id] = text
+        app.settle(question.id)
         do { _ = try await client.answerQuestion(question.id, answer: text); Haptics.success() }
-        catch { await app.handle(error) }
+        // Somebody else was faster: it stays gone.
+        catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
+        catch { app.unsettle(question.id); await app.handle(error) }
         await loadSubtasks(app)
         await app.refreshCommandSummary()
     }
@@ -248,13 +252,22 @@ final class TaskDetailModel {
     func decide(_ decision: ReviewDecision, note: String?, variantID: String? = nil, _ app: AppModel) async {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
+        let reviewID = context?.review?.id
+        if let reviewID { app.sentDecisions[reviewID] = decision; app.settle(reviewID) }
         do {
             let review = try await client.decideReview(taskID: task.id, decision: decision, note: note, variantID: variantID)
             app.offerReviewUndo(for: review, message: AppModel.decisionMessage(for: review, decision: decision))
             Haptics.success()
         }
-        catch let error where ReviewVariantError(error) != nil { app.noticeKey = AppModel.key(for: ReviewVariantError(error)!) }
-        catch { await app.handle(error) }
+        catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
+        catch let error where ReviewVariantError(error) != nil {
+            if let reviewID { app.unsettle(reviewID) }
+            app.noticeKey = AppModel.key(for: ReviewVariantError(error)!)
+        }
+        catch {
+            if let reviewID { app.unsettle(reviewID) }
+            await app.handle(error)
+        }
         await loadSubtasks(app)
         await app.reload()
         await app.refreshCommandSummary()
@@ -295,6 +308,7 @@ final class TaskDetailModel {
         // cached values plus the unsent outbox edits; chat, activity and attachments stay empty while offline.
         let local = app.tasks.first { $0.id == task.id }
         if let local { task = local }
+        await showRemembered(app)
         chat.onChange = { [weak self] in
             guard let self, let items = try? await client.activity(taskID: self.task.id, limit: 30).items else { return }
             if self.activity != items { self.activity = items }
@@ -320,6 +334,19 @@ final class TaskDetailModel {
         } catch APIError.transport {
             offlineFallback(app, meta)
         } catch { await app.handle(error) }
+    }
+
+    /// What was shown last for this card, right away; the fresh answers below then replace only what changed.
+    private func showRemembered(_ app: AppModel) async {
+        guard !loaded, let old = app.rememberedClient else { return }
+        if let planned = try? await old.planning(taskID: task.id) { planning = app.outboxSnapshot.planning[task.id] ?? planned.planning }
+        if let items = try? await old.activity(taskID: task.id, limit: 30).items { activity = items }
+        if let files = try? await old.attachments(taskID: task.id) { attachments = files }
+        if let all = try? await old.labels().items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
+        if let own = try? await old.labels(taskID: task.id).items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
+        await loadSubtasks(app, client: old)
+        await loadLinks(app, client: old)
+        await loadPipeline(app, client: old)
     }
 
     /// Live refresh: only what others change behind the user's back (activity, attachments, subtasks), and only if it
@@ -457,6 +484,7 @@ struct TaskDetailView: View {
     @State private var newSubtask = ""
     @State private var pickingDate = false
     @State private var showActivity = false
+    @State private var pendingDelete: PendingDelete?
     /// The push asked for a question or review that is answered, withdrawn or replaced meanwhile.
     @State private var focusClosed = false
     /// Width of the icon column of property rows; reminder chips and the new-label field align to it.
@@ -514,7 +542,11 @@ struct TaskDetailView: View {
                     focusClosed = false
                     guard focusRequest != nil else { return }
                     // Offline there is no fresh reading: nothing to claim.
-                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focused == nil }
+                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focusRequest?.focus != .chat && focused == nil }
+                    if focusRequest?.focus == .chat {
+                        try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
+                        if !Task.isCancelled { withAnimation { proxy.scrollTo(Self.chatAnchor, anchor: .top) } }
+                    }
                 }
                 .task(id: focused) {
                     guard let focused else { return }
@@ -536,6 +568,7 @@ struct TaskDetailView: View {
         case .question(let id): context.questions.first { $0.isOpen && (id == nil || $0.id == id) }?.id
             ?? context.answeredQuestions.first { $0.id == id }?.id
         case .review(let id): context.review.flatMap { id == nil || $0.id == id ? $0.id : nil }
+        case .chat: nil
         }
     }
 
@@ -543,6 +576,8 @@ struct TaskDetailView: View {
     private func needsAnAnswer(_ context: TaskContext) -> Bool {
         context.questions.contains(where: \.isOpen) || context.review?.isPending == true
     }
+
+    private static let chatAnchor = "card.chat"
 
     private var detail: some View {
         ScrollView {
@@ -592,6 +627,7 @@ struct TaskDetailView: View {
                 ConversationView(model: model.chat, title: "chat.title.task")
                     .padding(Space.m)
                     .cardSurface()
+                    .id(Self.chatAnchor)
                 activityCard
             }
             .padding(.top, Space.s).padding(.bottom, Space.xxl)
@@ -603,6 +639,7 @@ struct TaskDetailView: View {
         .reviewUndoBar()
         .safeAreaInset(edge: .bottom, spacing: 0) { commentComposer }
         .navigationTitle("")
+        .deleteConfirmation($pendingDelete) { app.path = []; dismiss() }
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -616,7 +653,7 @@ struct TaskDetailView: View {
                         Label(model.task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle")
                     }
                     Button(role: .destructive) {
-                        Task { await app.deleteTask(model.task); app.path = []; dismiss() }
+                        pendingDelete = .task(model.task)
                     } label: { Label("task.delete", systemImage: "trash") }
                 } label: { Image(systemName: "ellipsis.circle") }
                 .accessibilityLabel(Text("project.more"))
@@ -808,10 +845,9 @@ struct TaskDetailView: View {
         let due = model.planning.dueAt
         return propertyRow("calendar", .tileGreen, "task.due") {
             Menu {
-                Button { setDue(DueFormat.today()) } label: { Label("due.today", systemImage: "sun.max") }
-                Button { setDue(DueFormat.tomorrow()) } label: { Label("due.tomorrow", systemImage: "sunrise") }
-                Button { setDue(DueFormat.weekend()) } label: { Label("due.weekend", systemImage: "sofa") }
-                Button { setDue(DueFormat.nextWeek()) } label: { Label("due.nextWeek", systemImage: "calendar.badge.plus") }
+                ForEach(DuePreset.allCases) { preset in
+                    Button { setDue(preset.date) } label: { Label(preset.title, systemImage: preset.icon) }
+                }
                 Button { if model.planning.dueAt == nil { setDue(DueFormat.tomorrow()) }; withAnimation { pickingDate.toggle() } } label: { Label("due.pick", systemImage: "calendar") }
                 if due != nil { Button(role: .destructive) { pickingDate = false; setDue(nil) } label: { Label("due.none", systemImage: "xmark") } }
             } label: {
@@ -1013,14 +1049,14 @@ struct TaskDetailView: View {
             }
             ForEach(model.subtasks) { sub in
                 HStack(spacing: Space.xs) {
-                    TaskCheckbox(checked: sub.isDone, priority: 0, size: 20) { Haptics.success(); Task { await model.toggleSubtask(sub, app) } }
+                    TaskCheckbox(checked: sub.isDone, priority: 0, size: 20) { Haptics.check(); Task { await model.toggleSubtask(sub, app) } }
                     Text(verbatim: sub.title).font(.subheadline).strikethrough(sub.isDone)
                         .foregroundStyle(sub.isDone ? Color.textSecondary : Color.primary)
                     Spacer()
                 }
             }
             HStack(spacing: Space.s) {
-                Image(systemName: "plus").font(.footnote.weight(.semibold)).foregroundStyle(Color.brand).scaledSquare(24, relativeTo: .footnote)
+                Image(systemName: "plus").font(.footnote.weight(.semibold)).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .footnote)
                 TextField(accessible: "subtask.add", text: $newSubtask).font(.subheadline).submitLabel(.done).accessibilityIdentifier("subtask.add").onSubmit {
                     let t = newSubtask; newSubtask = ""
                     Task { await model.addSubtask(t, app); await meta.refresh(app) }
@@ -1057,6 +1093,7 @@ struct TaskDetailView: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityValue(Text(showActivity ? "now.block.expanded" : "now.block.collapsed"))
                 if showActivity {
                     ForEach(model.activity) { a in
                         HStack(alignment: .top, spacing: Space.s) {

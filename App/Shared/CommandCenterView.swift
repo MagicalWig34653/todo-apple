@@ -13,6 +13,7 @@ struct CommandCenterView: View {
     @State private var showBrief = false
     @State private var confirmTemplate = false
     @State private var templateDone = false
+    @State private var openedDeploy: WaitingDeploy?
 
     init(projectID: UUID?) {
         self.projectID = projectID
@@ -24,6 +25,7 @@ struct CommandCenterView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if cc.section == .overview { waiting }
             Group {
                 if cc.unsupported {
                     EmptyState(symbol: "exclamationmark.triangle", title: "cc.unsupported", message: "cc.unsupportedHint")
@@ -47,7 +49,10 @@ struct CommandCenterView: View {
         .navigationTitle("cc.title")
         #endif
         .toolbar { toolbarContent }
+        .onAppear { cc.seed(app) }
         .task { await cc.refresh(app) }
+        .task { await app.refreshCommandSummary() }
+        .waitingDeploySheet($openedDeploy)
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await cc.refresh(app) } } }
         .onChange(of: cc.mode) { _, _ in Task { await cc.refreshIfModeChanged(app) } }
         .onChange(of: app.reviewUndoGeneration) { _, _ in Task { await cc.refresh(app) } }
@@ -66,6 +71,14 @@ struct CommandCenterView: View {
         }
     }
 
+    /// Above the board; many entries scroll in their own strip so the board stays usable.
+    @ViewBuilder private var waiting: some View {
+        let items = app.waitingDeploys(under: projectID)
+        let section = WaitingDeploysSection(items: items, opened: $openedDeploy).pageMargins().padding(.bottom, Space.s)
+        if items.count > 2 { ScrollView { section }.frame(height: 260) }
+        else if !items.isEmpty { section }
+    }
+
     // MARK: Header
 
     /// Control layers above the content: the toolbar (mode, menu) and this section picker. Lane counts live in the
@@ -74,11 +87,11 @@ struct CommandCenterView: View {
         VStack(alignment: .leading, spacing: Space.m) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text("cc.title").font(typeSize.isAccessibilitySize ? Font.system(.title, design: .rounded).weight(.bold) : .screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text("cc.title").font(typeSize.isAccessibilitySize ? .screenTitleCompact : .screenTitle).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
                     subtitle
                 }
                 Spacer()
-                if cc.loading { ProgressView().controlSize(.small) }
+                if cc.loading, cc.data == nil { ProgressView().controlSize(.small) }
             }
             Picker("cc.section", selection: $cc.section) {
                 Text("cc.section.overview").tag(CommandCenterModel.Section.overview)
@@ -346,7 +359,7 @@ struct UpdatesSection: View {
                 ForEach(cc.updates) { update in
                     Button { openTask(update) } label: {
                         HStack(alignment: .top, spacing: Space.m) {
-                            Image(systemName: CommandFormat.updateSymbol(update.kind)).foregroundStyle(Color.brand).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
+                            Image(systemName: CommandFormat.updateSymbol(update.kind)).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 HStack(spacing: Space.xs) {
                                     CommandFormat.updateKind(update.kind).fontWeight(.semibold)
@@ -392,7 +405,7 @@ struct QuestionsSection: View {
 
     var body: some View {
         List {
-            ForEach(cc.questions) { q in
+            ForEach(cc.questions.filter { !app.isSettled($0.id) }) { q in
                 VStack(alignment: .leading, spacing: Space.s) {
                     if let project = q.projectName {
                         HStack(spacing: Space.xs) {
@@ -402,7 +415,7 @@ struct QuestionsSection: View {
                         .font(.caption).foregroundStyle(Color.textSecondary)
                     }
                     QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
-                        taskTitle: q.taskTitle, busy: cc.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
+                        taskTitle: q.taskTitle, busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
                         Task { await cc.answer(questionID: q.id, with: answer, app) }
                     }
                 }
@@ -414,7 +427,7 @@ struct QuestionsSection: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .readableWidth()
-        .overlay { if cc.questions.isEmpty { EmptyState(symbol: "checkmark.bubble", title: "cc.questions.empty", message: "cc.questions.emptyHint") } }
+        .overlay { if cc.questions.allSatisfy({ app.isSettled($0.id) }) { EmptyState(symbol: "checkmark.bubble", title: "cc.questions.empty", message: "cc.questions.emptyHint") } }
         .refreshable { await cc.refresh(app) }
     }
 }

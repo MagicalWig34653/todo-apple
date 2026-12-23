@@ -4,6 +4,7 @@ import TodoCore
 /// Block "Jetzt" (contract session-status 1.4.0, field `now`) above the project cards: what runs right now, what waits for the
 /// user, what finished in the last 6 hours and, collapsed, what is in progress without a sign of life. Same order as the web page.
 struct NowBlockView: View {
+    @Environment(AppModel.self) private var app
     let block: NowBlock
     let now: Date
     @Binding var silentExpanded: Bool
@@ -13,7 +14,7 @@ struct NowBlockView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
             running
-            if !block.waiting.isEmpty { waiting }
+            if !openWaiting.isEmpty { waiting }
             if !block.recentlyDone.isEmpty { done }
             if block.counts.silent > 0 { silent }
         }
@@ -43,10 +44,12 @@ struct NowBlockView: View {
 
     // MARK: Wartet auf dich
 
+    private var openWaiting: [NowWaiting] { block.waiting.filter { !app.isSettled($0.id) } }
+
     private var waiting: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            NowBlockHeading(title: "now.block.waiting", count: block.counts.waiting)
-            ForEach(block.waiting) { NowWaitingRow(item: $0, now: now, open: open) }
+            NowBlockHeading(title: "now.block.waiting", count: block.counts.waiting - (block.waiting.count - openWaiting.count))
+            ForEach(openWaiting) { NowWaitingRow(item: $0, now: now, open: open) }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("now.block.waiting")
@@ -171,7 +174,7 @@ private struct NowActiveRow: View {
                     .lineLimit(typeSize.isAccessibilitySize ? nil : 3).multilineTextAlignment(.leading)
             }
             if let percent = item.percent {
-                ProgressView(value: Double(percent), total: 100).tint(muted ? Color.textSecondary : LanePresentation.color("running"))
+                ProgressView(value: Double(percent), total: 100).tint(muted ? Color.textSecondary : Color.brand)
                     .accessibilityLabel(Text("now.progress \(percent)"))
             }
             FlowLayout(spacing: Space.s) {
@@ -222,7 +225,7 @@ private struct NowWaitingRow: View {
             // Both open the task detail: it holds the answer field and the review decision.
             if item.isQuestion {
                 Button { open(item.taskID, item.projectID, item.taskTitle) } label: { Text("now.answer").frame(minHeight: TapTarget.minimum - Space.l) }
-                    .buttonStyle(.borderedProminent).tint(.brand)
+                    .buttonStyle(.primaryKey)
                     .accessibilityIdentifier("now.block.answer")
             } else {
                 Button { open(item.taskID, item.projectID, item.taskTitle) } label: { Text("now.look").frame(minHeight: TapTarget.minimum - Space.l) }

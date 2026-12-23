@@ -35,6 +35,39 @@ final class DeployCompareMacTests: XCTestCase {
     func testWideDark() async throws { try await checkWide(dark: true) }
     func testAllowListLight() async throws { try await checkAllowList(dark: false) }
     func testAllowListDark() async throws { try await checkAllowList(dark: true) }
+    func testNotifiedPlanLight() async throws { try await checkNotifiedPlan(dark: false) }
+    func testNotifiedPlanDark() async throws { try await checkNotifiedPlan(dark: true) }
+
+    /// Card 5BD05C0D: the tapped deploy notification asks the project page for its plan; the deploy sheet opens on it.
+    private func checkNotifiedPlan(dark: Bool) async throws {
+        let project = Project(id: pid, parentID: nil, name: "Webseite", version: 1), planID = UUID()
+        app.projects = [project]
+        app.open(PushLink.deployPlan(planID: planID, projectID: pid))
+        XCTAssertEqual(app.selection, .project(pid))
+        XCTAssertEqual(app.deployPlanRequest, .init(planID: planID, projectID: pid))
+
+        DeployStub.answer("deploy-targets", #"{"items":[\#(target)]}"#)
+        DeployStub.answer("visibility", #"{"projectID":"\#(pid)","role":"manage","canTransferOwnership":true,"canDelete":true,"canManageTeam":true,"canStartAgent":true,"inherits":false,"userID":"\#(UUID())"}"#)
+        DeployStub.hold(planID.uuidString)
+        DeployStub.answer(planID.uuidString, #"{"id":"\#(planID)","targetID":"\#(tid)","targetName":"Webseite Test","stage":"test","kind":"deploy","state":"requested","summary":{"upload":1},"files":[{"path":"about.php","serverPath":"site/about.php","action":"upload","reason":"changed","newSize":4}],"blockers":[],"blocked":false,"overridable":false,"overrideDrift":false,"written":[]}"#)
+        let closed = Text(verbatim: "Projekt „Webseite“")
+        let host = open(closed, dark: dark)
+        try shot(host, "mac-mitteilung-vorher", dark)
+        show(host, DeployTargetsSheet(project: project, planID: planID))
+        try await waitUntil("plan indicator") { self.spinning(host) }
+        try shot(host, "mac-mitteilung-waehrend", dark)
+        DeployStub.release()
+        try await waitUntil("plan") { self.element(host, "deploy.plan.run") != nil }
+        try await waitUntil("indicator gone") { !self.spinning(host) }
+        try shot(host, "mac-mitteilung-plan", dark)
+
+        // A project that is not there: a notice and the project list instead of a tap that does nothing.
+        app.deployPlanRequest = nil
+        app.open(PushLink.deployPlan(planID: planID, projectID: UUID()))
+        XCTAssertNil(app.deployPlanRequest)
+        XCTAssertEqual(app.noticeKey, "notice.deployPushMissing")
+        XCTAssertEqual(app.selection, .projects)
+    }
 
     private func checkTargets(dark: Bool) async throws {
         let project = Project(id: pid, parentID: nil, name: "Webseite", version: 1)

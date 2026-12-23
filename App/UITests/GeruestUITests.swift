@@ -263,6 +263,8 @@ final class GeruestUITests: XCTestCase {
         while app.navigationBars.buttons["BackButton"].exists, guardCount < 6 {
             app.navigationBars.buttons["BackButton"].tap(); guardCount += 1
         }
+        // The tab bar shrinks while the list is scrolled down (iOS 26); scrolling back is not a tap.
+        for _ in 0..<8 where !isPad && !app.tabBars.buttons["Für dich"].exists { app.swipeDown(velocity: .fast) }
     }
 
     /// Scrolling is not a tap: bring the row on screen, then tap it once.
@@ -337,6 +339,13 @@ final class PlanControlsUITests: XCTestCase {
         XCTAssertGreaterThan(mode.frame.height, 40, "not a sliver")
         XCTAssertTrue(labels.exists && labels.isHittable, "Filter und Etiketten reachable")
         XCTAssertFalse(mode.frame.intersects(labels.frame), "the two do not overlap")
+        // The floating call bar must not cover the link (card 152847DF), and tapping it opens the screen.
+        let bar = app.buttons["phone.entry"]
+        if !isPad { XCTAssertLessThanOrEqual(labels.frame.maxY, bar.frame.minY, "call bar does not cover Filter und Etiketten") }
+        labels.tap()
+        XCTAssertTrue(app.navigationBars["Filter und Etiketten"].waitForExistence(timeout: 10), "Filter und Etiketten opens")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(mode.waitForExistence(timeout: 10))
         mode.tap()
         let calendar = app.buttons["Kalender"]
         XCTAssertTrue(calendar.waitForExistence(timeout: 5), "Kalender is offered")

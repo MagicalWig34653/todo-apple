@@ -46,18 +46,34 @@ final class PhoneEntryTests: XCTestCase {
         let none = await plain.focus
         XCTAssertNil(none)
     }
+
+    /// Card 6B48648C: an answered call hands the server call to the conversation; button and callback have none.
+    @MainActor func testTheAnsweredCallHandsItsCallIDToTheBackend() async {
+        let backend = RecordingBackend()
+        let id = UUID()
+        await PhoneCall(backend: backend, audio: QuietAudio(), callID: id).start()
+        let seen = await backend.callID
+        XCTAssertEqual(seen, id)
+        let plain = RecordingBackend()
+        await PhoneCall(backend: plain, audio: QuietAudio()).start()
+        let none = await plain.callID
+        XCTAssertNil(none)
+    }
 }
 
 private actor RecordingBackend: PhoneBackend {
     var focus: PhoneFocus?
-    func startPhoneCall(focus: PhoneFocus?) async throws -> PhoneStart {
+    var callID: UUID?
+    func startPhoneCall(focus: PhoneFocus?, callID: UUID?) async throws -> PhoneStart {
         self.focus = focus
+        self.callID = callID
         throw APIError.invalidResponse
     }
     func openPhoneStream(_ path: String) async throws -> any PhoneStream { throw APIError.invalidResponse }
     func proposePhoneAnswer(call: UUID, kind: String, item: UUID, option: String?, text: String?) async throws -> String { "" }
     func confirmPhoneAnswer(call: UUID, kind: String, item: UUID) async throws {}
     func endPhoneCall(_ id: UUID) async throws {}
+    func reportPhoneTurn(call: UUID, timing: PhoneTurnTiming) async throws {}
 }
 
 @MainActor private final class QuietAudio: PhoneAudio {

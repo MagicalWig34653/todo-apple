@@ -27,17 +27,16 @@ struct SidebarList: View {
     @State private var projectsExpanded = true
     @State private var favoritesExpanded = true
     @State private var teamsExpanded = true
-    @State private var planExpanded = true
     @State private var openProjects: Set<UUID> = []
     @ScaledMetric(relativeTo: .body) private var rowMinHeight = SidebarMetrics.rowMinHeight
 
-    private var inboxCount: Int { model.tasks.filter { !$0.isDone && !meta.isSubtask($0.id) && meta.planning(for: $0.id)?.dueAt == nil }.count }
     private var openCounts: [UUID: Int] {
         Dictionary(grouping: model.tasks.filter { !$0.isDone }, by: \.projectID).mapValues(\.count)
     }
     private var favoriteProjects: [Project] { model.favoriteProjects }
 
     @State private var macPhoneInfo = false
+    @State private var pendingDelete: PendingDelete?
 
     var body: some View {
         @Bindable var model = model
@@ -49,8 +48,8 @@ struct SidebarList: View {
                 Section {
                     Button { actions.addTask() } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.brand)
-                            Text("task.add").font(.body.weight(.semibold)).foregroundStyle(Color.brand)
+                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.brandText)
+                            Text("task.add").font(.body.weight(.semibold)).foregroundStyle(Color.brandText)
                             Spacer()
                         }
                         .frame(minHeight: rowMinHeight)
@@ -66,7 +65,7 @@ struct SidebarList: View {
                     // The call screen is iOS-only for now: the entry stays visible on the Mac and says so (card 18ADA170).
                     Button { macPhoneInfo = true } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "phone.fill").foregroundStyle(Color.brand)
+                            Image(systemName: "phone.fill").foregroundStyle(Color.brandText)
                             Text("phone.button").font(.body.weight(.semibold))
                             Spacer()
                         }
@@ -89,6 +88,9 @@ struct SidebarList: View {
                     row(.tasks, "view.plan", "checklist", .tileGreen, count: model.today.count + meta.overdue.count, id: "sidebar.tasks")
                     row(.projects, "view.projects", "folder.fill", .tileOrange, id: "sidebar.projects")
                     row(.search, "view.search", "magnifyingglass", .tileGray, id: "sidebar.search")
+                    #if os(macOS)
+                    row(.runner, "thismac.title", "cpu", .brand, id: "sidebar.thismac")
+                    #endif
                 }
             }
             if !favoriteProjects.isEmpty {
@@ -122,6 +124,7 @@ struct SidebarList: View {
             }
         }
         .listStyle(.sidebar)
+        .deleteConfirmation($pendingDelete)
         #if os(iOS)
         // The iPad draws its focus ring around a row in the list's tint: grey, because red is for blocking only.
         .tint(linking ? Color.brand : Color.gray)
@@ -211,7 +214,7 @@ struct SidebarList: View {
         }
         Button { actions.addProject(p.id) } label: { Label("project.addSub", systemImage: "plus") }
         Button { actions.share(p) } label: { Label("project.share", systemImage: "person.badge.plus") }
-        Button(role: .destructive) { Task { await model.deleteProject(p) } } label: { Label("project.delete", systemImage: "trash") }
+        Button(role: .destructive) { pendingDelete = .project(p) } label: { Label("project.delete", systemImage: "trash") }
     }
 
     /// Sidebar rows select through the list; on iPhone (Browse tab) they push through NavigationLink.
@@ -322,10 +325,10 @@ struct AccountMenuItems: View {
             Label(model.teamInvitations.isEmpty ? String(localized: "view.teams") : String(localized: "notifications.invitations \(model.teamInvitations.count)"),
                   systemImage: model.teamInvitations.isEmpty ? "person.2" : "person.2.badge.plus")
         }
-        Button { model.selection = .runner } label: { Label("view.runner", systemImage: "terminal") }
+        Button { model.selection = .runner } label: { AgentsView.label }
         Button { showHelp = true } label: { Label("help.title", systemImage: "questionmark.circle") }
         Divider()
-        Button("logout", role: .destructive) { Task { await model.logout() } }
+        Button("logout", role: .destructive) { Task { await model.requestLogout() } }
     }
 }
 
@@ -571,7 +574,7 @@ struct AccountView: View {
             } header: { Text("settings.account") }
             SettingsHubSections(model: hub)
             Section {
-                Button("logout", role: .destructive) { Task { await model.logout() } }
+                Button("logout", role: .destructive) { Task { await model.requestLogout() } }
             }
         }
         .navigationTitle("view.account")

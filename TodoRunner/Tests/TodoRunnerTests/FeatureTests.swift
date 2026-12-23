@@ -261,7 +261,15 @@ final class LogBox: @unchecked Sendable {
         #expect(try store.read(account: "a") == nil)
     }
 
-    @Test func realKeychainRoundTrip() throws {
+    #if DEBUG
+    @Test func aDebugBuildKeepsSecretsOutOfTheLoginKeychain() {
+        #expect(defaultSecretStore(environment: [:], directory: FileManager.default.temporaryDirectory) is FileSecretStore)
+    }
+    #endif
+
+    /// Only on GitHub's runner with its own keychain: on the user's Mac it would use the login keychain (card 162EDA41).
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == "true"))
+    func realKeychainRoundTrip() throws {
         let store = KeychainSecretStore(service: "de.todo.runner.test.\(UUID().uuidString)")
         do {
             try store.write("kc-secret-1", account: "t")

@@ -2,12 +2,303 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – Agenten-Büro in der Mac-App (`7BBD6482`, f-b0930e90)
+
+- Eigenes Fenster „Agenten-Büro“: je Platz eine Figur mit Name, Projekt, Karte und Zustand; Klick zeigt die Angaben, „Karte öffnen“ und „Chat öffnen“. Zugang: Menü „Fenster“, Knopf auf „Dieser Mac“, `todolino://office`.
+- Daten: `GET /v1/seats` (`TodoCore/Sources/TodoCore/Office.swift`), Ansicht `App/Shared/OfficeView.swift`.
+- Tests: `OfficeTests`, `AgentOfficeMacTests`, echter Lauf gegen ein lokales Backend: `scripts/mac-office-e2e.sh <Meldung.json>`.
+- Abnahme Runde 2: Der Hinweis zu Plätzen ohne Figur nennt die Zahlen der Kopfzeile. Offen, nicht in der App lösbar: Grenze von 24 Plätzen (Meldung und Server), Menüleisten-Eintrag (todolino-waechter#12).
+- TestFlight: Mac-Build 99 am 23.12.2026 hochgeladen, interne Gruppe. PR #162 noch nicht gemergt.
+- Abnahme f-b0930e90 (Needs changes) behoben: Dauer ab Zustand, gezählte Plätze erklärt, Claude/Codex an der Figur, Sperrgrund in Worten (auch Schlüsseltext behoben), Ladeansicht und Kontrast, Test für Öffnen des Fensters und Sprung zu Karte und Chat.
+
+## 23.12.2026 – iPhone ohne Laden und Springen (`C5E985D4`, f-486944e5)
+
+- Gemerkte Serverantworten je Server und Konto (`TodoCore/ResponseCache`), jede Ansicht zeigt zuerst den letzten Stand; Nachbarseiten und wartende Karten werden nach dem ersten Abgleich vorgeladen (`App/Shared/AppModel+Instant.swift`).
+- Beantwortetes und Entschiedenes verschwindet beim Tipp; zurück nur bei Fehler (mit Meldung und getipptem Text). Ältere Antworten werden verworfen. Abgehakte Karten springen in den Datumslisten nicht zurück.
+- Messung mit 30 Projekten, 600 Karten (`scripts/seed-load.py`), erneutes Öffnen bei 2 s Verzögerung, vorher → nachher: Überblick 2,8 → 0,9 s, Jetzt 2,7 → 0,8 s, Projekt 0,9 → 0,9 s, Karte 6,4 → 0,6 s (Grundzeit des Testwerkzeugs ca. 0,5–0,9 s). Beide Antwort-Tests (`InstantUITests`) vorher rot, nachher grün.
+- Lauf: `TODO_UITEST_LOAD=1 TODO_TOUR_OUT=<ordner> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/InstantUITests`.
+- Unter `TODO_DEBUG_TOKEN` (Testläufe) startet die App mit leerem Merkspeicher.
+- Überblick: beim erneuten Öffnen blitzt kein Platzhalter mehr auf (`commandSnapshots`, im Video vor der Korrektur gesehen).
+- Karte beim ersten Besuch: vorgeladen sind nur die ersten 8 wartenden Karten; bei den übrigen steht der Titel sofort, Frage und Chat kommen erst mit der Serverantwort.
+- Nebenfund (auch auf `main` rot): `LogoutUnsentUITests.testNothingUnsentSignsOutAtOnce`; „Abmelden“ hängt im Simulator in `PushCoordinator.accountWillSignOut`, bevor der Server gefragt wird.
+- Offen: echtes Gerät, iPad; Größe des Merkspeichers ist bis zum Abmelden nicht begrenzt; volle UI-Suite nicht komplett gelaufen (betroffene 12 Klassen).
+
+## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
+
+- Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
+- Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), auf `dc23922` (mit Geräte-Look) 4/4 grün; `DisclosureStateUITests` (iPhone-Simulator, lokales Backend) 2/2 grün.
+- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159 gemergt (`7b328da`). TestFlight: macOS 98 enthält die Korrektur, iOS 98 ist offen (`docs/TESTFLIGHT.md`).
+
+## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
+
+- Tasten, Abhak-Tasten, Sprechtaste mit Tagesanzeige, System-Leiste (Suche als Such-Tab, klein beim Scrollen), eigene Symbole, Haptik in `Theme.swift`; Akzent Orange, Status als Ampel, Hellgrau/Creme/Dunkel; Seitentitel in Doto. Entscheidungen: `docs/entscheidungen.md`.
+- Tests: `DayProgressTests`, `DisplayFontTests`, `DeviceStyleMacTests`, `DeviceBarUITests` und `DeviceLookUITests` (echtes lokales Backend; Bilder im Ergebnisbündel). Jeweils zuerst rot, außer `DeviceLookUITests` (nach dem Bau als Durchlauf ergänzt).
+- TestFlight **noch nicht**: erst sieht Lino die Bilder an der Karte.
+- Offen: Bei der größten Textgröße wird bei einem sehr langen Projektnamen die vierte Zeile halb abgeschnitten (`ProjectPage.header`). Vorschlag `.layoutPriority(1)` am Titelfeld, noch nicht geprüft.
+- Offen: echtes Gerät (Haptik), iPad, Aufnahme-Vollbild und die Neugestaltung von Für dich/Board/Aufgabe (nicht im ersten Schritt), Akzentwahl aus dem Konto.
+
+## 22.12.2026 – Löschen nur nach Rückfrage (`0149A439`, f-0314810d)
+
+- Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.
+- Tests: `DeleteConfirmationUITests` (6 Wege, hell und dunkel, echtes lokales Backend; erst rot: 5 Wege löschen ohne Frage, 1 ohne die gemeinsame Frage), `DeleteConfirmationMacTests` (2). Bilder: `docs/screenshots/delete-confirm-0149A439/`.
+- Mac-Bild `mac.png` (hell und dunkel, 23.12.): die ausgelieferte `DeleteConfirmation.swift` mit Platzhalter-Modell per `swiftc` übersetzt und offscreen gerendert, nicht aus der laufenden App; das System-Glas wird offscreen nicht gezeichnet und ist durch eine schlichte Fensterfarbe ersetzt.
+- Achtung beim Testen: der Server hat kein `GET /v1/projects/{id}` und `/v1/tasks/{id}` (immer 404); Vorhandensein über die Listen prüfen.
+- TestFlight: enthalten in 0.1.1 (96), hochgeladen, Gruppe „intern“, „Was testen“ ergänzt. Build 95 entfällt. Ungeprüft: iPad, echtes Gerät. Mac-Build mit der Rückfrage noch nicht hochgeladen.
+- Nebenfunde (nicht geändert): Nach „Projekt löschen“ über das Menü „Mehr“ springt das iPhone auf „Für dich“ statt in die Projektliste; im Aufgabenfenster ist der Projektname oben abgeschnitten.
+
+## 22.12.2026 – Testserver der Mac-Läufe nur an einer Stelle (`C9CF07AF`, f-79a0edd5)
+
+- `scripts/lib/test-server.sh` startet und stoppt den Wegwerf-Server für `mac-{window,push,foryou,link-shots,link-handover}*.sh`. `mac-review-files-e2e.sh` entfällt: `scripts/mac-window-e2e.sh --review-files <App>`.
+- Vorher/nachher gleich (Backend aus todo `d2ba0f1c`, ein Debug-Build): push 14 Zustellungen + 2 Kaltstarts/0 Fehler, foryou 22 Bilder/0 Fehler, link-shots 18 Bilder, link-handover 5 Schritte OK, review-files 5 Dateien. window schlägt vorher wie nachher mit denselben 10 Meldungen fehl (dunkle Seitenleiste `#6C6C6E`), offen.
+- Die zwei Link-Läufe nie gleichzeitig: beide benutzen die App-Kennung `de.linolaske.todo.linkshots`.
+## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
+
+- `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
+- Tests: `QuickAddDuePresetsMacTests` (rot 3b25b7b), `QuickAddPreviewUITests/testNextWeekPreset` (rot f0a0da5; Durchlauf bis „Demnächst“, hell, dunkel, größte Schrift).
+- PR #147 gemergt (`7c9e797`), Buildnummer 94 über PR #151. Mac-Suite 163/0, iPhone-Schnell-Hinzufügen 4/4.
+- TestFlight 0.1.1 (94), iOS und macOS aus `d7feecc`: archiviert, **noch nicht hochgeladen** (Bildsichtung Brain offen). Danach `orchestrator/runtime/nachweise/todolino-apple-94/upload-befehl.sh`.
+- Abnahme-Befunde B1–B4 behoben: gewählter Chip gefüllt und als ausgewählt angesagt, sonntags nur eine Markierung, eigene Uhrzeit sichtbar, Kalender am iPhone als Blatt. Mac-Suite 168/0, iPhone-UI-Tests Schnell-Hinzufügen 5/5.
+
+## 22.12.2026 – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d)
+
+- Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
+- `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
+- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). **Mac 96 fehlt noch** (Archiv wartete an der `sparsam`-Warteschlange); Rest: `runtime/nachweise/todolino-apple-96/upload-befehl.sh`.
+- Nicht angesehen: iPad, Mac-Fenster.
+- Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
+
+## 22.12.2026 – Neues Logo B2 (`AB57FEDE`, f-c052435c)
+
+- App-Symbol aus `App/Icon/Assets.xcassets` (ein Bild je Größe, bis 64 px einreihig), Logo auf dem Anmeldebildschirm. Quelle: Hauptrepo `design/icon/apple`; das Icon-Composer-Paket ist entfernt.
+- `scripts/check-icon.py` rot (774d034), dann 0 Fehler; iOS- und Mac-Build ok; Home-Bildschirm und Anmeldung im Simulator hell/dunkel angesehen.
+- PR #144 gemergt. TestFlight 0.1.1 (93) aus `d49a2b4` am 22.12. über das Upload-Tor hochgeladen (iOS und macOS). iOS und macOS in der Gruppe „intern“, „Was testen“ `de-DE` gesetzt und zurückgelesen.
+- Offen: echtes Gerät, Watch-Oberfläche.
+
+## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
+
+- Server-Administratoren sehen unter Einstellungen den Abschnitt „Assistent“: Konten mit Zugang, „Konto eintragen“, „Entfernen“; Ladefehler mit „Erneut laden“. Kern `TodoCore/AssistantAccounts.swift`, Oberfläche `AssistantAccountsSection.swift` (iPhone, iPad, Mac).
+- Tests: `AssistantAccountsTests` (4, erst rot in ac66920), `AssistantAccountsUITests` (3, hell und dunkel, echtes lokales Backend über `scripts/ui-tests-assignments.sh` mit `TODO_ASSIGN_ONLY=AssistantAccountsUITests`).
+- Geprüft auf `34982f3`: TodoCore 922 Tests, 52 übersprungen, 0 Fehler; `DeployCompareMacTests` 10/0 (ad hoc signiert); CI „Runner“ grün. Mac-, iPad-Ansicht nicht angesehen. TestFlight-Build 90 archiviert, Upload wartet auf die Bildsichtung.
+- Lokal nötig: ein Backend-Binary ab 07.12. (`TODO_BACKEND_BIN`); der Haupt-Checkout steht auf 03.12. und kennt den Assistenten nicht.
+
+Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut laden“ stehen Überschrift und Platzhalterzeilen; die Konten laden neben den übrigen Einstellungen. UI-Tests 5/5 hell und dunkel. Auf einem Server ohne Assistenten verschwindet der Platzhalter nach der Antwort wieder (nur Administratoren).
+
+## 20.12.2026 – Nachbesserung nach Abnahme (7BB1167B, 6A354909, f-5d5e620f)
+- Rollenanfrage: „vergeben“ gefüllt mit `onBrand`-Schrift (hell 5,7 : 1, dunkel 6,3 : 1), „Ablehnen“ grau mit Textfarbe (15,9 bzw. 9,9 : 1); bei größter Schrift abgerundete Flächen in voller Breite statt Oval. Hinweis „nicht mehr offen“ sagt, dass die Anfrage entschieden oder hinfällig ist. Neuer Test für die größte Schrift.
+- `test1cHandoverHasTheSameGapAboveAndBelow`: Ursache war der Test. Seit „Mit dem Brain sprechen“ auf der Fragekarte steht, maß er an dessen Trennlinie vorbei bis zu „Ja“. Bis zur Linie sind die Abstände gleich (27,7/27,7 und 51,3/51,3 Punkte).
+- `testRealCallShowsTheServersReason` läuft mit `TODO_UITEST_PHONE=1` (Zustimmung ablehnen, Karte zeigt den Grund des Servers).
+- Läufe auf 1160e13 (Backend aus todo `main`, lokal): Mac 160/0, TodoCore 904/0 (52 übersprungen), iOS-UI grün: RoleAsk 3/3, Brain 8/8, PhoneEntry/PhoneEntryLive/DisclosureState 9/9, PhoneCall/LabelManagement/PushGrouping 14/14, AttachmentViewer 12/12, DeployAllowList/QuestionLink 8/8, OverviewFilter 6/6, Pipeline (einzeln wiederholt), Sidebar und ChatForYou (je Test einzeln, frische Testdaten). Unter Rechnerlast über 200 liefen Abfragen in Zeitüberschreitungen (Brain, Pipeline); im Wiederholungslauf grün.
+- Einheitlicher Lauf auf Stand 6055c8e (App-Code identisch mit Build 88 / 818999f; Backend todo `main` 9914bd4d, lokal; 22.12. nachts): AttachmentViewer 12/12, PhoneCall/LabelManagement/PushGrouping 14/14, IncomingCall mit `TODO_UITEST_PHONE=1` 8/8 (0 übersprungen, auch `testRealCallShowsTheServersReason`: der Test verschiebt in den Ruhezeiten des Servers die Ruhezeit des Kontos), Zuweisungen hell 12/12 (`test1c` grün, Abstände 27,7/28,3 und 51,3/52,3 bzw. 51,7/51,7 Punkte), RoleAsk 3/3. Die 28 `DeployCompareUITests` brauchen `E2E_SFTP_IMAGE=atmoz/sftp:latest`, `DOCKER_DEFAULT_PLATFORM=linux/amd64` und rund 190 s je Test (~90 Minuten); die Container starten, die ersten drei Läufe waren grün/Wiederholung, der Gesamtlauf steht aus.
+- Auf dem Stand 6055c8e noch nicht gelaufen (Brain soll Ausschlüsse entscheiden oder Zeit geben): Zuweisungen dunkel, Kontowechsel, Auswahl-Editor, NowBlock, PlanControls, Geruest, Push*-Gruppen, Recurrence, TabSwitch, ReviewNoteLock, TodoUITests, IncomingCall ohne PHONE, ChatTab, DeletionBundle, ConfirmationOrder, ServerE2E-Helfer, Assistant, iPad, Touren, `DeployCompareUITests`. Aufrufe: `scripts/ui-tests.sh`, `ui-tests-assignments.sh`/`-selection.sh` nehmen eine Testliste (`TODO_ASSIGN_ONLY`, `TODO_SELECTION_ONLY`); dieselben Klassen waren auf 1160e13 grün (siehe oben).
+- TestFlight: Build 88 (Stand 818999f, enthält den Kontrast) ist archiviert (`/private/tmp/todolino-tf-rollen88`), noch **nicht hochgeladen**: Das Upload-Tor wartet auf die Bildsichtung des Brain; danach `runtime/nachweise/todolino-apple-rollen/upload-befehl-88.sh`, „Was testen“ per `asc` setzen und zurücklesen.
+
+## 21.12.2026 – Ereigniszeilen: „erledigt“ nur einmal (Abnahme f-d2bc91db, Befund 1)
+
+- Bei einer erledigten Karte zählt nur ihr neuester Statuswechsel als „hat die Karte erledigt“; Übernehmen und Ins-Review-Geben erscheinen nicht mehr so. Test zuerst rot (2 Fehler), dann grün (`ChatEventsTests`, 10 Tests); TodoCore 914 Tests grün. Der Seed `CHAT` schreibt jetzt den Ablauf Übernehmen, Review, Annehmen und eine neuere Nachricht; `testEventsLight/Dark` prüfen genau drei Zeilen. Bilder neu in `docs/screenshots/ereigniszeilen/`.
+- Die PWA (`web/src/lib/chat.ts`) hat denselben Fehler und ist nicht Teil dieses Auftrags (Hinweis ans Brain).
+
+## 22.12.2026 – `#` im Assistenten-Feld, Nachforderung (`67DE135B`, f-b50fc8e6)
+
+- Die Kartenvorschläge gab es im Assistenten schon seit Chat 10b (07.12., `ChatPickList`, dieselbe Liste wie im Projekt-Chat); keine zweite Lösung. Dazu: Kennungen der Vorschläge bleiben erhalten (PR #127).
+- Abnahme-Nachforderung: (1) Nach der Auswahl zeigt das Feld nur `#Titel`; die Kennung bleibt unsichtbar und geht beim Senden mit (`ChatRefs.shown/expand/collapse`, `picks` im Chat und `draftRefs` im Assistenten). Gilt auch für den Projekt-Chat (`@Name` ebenso). Die PWA setzt weiter den rohen Text ein; das Brain entscheidet über ihren Teil. (2) Die Liste scrollt ab etwa viereinhalb Zeilen und lässt das Feld erreichbar. (3) Ohne Treffer steht „Keine passende Karte“ / „Keine passende Person“. Außerdem: der Hinweis im Feld „Weitere Frage …“ nennt wieder `#`.
+- Nachprüfung 1: Verweis bleibt auch bei „Titel?“, „Titel.“, „(#Titel)“ (nur Buchstabe/Ziffer direkt davor oder dahinter zählt nicht); wenige Karten geben eine kurze Liste (gemessene Höhe statt ViewThatFits); zwei Karten mit gleichem Titel erscheinen als „#Titel“ und „#Titel (2)“ und bleiben getrennt (`ChatRefs.uniqueShown`). Tests rot (UI: Liste 222 pt, „?“-Verweis fehlte; Kern: Kompilierfehler), dann grün: `testPunctuationAndSameTitles*`, `testCardSuggestions*` (Liste < 190 pt), `testManyCards*`, ChatTab `testLight`/`testMessagesDark`, `swift test` 920 Tests. Neue Bilder `…-karten-1-liste` (3 Karten) und `-7/-8-fragezeichen`.
+- Tests: `ChatTests` rot (Kompilierfehler, Funktionen fehlten), dann grün; UI `testCardSuggestions*` (Feld zeigt nur den Titel) und `testManyCardsAndNoMatch*` (8 Karten, scrollt, kein Treffer) rot, dann grün gegen den echten Server; `swift test` in TodoCore 918 Tests grün; `ChatTabUITests/testLight` und `testMessagesDark` grün. Bilder: `docs/screenshots/assistant-hash-67DE135B/` (hell und dunkel, iPhone).
+- Nicht geprüft: iPad, Mac, VoiceOver und große Schrift am Gerät.
+
+## 21.12.2026 – Ereigniszeilen im Projekt-Chat (`35024EC5`, f-d2bc91db)
+
+- Zwischen den Nachrichten des Projekt-Chats stehen Zeilen „… hat ein Review angefragt / eine Rückfrage gestellt / die Karte erledigt: #Titel“ (wie die PWA, Logik `ChatEvents`, Quelle `GET /v1/activity`).
+- Test zuerst rot (`ChatEventsTests`, 8 Tests, Zeilen `nil`), dann grün; `ChatTabUITests/testEventsLight` und `testEventsDark` gegen den echten Server (Seed CHAT um Review und erledigte Karte erweitert), Bilder in `docs/screenshots/ereigniszeilen/`. TodoCore: 912 Tests grün.
+
+## 20.12.2026 – iOS-UI-Tests auf aktuellem main (6A354909) und Build 84 in TestFlight (f-5d5e620f)
+- Lauf über `scripts/ui-tests.sh` in Blöcken gegen das lokale Backend aus todo `main` mit PR #225. Stand nach allen Blöcken: 238 verschiedene Tests, 192 grün, 45 übersprungen (iPad, Bilder-Touren, Assistant mit Runner u. a.), 1 rot. Dazu Zuweisungen (hell), Kontowechsel (hell, dunkel) und Auswahl-Editor (hell, alle grün; dunkel abgebrochen) über die Zusatzskripte. Nicht gelaufen: `DeployCompareUITests` (28, braucht SFTP-Umgebung).
+- Behoben: zwei veraltete bzw. zu frühe Prüfungen (`PushGroupingUITests`, `QuestionLinkUITests`); der Sprung zur Rollenanfrage bei laufender App (#121).
+- Rot (nicht behoben, Karte bleibt offen): `AssignmentUITests.test1cHandoverHasTheSameGapAboveAndBelow`, auch auf der Aufgabenkarte; vermutlich liegt seit „Mit dem Brain sprechen“ ein Knopf zwischen „Weitergeben“ und den Antworten (nicht nachgewiesen).
+- Offen: `IncomingCallUITests.testRealCallShowsTheServersReason` wird übersprungen (Server ab 1.96.0 legt ohne Sprachfunktion keinen Anruf an; mit Sprachfunktion öffnet sich das Gespräch statt der Karte, dafür gibt es noch keinen Ablauf).
+- Unter hoher Rechnerlast hängen auf frischen Simulatoren gelegentlich die Mitteilungsabfragen (`PushAccountUITests`, erste Tests); im Wiederholungslauf grün.
+- Build 84 (nur iOS, `e9c4c83`) in TestFlight: `VALID`, Gruppe „intern“ im Test, für externe Gruppen zuweisbar, „Was testen“ (de-DE) gesetzt und zurückgelesen.
+
+## 20.12.2026 – Rollenanfragen in „Für dich“ mit Sprung aus der Mitteilung (7BB1167B, f-5d5e620f)
+- `App/Shared/RoleAskSection.swift` (neu), `TodoCore/RoleAsk.swift`: offene Anfragen (`GET /v1/me/role-requests`) stehen in „Für mich“, „vergeben“/„Ablehnen“ direkt dort, Zähler zählt mit. Tipp auf die Mitteilung `TODO_ROLE_REQUEST` scrollt zur Anfrage und umrandet sie; ist sie nicht mehr offen, kommt ein Hinweis.
+- Server: PR #225 gemergt (`dee6f255`, `RoleAsk.id`), kein Deploy. Ohne neuen Server-Stand führt der Tipp zur ersten offenen Anfrage des Projekts.
+- `RoleAskUITests` (`TODO_UITEST_SEEDS=ROLEASK`): rot ohne Umsetzung (`83d9fb4`, 0/2), grün 2/2. Dabei behoben: die Karte zeigte `role.comment` statt „Kommentieren“.
+
+- Nachbesserung: Lief die App beim Tipp schon, überholte das parallele Neuladen der Liste den Sprung (kein Rahmen, Sprungziel blieb liegen). Eine überholte Ladung antwortet jetzt mit dem neueren Stand; `RoleAskUITests` prüft den Rahmen kalt und warm (vorher warm rot, danach 2/2).
+
+## 20.12.2026 – Build 82 (iOS) in TestFlight, PR #117 gemergt (92516C58, f-5fc084fa)
+- Upload 01:36 („Upload succeeded“), App Store Connect `b9e4198c-8ed2-44fb-b23d-f4fe5939c033`, Stand `VALID`; „Was testen“ (de-DE) gesetzt und zurückgelesen (⚠ als „Warnzeichen“, Apple lehnt das Zeichen ab).
+- PR #117 gemergt (`8f85b4c`), CI auf main grün. Nur iOS, kein Server-Deploy.
+
+## 19.12.2026 – Abnahme-Befunde zu wartenden Deploys (92516C58, `bb732bc`)
+- Reiter „Für dich“ zählt alles (⚠ solange etwas blockiert); Vorschau nennt Ziel, Test/Prod, Projekt, Karten; „läuft“ wird alle 3 s nachgefragt; Sperrhinweis sagt „Antippen zum Prüfen“; Tastatur verdeckt „Ablehnen“ nicht mehr.
+- Grün: TodoCore 899 (52 übersprungen), `testWaitingDeploys` hell/dunkel, dazu Prod, FolderDelete, OwnOldState, Fetch, ChoiceAndDelete, Diff, PushTap (hell), Mac `build-for-testing`.
+- Bekannt, unabhängig von der Änderung: Der erste Deploy-UI-Test eines Laufs scheitert manchmal am Menü „Mehr“ (Kaltstart); im zweiten Lauf grün.
+
+## 19.12.2026 – Wartende Deploys im Überblick mit Zähler, bestätigen und ablehnen (92516C58, f-6cf94bea)
+- `App/Shared/WaitingDeploys.swift`: Abschnitt auf „Für dich“, „Überblick“, „Jetzt“; Zähler am Reiter „Für dich“, ruhige Zahl mit Papierflieger am Projekt. `DeployPlanView`: „Ablehnen …“ mit freiwilligem Grund (Kommentar an der Karte), Bestätigen ab Bearbeiten-Recht. Löst den offenen Punkt aus 5BD05C0D.
+- Test zuerst rot (`WaitingDeployTests`, `testWaitingDeploysLight`). Grün: TodoCore 898 (52 übersprungen), `testWaitingDeploysLight`/`Dark` gegen echtes lokales Backend (mainRepo `76a10bc1`, `TODO_DEPLOY_UI_TEST=testWaitingDeploysLight scripts/deploy-ui-e2e.sh`), Mac `build-for-testing`. Mac-Tests nicht ausgeführt (keine Fenster auf dem Mac).
+- Für den E2E-Lauf `E2E_SFTP_IMAGE=atmoz/sftp:latest` (das Alpine-Image stirbt unter Emulation).
+
+## 19.12.2026 – Tipp auf die Deploy-Mitteilung öffnet den wartenden Plan (5BD05C0D, f-3adb771f)
+- Ziel `.deployPlan` in `TodoCore/Push.swift` (auch für die Erinnerung, gleiche Nutzlast); `ProjectPage` öffnet das Deploy-Blatt direkt auf der Vorschau, zurück geht es zu den Zielen. Überholte Pläne zeigen keinen Ausführen-Knopf mehr.
+- Test zuerst rot (`PushTests`: `PushLink` ohne `deployPlan`). E2E: `TODO_DEPLOY_UI_TEST=testPushTapOpensTheWaitingPlanWideDark scripts/deploy-ui-e2e.sh`.
+- Falle: `atmoz/sftp` gibt es nur für amd64, sein sshd stirbt unter der Emulation von Colima. Für den Lauf ein natives arm64-Image mit denselben Skripten gebaut und per `docker`-Wrapper untergeschoben.
+- TestFlight: Build 80 (iOS und Mac, Stand `80a2993`) ist archiviert, aber **nicht hochgeladen**: Das Upload-Tor wartet auf die Bildsichtung des Brain. Dann `orchestrator/runtime/nachweise/todolino-apple-80/upload-befehl.sh` (Archive in `/private/tmp/todolino-tf-80`), danach „Was testen“ aus `was-testen.txt` per `asc` setzen und zurücklesen.
+- Offen (vorhanden, nicht Teil der Karte): Die App zeigt „Ausführen“ nur mit manage, der Server erlaubt seit deploy.yaml 1.13.0 edit; „Ablehnen“ gibt es in der App nicht.
+
+## 18.12.2026 – „Runner installieren“ auf „Dieser Mac“ (1B8250E4, f-c0b1a5cf)
+- Lino (18.12.): Die Runner-Installation per Oberfläche gehört noch in Paket 4.
+- „Todolino Wächter“ bringt den Runner mit (`Contents/Helpers/todo-runner`, gebaut aus `TodoRunner`) und installiert ihn auf Knopfdruck nach `~/.local/bin`; ein vorhandener bleibt unangetastet. Die App zeigt „Der Runner fehlt noch“ mit „Runner installieren“; ohne mitgelieferten Runner bleibt die Anleitung.
+- Geprüft: Tests zuerst rot; `ThisMacPageMacTests` 23, WaechterKern 143, TodoCore 891, Runner 201. Ende zu Ende gegen den Server von origin/main: ohne Runner, ungekoppelt → installieren, koppeln, Ordner, erster Auftrag, Abbruch, Freigabe entfernen, Entkoppeln, alles per Klick.
+- Fehlt der Runner, zeigt die Seite nur Kopf, Band und Knopf (Befund der Selbstprüfung; Mac-Suite 158 grün).
+- Nicht per Oberfläche: der Wächter selbst (kein „Developer ID“-Zertifikat, Paket 5) und das Aktualisieren von Wächter und Runner.
+- Ausgeliefert: PR #114 und todolino-waechter PR #10 gemergt, TestFlight macOS 0.1.1 (78).
+- Falle: Der Ende-zu-Ende-Test braucht einen aktuellen Server. Ein alter Build ohne die Widerruf-Route antwortet 404, die App wertet das als „schon entfernt“, und die Liste bleibt stehen.
+- TestFlight macOS 0.1.1 (79) enthält auch den Fix für „Nur ansehen“. Offen zu Linos Maßstab vom 3.12.: Der Wächter selbst lässt sich nur per Terminal installieren (Paket 5, Karte 3DC6164F). Ein Wächter ohne eingebauten Runner oder ein älterer zeigt „Der Runner hat ein Problem“ statt des Knopfs.
+
+## 18.12.2026 – Aufräumen: Lease-Schleife und Meta-Zeile nur einmal (224C30DA, 6A354909, f-166cf6f8)
+- Runner: `LeaseKeeper` (`keep`, `supervise`) ersetzt je zwei Kopien in `VoiceWorker` und `AssistantWorker`; Verhalten gleich. Test zuerst rot (Typ fehlte), dann `swift test` in `TodoRunner` 198 Tests grün.
+- App: `TaskMetaLine` ersetzt die Meta-Zeilen in `TaskRow` und `BoardCard`; Code unverändert verschoben. `TaskMetaLineMacTests` (rot, dann grün, jetzt auch Fälligkeit und Liste/Board), Todo-macOS 157 Tests grün, Todo-iOS Build grün.
+- Abnahme-Nachforderung: `MetaLineRealMacTests` rendert die echte `TaskRow` und `BoardCard` (volle, leere, erledigte Aufgabe; hell/dunkel; normale und größte Schrift) auf Stand 181a293 und nach dem Umbau: alle 8 Bildpaare pixelgleich (`docs/screenshots/meta-zeile/vorher-*.png`, `nachher-*.png`). Aufruf: `TEST_RUNNER_TODO_TOUR_OUT=<Ordner> TEST_RUNNER_TODO_META_PREFIX=vorher|nachher xcodebuild test … -only-testing:Todo-macOS-Tests/MetaLineRealMacTests ENABLE_APP_SANDBOX=NO`. Ohne Unteraufgaben im Bild (Zähler ist nicht von außen setzbar).
+- Runner: je Worker neue Tests „Frist abgelaufen“ (und „Server weg vor der Frist“), auf 181a293 und nach dem Umbau grün; 201 Tests. Abbruch gibt es nur beim Assistenten (schon getestet).
+- Beschriftete Vergleichsbilder (links vorher, rechts nachher, „Hier prüfen“): `docs/screenshots/meta-zeile-vergleich/` (8 Stück).
+- iOS-UI-Tests nicht gelaufen: kein aktueller Backend-Build auf dieser Maschine (Hauptrepo 35 Commits hinter origin/main); Ersatz sind die pixelgleichen Renders der echten Ansichten.
+
+## 18.12.2026 – VoiceOver sagt die Reiter-Zahl wie die Web-App (A3A7ACFA, f-a9326835)
+
+- „Für dich“: „n warten auf dich“ (bei blockierenden „, davon m blockierend“), „Projekte“: „n neu“. Ab iOS 18 über die Tab-API, iOS 17 unverändert. Sichtbar ändert sich nichts.
+- Test zuerst rot (`b0ebde7`, „2 Objekte“), dann grün (`cb56d0f`, `ChatForYouUITests` hell/dunkel, `SidebarAttentionUITests` hell/dunkel).
+- Nicht geprüft: VoiceOver am echten Gerät, iPad, iOS 17 (kein Simulator da).
+
+## 17.12.2026 – Vier Chat-Lücken zur Web-App (135EF4F8, E98B659A, BD823DC0, 6086C2C7, f-4250ec25)
+
+- Zähler: „Für dich“ zählt Gespräche mit, der Reiter „Projekte“ zeigt „n neu“.
+- `#`-Verweis auf eine Karte ohne Leserecht: „Karte ohne Zugriff“, ohne Titel und Link.
+- VoiceOver sagt neue Nachrichten in offenen Gesprächen an (Chat-Reiter und Kartenfenster).
+- Rückweg aus früheren Assistent-Gesprächen: „‹ Zurück zum Gespräch“. Auf dem iPhone entfällt in „Frühere Gespräche“ der Titel „Assistent“ (er wurde zu „Assi…“ gekürzt).
+- Test zuerst rot (`27d244b`), dann je Karte ein Fix (`8ed5ebd`, `9271c7d`, `90734d5`, `cfbd767`).
+- Nicht geprüft: VoiceOver am echten Gerät, iPad.
+
+## 17.12.2026 – Bedienungshilfen: Aufklapper-Zustand und größte Schrift (C98E4DD3, 152847DF, f-dbf2bcf3)
+
+- C98E4DD3: „Erledigt“ (Projektseite) und „Aktivität“ (Kartenfenster) melden VoiceOver „ausgeklappt“/„eingeklappt“ (vorhandene Texte `now.block.*`). Test zuerst rot (`0f3da3a` Mac, `DisclosureStateMacTests`), dann grün (`992e92f`); iPhone `DisclosureStateUITests` ebenfalls ohne Fix rot, mit Fix grün.
+- 152847DF: Ursache war die Anruf-Leiste, die bei größter Schrift „Filter und Etiketten“ verdeckte. Ihre Schrift wächst jetzt nur bis `accessibility1` (Entscheidung 17.12.). `PlanControlsUITests` zuerst rot, dann grün (prüft Überdeckung und Antippen).
+- Geprüft: TodoCore 885/0 (52 übersprungen), Mac 145/0, Runner 195/0, iPhone-UI 72 Tests der betroffenen Klassen, 23 übersprungen, 0 Fehler (nicht die volle UI-Suite).
+- Gemergt (PR #104, `296c52a`), TestFlight 0.1.1 (75) iOS und macOS hochgeladen.
+- Nicht geprüft: VoiceOver-Ansage am echten Gerät, iPad.
+- Offen (Hinweis Brain): „Filter und Etiketten“ zeigt als große Überschrift „Labels“ statt „Etiketten“.
+- Nebenbefund, nicht geändert: Steht „Erledigte anzeigen“ an (Standard), ist der Abschnitt immer offen und der Klappknopf „Erledigt“ bewirkt nichts.
+
+## 17.12.2026 – Keine Schlüsselbund-Abfragen mehr durch Agenten-Builds (162EDA41, f-b69e3867)
+
+- Debug-Mac-App: Sitzung nur im Speicher (`SessionStores.forServer`); nach jedem Neustart der Debug-App neu anmelden. Release/TestFlight und iOS unverändert.
+- Runner: Debug-Build nimmt Datei-Secrets (`defaultSecretStore`), `realKeychainRoundTrip` läuft nur auf GitHub.
+- Test zuerst rot: `SessionStoreTests.testTheAppNeverBuildsAKeychainStoreItself` (AppModel, PushDelegate).
+- Nicht geprüft: Linos Bestätigung am Bildschirm, dass kein Dialog mehr kommt.
+
+## 17.12.2026 – Aufräumen und eine Fehler-Zuordnung im Runner (DB61795D, 7755AFE4, f-e0c116fc)
+
+- Entfernt: `visibleTasks`, `planExpanded`, `inboxCount`, `associatedDomainPlaceholder` (samt veraltetem TODO), `resumePrompt` und 24 Texte aus `Localizable.xcstrings` (`attachment.replaced` erst nach dem Merge: PR #86 hatte seine einzige Verwendung entfernt). Vorher je Name gesucht, auch zusammengesetzt.
+- `RunnerServerError(status:reason:)` ersetzt die zwei Kopien in `RunnerServer.swift` und `Voice/VoiceServer.swift`; Verhalten unverändert (Tabellentest beider Wege, vorher und nachher grün).
+
+## 16.12.2026 – Eine Nachrichten-Darstellung für Kartenfenster und Chat (`76AB13D0`, f-0e22d4f8)
+
+- `ChatMessageContent` (Text mit Verweisen oder Dateiliste) zeichnet den Inhalt im Kartenfenster, im Chat und in der Zeile „wird gesendet“. Blasen, Namen und Zeiten bleiben je Ansicht.
+- Sichtbar sind nur die zwei Lücken der Karte: Kartenfenster zeigt `#`/`@` als Chips, der Chat zeigt Datei-Nachrichten. Beim Senden stehen keine Rohkürzel mehr.
+- Zuerst rot (`272a79f`), dann grün (`06b8179`). Bilder vorher/nachher: `docs/screenshots/nachrichten/`; die 24 Mac-Zustandsbilder unterscheiden sich nur in Uhrzeiten.
+- Geprüft: TodoCore 882/0 (52 übersprungen), Mac 142/0, iPhone-UI Chat (6/0), Todo und Push (32 grün, 8 übersprungen, 1 Wackler im zweiten Lauf grün), ChatForYou je Test mit frischem Stand. Volle iPhone-UI-Suite nicht gefahren.
+
+## 16.12.2026 – Messwerte je Wortwechsel aus dem Gespräch (`017E91CF`, f-33742ffe)
+
+- App (iPhone; Logik in TodoCore) meldet je beantwortetem Wortwechsel Sprechende → erster gespielter Ton und Aussetzer an `POST /v1/voice/conversations/{id}/turns`; nur Zahlen. Keine sichtbare Änderung. Regeln und Grenzen: `docs/entscheidungen.md`.
+- Tests zuerst rot (9 Tests, 10 Fehlschläge an Hüllen), dann grün. TodoCore 880/0 (52 übersprungen), Runner grün.
+- E2E `scripts/smoke-telefon.sh` (Stand-in mit 0,4 s Denkpause und 0,6 s Loch): `turns.csv` mit `erster_ton_ms` 611–679 (Server selbst 592–634) und `aussetzer_anzahl` 1, zuletzt gegen Server `600b6c23`. Mac 142/0, iPhone-Anruf-UI-Tests 30/0 (9 übersprungen).
+- TestFlight 0.1.1 (74) iOS aus `bd8dc75`, PR #100; Details in `docs/TESTFLIGHT.md`. Offen: Gerätetest (Lino).
+- Offen (Server, nicht diese Karte): `conversations.csv` füllt `aussetzer_anzahl`/`aussetzer_ms` nicht; die Summe je Gespräch steht in `turns.csv`. Gemessen wird erst im Gerätetest am echten iPhone.
+
+## 16.12.2026 – Angenommener Anruf sagt dem Server, welcher es war (`6B48648C`, f-83ac3706)
+
+- iPhone: „Annehmen“ gibt die `callID` mit an `POST /v1/voice/conversations`; das Brain kennt so den Anrufgrund (Server `77FD6EFF`). Rückruf, Knopf und das Gespräch nach einer Zustimmung ohne `callID`. Keine sichtbare Änderung; Mac unverändert.
+- Grenze: Beim allerersten Anruf (Zustimmung wird erst gefragt) kennt das Brain den Grund nicht.
+- Tests zuerst rot (`8ff821e`). `scripts/smoke-telefon.sh` prüft den angenommenen Anruf mit; der Stand-in meldet nur, ob der markierte Grund in den Anweisungen steht. Gegen einen Server ohne das Feld: `TODO_E2E_SERVER_WITHOUT_CALL_ID=1`.
+- Geprüft: TodoCore 871/0 (52 übersprungen), Runner 190/0, Mac 142/0, E2E gegen Server `1db45679` und gegen `ea292dae` (ohne Feld) grün, `IncomingCallUITests` 23/23 über die Läufe mit und ohne `TODO_UITEST_PHONE=1`; Gegenprobe ohne Weitergabe rot.
+- Volle iPhone-UI-Suite in zwei Läufen: Lauf 1 nach 90 min am Zeitlimit beendet (93 grün, 77 übersprungen), Lauf 2 mit den offenen Klassen (62 grün, 23 übersprungen, 3 rot). Rot aus Lauf 1: `ChatForYou` (braucht eigenen Datenstand, hier nicht damit gefahren), `PlanControls` (bekannt rot), 4 `IncomingCall` (leerer Brain-Verlauf fehlt nach anderen Tests; einzeln grün), `Geruest`/`Pipeline*` (in Lauf 2 grün). Rot aus Lauf 2: `testDetailChats…` und `testRecurrenceScreenshotsLightAndDark` einzeln grün.
+- Wacklig: `RecurrenceUITests/testWeekdaysBasisAndMonthDayAreSetInTheDetail` (auf diesem Stand 3-mal rot, 2-mal grün; davor 1-mal grün; Lastmittel dabei über 80). `openCard` (Zeile 95) tippt die Zeile nach 3 s ein zweites Mal an, auch wenn die Detailansicht sie schon verdeckt. Kein Code dieser Karte, nicht geändert.
+- TestFlight 0.1.1 (73) iOS aus `0b28da8`, PR #99; Details in `docs/TESTFLIGHT.md`. Offen: Gerätetest (Lino) nach dem Server-Deploy.
+
+## 16.12.2026 – Anrufkarte erst, wenn das Gespräch wirklich nicht zustande kommt (`EE26B1A2`, f-d485c92c)
+
+- iPhone: Während das Blatt „Gespräch über OpenAI“ fragt, steht dahinter keine Karte mehr. „Das Gespräch kam nicht zustande“ erscheint bei Ablehnung oder wenn das Gespräch danach nicht startet; nach einem geführten Gespräch gar nicht. Ein neuer Anruf schließt die Karte eines früheren.
+- Testhilfen: `TODO_DEBUG_PHONE_CONSENT=ask` (nur Debug), Proxy-Regel `phone-start`.
+- Zuerst rot: 5 neue Tests in `IncomingCallUITests` (Ablehnung hell/dunkel/Rückruf, Fehlschlag hell/dunkel), alle mit „no kam nicht zustande while the consent is asked“.
+- Unverändert: Der CallKit-Anruf endet während der Frage sofort und gilt als verpasst.
+- Geprüft: Anruf-Tests mit Gesprächsdienst (`TODO_UITEST_PHONE=1`) 14/0 und die Fehlschlag-Tests 2/0, TodoCore 869/0 (52 übersprungen), iPhone-UI-Suite in Teilläufen durch, Mac-Suite 142/0. Tests mit eigenem Datenstand (`ChatForYou`, `ReviewFiles`) mit diesem grün, `testDetailChats…` einzeln grün.
+- TestFlight 0.1.1 (72) iOS aus `7ed7a25`, PR #98; Details in `docs/TESTFLIGHT.md`. Offen: Gerätetest (Lino), Bildschirmsperre und echter Anruf sind im Simulator nicht prüfbar.
+- Rot bleibt `PlanControlsUITests/testLargestTextKeepsListAndCalendarReachable`: auch mit dem App-Code von main, eigene Karte.
+- `NewProjectAccessTour` und `ProjectGroupsTour` brauchen eigene Datenstände und wurden nicht mit diesen gefahren (Bildtouren).
+
+## 16.12.2026 – „Neue Nachrichten an dich“ in „Für dich“ (08ACA0F2, L2, f-e74741dc)
+
+- iPhone, iPad, Mac: unter „Braucht dich“ stehen die Gespräche aus `ChatUnread.forYou` mit Grund, letzter Nachricht und „Gespräch öffnen“. Ohne neue Nachrichten gibt es den Abschnitt nicht; mit neuen Nachrichten entfallen „Nichts wartet auf dich“ und „Alles ruhig“.
+- „Gespräch öffnen“ und der Tipp auf eine Chat-Mitteilung nutzen denselben Weg (`AppModel.openConversation`, `ChatConversationRequest`); auch Kartengespräche.
+- Geprüft, erst rot, dann grün: `ChatForYouMacTests`, `ChatForYouUITests` (iPhone, hell und dunkel, echter Server), `scripts/mac-foryou-e2e.sh` (echtes Mac-Fenster, hell und dunkel), nach dem Einmischen von 14B4D9C5 erneut: `scripts/mac-push-e2e.sh` 14 Zustellungen und 2 Kaltstarts, 0 Fehler; Mac-Suite 141/0.
+- Nebenbei behoben: Das Mac-Fenster-Harness lief doppelt an (zweites `RootView` ruft `start()`); `DebugWindowShots.run` läuft jetzt nur einmal.
+- TestFlight 0.1.1 (71), iOS und macOS aus `bb83d3c`; Details in `docs/TESTFLIGHT.md`. Test für gescheitertes/abgebrochenes Nachladen: `2f9a846`, Mac-Suite 142/0.
+- Nachforderung der Abnahme: `ChatForYouUITests.testProjectGone` belegt „Gespräch öffnen“ auf ein inzwischen gelöschtes Projekt (Hinweis statt leerem Chat); ohne den Hinweis im Code schlägt er fehl. `selection-proxy.py` kennt dafür die Regel `chat-unread`.
+- Nicht Teil: Zähler an den Reitern (L3, 135EF4F8), Ereigniszeilen (L4, 35024EC5).
+
+## 16.12.2026 – Chat-Mitteilung am Mac, App beendet (`14B4D9C5`, f-7526ac44)
+
+- `scripts/mac-push-e2e.sh` hat den Fall „App war beendet“ (hell ohne, dunkel mit lokalem Cache); Gespräch „Projekt-Chat“ offen, Nachricht sichtbar. Kein App-Fehler gefunden.
+- Der warme Fall war bisher gegen einen veralteten Server grün, obwohl der Chat nicht lud; Prüfung verschärft (`openedConversation`).
+- Lauf: Mac-Debug mit `TODO_BUNDLE_ID_PREFIX=de.linolaske.todo.pushe2e` (Kopf des Skripts), `TODO_MAIN_REPO=<Ordner mit aktuellem .build/debug/App>`. Grenze: kein echter Tipp aus der Mitteilungszentrale und kein APNs.
+- Geprüft 16.12.: mac-push 14 Zustellungen + 2 Kaltstarts, 0 Fehler (Gegenprobe: App, die den Tipp vor der Anmeldung verwirft, fällt durch); Mac-Suite 136/0, TodoCore 869/0 (52 übersprungen), iPhone `PushDeepLinkUITests` 12/0. Bilder `docs/screenshots/chatpush/mac-5/6`.
+- Ladezustand mitgeprüft (iPhone `testChatTapShowsLoadingUntilTheConversationIsThere`, Mac Kaltstart über den Testproxy): Kreisel „Nachrichten werden geladen …“ erscheint und verschwindet. Offen (Bestand, nicht geändert): dort steht Ladetext statt Platzhalter.
+- TestFlight 0.1.1 (70) iPhone und Mac archiviert aus `cf79a86`, Nachweise `orchestrator/runtime/nachweise/todolino-apple-70.json` und `todolino-apple-mac-70.json`. Hochgeladen, beide `VALID`, Gruppe „intern“, „Was testen“ de-DE gesetzt (docs/TESTFLIGHT.md).
+- Folgepunkt Karte `EE26B1A2`: Beim ersten angenommenen Anruf ohne Zustimmung steht „Gespräch kam nicht zustande“ schon hinter dem Zustimmungsblatt (erledigt, siehe oben).
+
+## 15.12.2026 – Angenommener Anruf öffnet das Gespräch (6135A4BD, f-040788f2)
+
+- iPhone: Annehmen und Rückruf (Anrufliste, Siri) starten dasselbe Gespräch wie der Knopf „Mit dem Brain sprechen“; Auflegen (App oder System) beendet Gespräch und CallKit-Anruf. `answered` erst, wenn der Server redet.
+- Fehlt die Zustimmung oder ein Recht, zeigt die App Zustimmungsblatt bzw. Erklärung; der Anruf gilt dann als verpasst. Kartentexte „Telefonieren geht noch nicht“ ersetzt.
+- Die `callID` geht noch nicht an den Server (Vertrag hat dafür kein Feld).
+- Geprüft: TodoCore 868 Tests; `IncomingCallUITests`, `PhoneCallUITests`, `PhoneEntryUITests`. Gespräch Ende zu Ende mit `TODO_UITEST_PHONE=1 scripts/ui-tests.sh` (echter Server, OpenAI-Ersatz, stumme Audio-Attrappe: die Simulator-Audioeinheit bricht sonst ab).
+- Offen (nur am Gerät prüfbar): Ton mit CallKit-Audiositzung, Annehmen vom Sperrbildschirm, Siri-Rückruf.
+
+## 15.12.2026 – Mac-App Paket 4: Einrichten ohne Terminal (1B8250E4, f-c0b1a5cf)
+
+- Mac, „Dieser Mac“: „Mac koppeln“, „Ordner wählen …“ (Projekt, optionaler Prüfbefehl), „Ändern …“, „Freigabe entfernen“ und „Entkoppeln“. Der Runner läuft danach als launchd-Dienst. Braucht „Todolino Wächter“ mit Protokoll 4 (Repo todolino-waechter, gleicher Zweigname) und einen neuen `todo-runner` (`scripts/install-runner.sh`).
+- Runner: neue Befehle `revoke <Repository-UUID>` und `unpair`. Server unverändert: `DELETE /v1/agents/bindings/{id}` gibt es seit 1.86.0.
+- Geprüft: `scripts/mac-watchdog-e2e.sh` vom ungekoppelten Mac bis zum ersten Auftrag und wieder zurück, alles per Klick (signierte App, Wächter, echter Runner als launchd-Dienst mit eigenem Testlabel, Testserver; nur der Agent ist ein Stellvertreter-Skript). Tests jeweils zuerst rot.
+- Gemergt (PR #90, `de2e286`; Wächter PR #9) und als macOS 0.1.1 (67), nach den Nachforderungen als 68 und 69, in TestFlight („intern“), siehe docs/TESTFLIGHT.md. Offen: Test am Gerät durch Lino, davor Wächter und `scripts/install-runner.sh` installieren. Die Rückfrage beim Entkoppeln sagt, dass laufende Agenten weiterarbeiten (Test).
+- Nach der Abnahme (Needs changes): „Runner fehlt“, „Menüleiste fehlt/veraltet“ haben „Anleitung öffnen“ (Test zuerst rot), „Nur ansehen“ zeigt ein Schlüssel-Symbol, der en-Text beim Entkoppeln nennt die laufenden Agenten.
+- Nachforderung Runde 2 (N1, N2): „Anleitung öffnen“ führt auf die öffentliche Seite `docs/DIESER-MAC-EINRICHTEN.md` (ohne Anmeldung lesbar; sagt offen, dass den Wächter nur das Entwicklerteam bauen kann). Kopfzeile bei gestörter Menüleiste „Braucht dich“ statt „nicht erreichbar“, Runner-Band „Der Runner hat ein Problem“. Die Seite muss mit Paket 5 wieder weg.
+- Nicht erfüllt: Wächter und Runner lassen sich nur per Terminal installieren; der E2E-Lauf setzt den Runner-Pfad von außen. Ob das bis Paket 5 warten darf, entscheidet Lino (Frage 11F266C4 an Karte 3DC6164F).
+
+## 14.12.2026 – Mac-App Paket 3: „Dieser Mac“ (1A4018E5, f-ef8a7446)
+
+- Mac: Seite „Dieser Mac“ (Aufträge, Ordner, Verlauf, Einstellungen; Anhalten, Abbrechen) ersetzt „Agenten & Runner“; braucht „Todolino Wächter“ mit Protokoll 3 (Repo todolino-waechter, gleicher Zweigname) und einen neuen `todo-runner` (`scripts/install-runner.sh`). Beides ist noch nicht installiert, kein TestFlight-Upload.
+- Geprüft: TodoCore 856, Runner 187, Mac 121 Tests, iOS-Build; Ende zu Ende mit signierter App, Menüleiste, echtem Runner und Testserver (`scripts/mac-watchdog-e2e.sh`), nur der Agent ist ein Stellvertreter-Skript.
+- Offen: Koppeln und Ordner freigeben in der Seite (Paket 4).
+- Nachforderung nach der Abnahme (Needs changes, Runde 1): Gruppe „Nicht fertig“, Stand veraltet mit „Jetzt prüfen“, Speicher knapp, nicht angekommener Abbruch, nur lesen ohne Änderungsknöpfe, Gestaltung nach Mockup. Koppeln und Ordner freigeben mit einem Klick fehlen weiter (Paket 4).
+## 15.12.2026: iPhone-Bilder „PDF geöffnet“ neu (Auftrag f-888b2663, Karte `BE8064D1`)
+
+- `pdf-geoeffnet-hell.png` war mitten in der Öffnen-Animation aufgenommen (Überschrift verschwommen unter der Titelleiste). `ReviewFilesServerE2E` wartet jetzt 2 s vor dem Bild. Hell und dunkel zeigen „Angebot Eiche, Seite 1“ klar unter der Titelleiste. Die Pille „1 von 2“ ist Teil der System-Vorschau und blendet sich nach kurzer Zeit selbst aus; im dunklen Bild steht sie noch, ohne die Überschrift zu verdecken.
+- Geprüft: `ReviewFilesServerE2E` 2/2 (Backend-Binary k7-ueberblick-filter, Stand 15.12.), Mac-Suite 115/0 am Stand dieses Commits. Kein Upload, kein Deploy.
+
+## 15.12.2026: Abnahme f-bd4b8bb0 – Mac-Bild, Seitenzahl-Pille, Mac-Nachweis
+
+- Mac-Bild: Im Bildlauf (`scripts/mac-review-files-e2e.sh`) war „Wählen“ grau, weil das nie aktive Offscreen-Fenster alle Knöpfe im Inaktiv-Stil zeichnet. Die App selbst ist nicht betroffen. `TODO_DEBUG_WINDOW_ACTIVE=1` setzt `controlActiveState` auf `.key` (nur Debug-Aufnahme); danach ist „Wählen“ rot (hell) bzw. korall (dunkel) lesbar.
+- Pille „1 von 2“ im geöffneten PDF: gehört zur Quick-Look-Vorschau des Systems (`quickLookPreview`), die App zeichnet sie nicht und kann sie nicht verschieben. Entscheidung: nicht änderbar, kein eigener PDF-Betrachter (Eintrag in `docs/entscheidungen.md`, Review-Dateien). Das Test-PDF hat deshalb einen oberen Seitenrand wie echte Dokumente; ein PDF ganz ohne Rand wird an der Kante von der Pille überdeckt.
+- Mac-Nachweis Build 65: neue Bilder und `tests/mac-suite.log` (115/0), Distribution-Signierung in `tests/archive-checks-mac.txt`.
+
 ## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f; Nachforderung Runde 1 erledigt)
 
 - Soll/Ist gegen PWA (`origin/main` 6746bb65): gleich sind Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist, Freitext, „Alle zurücksetzen“, Leerzustand. Behoben: (1) Handy klappt die Menüs hinter „Filter“ mit Zahl; (2) „Gespeichert“ bleibt am Handy neben der Trefferzahl sichtbar (wie PWA); (3) Hinweis „Label/Meilenstein gibt es nicht mehr“ + „Filter entfernen“; (4) aufgeklappt umbrechen die Menüs statt zu scrollen, alle gesetzten sind sichtbar; (5) Zahl am Knopf in `onBrand` (dunkel lesbar).
 - Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
 - Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
 - Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
+
 
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 

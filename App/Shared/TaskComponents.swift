@@ -189,11 +189,11 @@ struct CheckShape: Shape {
     }
 }
 
-/// Circular checkbox; the ring color is the priority, the fill tint grows with it. The tick draws itself on completion.
+/// Round check key; the rim colour is the priority. The key sinks in and the tick draws itself on completion.
 struct TaskCheckbox: View {
     let checked: Bool
     let priority: Int
-    var size: CGFloat = 24
+    var size: CGFloat = 28
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -206,18 +206,9 @@ struct TaskCheckbox: View {
     }
 
     var body: some View {
-        let color = Color.priority(priority)
         let size = diameter
         Button(action: action) {
-            ZStack {
-                Circle().fill(color.opacity(checked ? 1 : (priority > 0 ? 0.14 : 0.05)))
-                Circle().strokeBorder(color.opacity(checked ? 1 : 0.9), lineWidth: priority > 0 ? 2 : 1.6)
-                CheckShape()
-                    .trim(from: 0, to: checked ? 1 : 0)
-                    .stroke(Color.onBrand, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round, lineJoin: .round))
-            }
-            .frame(width: size, height: size)
-            .scaleEffect(checked ? 1.08 : 1.0)
+            CheckKeyFace(checked: checked, priority: priority, size: size)
             .frame(minWidth: TapTarget.minimum, minHeight: TapTarget.minimum)
             .contentShape(Rectangle())
         }
@@ -238,7 +229,7 @@ struct TaskRow: View {
     var showDue = true
     @State private var completing = false
     @State private var scheduling = false
-    @State private var confirmingDelete = false
+    @State private var pendingDelete: PendingDelete?
     @Environment(\.undoManager) private var undoManager
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -253,23 +244,19 @@ struct TaskRow: View {
             Button { model.path = [task] } label: { content }
                 .buttonStyle(.plain)
         }
-        .sensoryFeedback(.success, trigger: completing) { _, now in now }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: task.isDone ? "arrow.uturn.backward" : "checkmark") }.tint(Color.tileGreen)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) { Haptics.warning(); Task { await model.deleteTask(task) } } label: { Label("task.delete", systemImage: "trash") }
+            // No destructive role: the list would animate the row away before the question is answered.
+            Button { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }.tint(.red)
             Button { scheduling = true } label: { Label("task.schedule", systemImage: "calendar") }.tint(Color.tileOrange)
         }
-        .confirmationDialog("task.delete.confirm", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("task.delete", role: .destructive) { Haptics.warning(); Task { await model.deleteTask(task) } }
-            Button("cancel", role: .cancel) {}
-        }
+        .deleteConfirmation($pendingDelete)
         .confirmationDialog("task.schedule", isPresented: $scheduling) {
-            Button("due.today") { Task { await meta.schedule(task, to: DueFormat.today(), model) } }
-            Button("due.tomorrow") { Task { await meta.schedule(task, to: DueFormat.tomorrow(), model) } }
-            Button("due.weekend") { Task { await meta.schedule(task, to: DueFormat.weekend(), model) } }
-            Button("due.nextWeek") { Task { await meta.schedule(task, to: DueFormat.nextWeek(), model) } }
+            ForEach(DuePreset.allCases) { preset in
+                Button(preset.title) { Task { await meta.schedule(task, to: preset.date, model) } }
+            }
             Button("due.none", role: .destructive) { Task { await meta.schedule(task, to: nil, model) } }
             Button("cancel", role: .cancel) {}
         }
@@ -277,10 +264,9 @@ struct TaskRow: View {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle") }
             Button { model.path = [task] } label: { Label("task.open", systemImage: "arrow.up.forward.square") }
             Menu {
-                Button { Task { await meta.schedule(task, to: DueFormat.today(), model) } } label: { Label("due.today", systemImage: "sun.max") }
-                Button { Task { await meta.schedule(task, to: DueFormat.tomorrow(), model) } } label: { Label("due.tomorrow", systemImage: "sunrise") }
-                Button { Task { await meta.schedule(task, to: DueFormat.weekend(), model) } } label: { Label("due.weekend", systemImage: "sofa") }
-                Button { Task { await meta.schedule(task, to: DueFormat.nextWeek(), model) } } label: { Label("due.nextWeek", systemImage: "calendar.badge.plus") }
+                ForEach(DuePreset.allCases) { preset in
+                    Button { Task { await meta.schedule(task, to: preset.date, model) } } label: { Label(preset.title, systemImage: preset.icon) }
+                }
                 Button(role: .destructive) { Task { await meta.schedule(task, to: nil, model) } } label: { Label("due.none", systemImage: "calendar.badge.minus") }
             } label: { Label("task.schedule", systemImage: "calendar") }
             Menu {
@@ -291,7 +277,7 @@ struct TaskRow: View {
             Divider()
             Divider()
             ShareLink(item: shareText) { Label("task.share", systemImage: "square.and.arrow.up") }
-            Button(role: .destructive) { confirmingDelete = true } label: { Label("task.delete", systemImage: "trash") }
+            Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
         }
         .draggable(BoardDrag(kind: .task, id: task.id))
         .accessibilityElement(children: .ignore)
@@ -301,7 +287,7 @@ struct TaskRow: View {
         .accessibilityAction { model.path = [task] }
         .accessibilityAction(named: Text(task.isDone ? "task.markOpen" : "task.markDone")) { toggle() }
         .accessibilityAction(named: Text("task.schedule")) { scheduling = true }
-        .accessibilityAction(named: Text("task.delete")) { confirmingDelete = true }
+        .accessibilityAction(named: Text("task.delete")) { pendingDelete = .task(task) }
     }
 
     private var shareText: String { task.description.isEmpty ? task.title : task.title + "\n" + task.description }
@@ -346,39 +332,11 @@ struct TaskRow: View {
         .contentShape(Rectangle())
     }
 
-    @ViewBuilder private var metaLine: some View {
-        let labels = meta.labels(for: task.id)
-        let due = showDue ? planning?.dueAt : nil
-        let sub = meta.subtaskProgress[task.id]
-        let showsProject = showProject && project != nil
-        let priority = planning?.priority ?? 0
-        let agent = meta.agentState(for: task)
-        if agent != nil || due != nil || !labels.isEmpty || showsProject || sub != nil || (priority > 0 && !task.isDone) {
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.s))
-            layout {
-                if let agent { AgentStateItem(state: agent) }
-                // Priority is never color alone: flag symbol plus "P1".."P3" next to the colored ring.
-                if priority > 0 && !task.isDone {
-                    MetaItem(symbol: "flag.fill", text: "P\(4 - priority)", tint: Color.priority(priority), textTint: Color.textSecondary)
-                }
-                if let due {
-                    MetaItem(symbol: planning?.recurrence != nil ? "arrow.triangle.2.circlepath" : "calendar", text: DueFormat.text(due),
-                             tint: task.isDone ? Color.textSecondary : DueFormat.style(due).color)
-                }
-                if let sub { MetaItem(symbol: "checklist", text: "\(sub.done)/\(sub.total)") }
-                ForEach(labels.prefix(2)) { LabelChip(name: $0.name) }
-                if !typeSize.isAccessibilitySize { Spacer(minLength: Space.xs) }
-                if showsProject, let project {
-                    HStack(spacing: Space.xs) {
-                        Text(verbatim: project.name).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
-                        ProjectDot(id: project.id, size: Space.s)
-                    }
-                    .foregroundStyle(Color.textSecondary)
-                    .layoutPriority(-1)
-                }
-            }
-            .font(.rowMeta)
-        }
+    private var metaLine: some View {
+        TaskMetaLine(agent: meta.agentState(for: task), priority: planning?.priority ?? 0, isDone: task.isDone,
+                     due: showDue ? planning?.dueAt : nil, recurring: planning?.recurrence != nil,
+                     subtasks: meta.subtaskProgress[task.id], labels: meta.labels(for: task.id),
+                     project: showProject ? project : nil, fillsWidth: true)
     }
 
     private func toggle() {
@@ -388,11 +346,64 @@ struct TaskRow: View {
             return
         }
         withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.35)) { completing = true }
-        Haptics.success()
+        Haptics.check()
         Task {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 450))
             model.setDone(task.id, true, undoManager: undoManager)
             completing = false
+        }
+    }
+}
+
+// MARK: Meta line
+
+/// The line under a task title in the list and on the board: agent state, priority, due date, subtasks, labels and, in the
+/// list, the project. One component, so a new feature shows up in both places.
+struct TaskMetaLine: View {
+    let agent: TaskAgentState?
+    let priority: Int
+    let isDone: Bool
+    let due: Date?
+    let recurring: Bool
+    let subtasks: (done: Int, total: Int)?
+    let labels: [TaskLabel]
+    var project: Project?
+    /// The list pushes the project to the trailing edge; the board card hugs its content.
+    var fillsWidth = false
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// Priority is never color alone: flag symbol plus "P1".."P3" next to the colored ring.
+    static func priorityText(_ priority: Int) -> String { "P\(4 - priority)" }
+    var dueSymbol: String { recurring ? "arrow.triangle.2.circlepath" : "calendar" }
+    func dueTint(_ due: Date) -> Color { isDone ? Color.textSecondary : DueFormat.style(due).color }
+    private var showsPriority: Bool { priority > 0 && !isDone }
+
+    var hasContent: Bool { agent != nil || due != nil || !labels.isEmpty || project != nil || subtasks != nil || showsPriority }
+
+    var body: some View {
+        if hasContent {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.s))
+            layout {
+                if let agent { AgentStateItem(state: agent) }
+                if showsPriority {
+                    MetaItem(symbol: "flag.fill", text: Self.priorityText(priority), tint: Color.priority(priority), textTint: Color.textSecondary)
+                }
+                if let due {
+                    MetaItem(symbol: dueSymbol, text: DueFormat.text(due), tint: dueTint(due))
+                }
+                if let subtasks { MetaItem(symbol: "checklist", text: "\(subtasks.done)/\(subtasks.total)") }
+                ForEach(labels.prefix(2)) { LabelChip(name: $0.name) }
+                if fillsWidth && !typeSize.isAccessibilitySize { Spacer(minLength: Space.xs) }
+                if let project {
+                    HStack(spacing: Space.xs) {
+                        Text(verbatim: project.name).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
+                        ProjectDot(id: project.id, size: Space.s)
+                    }
+                    .foregroundStyle(Color.textSecondary)
+                    .layoutPriority(-1)
+                }
+            }
+            .font(.rowMeta)
         }
     }
 }
