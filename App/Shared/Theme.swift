@@ -297,7 +297,7 @@ enum DisplayFont {
     /// The system's large navigation titles. UIKit bars built afterwards pick it up.
     @MainActor static func applyNavigationTitles() {
         guard let base = UIFont(name: name, size: titleSize) else { return }
-        let font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base, maximumPointSize: 52)
+        let font = UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: base, maximumPointSize: 44)
         UINavigationBar.appearance().largeTitleTextAttributes = [.font: font, .kern: titleTracking]
     }
 }

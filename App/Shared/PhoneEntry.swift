@@ -55,7 +55,14 @@ final class PhoneEntry {
     }
 
     func load(_ app: AppModel) async {
-        let status: PhoneAccount? = if let testStatus { testStatus } else { try? await app.client?.phoneAccount() }
+        var forced = testStatus
+        #if DEBUG
+        // Screenshots against a test server without a Mac runner: `TODO_DEBUG_PHONE_ACCOUNT=<server JSON>`.
+        if let json = ProcessInfo.processInfo.environment["TODO_DEBUG_PHONE_ACCOUNT"] {
+            forced = try? JSONDecoder().decode(PhoneAccount.self, from: Data(json.utf8))
+        }
+        #endif
+        let status: PhoneAccount? = if let forced { forced } else { try? await app.client?.phoneAccount() }
         guard let status else { return }
         account = status
         if let usage = status.usage { limit = usage.reached ? usage : nil }

@@ -104,8 +104,9 @@ struct ProjectView: View {
     private func header(_ project: Project) -> some View {
         let content = VStack(alignment: .leading, spacing: Space.xs) {
             TextField(accessible: "project.name", text: $title, axis: .vertical)
-                .lineLimit(1...3).fixedSize(horizontal: false, vertical: true)
-                .screenTitleStyle().textFieldStyle(.plain).focused($titleFocus)
+                .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
+                // The dot font is wide: past this size a long name no longer fits its four lines.
+                .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
                 .onSubmit { commitTitle(project) }
                 .onChange(of: title) { _, new in
                     // The wrapping field turns Return into a line break: treat it as "done".
