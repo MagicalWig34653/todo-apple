@@ -154,8 +154,8 @@ final class ShareModel {
         let client = APIClient(baseURL: url, session: URLSession(configuration: configuration),
                                tokenStore: SessionStores.forServer(ServerIdentity.origin(url)))
         switch await box.send(item.id, client: client, server: context.server, userID: context.userID) {
-        case .sent, .skipped: await finish(.sent)
-        case .waiting: await finish(.waiting)
+        case .sent: await finish(.sent)
+        case .waiting, .skipped: await finish(.waiting)
         case .rejected:
             if box.item(item.id)?.problem == .refused {
                 // Nothing was created: back to the form to pick another project.

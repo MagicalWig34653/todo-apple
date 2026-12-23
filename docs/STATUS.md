@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – Teilen-Menü auf iPhone und iPad (`2ED1127F`, f-68796b79)
+
+- Neu: Share-Erweiterung `App/Share/` (Target `Todo-Share`), Ablage und Senden in `TodoCore/ShareBox.swift`, App-Seite `App/Shared/AppModel+Share.swift` und `ShareQueueView.swift` (Hinweiszeile nur, solange etwas nicht gesendet ist). `DuePreset`/`DueFormat`/`Space`/`FlowLayout` liegen jetzt in `App/Shared/SharedBasics.swift`.
+- Tests: `TodoCore/Tests/TodoCoreTests/ShareBoxTests.swift`, `App/UITests/ShareMenuUITests.swift` (Safari, ohne Netz, Foto). `scripts/ui-tests.sh` signiert den Simulator-Build jetzt ad hoc.
+- Neue Kennungen beim nächsten signierten Archiv: App-ID `de.linolaske.todo.share`, App-Gruppe `group.de.linolaske.todo`.
+- Offen: andere Dateiarten (Server), Mac-Erweiterung.
+
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
 - Tasten, Abhak-Tasten, Sprechtaste mit Tagesanzeige, System-Leiste (Suche als Such-Tab, klein beim Scrollen), eigene Symbole, Haptik in `Theme.swift`; Akzent Orange, Status als Ampel, Hellgrau/Creme/Dunkel; Seitentitel in Doto. Entscheidungen: `docs/entscheidungen.md`.

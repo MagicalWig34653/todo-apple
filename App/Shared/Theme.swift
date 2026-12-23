@@ -8,17 +8,9 @@ import AppKit
 
 /// Design tokens. The colors live in `Assets.xcassets` (light and dark variants); nothing else hard-codes colors.
 extension Color {
-    static let brand = Color("Brand")
-    /// Foreground on solid `brand` surfaces (white on light, near-black on the lighter dark-mode brand; at least 4.5:1).
-    static let onBrand = Color("OnBrand")
-    /// Secondary text with at least 4.5:1 contrast (the system secondary label is about 3.4:1 on white).
-    static let textSecondary = Color("TextSecondary")
     static var canvas: Color { Color(Tone.shared.cream ? "CanvasCream" : "Canvas") }
     static var canvasRaised: Color { Color(Tone.shared.cream ? "CanvasRaisedCream" : "CanvasRaised") }
     static let hairline = Color("Hairline")
-    static let dueOverdue = Color("DueOverdue")
-    static let dueToday = Color("DueToday")
-    static let dueTomorrow = Color("DueTomorrow")
     /// AA-contrast text colors for tinted chips (light, dark and increased contrast variants in the asset catalog).
     static let chipPurple = Color("Purple")
     static let chipTeal = Color("Teal")

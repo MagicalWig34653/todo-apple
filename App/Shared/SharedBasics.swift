@@ -2,6 +2,17 @@ import SwiftUI
 
 // Small pieces the app and the share extension both use (card 2ED1127F).
 
+extension Color {
+    static let brand = Color("Brand")
+    /// Foreground on solid `brand` surfaces (white on light, near-black on the lighter dark-mode brand; at least 4.5:1).
+    static let onBrand = Color("OnBrand")
+    /// Secondary text with at least 4.5:1 contrast (the system secondary label is about 3.4:1 on white).
+    static let textSecondary = Color("TextSecondary")
+    static let dueOverdue = Color("DueOverdue")
+    static let dueToday = Color("DueToday")
+    static let dueTomorrow = Color("DueTomorrow")
+}
+
 // MARK: Dates
 
 enum DueStyle {
