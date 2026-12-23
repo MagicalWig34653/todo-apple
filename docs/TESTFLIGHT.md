@@ -2,24 +2,22 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
-## Build 95 iOS – Löschen nur nach Rückfrage (`0149A439`, f-0314810d), noch nicht hochgeladen
+## Build 95 iOS – Löschen nur nach Rückfrage (`0149A439`), durch Build 96 ersetzt, nie hochgeladen
 
-- 0.1.1 (95) aus `e030667` archiviert (`/private/tmp/todolino-tf-delete95`): `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
-- Upload wartet auf die Bildsichtung des Brain; dann `runtime/nachweise/todolino-apple-loeschen/upload-befehl-95.sh`, Gruppe „intern“, extern zuweisbar, „Was testen“ per `asc` setzen und zurücklesen.
+- Die Rückfrage (PR #149) steckt in Build 96 (`02701c2`), siehe dort. „Was testen“ von Build 96 wurde am 23.12. um die Löschschritte ergänzt und zurückgelesen.
 
-## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), Upload offen
+## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS hochgeladen, Mac offen
 
-Ersetzt Build 94 (1EFDA6B6). Upload nur nach `upload-tor.py pruefen` mit `brain_gesehen`.
+Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und gelesen. Mac: Archiv und Upload offen (`runtime/nachweise/todolino-apple-96/upload-befehl.sh`).
 
 ## Build 94 – Fälligkeits-Vorwahlen (1EFDA6B6), überholt, nicht hochladen
 
 - iOS und macOS 0.1.1 (94) aus `d7feecc` archiviert (`/private/tmp/todolino-tf-due`), `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
 - Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweise `orchestrator/runtime/nachweise/todolino-apple-94.json` und `todolino-apple-mac-94.json`, danach `todolino-apple-94/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen.
 
-## Build 94 iOS – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d), noch nicht hochgeladen
+## Build 94 iOS – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d), überholt, nicht hochladen
 
-- 0.1.1 (94) aus `38e2071` (main `196c7cb` plus Buildzähler) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS.
-- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweis `orchestrator/runtime/nachweise/todolino-apple-94.json`, danach `…/todolino-apple-94/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen. Archiv `/private/tmp/todolino-tf-logout/Todo-iOS.xcarchive`.
+- Die Nummer 94 wurde zweimal vergeben (parallele Branches). Die Änderung ist mit Build 96 in TestFlight: `02701c2` enthält PR #146 (`196c7cb`), Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ enthält die Prüfschritte zur Abmelde-Frage und zur Lösch-Frage (`0149A439`); ein paralleler Auftrag hatte den Abmelde-Absatz am 22.12. überschrieben, am 23.12. um 01:43 wieder ergänzt und zurückgelesen (`orchestrator/runtime/nachweise/f-51802a6d/was-testen-gelesen.txt`). Vor jedem Ändern den Live-Text lesen und ergänzen, nicht aus der eigenen Datei ersetzen.
 
 ## Build 92 iOS – Assistenten-Konten mit Ladezustand (`5EFACBBD`, f-170164d3), noch nicht hochgeladen
 

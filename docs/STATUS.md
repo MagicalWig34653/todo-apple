@@ -13,8 +13,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.
 - Tests: `DeleteConfirmationUITests` (6 Wege, hell und dunkel, echtes lokales Backend; erst rot: 5 Wege löschen ohne Frage, 1 ohne die gemeinsame Frage), `DeleteConfirmationMacTests` (2). Bilder: `docs/screenshots/delete-confirm-0149A439/`.
+- Mac-Bild `mac.png` (hell und dunkel, 23.12.): die ausgelieferte `DeleteConfirmation.swift` mit Platzhalter-Modell per `swiftc` übersetzt und offscreen gerendert, nicht aus der laufenden App; das System-Glas wird offscreen nicht gezeichnet und ist durch eine schlichte Fensterfarbe ersetzt.
 - Achtung beim Testen: der Server hat kein `GET /v1/projects/{id}` und `/v1/tasks/{id}` (immer 404); Vorhandensein über die Listen prüfen.
-- TestFlight 0.1.1 (95) ist archiviert, **nicht hochgeladen** (wartet auf die Bildsichtung des Brain, siehe `docs/TESTFLIGHT.md`). Ungeprüft: iPad, Mac dunkel, echtes Gerät.
+- TestFlight: enthalten in 0.1.1 (96), hochgeladen, Gruppe „intern“, „Was testen“ ergänzt. Build 95 entfällt. Ungeprüft: iPad, echtes Gerät. Mac-Build mit der Rückfrage noch nicht hochgeladen.
 - Nebenfunde (nicht geändert): Nach „Projekt löschen“ über das Menü „Mehr“ springt das iPhone auf „Für dich“ statt in die Projektliste; im Aufgabenfenster ist der Projektname oben abgeschnitten.
 
 ## 22.12.2026 – Testserver der Mac-Läufe nur an einer Stelle (`C9CF07AF`, f-79a0edd5)
@@ -34,7 +35,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
 - `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
-- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96 (iOS-Archiv fertig, Mac-Archiv baut `runtime/nachweise/todolino-apple-96/upload-befehl.sh` vor dem Upload), Upload erst nach der Bildsichtung des Brain.
+- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). **Mac 96 fehlt noch** (Archiv wartete an der `sparsam`-Warteschlange); Rest: `runtime/nachweise/todolino-apple-96/upload-befehl.sh`.
 - Nicht angesehen: iPad, Mac-Fenster.
 - Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
 
