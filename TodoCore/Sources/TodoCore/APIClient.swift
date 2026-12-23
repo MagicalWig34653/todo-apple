@@ -34,6 +34,18 @@ public struct APIClient: Sendable {
         return copy
     }
 
+    /// Where GET answers are remembered (the signed-in account's cache).
+    public var cache: ResponseCache?
+    private var cacheOnly = false
+
+    /// A copy that answers from `cache` and never asks the server: what a screen shows until the fresh answer is there.
+    /// A request without a remembered answer throws `CancellationError`, which screens already ignore.
+    public var remembered: APIClient {
+        var copy = self
+        copy.cacheOnly = true
+        return copy
+    }
+
     public init(baseURL: URL, session: URLSession = .shared, tokenStore: any TokenStore = InMemoryTokenStore()) {
         self.baseURL = baseURL
         self.session = session
@@ -235,7 +247,7 @@ public struct APIClient: Sendable {
     /// A cancelled request (a screen's `.task` ends on a tab switch) throws `CancellationError`: URLSession reports it as
     /// `URLError(.cancelled)`, which would otherwise read as "the server is not reachable".
     func transfer(_ request: URLRequest) async throws -> (Data, URLResponse) {
-        guard isCurrent() else { throw CancellationError() }
+        guard isCurrent(), !cacheOnly else { throw CancellationError() }
         let result: (Data, URLResponse)
         do { result = try await session.data(for: request) }
         catch {
@@ -264,9 +276,20 @@ public struct APIClient: Sendable {
         _ method: String, _ path: String, query: [URLQueryItem] = [], body: (any Encodable)? = nil, auth: Bool = true,
         headers: [String: String] = [:]
     ) async throws -> T {
-        let data = try await perform(makeRequest(method, path, query: query, body: body, auth: auth, headers: headers))
-        do { return try Self.decoder.decode(T.self, from: data) }
-        catch { throw APIError.decoding(String(describing: error)) }
+        let request = try makeRequest(method, path, query: query, body: body, auth: auth, headers: headers)
+        // Only reads of the signed-in account are remembered; the sync feed has its own store.
+        let key = method == "GET" && auth && !path.hasPrefix("v1/sync/") ? request.url?.absoluteString : nil
+        if cacheOnly {
+            guard isCurrent(), let key, let data = cache?.data(for: key),
+                  let value = try? Self.decoder.decode(T.self, from: data) else { throw CancellationError() }
+            return value
+        }
+        let data = try await perform(request)
+        do {
+            let value = try Self.decoder.decode(T.self, from: data)
+            if let key { cache?.store(data, for: key) }
+            return value
+        } catch { throw APIError.decoding(String(describing: error)) }
     }
 
     func sendNoContent(_ method: String, _ path: String, body: (any Encodable)? = nil) async throws {

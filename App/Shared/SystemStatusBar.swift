@@ -27,6 +27,7 @@ final class SystemStatusModel {
         guard let client = app.client, !loading else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
         loading = true; defer { loading = false }
+        if response == nil, let old = try? await app.rememberedClient?.systemStatus() { response = old }
         do {
             let next = try await client.systemStatus()
             if next != response { response = next }

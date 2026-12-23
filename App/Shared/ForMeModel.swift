@@ -16,14 +16,31 @@ final class ForMeModel {
     /// Only the latest request is applied: an older answer never brings a handled entry back.
     @ObservationIgnored private var sequence = 0
 
+    /// The answer without what the person has dealt with since it was sent.
+    func visible(_ app: AppModel) -> ForMe? {
+        guard var shown = data else { return nil }
+        shown.questions.removeAll { app.isSettled($0.id) }
+        shown.reviews.removeAll { app.isSettled($0.id) }
+        return shown
+    }
+
     var phase: Phase {
         if unsupported { return .hidden }
         guard let data else { return failed ? .failed : .loading }
         return data.isEmpty ? .empty : .content
     }
 
+    /// `phase` without what has been dealt with anywhere in the app.
+    func shownPhase(_ app: AppModel) -> Phase {
+        if unsupported { return .hidden }
+        guard let data = visible(app) else { return failed ? .failed : .loading }
+        return data.isEmpty ? .empty : .content
+    }
+
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
+        // What was shown last, right away; the fresh answer then replaces only what changed.
+        if data == nil, let old = try? await app.rememberedClient?.forMe(), data == nil { data = old }
         LiveHub.shared.subscribe(self) { [weak self] in
             if let self, self.busy.isEmpty { await self.load(app) }
         }
@@ -31,9 +48,11 @@ final class ForMeModel {
         let mine = sequence
         loading = true
         defer { if mine == sequence { loading = false } }
+        let requestedAt = Date()
         do {
             let fresh = try await client.forMe()
             guard mine == sequence else { return }
+            app.reconcile(open: fresh.questions.map(\.id) + fresh.reviews.map(\.id), requestedAt: requestedAt)
             if data.map({ !$0.sameContent(as: fresh) }) ?? true { data = fresh }
             failed = false; unsupported = false
         } catch APIError.notFound {
@@ -60,9 +79,11 @@ final class ForMeModel {
     }
 
     func answer(_ question: Question, with text: String, _ app: AppModel) async {
+        app.sentAnswers[question.id] = text
         await act(question.id, app) { client in
             _ = try await client.answerQuestion(question.id, answer: text)
         }
+
     }
 
     func decide(_ review: Review, _ decision: ReviewDecision, note: String?, variantID: String? = nil, _ app: AppModel) async {
@@ -75,9 +96,12 @@ final class ForMeModel {
     private func act(_ id: UUID, _ app: AppModel, _ work: (APIClient) async throws -> Void) async {
         guard let client = app.client, !busy.contains(id) else { return }
         busy.insert(id)
+        app.settle(id)
         do { try await work(client); Haptics.success() }
-        catch let error where ReviewVariantError(error) != nil { app.noticeKey = AppModel.key(for: ReviewVariantError(error)!) }
-        catch { await app.handle(error) }
+        catch let error where ReviewVariantError(error) != nil { app.unsettle(id); app.noticeKey = AppModel.key(for: ReviewVariantError(error)!) }
+        // Somebody else was faster: it stays gone.
+        catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
+        catch { app.unsettle(id); await app.handle(error) }
         busy.remove(id)
         await load(app)
         await app.reload()
