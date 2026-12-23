@@ -10,7 +10,7 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations)
+                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations)
                   The rule "all" ({"delay": 2}) delays every request (measuring a slow connection).
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
@@ -73,6 +73,8 @@ def rule_name(method, path):
             return "calls-outcome"
     if method == "POST" and path.startswith("/v1/assistant/messages/") and "/action/" in path:
         return "assistant-action"
+    if method == "GET" and path.startswith("/v1/attachments/") and path.endswith("/preview"):
+        return "attachment-preview"
     return RULES.get((method, path))
 
 
