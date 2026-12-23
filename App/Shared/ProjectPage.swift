@@ -106,7 +106,9 @@ struct ProjectView: View {
             TextField(accessible: "project.name", text: $title, axis: .vertical)
                 .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
                 // The dot font is wide: past this size a long name no longer fits its four lines.
-                .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
+                .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2)
+                // The name keeps its lines; at the largest sizes the list below gives way, not the title.
+                .layoutPriority(1).textFieldStyle(.plain).focused($titleFocus)
                 .onSubmit { commitTitle(project) }
                 .onChange(of: title) { _, new in
                     // The wrapping field turns Return into a line break: treat it as "done".
