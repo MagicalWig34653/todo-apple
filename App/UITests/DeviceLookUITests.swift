@@ -124,6 +124,26 @@ final class DeviceLookUITests: XCTestCase {
         try await helper("/appearance/light")
     }
 
+    /// The status green as text, light and dark: "Verbunden" after the server check on the sign-in screen.
+    func testGreenStatusColours() async throws {
+        for (look, suffix) in [("/appearance/light", "light"), ("/appearance/dark", "dark")] {
+            try await helper(look)
+            app = XCUIApplication()
+            app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+            app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", "system"]
+            app.launch()
+            let row = app.buttons["Server"].firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 25), "server row on the sign-in screen")
+            row.tap()
+            app.buttons["Verbindung prüfen"].tap()
+            let ok = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Verbunden")).firstMatch
+            XCTAssertTrue(ok.waitForExistence(timeout: 15), "connected")
+            try await attach("41-green-connection-\(suffix)")
+            app.terminate()
+        }
+        try await helper("/appearance/light")
+    }
+
     /// Page titles in the dot font at the largest text size and with "Bold Text": a long name with Latin extended letters
     /// and a colon wraps and stays readable.
     func testTitlesAtTheLargestAndBoldText() async throws {
