@@ -436,6 +436,54 @@ final class AccountSwitchTests: XCTestCase {
         XCTAssertNil(hub.preferences)
     }
 
+    // MARK: Instant start and thumbnails (card C5E985D4)
+
+    private func rememberAnna() throws -> UUID {
+        let id = UUID()
+        try tokens["a.invalid"]!.save("token-anna")
+        let user = try JSONDecoder().decode(User.self, from: Data(#"{"id":"\#(id)","displayName":"anna","isAdmin":false}"#.utf8))
+        UserDefaults.standard.set(try JSONEncoder().encode(user), forKey: "cachedUser.https://a.invalid")
+        return id
+    }
+
+    func testAKnownAccountOpensBeforeTheServerAnswers() async throws {
+        let id = try rememberAnna()
+        let held = server.hold("GET /v1/me", for: "anna")
+        let running = Task { await app.start() }
+        await fulfillment(of: [held.arrived], timeout: 5)
+        for _ in 0..<100 where app.phase != .signedIn { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(app.phase, .signedIn, "the stored account is shown while the server has not answered")
+        held.release(200, #"{"id":"\#(id)","displayName":"Anna","isAdmin":false}"#)
+        await running.value
+        XCTAssertEqual(app.user?.displayName, "Anna", "the fresh answer replaces the stored name")
+    }
+
+    func testAnExpiredSessionFoundAfterAnInstantStartSignsOut() async throws {
+        _ = try rememberAnna()
+        server.unauthorized = true
+        await app.start()
+        XCTAssertEqual(app.phase, .signedOut)
+        XCTAssertEqual(app.errorKey, "error.sessionExpired")
+        XCTAssertNil(try tokens["a.invalid"]!.load())
+        XCTAssertEqual(push.removedAll, 0)
+    }
+
+    func testAStartedThumbnailDownloadSurvivesTheRowScrollingAway() async throws {
+        await signIn("anna")
+        let id = UUID()
+        let held = server.hold("GET /v1/attachments/\(id.uuidString)/preview", for: "anna")
+        let row = Task { await app.thumbnail(id) }
+        await fulfillment(of: [held.arrived], timeout: 5)
+        row.cancel()
+        await settle()
+        held.release(200, Self.picture)
+        for _ in 0..<150 where app.keptThumbnail(id) == nil { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNotNil(app.keptThumbnail(id), "the picture is there when the row comes back")
+    }
+
+    /// A tiny PPM picture: plain text, so the fake server can send it.
+    private static let picture = "P3\n2 2\n255\n255 0 255 255 0 255 255 0 255 255 0 255\n"
+
     func testExpiredSessionAtLaunchEndsTheSystemRegistration() async throws {
         try tokens["a.invalid"]!.save("token-anna")
         server.unauthorized = true

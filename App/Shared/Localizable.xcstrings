@@ -3523,6 +3523,23 @@
         }
       }
     },
+    "cc.section.questions.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions"
+          }
+        }
+      }
+    },
     "cc.section.updates": {
       "localizations": {
         "de": {

@@ -252,11 +252,14 @@ private struct AttachmentThumbnail: View {
     @Environment(AppModel.self) private var app
     let attachment: TaskAttachment
     @State private var image: Image?
+    @State private var failed = false
 
     var body: some View {
         Group {
             if let image {
                 image.resizable().scaledToFill()
+            } else if attachment.isImage, !failed {
+                ProgressView().controlSize(.small)
             } else {
                 Image(systemName: attachment.isImage ? "photo" : "doc.richtext").foregroundStyle(Color.textSecondary)
             }
@@ -267,8 +270,11 @@ private struct AttachmentThumbnail: View {
         // Before the first frame: a picture seen before is there at once.
         .onAppear { if image == nil, let kept = app.keptThumbnail(attachment.id) { image = Self.image(from: kept) } }
         .task(id: attachment.id) {
-            guard attachment.isImage, image == nil, let data = await app.thumbnail(attachment.id) else { return }
-            image = Self.image(from: data)
+            guard attachment.isImage, image == nil else { return }
+            let data = await app.thumbnail(attachment.id)
+            guard !Task.isCancelled else { return }
+            image = data.flatMap(Self.image(from:))
+            failed = image == nil
         }
     }
 
@@ -287,15 +293,32 @@ extension AppModel {
     /// The small picture of an attachment: kept per account (removed on sign-out), a few downloads at a time.
     func thumbnail(_ id: UUID) async -> Data? {
         if let kept = keptThumbnail(id) { return kept }
+        if let running = thumbnailDownloads[id] { return await running.value }
         await thumbnailSlots.acquire()
-        defer { thumbnailSlots.release() }
         // Scrolled away while waiting: the next row is more important.
-        guard !Task.isCancelled, let client else { return nil }
+        guard !Task.isCancelled, let client, thumbnailDownloads[id] == nil, keptThumbnail(id) == nil else {
+            thumbnailSlots.release()
+            if let running = thumbnailDownloads[id] { return await running.value }
+            return keptThumbnail(id)
+        }
         let target = cache
-        guard let original = try? await client.previewAttachment(id),
-              let small = await Self.downscaled(original) else { return nil }
-        target?.store(small, for: "thumbnail:\(id.uuidString)")
-        return small
+        // Its own task: a row scrolling away does not throw away a started download.
+        let download = Task<Data?, Never> {
+            defer { thumbnailSlots.release(); thumbnailDownloads[id] = nil }
+            guard let original = try? await client.previewAttachment(id),
+                  let small = await Self.downscaled(original) else { return nil }
+            target?.store(small, for: "thumbnail:\(id.uuidString)")
+            return small
+        }
+        thumbnailDownloads[id] = download
+        return await download.value
+    }
+
+    /// The first pictures of a card are fetched as soon as its list is known, before their rows ask.
+    func warmThumbnails(_ files: [TaskAttachment]) {
+        let first = files.filter { $0.isImage && $0.supersededAt == nil && keptThumbnail($0.id) == nil }.prefix(12)
+        // Waiting downloads are served newest first, so the top row goes last into the queue.
+        for file in first.reversed() { Task { _ = await thumbnail(file.id) } }
     }
 
     /// JPEG with at most `side` pixels on the long edge, decoded off the main thread.
