@@ -8,6 +8,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Tests: `TodoCore/Tests/TodoCoreTests/ShareBoxTests.swift`, `App/UITests/ShareMenuUITests.swift` (Safari, ohne Netz, Foto). `scripts/ui-tests.sh` signiert den Simulator-Build jetzt ad hoc.
 - Neue Kennungen beim nächsten signierten Archiv: App-ID `de.linolaske.todo.share`, App-Gruppe `group.de.linolaske.todo`.
 - Offen: andere Dateiarten (Server), Mac-Erweiterung.
+## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
+
+- Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
+- Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), auf `dc23922` (mit Geräte-Look) 4/4 grün; `DisclosureStateUITests` (iPhone-Simulator, lokales Backend) 2/2 grün.
+- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159. TestFlight: siehe `docs/TESTFLIGHT.md`.
 
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
