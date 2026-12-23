@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 98 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
+
+- macOS 0.1.1 (98) ist auf TestFlight (aus `10b2e23`, hochgeladen vom Auftrag Agenten-Büro) und enthält die Korrektur: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ wurde am 23.12. um den Absatz zu „Erledigt“ ergänzt und zurückgelesen.
+- iOS 0.1.1 (98) ist **noch nicht archiviert und nicht hochgeladen**: Stand `21a41f7` (Branch `release/ios-done-toggle-cb3212db`) = Build 96 plus Korrektur, ohne Geräte-Look. Nach der Bildsichtung: `orchestrator/runtime/nachweise/todolino-apple-cb3212db/upload-befehl.sh`.
+
 ## Build 95 iOS – Löschen nur nach Rückfrage (`0149A439`), durch Build 96 ersetzt, nie hochgeladen
 
 - Die Rückfrage (PR #149) steckt in Build 96 (`02701c2`), siehe dort. „Was testen“ von Build 96 wurde am 23.12. um die Löschschritte ergänzt und zurückgelesen.
