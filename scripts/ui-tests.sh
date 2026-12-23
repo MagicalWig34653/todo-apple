@@ -3,6 +3,7 @@
 # 127.0.0.1:28080, seeds demo data through the TodoCore live test (token via TODO_LIVE_SEED_OUT), runs the Todo-iOS-UITests
 # on a throw-away simulator (headless, no Simulator window) and always cleans up (trap): backend, simulator, scratch.
 # Usage: scripts/ui-tests.sh [extra xcodebuild args, e.g. -only-testing:Todo-iOS-UITests/TodoUITests]
+# The simulator build is signed ad hoc: without entitlements the share extension has neither app group nor keychain.
 # Exit code: that of xcodebuild (0 = all green); 2 = setup problem (port taken, backend binary missing).
 # Env (all optional):
 #   TODO_BACKEND_BIN   backend binary; default <mainRepo>/.build/debug/App, mainRepo from .workspace.local.json
@@ -137,7 +138,7 @@ TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TE
   TEST_RUNNER_TODO_UITEST_DELAY_PROXY="http://127.0.0.1:$proxy_port" \
   TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
   xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never \
-  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
+  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e
 # Optional follow-up against the same backend, account and day (e.g. the PWA pictures of scripts/pwa-shots.mjs).

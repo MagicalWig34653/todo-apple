@@ -107,8 +107,9 @@ struct RootView: View {
         case .signedIn:
             MainView().onAppear { model.openPendingPushLink() }
                 .modifier(LogoutQuestion())
+                .modifier(ShareQueueBanner())
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { model.openPendingPushLink(); Task { await model.pushSync() } }
+                    if phase == .active { model.openPendingPushLink(); Task { await model.pushSync(); await model.syncNow() } }
                 }
         }
     }

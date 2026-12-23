@@ -207,3 +207,12 @@
 - Vorschlag: Jedes Teilen wird zuerst in der App Group abgelegt und dann gesendet; ohne Netz sendet die App beim nächsten Öffnen. Grund: Anhänge haben heute keine Offline-Warteschlange, und iOS sendet im Hintergrund nicht zuverlässig. Aufgaben-ID vom Client gegen Dopplungen.
 - Vorschlag: Standardprojekt „Eingang“ wie beim schnellen Anlegen. Grund: keine zweite Regel.
 - Nachbesserung nach Abnahme (22.12.): Beim Teilen ist kein Datum vorbelegt und die Notiz leer. Grund: wie beim allgemeinen Anlegen in der App (`dueDate: nil`). Nach dem Anlegen gibt es beim Senden und bei fehlender Datei kein „Abbrechen“ mehr. Nicht oder nicht mehr angemeldet: das Geteilte wird in beiden Fällen aufgehoben.
+
+## Teilen-Menü: Bau (23.12.2026, Karte 2ED1127F, f-68796b79)
+
+- Lino hat das Konzept ohne Anmerkung angenommen (22.12. 16:58): es gelten die Empfehlungen (alle Dateiarten, kurzes Formular, 10 MB).
+- Gebaut: iPhone und iPad. Jedes Teilen wird zuerst als Paket in der App-Gruppe `group.<Bundle-ID>` abgelegt (`TodoCore/ShareBox.swift`) und dann gesendet; Aufgaben- und Änderungs-IDs stehen im Paket, deshalb legt Wiederholen nichts doppelt an. Die App sendet Liegengebliebenes bei jedem `syncNow`.
+- Die Erweiterung liest die Sitzung der App über deren eigene Keychain-Gruppe. Grund: kein Umzug des vorhandenen Tokens nötig (anders als im Konzept angenommen).
+- Noch nicht dabei: andere Dateiarten als Fotos und PDF (der Server nimmt sie nicht an; eigene Server-Änderung nötig), Mac-Erweiterung. Beim Teilen wird eine andere Dateiart benannt („geht noch nicht“), der Rest wird gespeichert.
+- Etiketten fehlen im Teilen-Formular (im Konzept-Mockup nicht verlangt).
+
