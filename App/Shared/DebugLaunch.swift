@@ -23,6 +23,12 @@ enum DebugLaunch {
         guard let server = env["TODO_DEBUG_SERVER"], env["TODO_DEBUG_TOKEN"] != nil else { return }
         model.serverURL = server
         AppConfig.savedBaseURL = server
+        #if os(iOS)
+        // The share extension is its own process: it reads the session from the keychain.
+        if let url = URL(string: server), let token = env["TODO_DEBUG_TOKEN"] {
+            try? SessionStores.forServer(ServerIdentity.origin(url)).save(token)
+        }
+        #endif
     }
 
     /// `TODO_DEBUG_ACTIONS` (semicolon separated, run after the selection; they call the same model code the UI uses,

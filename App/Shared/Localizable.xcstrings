@@ -19846,6 +19846,340 @@
           }
         }
       }
+    },
+    "share.title.photos %lld %@": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Foto vom %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld Fotos vom %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "share.title.files %lld %@": {
+      "localizations": {
+        "de": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Datei vom %2$@"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%1$lld Dateien vom %2$@"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "share.navigation": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Aufgabe"
+          }
+        }
+      }
+    },
+    "share.save": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speichern"
+          }
+        }
+      }
+    },
+    "share.reading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inhalt wird gelesen"
+          }
+        }
+      }
+    },
+    "share.sending": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird gesendet"
+          }
+        }
+      }
+    },
+    "share.empty.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts zum Übernehmen"
+          }
+        }
+      }
+    },
+    "share.empty.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markiere Text oder teile eine Seite, ein Foto oder ein PDF."
+          }
+        }
+      }
+    },
+    "share.files": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhänge"
+          }
+        }
+      }
+    },
+    "share.file": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei"
+          }
+        }
+      }
+    },
+    "share.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "share.close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fertig"
+          }
+        }
+      }
+    },
+    "share.tooLarge %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“ ist größer als 10 MB und kommt nicht mit."
+          }
+        }
+      }
+    },
+    "share.unsupported %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "„%@“: Diese Dateiart geht noch nicht. Fotos und PDF kommen mit."
+          }
+        }
+      }
+    },
+    "share.removeFile %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
+          }
+        }
+      }
+    },
+    "share.refused %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In „%@“ darfst du nichts anlegen. Wähle ein anderes Projekt."
+          }
+        }
+      }
+    },
+    "share.done.sent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe gespeichert"
+          }
+        }
+      }
+    },
+    "share.done.waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemerkt. Die Aufgabe wird gesendet, sobald du Todolino mit Netz öffnest."
+          }
+        }
+      }
+    },
+    "share.done.signedOut": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gemerkt. Öffne Todolino und melde dich an, dann kannst du die Aufgabe senden."
+          }
+        }
+      }
+    },
+    "share.done.fileMissing": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe gespeichert, aber eine Datei kam nicht an. Du findest den Hinweis in Todolino."
+          }
+        }
+      }
+    },
+    "share.done.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das konnte nicht gespeichert werden. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "share.queue.banner %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld aus „Teilen“ noch nicht gesendet"
+          }
+        }
+      }
+    },
+    "share.queue.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus „Teilen“"
+          }
+        }
+      }
+    },
+    "share.queue.waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wartet auf Netz"
+          }
+        }
+      }
+    },
+    "share.queue.refused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vom Server abgelehnt: In diesem Projekt darfst du nichts anlegen."
+          }
+        }
+      }
+    },
+    "share.queue.fileRefused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Aufgabe ist angelegt, eine Datei wurde abgelehnt."
+          }
+        }
+      }
+    },
+    "share.queue.unassigned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Anmeldung geteilt. Soll das in dieses Konto?"
+          }
+        }
+      }
+    },
+    "share.queue.send": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden"
+          }
+        }
+      }
+    },
+    "share.queue.toInbox": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In den Eingang legen"
+          }
+        }
+      }
+    },
+    "share.queue.discard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwerfen"
+          }
+        }
+      }
+    },
+    "share.queue.discardQuestion": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gesendetes Geteiltes verwerfen?"
+          }
+        }
+      }
     }
   }
 }

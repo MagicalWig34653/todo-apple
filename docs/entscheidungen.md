@@ -204,3 +204,21 @@
 - Alle Tabs-Zahlen gelb mit dunkler Schrift (vorher rot bei blockierend); was blockiert, steht weiter in „Für dich“ und im VoiceOver-Text.
 - Punkteschrift Doto (HITL 22.12. 22:36): nur Seitentitel und große Zahlen ab etwa 32 pt, Schnitt 800 mit `ROND` 100, alles andere wie bisher. Die Schrift liegt mit Lizenz in `App/Fonts`, kein Abruf von außen (`DisplayFontTests`). Als feste Schnitte `TodolinoDoto-ExtraBold`/`-Black` (`scripts/build-display-font.py`): „Fetter Text“ nimmt Black, und der Doppelpunkt ist in der Schrift selbst zwei runde Punkte, damit er auch in Titeln stimmt und VoiceOver normalen Text liest.
 - Seitentitel in Doto wachsen mit der Textgröße, sind aber gedeckelt (Leiste oben 44 pt, Projektname Bedienungshilfen-Stufe 2, bis vier Zeilen): darüber passen „Einstellungen“ und lange Projektnamen nicht mehr ins Bild. Große Zahlen ab 32 pt hat die iPhone-App noch nicht; die Anruf-Zeit ist kleiner und bleibt Systemschrift.
+
+## Teilen-Menü: Konzept (22.12.2026, Karte 2ED1127F, f-94eb8567)
+
+- Stand: nur Konzept (`docs/concepts/share-menu/concept.pdf`), nichts gebaut. Gebaut wird erst nach Linos Ja. Linos Vorgabe (22.12. 16:02): „Ja, auch für Fotos und Dateien“.
+- Offen bei Lino (Empfehlung jeweils zuerst): alle Dateiarten oder nur Fotos/PDF; kurzes Formular oder sofort speichern; 10 MB oder 25 MB je Datei.
+- Vorschlag: Jedes Teilen wird zuerst in der App Group abgelegt und dann gesendet; ohne Netz sendet die App beim nächsten Öffnen. Grund: Anhänge haben heute keine Offline-Warteschlange, und iOS sendet im Hintergrund nicht zuverlässig. Aufgaben-ID vom Client gegen Dopplungen.
+- Vorschlag: Standardprojekt „Eingang“ wie beim schnellen Anlegen. Grund: keine zweite Regel.
+- Nachbesserung nach Abnahme (22.12.): Beim Teilen ist kein Datum vorbelegt und die Notiz leer. Grund: wie beim allgemeinen Anlegen in der App (`dueDate: nil`). Nach dem Anlegen gibt es beim Senden und bei fehlender Datei kein „Abbrechen“ mehr. Nicht oder nicht mehr angemeldet: das Geteilte wird in beiden Fällen aufgehoben.
+
+## Teilen-Menü: Bau (23.12.2026, Karte 2ED1127F, f-68796b79)
+
+- Lino hat das Konzept ohne Anmerkung angenommen (22.12. 16:58): es gelten die Empfehlungen (alle Dateiarten, kurzes Formular, 10 MB).
+- Gebaut: iPhone und iPad. Jedes Teilen wird zuerst als Paket in der App-Gruppe `group.<Bundle-ID>` abgelegt (`TodoCore/ShareBox.swift`) und dann gesendet; Aufgaben- und Änderungs-IDs stehen im Paket, deshalb legt Wiederholen nichts doppelt an. Die App sendet Liegengebliebenes bei jedem `syncNow`.
+- Die Erweiterung liest die Sitzung der App über deren eigene Keychain-Gruppe. Grund: kein Umzug des vorhandenen Tokens nötig (anders als im Konzept angenommen).
+- Noch nicht dabei: andere Dateiarten als Fotos und PDF (der Server nimmt sie nicht an; eigene Server-Änderung nötig), Mac-Erweiterung. Beim Teilen wird eine andere Dateiart benannt („geht noch nicht“), der Rest wird gespeichert.
+- Etiketten fehlen im Teilen-Formular (im Konzept-Mockup nicht verlangt).
+- 23.12., PR #163 bleibt offen, bis die App-Gruppe `group.de.linolaske.todo` im Apple-Entwicklerkonto angelegt und den App-IDs `de.linolaske.todo` und `de.linolaske.todo.share` zugewiesen ist. Grund: Ohne sie scheitert jedes signierte iOS-Archiv (Build 97: Profile mit leerer Gruppenliste), ein Merge würde also auch die TestFlight-Builds anderer Karten aus `main` blockieren.
+

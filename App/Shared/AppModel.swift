@@ -183,6 +183,9 @@ final class AppModel {
     var pendingChanges = 0
     /// Everything not yet confirmed by the server: queued sync mutations plus outbox edits.
     var unsentChanges: Int { pendingChanges + legacyOutboxSnapshot.pending }
+    /// Shared from other apps and not on the server yet (AppModel+Share).
+    var shareItems: [SharedItem] = []
+    @ObservationIgnored let shareBox = ShareBox.appGroup()
     /// First unresolved `version_conflict` (the user decides: keep mine / use server).
     var conflict: QueuedMutation?
     var engine: SyncEngine?
@@ -372,6 +375,7 @@ final class AppModel {
         UserDefaults.standard.set(identity, forKey: Self.lastAccountKey)
         user = account
         cachedUser = account
+        refreshShareQueue()
         phase = .signedIn
         await beginSync()
     }
@@ -460,7 +464,9 @@ final class AppModel {
 
     /// Sign-out asked for by the person (every "Abmelden"); session expiry goes to `logout(preservingLocalData:)`.
     func requestLogout(from surface: LogoutSurface = .main) async {
-        if unsentChanges > 0 { logoutPrompt = LogoutPrompt(unsent: unsentChanges, surface: surface) } else { await logout() }
+        // Shared items have their own banner, not the sync bar, but signing out removes them too.
+        let unsent = unsentChanges + shareItems.count
+        if unsent > 0 { logoutPrompt = LogoutPrompt(unsent: unsent, surface: surface) } else { await logout() }
     }
 
     /// `preservingLocalData`: the session expired; queue, cache and notifications stay for the same account signing in again.
@@ -485,7 +491,10 @@ final class AppModel {
         initialDataLoaded = false
         await PushCoordinator.shared.accountWillSignOut(client: logoutClient, userID: logoutUserID, keepNotifications: preservingLocalData)
         syncLoop?.cancel(); syncLoop = nil
+        shareBox?.saveContext(nil)
+        shareItems = []
         if !preservingLocalData {
+            if let logoutUserID { shareBox?.removeAll(server: serverURL, userID: logoutUserID) }
             try? await oldEngine?.reset()
             try? await oldOutbox?.reset()
             if let url = oldMetaCacheURL { try? FileManager.default.removeItem(at: url) }
@@ -568,6 +577,7 @@ final class AppModel {
 
     func publish(_ snap: SyncSnapshot) {
         projects = snap.projects
+        publishShareContext()
         tasks = snap.tasks
         columns = snap.columns
         pendingChanges = snap.pending
@@ -589,6 +599,8 @@ final class AppModel {
     func syncNow() async {
         guard let engine, !usesREST else { return }
         let generation = sessionGeneration
+        await flushShareQueue()
+        guard generation == sessionGeneration, self.engine === engine else { return }
         func isCurrent() -> Bool { generation == sessionGeneration && self.engine === engine }
         let previous = syncStatus
         syncStatus = .syncing
