@@ -19846,6 +19846,686 @@
           }
         }
       }
+    },
+    "office.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten-Büro"
+          }
+        }
+      }
+    },
+    "thismac.office": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agenten-Büro öffnen"
+          }
+        }
+      }
+    },
+    "office.updated %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand %@"
+          }
+        }
+      }
+    },
+    "office.count.working": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arbeiten"
+          }
+        }
+      }
+    },
+    "office.count.working.one": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arbeitet"
+          }
+        }
+      }
+    },
+    "office.count.busy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "belegt"
+          }
+        }
+      }
+    },
+    "office.count.waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "warten"
+          }
+        }
+      }
+    },
+    "office.count.waiting.one": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wartet"
+          }
+        }
+      }
+    },
+    "office.count.idle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "warten ohne Grund"
+          }
+        }
+      }
+    },
+    "office.count.idle.one": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wartet ohne Grund"
+          }
+        }
+      }
+    },
+    "office.count.stuck": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hängen"
+          }
+        }
+      }
+    },
+    "office.count.stuck.one": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hängt"
+          }
+        }
+      }
+    },
+    "office.count.free": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frei"
+          }
+        }
+      }
+    },
+    "office.count.blocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gesperrt"
+          }
+        }
+      }
+    },
+    "office.state.working": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "arbeitet"
+          }
+        }
+      }
+    },
+    "office.state.waiting": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wartet"
+          }
+        }
+      }
+    },
+    "office.state.idle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "wartet ohne Grund"
+          }
+        }
+      }
+    },
+    "office.state.stuck": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hängt"
+          }
+        }
+      }
+    },
+    "office.state.busy": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "belegt"
+          }
+        }
+      }
+    },
+    "office.state.free": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "frei"
+          }
+        }
+      }
+    },
+    "office.state.blocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "gesperrt"
+          }
+        }
+      }
+    },
+    "office.minutes %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Min"
+          }
+        }
+      }
+    },
+    "office.hours %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Std"
+          }
+        }
+      }
+    },
+    "office.days %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Tage"
+          }
+        }
+      }
+    },
+    "office.ago %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "vor %@"
+          }
+        }
+      }
+    },
+    "office.noJob": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "kein Auftrag"
+          }
+        }
+      }
+    },
+    "office.noCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag ohne Karte"
+          }
+        }
+      }
+    },
+    "office.noReason": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Grund gemeldet"
+          }
+        }
+      }
+    },
+    "office.block.weeklyGoal": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wochenziel erreicht"
+          }
+        }
+      }
+    },
+    "office.block.timeWindow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Außerhalb des Zeitfensters"
+          }
+        }
+      }
+    },
+    "office.block.machineLoad": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechner ausgelastet"
+          }
+        }
+      }
+    },
+    "office.block.disk": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Festplatte fast voll"
+          }
+        }
+      }
+    },
+    "office.block.quota": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kontingent aufgebraucht"
+          }
+        }
+      }
+    },
+    "office.block.other": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderer Grund"
+          }
+        }
+      }
+    },
+    "office.room.noProject": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Projekt"
+          }
+        }
+      }
+    },
+    "office.room.otherProject": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anderes Projekt"
+          }
+        }
+      }
+    },
+    "office.room.break": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pausenecke"
+          }
+        }
+      }
+    },
+    "office.room.blocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gesperrt"
+          }
+        }
+      }
+    },
+    "office.overdue": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "überfällig"
+          }
+        }
+      }
+    },
+    "office.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Büro wird geladen …"
+          }
+        }
+      }
+    },
+    "office.reload": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut laden"
+          }
+        }
+      }
+    },
+    "office.offline %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Verbindung zu Todolino. Du siehst den Stand von %@."
+          }
+        }
+      }
+    },
+    "office.stale %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stand von %@. Das Büro lädt von selbst neu, sobald eine Meldung kommt. Bleibt das so, prüfe, ob dein Mac läuft."
+          }
+        }
+      }
+    },
+    "office.failed.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Büro konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "office.failed.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prüfe die Verbindung zu deinem Todolino-Server."
+          }
+        }
+      }
+    },
+    "office.signedOut.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du bist nicht angemeldet"
+          }
+        }
+      }
+    },
+    "office.signedOut.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich im Todolino-Fenster an, dann füllt sich das Büro."
+          }
+        }
+      }
+    },
+    "office.forbidden.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein Zugriff"
+          }
+        }
+      }
+    },
+    "office.forbidden.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Konto darf die Plätze nicht lesen."
+          }
+        }
+      }
+    },
+    "office.empty.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch niemand im Büro"
+          }
+        }
+      }
+    },
+    "office.empty.text": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier erscheinen deine Agenten, sobald Aufträge gemeldet werden oder jemand aus deinen Teams seine Plätze mit dir teilt."
+          }
+        }
+      }
+    },
+    "office.nobody": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade arbeitet niemand. Neue Aufträge erscheinen hier von selbst."
+          }
+        }
+      }
+    },
+    "office.shared %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plätze von %@. Du siehst sie als Team-Mitglied."
+          }
+        }
+      }
+    },
+    "office.credit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Figuren: MetroCity von JIK-A-4 (CC0)"
+          }
+        }
+      }
+    },
+    "office.close": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angaben schließen"
+          }
+        }
+      }
+    },
+    "office.fact.agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        }
+      }
+    },
+    "office.hidden %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Figur: %@. Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
+          }
+        }
+      }
+    },
+    "office.fact.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "office.fact.card": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte"
+          }
+        }
+      }
+    },
+    "office.fact.now": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade"
+          }
+        }
+      }
+    },
+    "office.fact.reason": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grund"
+          }
+        }
+      }
+    },
+    "office.fact.blocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platz"
+          }
+        }
+      }
+    },
+    "office.fact.lastSign": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lebenszeichen"
+          }
+        }
+      }
+    },
+    "office.fact.deadline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frist"
+          }
+        }
+      }
+    },
+    "office.openCard": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte öffnen"
+          }
+        }
+      }
+    },
+    "office.openChat": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat der Karte öffnen"
+          }
+        }
+      }
+    },
+    "office.cardID %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte %@"
+          }
+        }
+      }
+    },
+    "office.count.hidden": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "weitere belegt"
+          }
+        }
+      }
     }
   }
 }
