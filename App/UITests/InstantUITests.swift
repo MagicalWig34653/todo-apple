@@ -106,7 +106,7 @@ final class InstantUITests: XCTestCase {
         // The tab bar shrinks while scrolling down; a swipe back brings all tabs.
         let tab = { (name: String) in
             let button = self.app.tabBars.buttons[name]
-            for _ in 0..<3 where !button.exists { self.app.swipeDown() }
+            for _ in 0..<12 where !button.exists { self.app.swipeDown() }
             button.tap()
         }
         let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Lastprojekt 01")).firstMatch
