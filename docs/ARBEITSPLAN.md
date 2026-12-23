@@ -11,6 +11,17 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 23.12.2026 Karte B381F508: Toddler-Farben mit Display P3
+
+- [x] Farbwerte, Code, Test, Toddler-Katalog
+- [x] Mac-Test (6/6) und iPhone-Durchlauf mit Bildern (hell, dunkel, Aufnahme), Push
+- [x] TestFlight Build 99 (nur iOS): verarbeitet, interne Gruppe, extern zuweisbar
+- [ ] Linos Entscheidung zum hellen Grün (Kontrast 3,9 / 3,6 statt 4,5)
+
+## 23.12.2026 Karte 7BBD6482: Agenten-Büro in der Mac-App
+- [x] Ansicht, Tests, Bilder, PR #162 (noch nicht gemergt).
+- [x] TestFlight (Mac): Build 99 hochgeladen (nach der zweiten Abnahmerunde).
+
 ## 05.12.2026 Karte 1B8D2CE0: App im Aufbau wie die PWA
 - [x] Konzept und PDF `design/app-wie-pwa/`.
 - [ ] Linos Rückmeldung; vorher 65124E26 mergen.

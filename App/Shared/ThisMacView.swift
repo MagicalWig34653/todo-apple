@@ -20,6 +20,7 @@ struct ThisMacView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     @State private var model: ThisMacModel
     @State private var tab: ThisMacTab
     @State private var selected: UUID?
@@ -193,6 +194,8 @@ struct ThisMacView: View {
                     .accessibilityIdentifier("thismac.subtitle")
             }
             Spacer(minLength: Space.s)
+            Button("thismac.office") { openWindow(id: OfficeWindow.id) }
+                .accessibilityIdentifier("thismac.office")
             if model.menu == .ready, !model.showsSetup, !needsRunner {
                 if model.offline {
                     Button("thismac.connect") { Task { await model.load(app) } }
@@ -314,7 +317,7 @@ struct ThisMacView: View {
             if stale {
                 Image(systemName: "questionmark.square.fill").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
             } else {
-                Circle().fill(Self.color(level)).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                Circle().fill(Self.color(level).asDot).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
             }
             Text(text).font(.subheadline).foregroundStyle(stale ? Color.textSecondary : Color.primary).fixedSize()
             Spacer(minLength: 0)
@@ -369,7 +372,7 @@ struct ThisMacView: View {
                 Text(title).font(.sectionTitle).foregroundStyle(Color.textSecondary).accessibilityAddTraits(.isHeader)
                 card(rows) { row in
                     HStack(spacing: Space.m) {
-                        Circle().fill(Self.dot(row)).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                        Circle().fill(Self.dot(row).asDot).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(verbatim: row.title).font(.body.weight(.semibold)).lineLimit(2)
                             Text(verbatim: line(row)).font(.subheadline).foregroundStyle(Color.textSecondary).lineLimit(2)
@@ -556,7 +559,7 @@ struct ThisMacView: View {
                     card(all.filter { calendar.isDate($0.at, inSameDayAs: day) }) { entry in
                         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                             Text(verbatim: Self.time(entry.at)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.textSecondary)
-                            Circle().fill(entry.tint).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                            Circle().fill(entry.tint.asDot).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(verbatim: entry.title).lineLimit(2)
                                 if let detail = entry.detail { Text(verbatim: detail).font(.subheadline).foregroundStyle(Color.textSecondary) }
