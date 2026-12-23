@@ -278,7 +278,9 @@ struct ProjectListView: View {
     let projectID: UUID
     let board: BoardModel
     let options: ProjectDisplayPrefs
-    @State private var doneExpanded = false
+    /// The reader's own choice; nil follows "show completed", which only sets the starting state.
+    @State private var doneToggled: Bool?
+    private var doneExpanded: Bool { doneToggled ?? options.showCompleted }
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     /// `taskRowInsets` indent rows by `Space.page`; on regular width the page margin is larger, so the list adds the difference.
@@ -354,11 +356,11 @@ struct ProjectListView: View {
             }
             if !done.isEmpty {
                 Section {
-                    if doneExpanded || options.showCompleted { ForEach(done) { TaskRow(task: $0, showProject: false).taskRowInsets() } }
+                    if doneExpanded { ForEach(done) { TaskRow(task: $0, showProject: false).taskRowInsets() } }
                 } header: {
-                    Button { withAnimation { doneExpanded.toggle() } } label: {
+                    Button { withAnimation { doneToggled = !doneExpanded } } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "chevron.right").rotationEffect(.degrees(doneExpanded || options.showCompleted ? 90 : 0)).font(.caption.weight(.bold))
+                            Image(systemName: "chevron.right").rotationEffect(.degrees(doneExpanded ? 90 : 0)).font(.caption.weight(.bold))
                             Text("task.completed")
                             Text(verbatim: String(done.count)).fontWeight(.regular)
                             Spacer()
@@ -367,13 +369,14 @@ struct ProjectListView: View {
                         .tapTarget()
                     }
                     .buttonStyle(.plain)
-                    .accessibilityValue(Text(doneExpanded || options.showCompleted ? "now.block.expanded" : "now.block.collapsed"))
+                    .accessibilityValue(Text(doneExpanded ? "now.block.expanded" : "now.block.collapsed"))
                 }
             }
         }
         .taskListStyle()
         .contentMargins(.horizontal, rowMargin, for: .scrollContent)
         .readableWidth()
+        .onChange(of: options.showCompleted) { doneToggled = nil }
         .overlay { if open.isEmpty && done.isEmpty && children.isEmpty { EmptyState(symbol: "checklist", title: "project.empty", message: "project.emptyHint", tint: model.projectColor(projectID)) } }
     }
 }
