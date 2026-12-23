@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## CI auf GitHubs Macs (23.12.2026, Zweig `brain/github-macs-0395b3c8`, noch nicht auf `main`)
+
+- Grün im ersten Lauf: Backend-Build, TodoCore, TodoRunner, Skript-Selbsttests, Builds iPhone/iPad und Watch.
+- Offen: Mac-App-Tests (9 Fehler auf dem CI-Mac), Mac-Fenstertest (Absturz, Exit 133), UI-Tests.
+- UI-Tests: 100–700 s je Test auf den Standard-Macs; 317 Tests brauchen grob 20 Laufstunden je Push. Entscheidung über den Takt steht aus.
+
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 
 - Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.

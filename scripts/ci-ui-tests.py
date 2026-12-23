@@ -122,6 +122,9 @@ def execute(shard, runs):
             key = {"assignments": "TODO_ASSIGN_OUT", "selection": "TODO_SELECTION_OUT", "accounts": "TODO_ACCOUNTS_OUT"}[prefix]
             env[key] = str(scratch / "out")
             args = ["CODE_SIGN_IDENTITY=-"]  # ad hoc, no certificate
+        if device := env.get("TODO_UITEST_DEVICE"):  # shared simulator: every run starts without app and session
+            for command in (["uninstall", device, "de.linolaske.todo"], ["keychain", device, "reset"]):
+                subprocess.run(["xcrun", "simctl", *command], check=False, capture_output=True)
         print(f"::group::{item['name']}", flush=True)
         log = scratch / "run.log"
         with log.open("w") as handle:
