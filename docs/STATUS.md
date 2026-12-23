@@ -11,6 +11,12 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Unter `TODO_DEBUG_TOKEN` (Testläufe) startet die App mit leerem Merkspeicher.
 - Offen: echtes Gerät, iPad; Größe des Merkspeichers ist bis zum Abmelden nicht begrenzt.
 
+## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
+
+- Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
+- Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), auf `dc23922` (mit Geräte-Look) 4/4 grün; `DisclosureStateUITests` (iPhone-Simulator, lokales Backend) 2/2 grün.
+- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159. TestFlight: siehe `docs/TESTFLIGHT.md`.
+
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
 - Tasten, Abhak-Tasten, Sprechtaste mit Tagesanzeige, System-Leiste (Suche als Such-Tab, klein beim Scrollen), eigene Symbole, Haptik in `Theme.swift`; Akzent Orange, Status als Ampel, Hellgrau/Creme/Dunkel; Seitentitel in Doto. Entscheidungen: `docs/entscheidungen.md`.

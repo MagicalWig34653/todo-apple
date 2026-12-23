@@ -190,6 +190,11 @@
 - 22.12.2026 Systemhinweis (`alert`) statt `confirmationDialog`. Grund: iPhone und iPad zeigen im Dialog kein „Abbrechen“ (siehe 08.12.).
 - 22.12.2026 Der Wisch-Knopf hat keine `destructive`-Rolle, nur rote Farbe. Grund: die Liste blendet die Zeile sonst schon vor der Antwort aus.
 
+## 23.12.2026 – Abschnitt „Erledigt“ (CB3212DB)
+
+- Entscheidung: Wird „Erledigte anzeigen“ bei offener Seite umgeschaltet, gilt der Schalter wieder und ein früherer Tipp auf „Erledigt“ verfällt.
+- Grund: Sonst hätte der Schalter nach einem Tipp sichtbar keine Wirkung mehr.
+
 ## Geräte-Look der iPhone-App, erster Schritt (22.12.2026, Karte 622FE789, f-c1f56a88)
 
 - Farben (HITL 20:58): Akzent `#ff4f1f` für Sprechtaste, Fortschritt, Schalter, Auswahl und Fokus; Schrift darauf dunkel. Orange ist nie kleine Schrift: Verweise und Knopftexte sind in Textfarbe (`brandText`). Hauptknöpfe schwarz (hell) bzw. weiß (dunkel). Die App hatte keine eigene Akzentwahl (die gehört der Web-App); daran ändert sich nichts.

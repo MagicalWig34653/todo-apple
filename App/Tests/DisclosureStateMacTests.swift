@@ -41,10 +41,30 @@ final class DisclosureStateMacTests: XCTestCase {
         try await expect(host, title, closed)
     }
 
-    /// "Erledigte anzeigen" keeps the section open without a tap.
-    func testCompletedSaysOpenWhenTheViewShowsCompletedTasks() async throws {
+    /// "Erledigte anzeigen" only decides the starting state: the button still folds and unfolds the section.
+    func testCompletedFoldsAndUnfoldsWhenTheViewShowsCompletedTasks() async throws {
         app.displayPrefs[pid] = ProjectDisplayPrefs(projectID: pid, showCompleted: true)   // the default
-        try await expect(show(ProjectView(projectID: pid)), String(localized: "task.completed"), open)
+        let host = show(ProjectView(projectID: pid))
+        let title = String(localized: "task.completed")
+        try await expect(host, title, open)
+        try await press(host, title)
+        try await expect(host, title, closed)
+        try await press(host, title)
+        try await expect(host, title, open)
+    }
+
+    /// Changing the setting while the page is open wins over an earlier tap.
+    func testSwitchingShowCompletedAppliesAfterATap() async throws {
+        app.displayPrefs[pid] = ProjectDisplayPrefs(projectID: pid, showCompleted: false)
+        let host = show(ProjectView(projectID: pid))
+        let title = String(localized: "task.completed")
+        try await expect(host, title, closed)
+        try await press(host, title)
+        try await expect(host, title, open)
+        try await press(host, title)
+        try await expect(host, title, closed)
+        app.displayPrefs[pid] = ProjectDisplayPrefs(projectID: pid, showCompleted: true)
+        try await expect(host, title, open)
     }
 
     func testActivitySaysWhetherItIsOpen() async throws {
