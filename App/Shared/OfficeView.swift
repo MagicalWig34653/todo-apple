@@ -179,14 +179,40 @@ struct OfficeView: View {
             case .signedOut: message("office.signedOut.title", "office.signedOut.text", retry: false)
             case .forbidden: message("office.forbidden.title", "office.forbidden.text", retry: false)
             case .unreachable: message("office.failed.title", "office.failed.text", retry: true)
-            case nil:
-                VStack(spacing: Space.m) {
-                    ProgressView()
-                    Text("office.loading").foregroundStyle(Color.textSecondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case nil: placeholder
             }
         }
+    }
+
+    /// Loading: rooms with empty desks, shaped like what comes.
+    private var placeholder: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            HStack(spacing: Space.s) {
+                ProgressView().controlSize(.small)
+                Text("office.loading")
+            }
+            .font(.callout)
+            FlowLayout(spacing: Space.m) {
+                ForEach([3, 2, 1], id: \.self) { desks in
+                    HStack(alignment: .bottom, spacing: Space.xl) {
+                        ForEach(0..<desks, id: \.self) { _ in
+                            VStack(spacing: Space.s) {
+                                RoundedRectangle(cornerRadius: 3).fill(Color.officeWall.opacity(0.5)).frame(width: 96, height: 34)
+                                Capsule().fill(Color.officeWall.opacity(0.35)).frame(width: 80, height: 10)
+                                Capsule().fill(Color.officeWall.opacity(0.35)).frame(width: 56, height: 10)
+                            }
+                        }
+                    }
+                    .padding(Space.xl)
+                    .background(Color.officeRoom, in: RoundedRectangle(cornerRadius: Radius.xs))
+                    .overlay(RoundedRectangle(cornerRadius: Radius.xs).strokeBorder(Color.officeWall, lineWidth: 4))
+                }
+            }
+            .accessibilityHidden(true)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(Space.l)
+        .background(OfficeFloor())
     }
 
     private func message(_ title: LocalizedStringKey, _ text: LocalizedStringKey, retry: Bool) -> some View {
@@ -208,17 +234,25 @@ struct OfficeView: View {
             VStack(alignment: .leading, spacing: Space.m) {
                 banner
                 if let owner = office.sharedOwner {
-                    Text("office.shared \(owner)").font(.callout).foregroundStyle(Color.textSecondary)
+                    Text("office.shared \(owner)").font(.callout)
                 }
                 if office.figures.allSatisfy({ $0.state == .free || $0.state == .blocked }) {
-                    Text("office.nobody").font(.callout).foregroundStyle(Color.textSecondary)
+                    Text("office.nobody").font(.callout)
                         .accessibilityIdentifier("office.nobody")
+                }
+                if office.hidden > 0 {
+                    Label(office.hidden == 1 ? String(localized: "office.hidden.one") : String(localized: "office.hidden.many \(office.hidden)"),
+                          systemImage: "info.circle")
+                        .font(.callout)
+                        .padding(Space.s)
+                        .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.s))
+                        .accessibilityIdentifier("office.hidden")
                 }
                 FlowLayout(spacing: Space.m) {
                     ForEach(office.rooms) { room in roomView(room) }
                 }
                 .grayscale(office.stale || model.failure != nil ? 1 : 0)
-                Text("office.credit").font(.caption).foregroundStyle(Color.textSecondary)
+                Text("office.credit").font(.caption)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(Space.l)
@@ -348,6 +382,9 @@ private struct OfficeFigureButton: View {
                 OfficeScene(figure: figure)
                 Text(verbatim: figure.name).font(.callout.weight(.semibold)).multilineTextAlignment(.center)
                     .lineLimit(2, reservesSpace: true)
+                if let agent = figure.agent {
+                    Text(verbatim: agent).font(.caption2).foregroundStyle(Color.textSecondary)
+                }
                 Text(verbatim: OfficeWords.subtitle(figure))
                     .font(.caption).multilineTextAlignment(.center)
                     .lineLimit(3, reservesSpace: true)
@@ -365,7 +402,7 @@ private struct OfficeFigureButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(Color.primary)
-        .accessibilityLabel(Text(verbatim: [figure.name, figure.project, OfficeWords.subtitle(figure),
+        .accessibilityLabel(Text(verbatim: [figure.name, figure.agent, figure.project, OfficeWords.subtitle(figure),
                                             OfficeWords.stateLine(figure, now: now),
                                             figure.isOverdue(now) ? String(localized: "office.overdue") : nil]
             .compactMap { $0 }.joined(separator: ", ")))
@@ -468,6 +505,7 @@ struct OfficeDetail: View {
                     .accessibilityIdentifier("office.detail.close")
             }
             Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Space.m, verticalSpacing: Space.xs) {
+                row("office.fact.agent", figure.agent)
                 row("office.fact.project", figure.project)
                 row("office.fact.card", figure.state == .free || figure.state == .blocked ? nil : OfficeWords.subtitle(figure))
                 row("office.fact.now", figure.doing == figure.title ? nil : figure.doing)

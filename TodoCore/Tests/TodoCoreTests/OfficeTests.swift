@@ -129,6 +129,36 @@ final class OfficeTests: XCTestCase {
         XCTAssertEqual(office.figures.map(\.name), ["x"])
     }
 
+    /// The time behind a state counts from the state, not from the start of the job (acceptance B1).
+    func testDurationCountsFromTheStateNotFromTheJob() throws {
+        let start = "2026-12-22T12:00:00Z", judged = "2026-12-23T12:00:00Z"
+        func f(_ extra: [String: Any]) throws -> Office.Figure {
+            var all: [String: Any] = ["since": start]
+            all.merge(extra) { _, new in new }
+            return Office(try response(seats: [seat("claude-1", "running", all)]), now: now).figures[0]
+        }
+        let stuck: [String: Any] = ["kind": "stuck", "since": judged]
+        XCTAssertEqual(try f(["verdict": stuck]).minutes(now), 12)
+        XCTAssertEqual(try f(["verdict": stuck, "lastSign": "2026-12-23T11:12:00Z"]).minutes(now), 60, "no hang starts after the last sign")
+        XCTAssertEqual(try f(["verdict": ["kind": "stuck"], "lastSign": "2026-12-23T11:42:00Z"]).minutes(now), 30)
+        XCTAssertEqual(try f(["verdict": ["kind": "waiting", "since": "2026-12-23T12:06:00Z"]]).minutes(now), 6)
+        XCTAssertNil(try f(["verdict": ["kind": "waiting"]]).minutes(now), "unknown is not the job start")
+        XCTAssertNil(try f(["verdict": ["kind": "idle"]]).minutes(now))
+        XCTAssertEqual(try f(["verdict": ["kind": "working"]]).minutes(now), 24 * 60 + 12)
+    }
+
+    func testAgentKindAndBlockReasonInPlainWords() throws {
+        let office = Office(try response(seats: [
+            ["id": "Konto #4", "kind": "claude", "state": "running"],
+            ["id": "Newsletter 2", "kind": "codex", "state": "running"],
+            seat("claude-1"),
+            seat("codex-1", "blocked", ["blockReason": "Maschine belastet: Load 90,9 ≥ 2×14 Kerne"]),
+        ], header: ["hiddenRunning": 18, "hiddenBlocked": 1]), now: now)
+        XCTAssertEqual(office.figures.map(\.agent), ["Claude", "Codex", nil, nil])
+        XCTAssertEqual(office.figures.last?.blockCategory, "machineLoad")
+        XCTAssertEqual(office.hidden, 19)
+    }
+
     func testOfficeLinkOpensTheOffice() {
         XCTAssertTrue(OfficeLink.matches(URL(string: "todolino://office")!))
         XCTAssertFalse(OfficeLink.matches(URL(string: "todolino://frage/1")!))

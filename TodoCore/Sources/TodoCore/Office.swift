@@ -4,8 +4,8 @@ import Foundation
 /// Lenient like the server: kinds, states and verdicts stay strings, so a new value never drops the report.
 public struct SeatsResponse: Decodable, Sendable {
     public struct Seat: Decodable, Sendable {
-        public struct Verdict: Decodable, Sendable { public var kind: String; public var text: String? }
-        public struct WaitingFor: Decodable, Sendable { public var person: String?; public var text: String? }
+        public struct Verdict: Decodable, Sendable { public var kind: String; public var text: String?; public var since: Date? }
+        public struct WaitingFor: Decodable, Sendable { public var person: String?; public var text: String?; public var since: Date? }
         public var id: String
         public var kind: String
         public var state: String
@@ -73,6 +73,8 @@ public struct Office: Equatable, Sendable {
         public var id: String
         /// "Claude 2" for the seat "claude-2", otherwise the reported id.
         public var name: String
+        /// "Claude" or "Codex" when the name does not already say it.
+        public var agent: String?
         public var state: State
         public var project: String?
         public var projectID: UUID?
@@ -84,6 +86,7 @@ public struct Office: Equatable, Sendable {
         public var reason: String?
         public var blockReason: String?
         public var blockCategory: String?
+        /// Start of the current state: the job when working, the wait or the hang otherwise; nil = unknown.
         public var since: Date?
         public var lastSign: Date?
         public var deadline: Date?
@@ -114,6 +117,7 @@ public struct Office: Equatable, Sendable {
     public var hiddenFree: Int
     public var hiddenBlocked: Int
 
+    public var hidden: Int { hiddenRunning + hiddenFree + hiddenBlocked }
     public var figures: [Figure] { rooms.flatMap(\.figures) }
     public func count(_ state: State) -> Int { figures.filter { $0.state == state }.count }
 
@@ -153,6 +157,16 @@ public struct Office: Equatable, Sendable {
         hiddenBlocked = max(0, header?.hiddenBlocked ?? 0)
     }
 
+    /// The words the server uses for shared seats (SeatsSharing.blockCategory), so technical details stay off the screen.
+    private static func blockCategory(of reason: String?) -> String? {
+        guard let r = reason?.lowercased() else { return nil }
+        if r.hasPrefix("wochenziel") { return "weeklyGoal" }
+        if ["5-h-fenster", "5h-fenster", "5-h fenster"].contains(where: r.hasPrefix) { return "timeWindow" }
+        if r.hasPrefix("maschine belastet") { return "machineLoad" }
+        if r.hasPrefix("platte") { return "disk" }
+        return r.contains("kontingent") ? "quota" : nil
+    }
+
     private static func figure(_ s: SeatsResponse.Seat, idPrefix: String) -> (RoomKind, Figure) {
         func text(_ value: String?) -> String? {
             guard let value = value?.trimmingCharacters(in: .whitespacesAndNewlines), !value.isEmpty else { return nil }
@@ -190,13 +204,21 @@ public struct Office: Equatable, Sendable {
         // The Brain reports the card as its short id; the server puts the title in only for cards the reader may read.
         let shortID = s.taskID.map { String($0.uuidString.prefix(8)) }
         let card = text(s.card).flatMap { $0.uppercased() == shortID ? nil : $0 }
+        // Like the PWA (seatsSituation.ts). The Brain dates a verdict when it judges, so a hang cannot start after the last life sign.
+        let since: Date? = switch state {
+        case .working, .busy: s.since
+        case .waiting: s.waitingFor?.since ?? s.verdict?.since
+        case .stuck: [s.verdict?.since, s.lastSign].compactMap { $0 }.min() ?? s.since
+        case .idle, .free, .blocked: nil
+        }
+        let agent = ["claude": "Claude", "codex": "Codex"][s.kind].flatMap { name.hasPrefix($0) ? nil : $0 }
         return (kind, Figure(
-            id: idPrefix + s.id, name: name, state: state, project: project, projectID: s.projectID,
+            id: idPrefix + s.id, name: name, agent: agent, state: state, project: project, projectID: s.projectID,
             title: running ? card ?? (s.taskID == nil ? text(s.job) : nil) : nil, taskID: running ? s.taskID : nil,
             doing: running ? text(s.activity) ?? text(s.job) : nil, reason: reason,
             blockReason: state == .blocked ? text(s.blockReason) : nil,
-            blockCategory: state == .blocked ? s.blockCategory : nil,
-            since: s.since, lastSign: s.lastSign, deadline: running ? s.deadline : nil, look: Int(look)))
+            blockCategory: state == .blocked ? s.blockCategory ?? blockCategory(of: text(s.blockReason)) : nil,
+            since: since, lastSign: s.lastSign, deadline: running ? s.deadline : nil, look: Int(look)))
     }
 }
 

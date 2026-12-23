@@ -20397,6 +20397,36 @@
         }
       }
     },
+    "office.fact.agent": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agent"
+          }
+        }
+      }
+    },
+    "office.hidden.one": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein weiterer Platz hat hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
+          }
+        }
+      }
+    },
+    "office.hidden.many %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld weitere Plätze haben hier keine Figur: Die Meldung zeigt höchstens 24 Plätze einzeln und zählt den Rest nur."
+          }
+        }
+      }
+    },
     "office.fact.project": {
       "localizations": {
         "de": {
