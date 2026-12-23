@@ -17,7 +17,7 @@ Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-
 
 ## Build 94 iOS – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d), überholt, nicht hochladen
 
-- Die Nummer 94 wurde zweimal vergeben (parallele Branches). Die Änderung ist mit Build 96 in TestFlight: `02701c2` enthält PR #146 (`196c7cb`), Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ um die Prüfschritte zur Abmelde-Frage ergänzt und gleich zurückgelesen (`orchestrator/runtime/nachweise/f-51802a6d/`).
+- Die Nummer 94 wurde zweimal vergeben (parallele Branches). Die Änderung ist mit Build 96 in TestFlight: `02701c2` enthält PR #146 (`196c7cb`), Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ enthält die Prüfschritte zur Abmelde-Frage und zur Lösch-Frage (`0149A439`); ein paralleler Auftrag hatte den Abmelde-Absatz am 22.12. überschrieben, am 23.12. um 01:43 wieder ergänzt und zurückgelesen (`orchestrator/runtime/nachweise/f-51802a6d/was-testen-gelesen.txt`). Vor jedem Ändern den Live-Text lesen und ergänzen, nicht aus der eigenen Datei ersetzen.
 
 ## Build 92 iOS – Assistenten-Konten mit Ladezustand (`5EFACBBD`, f-170164d3), noch nicht hochgeladen
 
