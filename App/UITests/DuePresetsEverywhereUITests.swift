@@ -1,0 +1,149 @@
+import XCTest
+
+/// Card 1EFDA6B6: quick add, the swipe dialog, the context menu and the task window offer the same four due presets,
+/// and each choice reaches the server (checked by relaunching on the task). Real app against the real backend.
+/// Needs `scripts/ui-tests.sh`; with `TODO_TOUR_OUT=<dir>` it writes one PNG per place, light and dark.
+@MainActor
+final class DuePresetsEverywhereUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private let presets = ["Heute", "Morgen", "Wochenende", "Nächste Woche"]
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        guard ProcessInfo.processInfo.environment["TODO_UITEST_SERVER"] != nil else {
+            throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
+        }
+    }
+
+    func testEveryPlaceOffersTheSamePresets() async throws {
+        for (look, title) in [("hell", "Steuerunterlagen sortieren"), ("dunkel", "Winterreifen abholen")] {
+            try await appearance(dark: look == "dunkel")
+
+            // 1. Quick add
+            launch(select: "upcoming")
+            tap(app.buttons["quickAddButton"])
+            let field = app.textFields["quickAddTitle"]
+            XCTAssertTrue(field.waitForExistence(timeout: 10))
+            field.typeText(title)
+            if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+            assertPresets("quick add")
+            tap(app.buttons["Nächste Woche"])
+            shot("\(look)-1-schnell-hinzufuegen")
+            app.buttons["quickAddSave"].tap()
+            XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 10))
+            arrived(title, days: daysUntil(weekday: 2, includingToday: false), time: "09:00", "\(look)-1-angekommen")
+
+            // 2. Swipe dialog
+            launch(select: "upcoming")
+            row(title).swipeLeft()
+            tap(app.buttons["Verschieben"])
+            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "dialog is open")
+            assertPresets("swipe dialog")
+            shot("\(look)-2-wischen-dialog")
+            tapTopmost("Morgen")
+            settle()
+            arrived(title, days: 1, time: "09:00", "\(look)-2-angekommen")
+
+            // 3. Context menu
+            launch(select: "upcoming")
+            row(title).press(forDuration: 1.2)
+            tap(app.buttons["Verschieben"])
+            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "submenu is open")
+            assertPresets("context menu")
+            shot("\(look)-3-kontextmenue")
+            tapTopmost("Wochenende")
+            settle()
+            let saturday = daysUntil(weekday: 7, includingToday: true)
+            arrived(title, days: saturday, time: "09:00", "\(look)-3-angekommen")
+
+            // 4. Task window (the app is still on the task)
+            tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", dueText(days: saturday, time: "09:00"))).firstMatch)
+            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "due menu is open")
+            assertPresets("task window")
+            shot("\(look)-4-aufgabenfenster")
+            tapTopmost("Heute")
+            settle()
+            arrived(title, days: 0, time: "17:00", "\(look)-4-angekommen")
+            app.terminate()
+        }
+        try await appearance(dark: false)
+    }
+
+    private func launch(select: String) {
+        app?.terminate()
+        let env = ProcessInfo.processInfo.environment
+        app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = env["TODO_UITEST_SERVER"]
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = env["TODO_UITEST_TOKEN"]
+        app.launchEnvironment["TODO_DEBUG_SELECT"] = select
+        app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
+        app.launch()
+    }
+
+    /// Relaunches on the task, so the due text comes from the server.
+    private func arrived(_ title: String, days: Int, time: String, _ name: String) {
+        launch(select: "task:\(title)")
+        let due = dueText(days: days, time: time)
+        let shown = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", due)).firstMatch
+        XCTAssertTrue(shown.waitForExistence(timeout: 30), "the task window shows \(due)")
+        shot(name)
+    }
+
+    /// The row of the task, scrolled clear of the tab bar.
+    private func row(_ title: String) -> XCUIElement {
+        let row = app.staticTexts[title].firstMatch
+        for _ in 0..<10 where !(row.exists && row.isHittable && row.frame.midY < app.frame.height * 0.65) {
+            app.swipeUp(velocity: .slow)
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "\(title) is listed")
+        return row
+    }
+
+    private func assertPresets(_ place: String) {
+        for preset in presets {
+            XCTAssertTrue(app.buttons[preset].firstMatch.waitForExistence(timeout: 5), "\(place) offers \(preset)")
+        }
+    }
+
+    private func tap(_ element: XCUIElement) {
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "\(element) exists")
+        element.tap()
+    }
+
+    /// Menus and dialogs come after the screen underneath, which may have a button of the same name.
+    private func tapTopmost(_ label: String) {
+        let match = app.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(match, "\(label) can be tapped")
+        match?.tap()
+    }
+
+    /// Lets the write reach the server before the app is terminated.
+    private func settle() { Thread.sleep(forTimeInterval: 3) }
+
+    private func daysUntil(weekday: Int, includingToday: Bool) -> Int {
+        let calendar = Calendar.current
+        let ahead = (weekday - calendar.component(.weekday, from: Date()) + 7) % 7
+        return ahead == 0 && !includingToday ? 7 : ahead
+    }
+
+    private func dueText(days: Int, time: String) -> String {
+        let date = Calendar.current.date(byAdding: .day, value: days, to: Date())!
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "de_DE")
+        format.dateFormat = days < 7 ? "EEEE" : "d. MMM"
+        let day = days == 0 ? "Heute" : days == 1 ? "Morgen" : format.string(from: date)
+        return "\(day) \(time)"
+    }
+
+    private func shot(_ name: String) {
+        guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { return }
+        try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
+        Thread.sleep(forTimeInterval: 1)
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png"))
+    }
+
+    private func appearance(dark: Bool) async throws {
+        let helper = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_HELPER"], "run through scripts/ui-tests.sh")
+        _ = try await URLSession.shared.data(from: try XCTUnwrap(URL(string: "\(helper)/appearance/\(dark ? "dark" : "light")")))
+    }
+}
