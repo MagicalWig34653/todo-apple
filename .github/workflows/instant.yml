@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: MagicalWig34653/todo
-          ref: 56d2c475
+          ref: 56d2c475904bddc6c3386060482d2b0da24bbd72
           path: backend
       - uses: actions/cache@v4
         with:
