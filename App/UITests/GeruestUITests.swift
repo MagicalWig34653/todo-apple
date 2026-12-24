@@ -267,7 +267,8 @@ final class GeruestUITests: XCTestCase {
             app.navigationBars.buttons["BackButton"].tap(); guardCount += 1
         }
         // The tab bar shrinks while the list is scrolled down (iOS 26); scrolling back is not a tap.
-        for _ in 0..<8 where !isPad && !app.tabBars.buttons["Für dich"].exists { app.swipeDown(velocity: .fast) }
+        // The shrunk bar still shows the selected tab, so another one tells whether it is whole.
+        for _ in 0..<8 where !isPad && !app.tabBars.buttons["Aufgaben"].exists { app.swipeDown(velocity: .fast) }
     }
 
     /// Scrolling is not a tap: bring the row on screen, then tap it once.
