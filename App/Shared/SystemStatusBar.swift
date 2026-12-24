@@ -138,7 +138,7 @@ struct SystemStatusRow: View {
         HStack(spacing: Space.xs) {
             Circle().fill(color.asDot).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(title).foregroundStyle(Color.textSecondary)
-            detail().foregroundStyle(color)
+            detail().foregroundStyle(color.asText)
         }
         .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
         .background(color.opacity(0.10), in: Capsule())

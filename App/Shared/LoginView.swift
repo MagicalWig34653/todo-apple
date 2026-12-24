@@ -178,6 +178,15 @@ private extension ConnectionState {
     }
 }
 
+/// Success line: the check mark in the status green, the words in the darker writing green.
+private struct DoneLabel: View {
+    let title: LocalizedStringKey
+    var body: some View {
+        Label { Text(title).foregroundStyle(Color.doneText) } icon: { Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.statusDone) }
+            .font(.subheadline.weight(.medium))
+    }
+}
+
 private struct ConnectionBadge: View {
     let state: ConnectionState
 
@@ -321,7 +330,7 @@ private struct ServerSheet: View {
     @ViewBuilder private var statusView: some View {
         switch connection {
         case .ok:
-            Label("login.status.ok", systemImage: "checkmark.circle.fill").foregroundStyle(Color.statusDone).font(.subheadline.weight(.medium))
+            DoneLabel(title: "login.status.ok")
         case .failed:
             ErrorBanner(key: model.errorKey ?? "error.network")
         case .checking:
@@ -462,8 +471,7 @@ private struct RecoverySheet: View {
                         .onSubmit(submit)
                 }
             } else {
-                Label("recovery.accepted", systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(Color.statusDone).font(.subheadline.weight(.medium))
+                DoneLabel(title: "recovery.accepted")
             }
             FieldRow(title: "recovery.passkeyName") {
                 TextField(accessible: "recovery.passkeyName", text: $passkeyName)
