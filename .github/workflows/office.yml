@@ -3,8 +3,6 @@ name: Office
 # Agent office end to end on a GitHub Mac: throwaway backend built from the public server repository, seat report with
 # invented names, the real Mac app off screen. Includes the check that todolino://office opens the office.
 on:
-  push:
-    branches: [brain/office-waiting-shot-7bbd6482]
   pull_request:
     paths: ['App/Shared/OfficeView.swift', 'App/Shared/TodoApp.swift', 'App/Tests/AgentOfficeMacTests.swift',
             'TodoCore/Sources/TodoCore/Office.swift', 'scripts/mac-office-e2e.sh', 'scripts/fixtures/**', '.github/workflows/office.yml']
