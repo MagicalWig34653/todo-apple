@@ -136,7 +136,9 @@ final class InstantUITests: XCTestCase {
         var lines: [String] = []
         launch()
         try control(["all": ["delay": 2]])
-        openBigProject()
+        openBigProject {
+            XCTAssertFalse(app.staticTexts["Kein Projekt ausgewählt"].exists, "projects still on the way are not “none”")
+        }
         let card = containing("Anhangkarte")
         let opened = Date()
         card.tap()
@@ -145,6 +147,8 @@ final class InstantUITests: XCTestCase {
         while skeleton.exists || !app.staticTexts["Anhänge"].firstMatch.exists, Date().timeIntervalSince(opened) < 90 {}
         lines.append(String(format: "200 attachments, never opened, 2 s delay: tap to content %.1f s", Date().timeIntervalSince(opened)))
         XCTAssertTrue(app.staticTexts["Anhänge"].firstMatch.exists, "first opening: content")
+        // One round trip of 2 s: the card's requests do not queue behind what the app fetches ahead.
+        XCTAssertLessThan(Date().timeIntervalSince(opened), 4.5, "first opening waits for one round trip only")
         Thread.sleep(forTimeInterval: 6)  // the pictures on screen
         back()
         let start = Date()
@@ -184,10 +188,11 @@ final class InstantUITests: XCTestCase {
         XCTAssertTrue(moved.isEmpty, "nothing moves after the restart: \(moved)")
     }
 
-    private func openBigProject() {
+    private func openBigProject(beforeSearching: () -> Void = {}) {
         let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Anhangprojekt")).firstMatch
         for _ in 0..<12 where !app.tabBars.buttons["Projekte"].exists { app.swipeDown() }
         app.tabBars.buttons["Projekte"].tap()
+        beforeSearching()
         // On a slow machine the projects are still arriving.
         let end = Date().addingTimeInterval(120)
         repeat { reveal(project) } while !onScreen(project) && Date() < end
