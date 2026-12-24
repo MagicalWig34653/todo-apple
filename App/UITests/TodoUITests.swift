@@ -535,10 +535,11 @@ final class TodoUITests: XCTestCase {
     /// The Steuerzentrale is one tap away from "Für dich" (on the iPhone under "Weitere Ansichten", card 59C7CAC4).
     func testForYouOpensCommandCenterInOneTap() throws {
         try XCTSkipIf(isPad(), "iPhone tab bar")
+        // "today" is applied after the first reload; a tap made before that would be undone.
+        let applied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tab("Aufgaben"))
+        XCTAssertEqual(XCTWaiter.wait(for: [applied], timeout: 30), .completed, "start view applied")
         tab("Für dich").tap()
         let overview = app.buttons["moreViews.overview"]
-        // The debug start view is applied after the first reload and can undo a tap made before it: tap again.
-        if !overview.waitForExistence(timeout: 10) { tab("Für dich").tap() }
         XCTAssertTrue(overview.waitForExistence(timeout: 10), "Überblick under Weitere Ansichten")
         overview.tap()
         XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "command center opened")

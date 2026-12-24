@@ -89,6 +89,9 @@ final class TabSwitchUITests: XCTestCase {
                                "-appearance.colorScheme", look == "dunkel" ? "dark" : "light"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Für dich"].waitForExistence(timeout: 30), "signed in, tab bar")
+        // "today" is applied after the first reload; a tap made before that would be undone.
+        let applied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: app.tabBars.buttons["Aufgaben"])
+        XCTAssertEqual(XCTWaiter.wait(for: [applied], timeout: 30), .completed, "start view applied")
         app.tabBars.buttons["Für dich"].tap()
         XCTAssertTrue(app.buttons["moreViews.overview"].waitForExistence(timeout: 30), "Für dich loaded")
         return app
