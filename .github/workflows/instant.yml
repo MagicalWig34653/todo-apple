@@ -1,0 +1,65 @@
+name: Instant
+
+# Card C5E985D4 (no waiting, no jumping): the InstantUITests against a large account behind a slowed connection, with a
+# screen recording, on a GitHub Mac. On demand only: push to a ci/instant/** branch.
+on:
+  push:
+    branches: ['ci/instant/**']
+
+permissions:
+  contents: read
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  ui:
+    name: ${{ matrix.part }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: reopen
+            tests: testSecondOpeningAndRestartShowContentAtOnce
+          - part: measure
+            tests: testCardsWithManyAttachments testVisitedPagesShowContentAtOnce testAnsweredQuestionNeverComesBack testRefusedAnswerComesBackWithAMessage
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MagicalWig34653/todo
+          ref: 56d2c475
+          path: backend
+      - uses: actions/cache@v4
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+      - name: Build the backend
+        run: swift build --package-path backend --product App
+      - name: Tools
+        run: brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+      - name: UI tests
+        run: |
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
+          TODO_UITEST_DEVICE="$(xcrun simctl create ci-iphone 'iPhone 18 Pro' "$TODO_UITEST_RUNTIME")"
+          export TODO_UITEST_RUNTIME TODO_UITEST_DEVICE
+          xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
+          xcrun simctl io "$TODO_UITEST_DEVICE" recordVideo --codec h264 "$out/${{ matrix.part }}.mp4" & recorder=$!
+          args=(); for t in ${{ matrix.tests }}; do args+=("-only-testing:Todo-iOS-UITests/InstantUITests/$t"); done
+          status=0
+          TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TODO_UITEST_LOAD=1 TODO_SEED_BIG=1 TODO_UITEST_CONFIRMATIONS=1 \
+            TODO_UITEST_RETRIES=0 TODO_UITEST_KEEP=1 TODO_UITEST_TMP="$RUNNER_TEMP/scratch" TODO_TOUR_OUT="$out" \
+            scripts/ui-tests.sh "${args[@]}" || status=$?
+          kill -INT "$recorder"; wait "$recorder" || true
+          cp "$RUNNER_TEMP/scratch/proxy.log" "$out/proxy.log" || true
+          cat "$out"/*.txt || true
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: instant-${{ matrix.part }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: warn

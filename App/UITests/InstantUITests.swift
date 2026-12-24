@@ -128,6 +128,69 @@ final class InstantUITests: XCTestCase {
         print(lines.joined(separator: "\n"))
     }
 
+    /// A big card seen before stands complete at the next tap, and after a restart "Für dich" shows the last state without
+    /// anything appearing and vanishing again (`TODO_SEED_BIG=1`, confirmations seeded).
+    func testSecondOpeningAndRestartShowContentAtOnce() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["TODO_SEED_BIG"] != "1", "needs TODO_SEED_BIG=1")
+        let skeleton = app.descendants(matching: .any)["card.loading"].firstMatch
+        var lines: [String] = []
+        launch()
+        try control(["all": ["delay": 2]])
+        openBigProject()
+        let card = containing("Anhangkarte")
+        let opened = Date()
+        card.tap()
+        // The check below only means something if the placeholder can be seen at all.
+        XCTAssertTrue(skeleton.waitForExistence(timeout: 5), "first opening: placeholder")
+        while skeleton.exists || !app.staticTexts["Anhänge"].firstMatch.exists, Date().timeIntervalSince(opened) < 90 {}
+        lines.append(String(format: "200 attachments, never opened, 2 s delay: tap to content %.1f s", Date().timeIntervalSince(opened)))
+        XCTAssertTrue(app.staticTexts["Anhänge"].firstMatch.exists, "first opening: content")
+        Thread.sleep(forTimeInterval: 6)  // the pictures on screen
+        back()
+        let start = Date()
+        card.tap()
+        var seen: [String] = []
+        for _ in 0..<8 {
+            if skeleton.exists { seen.append(String(format: "%.1f s", Date().timeIntervalSince(start))) }
+            shot("second-\(Int(Date().timeIntervalSince(start) * 10))")
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        lines.append("200 attachments, second opening, placeholder seen at: \(seen.joined(separator: ", "))")
+        XCTAssertTrue(seen.isEmpty, "second opening: no placeholder, seen at \(seen)")
+        XCTAssertTrue(app.staticTexts["Anhänge"].firstMatch.exists, "second opening: content")
+        back()
+        app.terminate()
+
+        // Restart of the installed app: the remembered state, on the slow connection from the first moment.
+        try control(["all": ["delay": 2]])
+        launch(keepCache: true)
+        let title = app.staticTexts["forMe.title"].firstMatch
+        let overview = app.buttons["forYou.commandCenter"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 30))
+        let top = overview.frame.minY
+        var moved: [String] = [], flashed = false
+        let restart = Date()
+        while Date().timeIntervalSince(restart) < 12 {
+            if title.exists { flashed = true }
+            if overview.exists, abs(overview.frame.minY - top) > 1 { moved.append(String(format: "%.0f at %.1f s", overview.frame.minY, Date().timeIntervalSince(restart))) }
+            shot("restart-\(Int(Date().timeIntervalSince(restart) * 10))")
+            Thread.sleep(forTimeInterval: 1)
+        }
+        lines.append("restart: Für mich shown \(flashed), overview moved: \(moved.joined(separator: ", "))")
+        try record(lines, "second-and-restart.txt")
+        XCTAssertFalse(flashed, "“Für mich” stays away while confirmations wait")
+        XCTAssertTrue(moved.isEmpty, "nothing moves after the restart: \(moved)")
+    }
+
+    private func openBigProject() {
+        let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Anhangprojekt")).firstMatch
+        for _ in 0..<12 where !app.tabBars.buttons["Projekte"].exists { app.swipeDown() }
+        app.tabBars.buttons["Projekte"].tap()
+        reveal(project)
+        project.tap()
+        XCTAssertTrue(containing("Anhangkarte").waitForExistence(timeout: 60))
+    }
+
     /// The seeded pictures are magenta noise: more of it than a few stray pixels means a thumbnail is on screen.
     private func magentaPixels() -> Int {
         guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
@@ -236,8 +299,9 @@ final class InstantUITests: XCTestCase {
 
     // MARK: Helpers
 
-    private func launch() {
+    private func launch(keepCache: Bool = false) {
         app = XCUIApplication()
+        if keepCache { app.launchEnvironment["TODO_DEBUG_KEEP_CACHE"] = "1" }
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-push.primerDismissed", "YES",

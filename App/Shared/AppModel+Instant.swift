@@ -29,8 +29,12 @@ extension AppModel {
     func openCache(for user: User) {
         let directory = Self.cacheDirectory(server: serverURL, user: user.id)
         #if DEBUG
-        // A test signs in with a token: like a fresh installation, so no earlier run shows through.
-        if let directory, ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil { try? FileManager.default.removeItem(at: directory) }
+        // A test signs in with a token: like a fresh installation, so no earlier run shows through. `TODO_DEBUG_KEEP_CACHE`
+        // is the restart of an installed app: what the last run remembered stays.
+        let environment = ProcessInfo.processInfo.environment
+        if let directory, environment["TODO_DEBUG_TOKEN"] != nil, environment["TODO_DEBUG_KEEP_CACHE"] == nil {
+            try? FileManager.default.removeItem(at: directory)
+        }
         #endif
         cache = ResponseCache(directory: directory)
         settled = cache?.settled ?? []
