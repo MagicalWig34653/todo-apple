@@ -595,6 +595,7 @@ private struct PhoneReviewCard: View {
 private struct PhoneTaskCard: View {
     @Environment(AppModel.self) private var app
     @Environment(TaskMeta.self) private var meta
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.undoManager) private var undoManager
     let task: TodoTask
 
@@ -622,7 +623,7 @@ private struct PhoneTaskCard: View {
                 Text("pwa.kind.task").font(PWA.mono(12)).foregroundStyle(PWA.muted)
                     .padding(.horizontal, 8).padding(.vertical, 2)
                     .pwaWell(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                Text(verbatim: task.title).font(PWA.font(16, .semibold)).strikethrough(task.isDone).lineLimit(2).multilineTextAlignment(.leading)
+                Text(verbatim: task.title).font(PWA.font(16, .semibold)).strikethrough(task.isDone).lineLimit(typeSize.isAccessibilitySize ? nil : 2).multilineTextAlignment(.leading)
                 Text(verbatim: detail).font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).multilineTextAlignment(.leading)
             }
             .padding(16)
@@ -655,6 +656,7 @@ private struct PhoneNeedCard: View {
     let changed: () async -> Void
     @State private var text = ""
     @State private var input: FeedAction?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var mayDecide: Bool { item.kind != "review" || app.mayDecideReview(reviewerID: item.assigneeID, projectID: item.projectID) }
 
@@ -717,16 +719,19 @@ private struct PhoneNeedCard: View {
         VStack(alignment: .leading, spacing: 12) {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
+                    // With accessibility text the badge would break inside its word beside the time: below it, nothing cut.
+                    let large = typeSize.isAccessibilitySize
+                    let head = large ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+                    head {
                         PWAStatus(state: state, title: Text(kindKey))
                         AuditTimeText(date: item.createdAt, label: timeKey, identifier: "audit.need", menu: false)
-                            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).lineLimit(1)
+                            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).lineLimit(large ? nil : 1)
                     }
                     if needsChoice { ChoiceNeededBadge() }
                     let parts = preview
-                    Text(verbatim: parts.lead).font(PWA.font(16, .semibold)).lineLimit(2)
+                    Text(verbatim: parts.lead).font(PWA.font(16, .semibold)).lineLimit(large ? nil : 2)
                     if !parts.rest.isEmpty {
-                        Text(verbatim: parts.rest).font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted).lineLimit(3)
+                        Text(verbatim: parts.rest).font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted).lineLimit(large ? nil : 3)
                     }
                     if files > 0 {
                         Text("pwa.lookAt \(files)").font(PWA.font(12, .semibold, relativeTo: .caption)).accessibilityIdentifier("need.lookAt")
