@@ -186,7 +186,9 @@ final class InstantUITests: XCTestCase {
         let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Anhangprojekt")).firstMatch
         for _ in 0..<12 where !app.tabBars.buttons["Projekte"].exists { app.swipeDown() }
         app.tabBars.buttons["Projekte"].tap()
-        reveal(project)
+        // On a slow machine the projects are still arriving.
+        let end = Date().addingTimeInterval(120)
+        repeat { reveal(project) } while !onScreen(project) && Date() < end
         project.tap()
         XCTAssertTrue(containing("Anhangkarte").waitForExistence(timeout: 60))
     }
