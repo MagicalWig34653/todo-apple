@@ -75,6 +75,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `scripts/lib/test-server.sh` startet und stoppt den Wegwerf-Server für `mac-{window,push,foryou,link-shots,link-handover}*.sh`. `mac-review-files-e2e.sh` entfällt: `scripts/mac-window-e2e.sh --review-files <App>`.
 - Vorher/nachher gleich (Backend aus todo `d2ba0f1c`, ein Debug-Build): push 14 Zustellungen + 2 Kaltstarts/0 Fehler, foryou 22 Bilder/0 Fehler, link-shots 18 Bilder, link-handover 5 Schritte OK, review-files 5 Dateien. window schlägt vorher wie nachher mit denselben 10 Meldungen fehl (dunkle Seitenleiste `#6C6C6E`), offen.
 - Die zwei Link-Läufe nie gleichzeitig: beide benutzen die App-Kennung `de.linolaske.todo.linkshots`.
+## 24.12.2026 – `1EFDA6B6` gegen `main` geprüft (f-10302caf)
+
+- Nichts zu bauen: alle vier Stellen nutzen weiter `DuePreset`; Build 96 ist für iOS und macOS auf TestFlight.
+- Kein neuer Lauf: Der Simulator war durch einen anderen Auftrag belegt, die Belege sind die vom 22.12.
+
 ## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
 
 - `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
@@ -87,7 +92,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
 - `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
-- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). **Mac 96 fehlt noch** (Archiv wartete an der `sparsam`-Warteschlange); Rest: `runtime/nachweise/todolino-apple-96/upload-befehl.sh`.
+- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). Mac 96 seit 23.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt und zurückgelesen).
 - Nicht angesehen: iPad, Mac-Fenster.
 - Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
 
