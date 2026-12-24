@@ -101,6 +101,7 @@ struct FeedView: View {
         .navigationTitle("view.feed")
         .refreshable { await reload(clearResults: true) }
         .waitingDeploySheet($openedDeploy)
+        .onAppear { model.seed(app); forMe.seed(app); roleAsks.seed(app) }
         .task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
         .task { await resolveRoleAskFocus(proxy) }
         .task { if showsSystemStatus { await app.systemStatus.poll(app) } }

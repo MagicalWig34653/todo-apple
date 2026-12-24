@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Ohne Laden und Springen, Rest nach der Rundengrenze (`C5E985D4`, f-2783f5bb, PR #185)
+
+- Vorschaubilder laden die kleine Fassung des Servers (`preview?size=small`); das Original nur in der Großansicht.
+- Schon besuchte Karte: kein Platzhalter mehr beim zweiten Öffnen (vorher bei 0,5 s gesehen). Ursache: der Platzhalter stand, während der gemerkte Stand noch gelesen wurde. Unter Last kommen die Anhänge nach dem Antippen erst nach bis zu rund 2 s; noch nicht geladene Bilder zeigen weiter einen Ladekreis.
+- Nie geöffnete Karte: steht nach der ersten Anfragerunde; Verlauf, Labels und Chat kommen danach. Bei 2 s Verzögerung 5,0–5,3 s statt 6,8–10,1 s; der Rest ist der Server-Weg (Anfragen nacheinander zu je 2 s).
+- Neustart: der letzte Stand steht sofort. Das Springen im alten Video war ein Messfehler (der Test-Zugang leerte den Merkspeicher). Zusätzlich behauptet „Für dich“ erst dann „Nichts wartet auf dich“, wenn der Stand bekannt ist.
+
 ## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
 
 - Karte: bis Anhänge, Verlauf und Aktivität da sind, stehen Platzhalter statt leerer Abschnitte. Bekanntes Konto öffnet beim Start sofort, ohne auf den Server zu warten. „Für dich“ und „Überblick“ zeigen beim Laden keine Nullen mehr. Begonnene Vorschaubild-Downloads laufen zu Ende, die ersten zwölf werden vorab geholt.

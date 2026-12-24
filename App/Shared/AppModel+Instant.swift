@@ -3,6 +3,14 @@ import TodoCore
 
 /// No waiting and no jumping (card C5E985D4): screens show the remembered answer at once, and what the person has dealt
 /// with stays gone, however old the next answer is.
+/// What "Für dich" showed last, read before the first screen (its own models are only made with that screen).
+struct ColdStart: Sendable {
+    var forMe: ForMe?
+    var feed: FeedPage?
+    var choiceReviewIDs: Set<UUID> = []
+    var roleAsks: [RoleAsk] = []
+}
+
 extension AppModel {
     /// Answers only from what this account has already received; nil when nobody is signed in.
     var rememberedClient: APIClient? {
@@ -10,7 +18,9 @@ extension AppModel {
         // Tests of what a screen shows before its first answer (loading, failure) switch the remembered answers off.
         if ProcessInfo.processInfo.environment["TODO_DEBUG_FIRST_LOAD"] != nil { return nil }
         #endif
-        return client?.remembered
+        var copy = client?.remembered
+        copy?.cache = cache  // also before the first screen, while the session is still opening
+        return copy
     }
 
     /// Cache of one server and account, next to its sync database.
@@ -100,6 +110,12 @@ extension AppModel {
         async let t = try? old.today()
         async let u = try? old.upcoming()
         async let n = try? old.upNext()
+        async let forMe = try? old.forMe()
+        async let feed = try? old.feed(limit: 30)
+        async let reviews = try? old.reviews(state: .pending, limit: 200)
+        async let roles = try? old.roleAsks()
+        let cold = await ColdStart(forMe: forMe, feed: feed, choiceReviewIDs: reviews?.choiceReviewIDs ?? [], roleAsks: roles ?? [])
+        if generation == sessionGeneration { coldStart = cold }
         let (today, upcoming, upNext) = await (t, u, n)
         guard generation == sessionGeneration else { return }
         if let today, let upcoming { self.today = today; self.upcoming = upcoming; self.upNext = upNext ?? []; agendaLoaded = true }

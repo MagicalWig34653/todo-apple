@@ -68,6 +68,7 @@ final class AppModel {
     var busy = false
     /// Remembered server answers of the signed-in account (`AppModel+Instant`).
     @ObservationIgnored var cache: ResponseCache?
+    @ObservationIgnored var coldStart = ColdStart()
     /// Questions, reviews and requests the person has dealt with, hidden in every list.
     var settled: Set<String> = []
     /// When an item was dealt with in this run (see `reconcile`).
@@ -406,6 +407,10 @@ final class AppModel {
         user = account
         cachedUser = account
         openCache(for: account)
+        // Before the first screen: it opens with the last state, without placeholders that move things when they go.
+        let generation = sessionGeneration
+        await showRemembered()
+        guard generation == sessionGeneration else { return }
         phase = .signedIn
         await beginSync()
     }
