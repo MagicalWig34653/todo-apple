@@ -66,9 +66,9 @@ jobs:
       - name: UI tests
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
-          # The newest iOS runtime installed on this image; the script's default names the one of the local Mac.
+          # The newest plain iOS runtime of this image (no device-specific one); the script's default names the local Mac's.
           xcrun simctl list runtimes ios
-          TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"]][-1]["identifier"])')"
+          TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and __import__("re").search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
           export TODO_UITEST_RUNTIME
           # Booted up front: the test runner stalls and crashes on a simulator that is still doing its first boot.
           TODO_UITEST_DEVICE="$(xcrun simctl create ci-iphone 'iPhone 18 Pro' "$TODO_UITEST_RUNTIME")"
