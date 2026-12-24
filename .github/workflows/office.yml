@@ -1,0 +1,72 @@
+name: Office
+
+# Agent office end to end on a GitHub Mac: throwaway backend built from the public server repository, seat report with
+# invented names, the real Mac app off screen. Includes the check that todolino://office opens the office.
+on:
+  push:
+    branches: [brain/office-waiting-shot-7bbd6482]
+  pull_request:
+    paths: ['App/Shared/OfficeView.swift', 'App/Shared/TodoApp.swift', 'App/Tests/AgentOfficeMacTests.swift',
+            'TodoCore/Sources/TodoCore/Office.swift', 'scripts/mac-office-e2e.sh', 'scripts/fixtures/**', '.github/workflows/office.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  e2e:
+    name: Agent office on the Mac
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MagicalWig34653/todo
+          path: backend
+      - uses: actions/cache/restore@v4
+        id: backend-cache
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+      - name: Build the backend
+        run: swift build --package-path backend --product App
+      - uses: actions/cache/save@v4
+        if: steps.backend-cache.outputs.cache-hit != 'true'
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+      - name: Tools
+        run: brew install xcodegen
+      - name: Office end to end
+        run: |
+          xcodegen generate
+          python3 -I scripts/fixtures/rebase-report.py scripts/fixtures/office-report.json "$RUNNER_TEMP/report.json"
+          TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TODO_OFFICE_SHOTS="$RUNNER_TEMP/shots" DERIVED="$RUNNER_TEMP/derived" \
+            scripts/mac-office-e2e.sh "$RUNNER_TEMP/report.json"
+          ls "$RUNNER_TEMP/shots"
+          test -f "$RUNNER_TEMP/shots/echt-wartet-hell.png" -a -f "$RUNNER_TEMP/shots/echt-wartet-dunkel.png"
+      - name: Mutation check, temporary (without the office branch the link test must fail)
+        run: |
+          sed -i '' 's/if OfficeLink.matches(url) { openWindow/if false { openWindow/' App/Shared/TodoApp.swift
+          grep -q 'if false { openWindow' App/Shared/TodoApp.swift
+          if xcodebuild test -project Todo.xcodeproj -scheme Todo-macOS -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/derived" \
+              -collect-test-diagnostics never CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
+              TODO_BUNDLE_ID_PREFIX=de.linolaske.todo.officeshots \
+              -only-testing:Todo-macOS-Tests/AgentOfficeMacTests/testTheWindowOpensAndLeadsIntoTheMainWindow > "$RUNNER_TEMP/mutation.log" 2>&1
+          then echo "the test stayed green without the fix"; exit 1; fi
+          grep -E "error:|Test Case|Executed" "$RUNNER_TEMP/mutation.log"
+          grep -q "office window from todolino://office" "$RUNNER_TEMP/mutation.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-mac-pictures
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn

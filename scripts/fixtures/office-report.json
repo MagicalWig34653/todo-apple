@@ -1,0 +1,616 @@
+{
+ "header": {
+  "ampel": "gruen",
+  "verdicts": {
+   "working": 27,
+   "waiting": 2,
+   "stuck": 2,
+   "free": 0,
+   "freeDespiteReadyWork": 0
+  }
+ },
+ "seats": [
+  {
+   "id": "claude-1",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-22T19:05:31Z",
+   "lastSign": "2026-12-23T00:43:57Z",
+   "deadline": "2026-12-22T20:05:31Z",
+   "job": "Kommt nicht voran, seit 01:43 ohne Lebenszeichen",
+   "verdict": {
+    "code": "haengt",
+    "text": "hängt seit 01:43",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Newsletter",
+   "projectID": "00000000-0000-0000-0000-000000001000",
+   "card": "Passkey im Safari-Autofill anbieten",
+   "taskID": "00000000-0000-0000-0000-000000002000"
+  },
+  {
+   "id": "claude-2",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-22T20:00:38Z",
+   "lastSign": "2026-12-23T23:57:51Z",
+   "deadline": "2026-12-23T08:00:38Z",
+   "job": "CI-Lauf läuft, gestartet 00:54",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Torwache",
+   "projectID": "00000000-0000-0000-0000-000000001001",
+   "card": "Abgemeldete Adressen wieder anmelden",
+   "taskID": "00000000-0000-0000-0000-000000002001"
+  },
+  {
+   "id": "claude-3",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-22T20:07:16Z",
+   "lastSign": "2026-12-23T23:57:43Z",
+   "deadline": "2026-12-23T08:07:16Z",
+   "job": "CI-Lauf läuft, gestartet 00:41",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "PulseDeck",
+   "projectID": "00000000-0000-0000-0000-000000001002",
+   "card": "Bilder im Versand verkleinern",
+   "taskID": "00000000-0000-0000-0000-000000002002"
+  },
+  {
+   "id": "claude-4",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T09:38:22Z",
+   "lastSign": "2026-12-23T23:58:02Z",
+   "deadline": "2026-12-23T15:38:22Z",
+   "job": "Großer Lauf seit 7 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Wetterkarte",
+   "projectID": "00000000-0000-0000-0000-000000001003",
+   "card": "Verwaltungs-Oberfläche bauen",
+   "taskID": "00000000-0000-0000-0000-000000002003"
+  },
+  {
+   "id": "claude-5",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T09:41:55Z",
+   "lastSign": "2026-12-23T23:57:57Z",
+   "deadline": "2026-12-23T18:41:55Z",
+   "job": "Ein Befehl läuft seit 5 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Lagerliste",
+   "projectID": "00000000-0000-0000-0000-000000001004",
+   "card": "DNS-Prüfung beim Servernamen",
+   "taskID": "00000000-0000-0000-0000-000000002004"
+  },
+  {
+   "id": "claude-6",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T09:51:05Z",
+   "lastSign": "2026-12-23T23:57:44Z",
+   "deadline": "2026-12-23T18:51:05Z",
+   "job": "Ein Befehl läuft seit 4 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Fahrtenbuch",
+   "projectID": "00000000-0000-0000-0000-000000001005",
+   "card": "Neural Engine im Leistungstab",
+   "taskID": "00000000-0000-0000-0000-000000002005"
+  },
+  {
+   "id": "claude-7",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T12:12:29Z",
+   "lastSign": "2026-12-23T23:57:57Z",
+   "deadline": "2026-12-23T18:12:29Z",
+   "job": "CI-Lauf läuft, gestartet 00:56",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Newsletter",
+   "projectID": "00000000-0000-0000-0000-000000001000",
+   "card": "Export als PDF",
+   "taskID": "00000000-0000-0000-0000-000000002006"
+  },
+  {
+   "id": "claude-8",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T12:12:42Z",
+   "lastSign": "2026-12-23T23:58:05Z",
+   "deadline": "2026-12-23T18:12:42Z",
+   "job": "Großer Lauf seit 10 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Torwache",
+   "projectID": "00000000-0000-0000-0000-000000001001",
+   "card": "Suche in der Kopfzeile",
+   "taskID": "00000000-0000-0000-0000-000000002007"
+  },
+  {
+   "id": "claude-9",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T16:17:55Z",
+   "lastSign": "2026-12-23T23:55:40Z",
+   "deadline": "2026-12-24T02:17:55Z",
+   "job": "Wartet auf ein Ergebnis",
+   "verdict": {
+    "code": "wartet_berechtigt",
+    "text": "wartet: Ergebnis eines Schritts",
+    "since": "2026-12-23T23:55:04Z",
+    "waitingSince": "2026-12-23T23:55:40Z"
+   },
+   "project": "PulseDeck",
+   "projectID": "00000000-0000-0000-0000-000000001002",
+   "card": "Erinnerung am Vorabend",
+   "taskID": "00000000-0000-0000-0000-000000002008"
+  },
+  {
+   "id": "claude-10",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T16:34:13Z",
+   "lastSign": "2026-12-23T23:57:40Z",
+   "deadline": "2026-12-24T00:34:13Z",
+   "job": "Großer Lauf seit 2 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Wetterkarte",
+   "projectID": "00000000-0000-0000-0000-000000001003",
+   "card": "Dunkle Darstellung prüfen",
+   "taskID": "00000000-0000-0000-0000-000000002009"
+  },
+  {
+   "id": "claude-11",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T19:40:25Z",
+   "lastSign": "2026-12-23T23:58:00Z",
+   "deadline": "2026-12-24T10:40:25Z",
+   "job": "CI-Lauf läuft, gestartet 00:55",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Lagerliste",
+   "projectID": "00000000-0000-0000-0000-000000001004",
+   "card": "Passkey im Safari-Autofill anbieten",
+   "taskID": "00000000-0000-0000-0000-00000000200A"
+  },
+  {
+   "id": "claude-12",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T19:43:23Z",
+   "lastSign": "2026-12-23T23:58:00Z",
+   "deadline": "2026-12-24T10:00:23Z",
+   "job": "Ein Befehl läuft seit 12 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Fahrtenbuch",
+   "projectID": "00000000-0000-0000-0000-000000001005",
+   "card": "Abgemeldete Adressen wieder anmelden",
+   "taskID": "00000000-0000-0000-0000-00000000200B"
+  },
+  {
+   "id": "claude-13",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T22:24:26Z",
+   "lastSign": "2026-12-23T22:57:50Z",
+   "deadline": "2026-12-24T04:24:26Z",
+   "job": "Kommt nicht voran, seit 23:57 ohne Lebenszeichen",
+   "verdict": {
+    "code": "haengt",
+    "text": "hängt seit 23:57",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Newsletter",
+   "projectID": "00000000-0000-0000-0000-000000001000",
+   "card": "Bilder im Versand verkleinern",
+   "taskID": "00000000-0000-0000-0000-00000000200C"
+  },
+  {
+   "id": "claude-14",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T22:35:31Z",
+   "lastSign": "2026-12-23T23:57:29Z",
+   "deadline": "2026-12-24T01:35:31Z",
+   "job": "Testlauf läuft seit 0 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Torwache",
+   "projectID": "00000000-0000-0000-0000-000000001001",
+   "card": "Verwaltungs-Oberfläche bauen",
+   "taskID": "00000000-0000-0000-0000-00000000200D"
+  },
+  {
+   "id": "claude-15",
+   "kind": "claude",
+   "state": "free"
+  },
+  {
+   "id": "claude-16",
+   "kind": "claude",
+   "state": "free"
+  },
+  {
+   "id": "claude-17",
+   "kind": "claude",
+   "state": "free"
+  },
+  {
+   "id": "claude-18",
+   "kind": "claude",
+   "state": "free"
+  },
+  {
+   "id": "claude-19",
+   "kind": "claude",
+   "state": "free"
+  },
+  {
+   "id": "claude-20",
+   "kind": "claude",
+   "state": "free",
+   "project": "Torwache",
+   "projectID": "00000000-0000-0000-0000-000000001001"
+  },
+  {
+   "id": "claude-21",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T09:02:21Z",
+   "lastSign": "2026-12-23T23:57:57Z",
+   "deadline": "2026-12-23T13:02:21Z",
+   "job": "Ein Schritt läuft seit 5 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "PulseDeck",
+   "projectID": "00000000-0000-0000-0000-000000001002",
+   "card": "Passkey im Safari-Autofill anbieten",
+   "taskID": "00000000-0000-0000-0000-000000002014"
+  },
+  {
+   "id": "claude-22",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T18:17:26Z",
+   "lastSign": "2026-12-23T23:58:01Z",
+   "deadline": "2026-12-23T21:17:26Z",
+   "job": "CI-Lauf läuft, gestartet 00:46",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Wetterkarte",
+   "projectID": "00000000-0000-0000-0000-000000001003",
+   "card": "Abgemeldete Adressen wieder anmelden",
+   "taskID": "00000000-0000-0000-0000-000000002015"
+  },
+  {
+   "id": "claude-23",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T18:17:26Z",
+   "lastSign": "2026-12-23T23:57:47Z",
+   "deadline": "2026-12-23T22:17:26Z",
+   "job": "Fertig, wartet auf die Prüfung",
+   "verdict": {
+    "code": "wartet_berechtigt",
+    "text": "wartet: Prüfung",
+    "since": "2026-12-23T23:55:04Z",
+    "waitingSince": "2026-12-23T23:57:47Z"
+   },
+   "project": "Lagerliste",
+   "projectID": "00000000-0000-0000-0000-000000001004",
+   "card": "Bilder im Versand verkleinern",
+   "taskID": "00000000-0000-0000-0000-000000002016"
+  },
+  {
+   "id": "claude-24",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T18:20:39Z",
+   "lastSign": "2026-12-23T23:57:49Z",
+   "deadline": "2026-12-23T21:20:39Z",
+   "job": "CI-Lauf läuft, gestartet 00:52",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Fahrtenbuch",
+   "projectID": "00000000-0000-0000-0000-000000001005",
+   "card": "Verwaltungs-Oberfläche bauen"
+  },
+  {
+   "id": "claude-25",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T18:20:39Z",
+   "lastSign": "2026-12-23T23:58:06Z",
+   "deadline": "2026-12-23T20:50:39Z",
+   "job": "CI-Lauf läuft, gestartet 00:58",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Newsletter",
+   "projectID": "00000000-0000-0000-0000-000000001000",
+   "card": "DNS-Prüfung beim Servernamen",
+   "taskID": "00000000-0000-0000-0000-000000002018"
+  },
+  {
+   "id": "claude-26",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T18:55:55Z",
+   "lastSign": "2026-12-23T23:57:42Z",
+   "deadline": "2026-12-23T22:55:55Z",
+   "job": "Ein Befehl läuft seit 1 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Torwache",
+   "projectID": "00000000-0000-0000-0000-000000001001",
+   "card": "Neural Engine im Leistungstab",
+   "taskID": "00000000-0000-0000-0000-000000002019"
+  },
+  {
+   "id": "claude-27",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T22:48:17Z",
+   "lastSign": "2026-12-23T23:57:45Z",
+   "deadline": "2026-12-24T02:48:17Z",
+   "job": "Ein Befehl läuft seit 7 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "PulseDeck",
+   "projectID": "00000000-0000-0000-0000-000000001002",
+   "card": "Export als PDF",
+   "taskID": "00000000-0000-0000-0000-00000000201A"
+  },
+  {
+   "id": "claude-28",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:02:04Z",
+   "lastSign": "2026-12-23T23:58:01Z",
+   "deadline": "2026-12-24T01:02:04Z",
+   "job": "CI-Lauf läuft, gestartet 00:55",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Wetterkarte",
+   "projectID": "00000000-0000-0000-0000-000000001003",
+   "card": "Suche in der Kopfzeile",
+   "taskID": "00000000-0000-0000-0000-00000000201B"
+  },
+  {
+   "id": "claude-29",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:02:04Z",
+   "lastSign": "2026-12-23T23:57:59Z",
+   "deadline": "2026-12-24T03:02:04Z",
+   "job": "CI-Lauf läuft, gestartet 00:57",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Lagerliste",
+   "projectID": "00000000-0000-0000-0000-000000001004",
+   "card": "Erinnerung am Vorabend",
+   "taskID": "00000000-0000-0000-0000-00000000201C"
+  },
+  {
+   "id": "claude-30",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:04:36Z",
+   "lastSign": "2026-12-23T23:57:58Z",
+   "deadline": "2026-12-24T03:04:36Z",
+   "job": "Ein Befehl läuft seit 8 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Fahrtenbuch",
+   "projectID": "00000000-0000-0000-0000-000000001005",
+   "card": "Dunkle Darstellung prüfen",
+   "taskID": "00000000-0000-0000-0000-00000000201D"
+  },
+  {
+   "id": "claude-31",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:20:31Z",
+   "lastSign": "2026-12-23T23:58:11Z",
+   "deadline": "2026-12-24T03:20:31Z",
+   "job": "Lädt den Stand hoch seit 2 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Newsletter",
+   "projectID": "00000000-0000-0000-0000-000000001000",
+   "card": "Passkey im Safari-Autofill anbieten",
+   "taskID": "00000000-0000-0000-0000-00000000201E"
+  },
+  {
+   "id": "claude-32",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:26:58Z",
+   "lastSign": "2026-12-23T23:58:08Z",
+   "deadline": "2026-12-24T01:56:58Z",
+   "job": "Großer Lauf seit 1 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Torwache",
+   "projectID": "00000000-0000-0000-0000-000000001001",
+   "card": "Abgemeldete Adressen wieder anmelden",
+   "taskID": "00000000-0000-0000-0000-00000000201F"
+  },
+  {
+   "id": "claude-33",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:26:58Z",
+   "lastSign": "2026-12-23T23:57:55Z",
+   "deadline": "2026-12-24T03:26:58Z",
+   "job": "Testlauf läuft seit 2 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "PulseDeck",
+   "projectID": "00000000-0000-0000-0000-000000001002",
+   "card": "Bilder im Versand verkleinern",
+   "taskID": "00000000-0000-0000-0000-000000002020"
+  },
+  {
+   "id": "claude-34",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:43:26Z",
+   "lastSign": "2026-12-23T23:57:57Z",
+   "deadline": "2026-12-24T02:13:26Z",
+   "job": "Großer Lauf seit 0 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Wetterkarte",
+   "projectID": "00000000-0000-0000-0000-000000001003",
+   "card": "Verwaltungs-Oberfläche bauen",
+   "taskID": "00000000-0000-0000-0000-000000002021"
+  },
+  {
+   "id": "claude-35",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:43:26Z",
+   "lastSign": "2026-12-23T23:57:58Z",
+   "deadline": "2026-12-24T01:43:26Z",
+   "job": "Ein Befehl läuft seit 0 min",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Lagerliste",
+   "projectID": "00000000-0000-0000-0000-000000001004",
+   "card": "DNS-Prüfung beim Servernamen",
+   "taskID": "00000000-0000-0000-0000-000000002022"
+  },
+  {
+   "id": "claude-36",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:43:26Z",
+   "lastSign": "2026-12-23T23:57:58Z",
+   "deadline": "2026-12-24T02:43:26Z",
+   "job": "Großer Lauf seit 1 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Fahrtenbuch",
+   "projectID": "00000000-0000-0000-0000-000000001005",
+   "card": "Neural Engine im Leistungstab",
+   "taskID": "00000000-0000-0000-0000-000000002023"
+  },
+  {
+   "id": "claude-37",
+   "kind": "claude",
+   "state": "running",
+   "since": "2026-12-23T23:46:20Z",
+   "lastSign": "2026-12-23T23:57:51Z",
+   "deadline": "2026-12-24T03:46:20Z",
+   "job": "Großer Lauf seit 9 min (vielleicht noch in der Warteschlange)",
+   "verdict": {
+    "code": "arbeitet",
+    "text": "arbeitet",
+    "since": "2026-12-23T23:55:04Z"
+   },
+   "project": "Newsletter",
+   "projectID": "00000000-0000-0000-0000-000000001000",
+   "card": "Export als PDF",
+   "taskID": "00000000-0000-0000-0000-000000002024"
+  },
+  {
+   "id": "instant-1",
+   "kind": "instant",
+   "state": "free"
+  },
+  {
+   "id": "codex-1",
+   "kind": "codex",
+   "state": "blocked",
+   "blockReason": "Wochenziel erreicht"
+  }
+ ]
+}
