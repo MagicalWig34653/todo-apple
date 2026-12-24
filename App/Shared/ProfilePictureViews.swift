@@ -61,22 +61,24 @@ struct ProfileSection: View {
                 }
             }
             .padding(.vertical, Space.s)
-        } header: { Text("profile.title") }
-        .onChange(of: picked) { _, item in
-            guard let item else { return }
-            picked = nil
-            errorKey = nil
-            Task {
-                busy = true
-                defer { busy = false }
-                guard let data = try? await item.loadTransferable(type: Data.self), let image = ProfilePicture.decode(data) else {
-                    errorKey = "profile.picture.error.load"
-                    return
+            // On the row, not on the Section: a Section hands its modifiers to header and row, and two
+            // presenters of one sheet close it again.
+            .onChange(of: picked) { _, item in
+                guard let item else { return }
+                picked = nil
+                errorKey = nil
+                Task {
+                    busy = true
+                    defer { busy = false }
+                    guard let data = try? await item.loadTransferable(type: Data.self), let image = ProfilePicture.decode(data) else {
+                        errorKey = "profile.picture.error.load"
+                        return
+                    }
+                    choosing = PickedImage(image: image)
                 }
-                choosing = PickedImage(image: image)
             }
-        }
-        .sheet(item: $choosing) { ProfileCropSheet(image: $0.image) }
+            .sheet(item: $choosing) { ProfileCropSheet(image: $0.image) }
+        } header: { Text("profile.title") }
     }
 
     private var actions: some View {
