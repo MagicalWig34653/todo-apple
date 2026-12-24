@@ -14,6 +14,10 @@ extension Color {
     /// Text and links in the accent's place: orange is never small text on a light ground.
     static let brandText = Color.primary
     static let statusDone = Color("StatusDone")
+    /// Green writing: the dark green of the web app in the light designs; dots and marks keep `statusDone`.
+    static let doneText = Color("DoneText")
+    /// A status colour as writing.
+    var asText: Color { self == .statusDone ? .doneText : self }
     static let statusWaiting = Color("StatusWaiting")
     /// Alarm red for filled surfaces and dots; red text uses `dueOverdue`.
     static let statusAlarm = Color("StatusAlarm")

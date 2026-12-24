@@ -24,6 +24,16 @@ final class OverviewFilterTests: XCTestCase {
         XCTAssertFalse(OverviewFilter(text: "  ").isActive)
     }
 
+    /// The number on the phone's "Filter" button counts the five menus (like the PWA); the search text is visible in its own field.
+    func testMenuCountCountsTheFiveMenusButNotTheText() {
+        XCTAssertEqual(OverviewFilter().menuCount, 0)
+        XCTAssertEqual(OverviewFilter(text: "login").menuCount, 0)
+        var f = OverviewFilter(status: "open", labelID: label, text: "x")
+        XCTAssertEqual(f.menuCount, 2)
+        f.who = .nobody; f.milestoneID = milestone; f.due = .week
+        XCTAssertEqual(f.menuCount, 5)
+    }
+
     func testResponsibility() {
         var f = OverviewFilter()
         f.who = .mine

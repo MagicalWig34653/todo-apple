@@ -762,8 +762,8 @@ struct ThisMacBanner: View {
         AdaptiveStack(spacing: Space.m) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(neutral ? Color.primary : tint)
-                Text(text).font(.subheadline).foregroundStyle(neutral ? Color.textSecondary : tint)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(neutral ? Color.primary : tint.asText)
+                Text(text).font(.subheadline).foregroundStyle(neutral ? Color.textSecondary : tint.asText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Space.s)

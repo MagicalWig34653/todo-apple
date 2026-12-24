@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 101 iOS – grüne Schrift dunkelgrün (`B381F508`, f-17fd8d3d), hochgeladen
+
+- Stand `c693808` (in `main` mit PR #171), 24.12.2026 nach dem Upload-Tor hochgeladen: Build-ID `fc2f3f18-1038-4d52-a469-620b81b51376`, `VALID`, interne Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (nichts eingereicht), „Was testen“ de-DE gesetzt und gelesen. Ersetzt das nie hochgeladene Archiv von Build 100.
+- Ungeprüft: Installation auf einem echten iPhone.
+
 ## Build 100 iOS – ohne Laden und Springen (`C5E985D4`, f-486944e5), archiviert, noch nicht hochgeladen
 
 - Stand `c2bb413` (iOS 0.1.1 (100), Signatur geprüft), enthält Geräte-Look, Toddler-Farben (PR #167) und die Nachbesserungen (PR #168). Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-100/`.
@@ -29,9 +34,9 @@ Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO
 - Mac 0.1.1 (97) aus `7494fdc` (PR #162) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein iOS-Build (Funktion gibt es nur am Mac).
 - 23.12.2026 13:04 nach grünem Upload-Tor hochgeladen: Build-ID `ba28df14-cca3-4cd4-9696-18354122f54e`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) per `asc` gelesen und gleich der Datei. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-97.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Gerät, Live-Server.
 
-## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS hochgeladen, Mac offen
+## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS und macOS hochgeladen
 
-Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und gelesen. Mac: Archiv und Upload offen (`runtime/nachweise/todolino-apple-96/upload-befehl.sh`).
+Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und gelesen. Mac: Upload am 23.12.2026 über das Upload-Tor, Build-ID `73b532a7-0745-43f6-adf8-2055030463e0`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und wortgleich gelesen.
 
 ## Build 94 – Fälligkeits-Vorwahlen (1EFDA6B6), überholt, nicht hochladen
 

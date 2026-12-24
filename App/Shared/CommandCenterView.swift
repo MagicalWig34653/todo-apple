@@ -314,7 +314,7 @@ struct CommandListSection: View {
                     if index == 0 || items[index - 1].lane != card.lane {
                         HStack(spacing: Space.s) {
                             Image(systemName: LanePresentation.symbol(card.lane)).foregroundStyle(LanePresentation.color(card.lane)).accessibilityHidden(true)
-                            LanePresentation.title(card.lane, fallback: card.lane).font(.sectionTitle).foregroundStyle(LanePresentation.color(card.lane))
+                            LanePresentation.title(card.lane, fallback: card.lane).font(.sectionTitle).foregroundStyle(LanePresentation.color(card.lane).asText)
                             CountBadge(count: items.filter { $0.lane == card.lane }.count, tint: LanePresentation.color(card.lane))
                         }
                         .padding(.top, index == 0 ? 0 : Space.s)

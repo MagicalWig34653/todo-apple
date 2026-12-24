@@ -2,6 +2,19 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
+
+- `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
+- Geprüft auf `b18e06f`: TodoCore 947/0 (52 übersprungen), CI „Runner“ grün; iPhone-Simulator nur `testDeletedMilestoneIsNamedAndCanBeRemoved` bis zum Bild (`docs/screenshots/ueberblick-filter-5b836055/merge-b18e06f-iphone-hell-meilenstein-weg.png`).
+- Nicht geprüft: die übrigen `OverviewFilterUITests` (Simulator hing nach dem ersten Test, Lauf abgebrochen) und `OverviewFilterStatesMacTests` (Test-Runner hing beim Start; DerivedData auf der externen SSD, siehe B381F508). Nächster Schritt: beide auf ruhiger Maschine nachholen.
+
+## 24.12.2026 – Grüne Schrift im Hellen dunkelgrün (`B381F508`)
+
+- Neue Textfarbe `DoneText` (#0C5C30, wie `--ok` der Web-App) für grüne Wörter und Zahlen; Punkte, Häkchen, Flächen, `TileGreen` und Dunkel unverändert. Kontrast vorher/nachher: grau 3,95 → 6,74, creme 3,63 → 6,20.
+- Geprüft: `DeviceStyleMacTests` (rot ohne die Änderung) und `DeviceLookUITests/testGreenStatusColours` vorher/nachher. Toddler-Katalog gleich (design-languages PR #1, `1df5151`).
+- Build 101 (iOS) enthält auch den Stand von Build 100; Build 100 nicht mehr hochladen.
+- Mac-Testläufe: die unsignierte Test-App hängt beim Start, wenn die DerivedData auf der externen SSD liegt (`open()`).
+
 ## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
 
 - Karte: Agent-Block, Verknüpfungen und Ablauf werden mit den übrigen Feldern zugleich geholt; sichtbare Kartenzeilen holen ihren Inhalt vorab (eine Karte zur Zeit, höchstens drei Anfragen, damit der Tipp nicht wartet).
@@ -68,6 +81,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `scripts/lib/test-server.sh` startet und stoppt den Wegwerf-Server für `mac-{window,push,foryou,link-shots,link-handover}*.sh`. `mac-review-files-e2e.sh` entfällt: `scripts/mac-window-e2e.sh --review-files <App>`.
 - Vorher/nachher gleich (Backend aus todo `d2ba0f1c`, ein Debug-Build): push 14 Zustellungen + 2 Kaltstarts/0 Fehler, foryou 22 Bilder/0 Fehler, link-shots 18 Bilder, link-handover 5 Schritte OK, review-files 5 Dateien. window schlägt vorher wie nachher mit denselben 10 Meldungen fehl (dunkle Seitenleiste `#6C6C6E`), offen.
 - Die zwei Link-Läufe nie gleichzeitig: beide benutzen die App-Kennung `de.linolaske.todo.linkshots`.
+## 24.12.2026 – `1EFDA6B6` gegen `main` geprüft (f-10302caf)
+
+- Nichts zu bauen: alle vier Stellen nutzen weiter `DuePreset`; Build 96 ist für iOS und macOS auf TestFlight.
+- Kein neuer Lauf: Der Simulator war durch einen anderen Auftrag belegt, die Belege sind die vom 22.12.
+
 ## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
 
 - `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
@@ -80,7 +98,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
 - `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
-- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). **Mac 96 fehlt noch** (Archiv wartete an der `sparsam`-Warteschlange); Rest: `runtime/nachweise/todolino-apple-96/upload-befehl.sh`.
+- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). Mac 96 seit 23.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt und zurückgelesen).
 - Nicht angesehen: iPad, Mac-Fenster.
 - Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
 
@@ -308,6 +326,14 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - Mac-Bild: Im Bildlauf (`scripts/mac-review-files-e2e.sh`) war „Wählen“ grau, weil das nie aktive Offscreen-Fenster alle Knöpfe im Inaktiv-Stil zeichnet. Die App selbst ist nicht betroffen. `TODO_DEBUG_WINDOW_ACTIVE=1` setzt `controlActiveState` auf `.key` (nur Debug-Aufnahme); danach ist „Wählen“ rot (hell) bzw. korall (dunkel) lesbar.
 - Pille „1 von 2“ im geöffneten PDF: gehört zur Quick-Look-Vorschau des Systems (`quickLookPreview`), die App zeichnet sie nicht und kann sie nicht verschieben. Entscheidung: nicht änderbar, kein eigener PDF-Betrachter (Eintrag in `docs/entscheidungen.md`, Review-Dateien). Das Test-PDF hat deshalb einen oberen Seitenrand wie echte Dokumente; ein PDF ganz ohne Rand wird an der Kante von der Pille überdeckt.
 - Mac-Nachweis Build 65: neue Bilder und `tests/mac-suite.log` (115/0), Distribution-Signierung in `tests/archive-checks-mac.txt`.
+
+## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f; Nachforderung Runde 1 erledigt)
+
+- Soll/Ist gegen PWA (`origin/main` 6746bb65): gleich sind Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist, Freitext, „Alle zurücksetzen“, Leerzustand. Behoben: (1) Handy klappt die Menüs hinter „Filter“ mit Zahl; (2) „Gespeichert“ bleibt am Handy neben der Trefferzahl sichtbar (wie PWA); (3) Hinweis „Label/Meilenstein gibt es nicht mehr“ + „Filter entfernen“; (4) aufgeklappt umbrechen die Menüs statt zu scrollen, alle gesetzten sind sichtbar; (5) Zahl am Knopf in `onBrand` (dunkel lesbar).
+- Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
+- Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
+- Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
+
 
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 

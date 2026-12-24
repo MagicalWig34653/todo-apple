@@ -178,7 +178,7 @@ struct AgentsView: View {
                             jobStateText(item.job.state).font(.caption.weight(.semibold))
                                 .padding(.horizontal, Space.s).padding(.vertical, Space.xxs)
                                 .background(Self.tint(item.job.state).opacity(0.10), in: Capsule())
-                                .foregroundStyle(Self.tint(item.job.state))
+                                .foregroundStyle(Self.tint(item.job.state).asText)
                         }
                         if let p = item.job.progress, !p.isEmpty { Text(verbatim: p).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(2) }
                         if let r = item.job.result { MarkdownText(r.summary).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(3) }

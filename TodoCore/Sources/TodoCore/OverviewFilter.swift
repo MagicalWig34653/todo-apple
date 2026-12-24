@@ -20,6 +20,8 @@ public struct OverviewFilter: Sendable, Equatable {
     }
 
     private var needle: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// How many of the five menus (who, status, label, milestone, due) are set; the text has its own visible field.
+    public var menuCount: Int { [who != nil, status != nil, labelID != nil, milestoneID != nil, due != nil].filter { $0 }.count }
     public var isActive: Bool { who != nil || status != nil || labelID != nil || milestoneID != nil || due != nil || !needle.isEmpty }
 
     /// What the filter needs to know about one card.

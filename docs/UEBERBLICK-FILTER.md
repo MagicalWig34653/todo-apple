@@ -31,6 +31,8 @@
   "Meilensteine konnten nicht geladen werden" mit **Erneut versuchen**; so lange gibt es keine Trefferzahl.
 - Personen: Auf Karten genannte stehen sofort im Menü. Wer nicht zuweisen darf (Rolle unter "Bearbeiten"), bekommt keine
   Liste vom Server und auch keine Lade- oder Fehlerzeile. Labels und Agenten kommen aus den geladenen Daten, nichts lädt nach.
+- Handy (kompakte Breite): Suchfeld und Knopf **Filter** mit der Zahl gesetzter Menüs (Zuständig, Status, Label, Meilenstein, Frist; Text zählt nicht); die Menüs stehen erst nach dem Aufklappen da (umgebrochen, nichts abgeschnitten); Trefferzahl, „Alle zurücksetzen“ und „Gespeichert“ bleiben sichtbar.
+- Nennt der Filter ein Label oder einen Meilenstein, den es nicht mehr gibt, steht „… gibt es nicht mehr.“ mit „Filter entfernen“ (wie in der PWA). iPad und Mac zeigen die Menüs immer.
 - Wenig Platz (Tastatur offen, kleiner Bildschirm): der Zustand steht ohne Symbol und ohne zweiten Zurücksetzen-Knopf, damit
   nichts verdeckt ist. **Alle zurücksetzen** in der Leiste schließt die Tastatur.
 - Der Filter gilt je Projekt, solange die App läuft (PWA: je Browsersitzung); Abmelden verwirft ihn.

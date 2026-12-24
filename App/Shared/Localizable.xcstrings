@@ -16371,6 +16371,86 @@
         }
       }
     },
+    "ofilter.toggle": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter"
+          }
+        }
+      }
+    },
+    "ofilter.toggle.none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "keiner gesetzt"
+          }
+        }
+      }
+    },
+    "ofilter.toggle.set %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld gesetzt"
+          }
+        }
+      }
+    },
+    "ofilter.missing.label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das gewählte Label gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "ofilter.missing.milestone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Den gewählten Meilenstein gibt es nicht mehr."
+          }
+        }
+      }
+    },
+    "ofilter.missing.remove": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter entfernen"
+          }
+        }
+      }
+    },
+    "ofilter.toggle.hint.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgeklappt. Zum Einklappen tippen."
+          }
+        }
+      }
+    },
+    "ofilter.toggle.hint.closed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingeklappt. Zum Aufklappen tippen."
+          }
+        }
+      }
+    },
     "ofilter.reset": {
       "localizations": {
         "de": {
