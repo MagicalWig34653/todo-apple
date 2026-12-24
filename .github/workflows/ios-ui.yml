@@ -55,6 +55,11 @@ jobs:
           # The image ships several iOS runtimes; 27.2 is the newest one with an iPhone 18 Pro.
           export TODO_UITEST_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2 TODO_UITEST_TYPE="iPhone 18 Pro"
           mkdir -p "$RUNNER_TEMP/out"
+          # A simulator that is still booting makes the test runner fail to initialize, so boot it first.
+          if [[ "$GROUP" != assignments ]]; then
+            export TODO_UITEST_DEVICE="$(xcrun simctl create ci "$TODO_UITEST_TYPE" "$TODO_UITEST_RUNTIME")"
+            xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
+          fi
           if [[ "$GROUP" == assignments ]]; then
             TODO_ASSIGN_OUT="$RUNNER_TEMP/out" scripts/ui-tests-assignments.sh
           else
