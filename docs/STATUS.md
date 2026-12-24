@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Grüne Schrift im Hellen dunkelgrün (`B381F508`)
+
+- Neue Textfarbe `DoneText` (#0C5C30, wie `--ok` der Web-App) für grüne Wörter und Zahlen; Punkte, Häkchen, Flächen, `TileGreen` und Dunkel unverändert. Kontrast vorher/nachher: grau 3,95 → 6,74, creme 3,63 → 6,20.
+- Geprüft: `DeviceStyleMacTests` (rot ohne die Änderung) und `DeviceLookUITests/testGreenStatusColours` vorher/nachher. Toddler-Katalog gleich (design-languages PR #1, `1df5151`).
+- Build 101 (iOS) enthält auch den Stand von Build 100; Build 100 nicht mehr hochladen.
+- Mac-Testläufe: die unsignierte Test-App hängt beim Start, wenn die DerivedData auf der externen SSD liegt (`open()`).
+
 ## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
 
 - Karte: Agent-Block, Verknüpfungen und Ablauf werden mit den übrigen Feldern zugleich geholt; sichtbare Kartenzeilen holen ihren Inhalt vorab (eine Karte zur Zeit, höchstens drei Anfragen, damit der Tipp nicht wartet).
