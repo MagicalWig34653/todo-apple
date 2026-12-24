@@ -175,7 +175,7 @@ final class AppModel {
     var overviewFilters: [UUID: OverviewFilter] = [:]
     /// True once this session has loaded its lists (sync or REST, even if that failed offline); a pending push link whose
     /// project is not known yet waits for it.
-    @ObservationIgnored var initialDataLoaded = false
+    var initialDataLoaded = false
     #if DEBUG
     @ObservationIgnored var debugLinks = 0 // links handed over by the system, for scripts/mac-link-handover.sh
     @ObservationIgnored var debugOpenedConversation: UUID? // project whose chat a tap opened, for scripts/mac-push-e2e.sh
@@ -283,6 +283,9 @@ final class AppModel {
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
+        // Room for the tapped screen next to what is fetched ahead of it and the live long poll: with the default of 6
+        // (HTTP/1.1) a tapped card queued behind the prefetch for seconds.
+        config.httpMaximumConnectionsPerHost = 16
         return URLSession(configuration: config)
     }()
 

@@ -38,7 +38,7 @@ struct TalkAccessory: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("talk.recording")
                 } else {
-                    DayMeter(progress: progress, note: outcome ?? brain.hintKey.map { LocalizedStringKey($0) } ?? app.phone.note,
+                    DayMeter(progress: progress, loading: !app.initialDataLoaded, note: outcome ?? brain.hintKey.map { LocalizedStringKey($0) } ?? app.phone.note,
                              ticks: placement == .inline ? 16 : 30)
                 }
             }
