@@ -6,11 +6,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Vorlage: `todo` origin/main `a1181bbdbb04343a4b2b564ff5f204ebbdc0cce7`. Neu: `App/Shared/PhoneForYou.swift`, `PWALook.swift`, Geist-Schriften (`scripts/build-text-fonts.py`), Logo `PWALogo`.
 - Daten, Sync und Aktionen unverändert. iPad/Mac unverändert. Start/„Übersicht“ und die übrigen Reiter sind Teil 2.
-- Stand 08:55: Zweig `brain/iphone-for-you-59c7cac4`, **nicht gemergt, kein TestFlight-Build**. Bildpaare, Abweichungen, Inventar: `docs/screenshots/iphone-for-you/`.
-- GitHub-Workflow „iOS UI“ (`.github/workflows/ios-ui.yml`, Image `xcode-27`, Start per Push auf `ci/ios-ui/**`). `PhoneForYouUITests` rot gegen die alte Ansicht (Lauf 51520138955), grün mit der neuen (51525517564).
-- Rot und noch nicht eingeordnet: in 51525517564 ChatForYou (Titel seither angepasst, nicht erneut gelaufen), PhoneEntry, TabSwitch, `testPhoneEveryTargetIsWithinTwoTaps`; in 51520157615 `TodoUITests` (18 Fehler) und `AssignmentUITests`. Ein Vergleichslauf auf dem Stand ohne die Änderung fehlt.
-- Tempo nicht gemessen: `testVisitedPagesShowContentAtOnce` scheitert auf GitHub vorher wie nachher am Schreiben einer Datei (errno 30); die beiden Antwort-Tests sind in beiden grün.
-- Vor dem Merge: `docs/STATUS.md` hat einen Konflikt mit `origin/main`.
+- Abnahme-Befunde bearbeitet (Stand 24.12. abends): große Schrift, eigene Antwort und Anordnung der Antworten, zweiter Bestätigungsschritt, Zugriffsanfrage, eigene Pläne, Zähler am iPhone wie die Web-App, Chat-Karte, orange „Jemand anderem geben“ im Dunkeln. Bildpaare der ganzen Seite aus demselben Datenstand, Abweichungen, Inventar: `docs/screenshots/iphone-for-you/`.
+- GitHub-Workflow „iOS UI“ (`.github/workflows/ios-ui.yml`, Image `xcode-27`, Start per Push auf `ci/ios-ui/**`).
+- Vergleichslauf ohne die Änderung (51565797968): dort scheitern schon neun `TodoUITests` (Konto-Menü, Detail, Projekte, Schnellerfassung), `ChatForYouUITests` hell/dunkel, `TabSwitchUITests`, `test6PushTap…` und `testVisitedPagesShowContentAtOnce` (Grenze 1,8 s auf den GitHub-Macs nie eingehalten).
 
 ## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
 

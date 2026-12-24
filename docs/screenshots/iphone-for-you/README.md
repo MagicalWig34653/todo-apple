@@ -1,18 +1,21 @@
 # „Für dich“ am iPhone wie die Web-App (59C7CAC4, Teil 1)
 
-Vorlage: `todo` origin/main `a1181bbd`. Bilder: links Web-App (Handy-Ansicht, 402 pt), rechts iPhone-App (iPhone 18 Pro, 402 pt), erfundene Testdaten aus demselben Seed-Skript, aber zwei Läufe (Kürzel, Uhrzeiten und Zähler weichen ab).
+Vorlage: `todo` origin/main `a1181bbd`. Ganze Seite, Web-App (Handy-Ansicht, 402 pt) oben, iPhone-App (iPhone 18 Pro, 402 pt) unten, aus **demselben Datenstand** (erfundene Testdaten, ein Lauf).
 
-- [hell](pwa-vs-app-hell.png) · [dunkel](pwa-vs-app-dunkel.png)
+- Ganzes Team: [hell](pwa-vs-app-ganz-team-hell.png) · [dunkel](pwa-vs-app-ganz-team-dunkel.png)
+- Nur an mich: [hell](pwa-vs-app-ganz-mich-hell.png) · [dunkel](pwa-vs-app-ganz-mich-dunkel.png)
+
+Das Build-Bild unter „Neuigkeiten“ ist in den Testdaten ein winziger Farbpunkt. Die Web-App zieht ihn zur Farbfläche auf, die App zeigt dafür seit jeher ein Bildzeichen; echte Bilder erscheinen in beiden.
 
 ## Abweichungen (von Lino noch nicht freigegeben, außer der ersten)
 
-1. Untere Leiste samt Sprechtaste ist Apples (von Lino so gewollt). Seiten enden darüber an einer deckenden Kante.
+1. Untere Leiste samt Sprechtaste ist Apples (von Lino so gewollt). Sie klappt beim Scrollen ein; der Bereich darunter ist deckend.
 2. Kein Reiter „Übersicht“ (Teil 2).
-3. Datum „31. Dez. 2026, 6:47“ statt „31.12.2026, 06:47“.
-4. Symbole aus SF Symbols statt aus der Web-App (Assistent-Stern, Plus und andere, etwas anderer Strich).
+3. Datum „31. Dez. 2026, 18:39“ statt „31.12.2026, 18:39“.
+4. Symbole aus SF Symbols statt aus der Web-App (Assistent-Stern, Plus, Senden, etwas anderer Strich).
 5. Oben die iOS-Statuszeile; der Kopf beginnt darunter.
-6. „Weitere Ansichten“: Jetzt, Überblick, Aktivität, Brain. Die Web-App zeigt dort auch Pipeline und Kosteneffizienz, aber keinen Überblick.
-7. Eigene Karte abhaken: zusätzlich lange drücken (die Web-App hat auf der Karte nichts zum Abhaken).
+6. „Weitere Ansichten“: Jetzt, Überblick, Aktivität, Brain. Die Web-App zeigt Jetzt, Aktivität, Pipeline, Kosteneffizienz.
+7. Eigene Karte abhaken: zusätzlich lange drücken, ohne sichtbaren Hinweis (die Web-App hat auf der Karte nichts zum Abhaken).
 8. Die Sprechtaste-Leiste zeigt ihren App-Text („Noch nicht eingerichtet …“) statt der Tagesstriche.
 9. Dateien einer eigenen Abnahme stehen als Bild auf der Karte; Antippen öffnet die Karte (Web-App: Betrachter, ab drei Dateien Kacheln).
 
