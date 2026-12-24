@@ -31,9 +31,17 @@ jobs:
         run: swift test --package-path TodoCore
 
   overview-filter:
-    name: Overview filter on the iPhone simulator
+    name: Overview filter on the iPhone simulator (${{ matrix.part }})
     runs-on: xcode-27
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: filtering and saving
+            tests: testFilterCombineResetAndSaveOnALargeProject testSavedFilterKeepsWhoMilestoneAndDue testDeletedMilestoneIsNamedAndCanBeRemoved
+          - part: states
+            tests: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -62,12 +70,26 @@ jobs:
           xcrun simctl list runtimes ios
           TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"]][-1]["identifier"])')"
           export TODO_UITEST_RUNTIME
+          # Booted up front: the test runner stalls and crashes on a simulator that is still doing its first boot.
+          TODO_UITEST_DEVICE="$(xcrun simctl create ci-iphone 'iPhone 18 Pro' "$TODO_UITEST_RUNTIME")"
+          export TODO_UITEST_DEVICE
+          xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
+          class=Todo-iOS-UITests/OverviewFilterUITests
+          args=()
+          if [ -n "${{ matrix.tests }}" ]; then
+            for t in ${{ matrix.tests }}; do args+=("-only-testing:$class/$t"); done
+          else
+            args+=("-only-testing:$class")
+            for t in testFilterCombineResetAndSaveOnALargeProject testSavedFilterKeepsWhoMilestoneAndDue testDeletedMilestoneIsNamedAndCanBeRemoved; do
+              args+=("-skip-testing:$class/$t")
+            done
+          fi
           TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots" \
-            scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/OverviewFilterUITests
+            scripts/ui-tests.sh "${args[@]}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: overview-filter-pictures
+          name: overview-filter-pictures-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
 
