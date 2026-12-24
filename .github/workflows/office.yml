@@ -53,17 +53,6 @@ jobs:
             scripts/mac-office-e2e.sh "$RUNNER_TEMP/report.json"
           ls "$RUNNER_TEMP/shots"
           test -f "$RUNNER_TEMP/shots/echt-wartet-hell.png" -a -f "$RUNNER_TEMP/shots/echt-wartet-dunkel.png"
-      - name: Mutation check, temporary (without the office branch the link test must fail)
-        run: |
-          sed -i '' 's/if OfficeLink.matches(url) { openWindow/if false { openWindow/' App/Shared/TodoApp.swift
-          grep -q 'if false { openWindow' App/Shared/TodoApp.swift
-          if xcodebuild test -project Todo.xcodeproj -scheme Todo-macOS -destination 'platform=macOS' -derivedDataPath "$RUNNER_TEMP/derived" \
-              -testLanguage de -testRegion DE -collect-test-diagnostics never CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= \
-              TODO_BUNDLE_ID_PREFIX=de.linolaske.todo.officeshots \
-              -only-testing:Todo-macOS-Tests/AgentOfficeMacTests/testTheWindowOpensAndLeadsIntoTheMainWindow > "$RUNNER_TEMP/mutation.log" 2>&1
-          then echo "the test stayed green without the fix"; exit 1; fi
-          grep -E "error:|Test Case|Executed" "$RUNNER_TEMP/mutation.log"
-          grep -q "office window from todolino://office" "$RUNNER_TEMP/mutation.log"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
