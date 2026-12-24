@@ -11,6 +11,11 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## B381F508 – grüne Schrift hell (24.12.2026)
+
+- [x] App und Toddler-Katalog
+- [ ] iOS-Build 101 über das Upload-Tor hochladen, „Was testen“ setzen, Gruppe „intern“
+
 ## 23.12.2026 Karte B381F508: Toddler-Farben mit Display P3
 
 - [x] Farbwerte, Code, Test, Toddler-Katalog

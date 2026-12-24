@@ -455,7 +455,7 @@ struct CountBadge: View {
         let selected = prominence == .increased
         Text(verbatim: String(count))
             .font(.caption.weight(.semibold)).monospacedDigit()
-            .foregroundStyle(selected ? Color.white : tint)
+            .foregroundStyle(selected ? Color.white : tint.asText)
             .padding(.horizontal, Space.s).padding(.vertical, Space.xxs)
             .background(selected ? Color.white.opacity(0.22) : tint.opacity(0.10), in: Capsule())
     }

@@ -105,6 +105,28 @@ import XCTest
         }
     }
 
+    /// Green writing in the light designs is the dark green of the web app (`--ok`, card B381F508). Dots, marks and the dark
+    /// design keep the Toddler green.
+    func testGreenWritingIsDarkInTheLightDesigns() throws {
+        let web = [0x0C, 0x5C, 0x30].map { Double($0) / 255 }
+        for (a, e) in zip(try rgb("DoneText", dark: false), web) { XCTAssertEqual(a, e, accuracy: 0.002) }
+        XCTAssertEqual(try rgb("DoneText", dark: true), try rgb("StatusDone", dark: true), "dark stays as approved")
+        for (suffix, dark) in [("", false), ("Cream", false), ("", true)] {
+            for surface in ["Canvas", "CanvasRaised"] {
+                let ground = try rgb(surface + suffix, dark: dark)
+                // Status chips and banners write on a light tint (10-11 %) of the dot colour.
+                let tint = zip(try rgb("StatusDone", dark: dark), ground).map { 0.11 * $0 + 0.89 * $1 }
+                for (name, under) in [("surface", ground), ("tint", tint)] {
+                    let value = ratio(try rgb("DoneText", dark: dark), under)
+                    print("contrast DoneText on \(name) \(surface)\(suffix) dark=\(dark): \(String(format: "%.2f", value))")
+                    XCTAssertGreaterThanOrEqual(value, 4.5, "green writing on \(name) \(surface)\(suffix) dark=\(dark)")
+                }
+            }
+        }
+        XCTAssertEqual(Color.statusDone.asText, .doneText)
+        XCTAssertEqual(Color.dueOverdue.asText, .dueOverdue)
+    }
+
     func testRedStatusDotsUseAlarmRed() {
         XCTAssertEqual(Color.dueOverdue.asDot, .statusAlarm)
         XCTAssertEqual(Color.statusDone.asDot, .statusDone)

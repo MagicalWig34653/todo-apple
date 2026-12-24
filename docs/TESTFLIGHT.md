@@ -2,6 +2,10 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 101 iOS – grüne Schrift dunkelgrün (`B381F508`, f-17fd8d3d), wartet auf das Upload-Tor
+
+- Stand von `main` plus PR dieser Karte; ersetzt das nie hochgeladene Archiv von Build 100. Nachweis `orchestrator/runtime/nachweise/todolino-apple-101.json`, danach `f-17fd8d3d/upload-befehl.sh`.
+
 ## Build 100 iOS – ohne Laden und Springen (`C5E985D4`, f-486944e5), archiviert, noch nicht hochgeladen
 
 - Stand `c2bb413` (iOS 0.1.1 (100), Signatur geprüft), enthält Geräte-Look, Toddler-Farben (PR #167) und die Nachbesserungen (PR #168). Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-100/`.
