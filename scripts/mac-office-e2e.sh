@@ -5,6 +5,7 @@
 # Usage: scripts/mac-office-e2e.sh <report.json>   (e.g. `tools/seats.py --trocken` of the orchestrator)
 # Built under its own bundle ID, so the run never touches the settings of the installed app. DerivedData must be on the
 # internal disk: the ad-hoc signed test app hangs at start from an external one.
+# Tests run in German: the app has German texts only, on an English Mac it would show the string keys.
 # env: TODO_MAIN_REPO, TODO_BACKEND_BIN, E2E_PORT, TODO_OFFICE_SHOTS (folder for the pictures), DERIVED (build folder), KEEP=1
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -37,7 +38,7 @@ SEATS="$(python3 -I -c 'import json,sys; print(sum(1 for s in json.load(open(sys
 
 TEST_RUNNER_TODO_OFFICE_SERVER="$ORIGIN" TEST_RUNNER_TODO_OFFICE_TOKEN="$TOKEN" TEST_RUNNER_TODO_OFFICE_SEATS="$SEATS" \
   xcodebuild test -project Todo.xcodeproj -scheme Todo-macOS -destination 'platform=macOS' -derivedDataPath "${DERIVED:-$WORK/derived}" \
-  -resultBundlePath "$WORK/result.xcresult" -collect-test-diagnostics never CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= TODO_BUNDLE_ID_PREFIX="$BUNDLE_ID" \
+  -resultBundlePath "$WORK/result.xcresult" -testLanguage de -testRegion DE -collect-test-diagnostics never CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= CODE_SIGN_ENTITLEMENTS= TODO_BUNDLE_ID_PREFIX="$BUNDLE_ID" \
   -only-testing:Todo-macOS-Tests/AgentOfficeMacTests 2>&1 | grep -E "error:|Test Case|Executed|TEST (SUCCEEDED|FAILED)" || STATUS=1
 # The pictures are attachments of the result bundle; give them back their names.
 xcrun xcresulttool export attachments --path "$WORK/result.xcresult" --output-path "$WORK/attachments" >/dev/null
