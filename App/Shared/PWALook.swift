@@ -62,6 +62,7 @@ enum PWA {
 /// `surface-module`: the moulded card with a light top edge and a soft shadow underneath.
 struct PWAModule: ViewModifier {
     var radius: CGFloat = 16
+    var hatched = false
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
@@ -69,6 +70,7 @@ struct PWAModule: ViewModifier {
                 shape.fill(LinearGradient(colors: [PWA.moduleTop, PWA.moduleBottom], startPoint: .top, endPoint: .bottom))
                     .shadow(color: .black.opacity(0.22), radius: 9, y: 9)
                     .shadow(color: .black.opacity(0.14), radius: 1, y: 1)
+                if hatched { PWAHatching().clipShape(shape) }
             }
             .overlay {
                 shape.strokeBorder(LinearGradient(colors: [PWA.color(0xffffff, 0x4a4b4e), PWA.color(0xdfe0e3, 0x303134)],
@@ -79,7 +81,7 @@ struct PWAModule: ViewModifier {
 }
 
 extension View {
-    func pwaModule(radius: CGFloat = 16) -> some View { modifier(PWAModule(radius: radius)) }
+    func pwaModule(radius: CGFloat = 16, hatched: Bool = false) -> some View { modifier(PWAModule(radius: radius, hatched: hatched)) }
 
     /// `surface-well`: pressed into the surface.
     func pwaWell<S: InsettableShape>(_ shape: S) -> some View {
@@ -90,11 +92,66 @@ extension View {
     }
 }
 
+/// `surface-hatched`: thin diagonal stripes every 7 points.
+private struct PWAHatching: View {
+    var body: some View {
+        Canvas { context, size in
+            var path = Path()
+            var x = -size.height
+            while x < size.width {
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x + size.height, y: size.height))
+                x += 9.9
+            }
+            context.stroke(path, with: .color(PWA.text.opacity(0.06)), lineWidth: 1.5)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// `OptionButtons`: keys side by side, each at least 8rem wide, wrapping into further rows of equal width.
+struct PWAKeyRow: Layout {
+    var basis: CGFloat
+    var spacing: CGFloat = 6
+
+    private func perRow(_ width: CGFloat) -> Int { max(1, Int((width + spacing) / (basis + spacing))) }
+
+    private func rows(_ width: CGFloat, _ subviews: Subviews) -> [(range: Range<Int>, width: CGFloat, height: CGFloat)] {
+        let step = perRow(width)
+        return stride(from: 0, to: subviews.count, by: step).map { start in
+            let range = start..<min(start + step, subviews.count)
+            let w = (width - spacing * CGFloat(range.count - 1)) / CGFloat(range.count)
+            let h = range.map { subviews[$0].sizeThatFits(ProposedViewSize(width: w, height: nil)).height }.max() ?? 0
+            return (range, w, h)
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? basis * CGFloat(subviews.count)
+        let all = rows(width, subviews)
+        return CGSize(width: width, height: all.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, all.count - 1)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(bounds.width, subviews) {
+            var x = bounds.minX
+            for i in row.range {
+                subviews[i].place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(width: row.width, height: row.height))
+                x += row.width + spacing
+            }
+            y += row.height + spacing
+        }
+    }
+}
+
 // MARK: Keys
 
 /// The key of `button.svelte` with the movement of `motion.css`: it stands 4 points above its rim and sinks under the finger.
 struct PWAKey: ButtonStyle {
     var primary = false
+    /// The red key of an irreversible action.
+    var destructive = false
     var height: CGFloat = 48
     var radius: CGFloat = 12
     var fontSize: CGFloat = 14
@@ -116,14 +173,14 @@ struct PWAKey: ButtonStyle {
             let travel: CGFloat = down && !reduceMotion ? 3 : 0
             configuration.label
                 .font(PWA.font(style.fontSize, .semibold, relativeTo: .subheadline))
-                .foregroundStyle(style.primary ? PWA.primaryText : PWA.text)
+                .foregroundStyle(style.destructive ? PWA.color(0xffffff, 0x111111) : style.primary ? PWA.primaryText : PWA.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, style.horizontalPadding).padding(.vertical, style.horizontalPadding == 0 ? 0 : 8)
                 .frame(maxWidth: style.fill ? .infinity : nil, minHeight: style.height)
-                .background(LinearGradient(colors: style.primary ? [PWA.primaryTop, PWA.primaryBottom] : [PWA.keyTop, PWA.keyBottom],
+                .background(LinearGradient(colors: style.destructive ? [PWA.bad, PWA.bad] : style.primary ? [PWA.primaryTop, PWA.primaryBottom] : [PWA.keyTop, PWA.keyBottom],
                                            startPoint: .top, endPoint: .bottom), in: shape)
                 .overlay(shape.strokeBorder(.white.opacity(style.primary ? 0.18 : 0.35), lineWidth: 0.5))
-                .background((style.primary ? PWA.primaryRim : PWA.keyRim), in: shape.offset(y: down ? 1 : 4))
+                .background((style.destructive ? PWA.color(0x5c0a15, 0xa8474d) : style.primary ? PWA.primaryRim : PWA.keyRim), in: shape.offset(y: down ? 1 : 4))
                 .background(shape.fill(Color.black.opacity(0.001)).offset(y: 4).shadow(color: .black.opacity(down ? 0.15 : 0.3), radius: 6, y: 5))
                 .contentShape(shape)
                 .offset(y: travel)
@@ -198,9 +255,11 @@ struct PWAField: View {
     let sendLabel: LocalizedStringKey
     var fieldID = "pwa.field"
     var sendID = "pwa.send"
+    /// The key stays live with an empty field (the review says then what is missing).
+    var emptyAllowed = false
     let send: () -> Void
 
-    private var ready: Bool { !busy && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var ready: Bool { !busy && (emptyAllowed || !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty) }
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 8) {
@@ -234,14 +293,17 @@ struct PWASegmented: View {
     let choose: (String) -> Void
     @Namespace private var thumb
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 0) {
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
+        layout {
             ForEach(options, id: \.id) { option in
                 let on = option.id == chosen
                 Button { choose(option.id) } label: {
                     Text(option.title).font(PWA.font(13.5, on ? .semibold : .medium, relativeTo: .footnote))
-                        .foregroundStyle(on ? PWA.text : PWA.text2).lineLimit(1)
+                        .foregroundStyle(on ? PWA.text : PWA.text2).lineLimit(large ? nil : 1).multilineTextAlignment(.center)
                         .padding(.horizontal, 14).padding(.bottom, on ? 3 : 0)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background {
@@ -260,7 +322,7 @@ struct PWASegmented: View {
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .fixedSize(horizontal: true, vertical: false)
+        .fixedSize(horizontal: !large, vertical: false)
         .padding(5)
         .pwaWell(RoundedRectangle(cornerRadius: 15, style: .continuous))
         .animation(reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.25), value: chosen)

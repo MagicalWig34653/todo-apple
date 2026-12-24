@@ -17,6 +17,10 @@ final class FeedModel {
     /// Pending reviews that wait for a variant choice: their feed items must lead to the card instead of offering "Annehmen".
     private(set) var choiceReviewIDs: Set<UUID> = []
     private(set) var deciding: Set<UUID> = []
+    /// Pending reviews with something to look at: the number of their files, and which cards are hatched.
+    private(set) var reviewFiles: [UUID: Int] = [:]
+    private(set) var hatchedReviewIDs: Set<UUID> = []
+    private(set) var decidingAccess: Set<UUID> = []
     /// Card brought up by a push notification (outline); stays until the person decides or leaves the screen. Here and not
     /// as view `@State`: only the lazy rows read it, and a value set before the first row was drawn never reached them.
     var highlightedConfirmation: UUID?
@@ -93,7 +97,7 @@ final class FeedModel {
         loading = true; defer { if mine == sequence { loading = false } }
         if !state.loaded, let old = app.rememberedClient {
             if let page = try? await old.feed(limit: 30), !state.loaded { state.replace(with: page) }
-            if let pending = try? await old.reviews(state: .pending, limit: 200) { choiceReviewIDs = pending.choiceReviewIDs }
+            if let pending = try? await old.reviews(state: .pending, limit: 200) { note(pending) }
         }
         let requestedAt = Date()
         do {
@@ -106,8 +110,7 @@ final class FeedModel {
             unsupported = false; failed = false
             // The feed items carry no variants; one light list call tells which reviews need a choice (failure = none known).
             if let pending = try? await client.reviews(state: .pending, limit: 200) {
-                let ids = pending.choiceReviewIDs
-                if ids != choiceReviewIDs { choiceReviewIDs = ids }
+                note(pending)
             }
         } catch APIError.notFound {
             unsupported = true
@@ -122,6 +125,29 @@ final class FeedModel {
         }
     }
 
+    private func note(_ pending: [Review]) {
+        let choice = pending.choiceReviewIDs
+        if choice != choiceReviewIDs { choiceReviewIDs = choice }
+        let files = Dictionary(pending.filter { !$0.attachmentIDs.isEmpty }.map { ($0.id, $0.attachmentIDs.count) }, uniquingKeysWith: { a, _ in a })
+        if files != reviewFiles { reviewFiles = files }
+        let hatched = Set(files.keys).union(pending.filter { !$0.variants.isEmpty }.map(\.id))
+        if hatched != hatchedReviewIDs { hatchedReviewIDs = hatched }
+    }
+
+    /// Allows or ignores a connection's wish for a project; the person's own tap is the confirmation.
+    func decide(_ request: FeedAccessRequest, allow: Bool, _ app: AppModel) async {
+        guard let client = app.client, !decidingAccess.contains(request.id) else { return }
+        decidingAccess.insert(request.id)
+        defer { decidingAccess.remove(request.id) }
+        do {
+            try await client.decideAccessRequest(request.id, allow: allow)
+            state.remove(accessRequestID: request.id)
+            Haptics.success()
+        } catch APIError.conflict { errorKey = "feed.error.alreadyHandled"
+        } catch is CancellationError {
+        } catch { errorKey = AppModel.key(for: error) }
+    }
+
     func loadMore(_ app: AppModel) async {
         guard let client = app.client, let cursor = state.nextCursor, !loadingMore, !loading else { return }
         loadingMore = true; defer { loadingMore = false }
@@ -132,6 +158,16 @@ final class FeedModel {
 
     /// Runs a server-described action; the item disappears at once and the feed is refetched afterwards.
     func perform(_ item: FeedNeedsYou, _ action: FeedAction, input: String? = nil, _ app: AppModel) async {
+        await run(item, input: input, app) { try await $0.perform(action, input: input) }
+    }
+
+    /// An own answer to a question that offers options.
+    func answer(_ item: FeedNeedsYou, with text: String, _ app: AppModel) async {
+        guard let id = item.questionID else { return }
+        await run(item, input: text, app) { _ = try await $0.answerQuestion(id, answer: text, freeText: true) }
+    }
+
+    private func run(_ item: FeedNeedsYou, input: String?, _ app: AppModel, _ send: (APIClient) async throws -> Void) async {
         guard let client = app.client, !busy.contains(item.id) else { return }
         busy.insert(item.id)
         // An answer or decision leaves every list at the tap; only a real failure brings it back.
@@ -140,7 +176,7 @@ final class FeedModel {
         if let settling { app.settle(settling, as: item.questionID != nil ? .question : .review) }
         var failed = false
         do {
-            try await client.perform(action, input: input)
+            try await send(client)
             state.remove(needsYouID: item.id)
             Haptics.success()
         } catch APIError.conflict { errorKey = "feed.error.alreadyHandled"

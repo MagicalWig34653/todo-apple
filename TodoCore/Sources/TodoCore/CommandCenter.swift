@@ -535,7 +535,7 @@ public enum QuestionState: String, Sendable { case open, answered, all }
 public enum ReviewState: String, Sendable { case pending, accepted, changesRequested = "changes_requested", withdrawn, all }
 public enum ReviewDecision: String, Sendable { case accept, requestChanges = "request_changes" }
 
-struct AnswerBody: Encodable { let answer: String }
+struct AnswerBody: Encodable { let answer: String; var freeText: Bool? }
 struct ReviewDecisionBody: Encodable { let decision: String; let note: String?; let variantID: String? }
 struct AgentBriefBody: Encodable { let text: String; let version: Int }
 
@@ -556,9 +556,10 @@ extension APIClient {
         return try await send("GET", "v1/questions", query: query)
     }
 
-    /// Answers a question. 400 `invalid_answer_option` if options exist and the text is not one; 409 `question_already_answered`.
-    public func answerQuestion(_ id: UUID, answer: String) async throws -> Question {
-        try await send("POST", "v1/questions/\(id.uuidString.lowercased())/answer", body: AnswerBody(answer: answer))
+    /// Answers a question. 400 `invalid_answer_option` if options exist and the text is not one (unless `freeText`: the
+    /// person's own words); 409 `question_already_answered`.
+    public func answerQuestion(_ id: UUID, answer: String, freeText: Bool = false) async throws -> Question {
+        try await send("POST", "v1/questions/\(id.uuidString.lowercased())/answer", body: AnswerBody(answer: answer, freeText: freeText ? true : nil))
     }
 
     public func reviews(projectID: UUID? = nil, state: ReviewState = .pending, includeSubprojects: Bool = true, limit: Int? = nil) async throws -> [Review] {

@@ -175,11 +175,12 @@ final class AccountSwitchUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", value)).firstMatch
     }
 
-    /// The counter on "Aufgaben" (tasks due today) comes from the signed-in account.
+    /// The day meter over the tabs (tasks due today) counts the signed-in account's tasks; "Aufgaben" has no number on the
+    /// iPhone, like in the web app (card 59C7CAC4).
     private func assertPlanBadge(_ count: Int, file: StaticString = #filePath, line: UInt = #line) {
-        let tab = app.tabBars.buttons["Aufgaben"]
-        XCTAssertTrue(waitFor(40) { (tab.value as? String)?.hasPrefix("\(count) ") == true || tab.value as? String == "\(count)" },
-                      "badge \(count), saw \(tab.value ?? "none")", file: file, line: line)
+        let meter = app.descendants(matching: .any)["day.meter"].firstMatch
+        XCTAssertTrue(waitFor(40) { (meter.value as? String)?.hasSuffix("von \(count)") == true },
+                      "\(count) due, saw \(meter.value ?? "none")", file: file, line: line)
     }
 
     /// Walks through the tabs: no text of `owner` anywhere, the current account's project is there.

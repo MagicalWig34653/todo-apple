@@ -669,6 +669,7 @@ private struct FeedGround: ViewModifier {
             content
                 .background(LinearGradient(colors: [PWA.deviceTop, PWA.deviceBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
                 .toolbar(.hidden, for: .navigationBar)
+                .modifier(HardBottomEdge())
                 // The head scrolls away with the page like in the web app; the status bar keeps its own ground.
                 .overlay(alignment: .top) { PWA.deviceTop.frame(height: 0).ignoresSafeArea(edges: .top) }
         } else {
@@ -679,6 +680,15 @@ private struct FeedGround: ViewModifier {
         #endif
     }
 }
+
+#if os(iOS)
+/// Card text must not show through the talk bar over the tabs: the page ends in an opaque edge there (iOS 26).
+private struct HardBottomEdge: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26, *) { content.scrollEdgeEffectStyle(.hard, for: .bottom) } else { content }
+    }
+}
+#endif
 
 // MARK: Previews
 

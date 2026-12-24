@@ -20826,6 +20826,146 @@
           }
         }
       }
+    },
+    "pwa.kind.plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan wartet"
+          }
+        }
+      }
+    },
+    "pwa.lookAt %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Ansehen (%lld): auf den Titel tippen"
+          }
+        }
+      }
+    },
+    "pwa.noteRequired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bitte beschreibe, was geändert werden soll."
+          }
+        }
+      }
+    },
+    "pwa.reviewFile": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei der Abnahme ansehen"
+          }
+        }
+      }
+    },
+    "pwa.access.kind": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriffsanfrage"
+          }
+        }
+      }
+    },
+    "pwa.access.title %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ wollte auf %2$@ zugreifen"
+          }
+        }
+      }
+    },
+    "pwa.access.once %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Angefragt %@"
+          }
+        }
+      }
+    },
+    "pwa.access.many %lld %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld-mal angefragt, zuletzt %2$@"
+          }
+        }
+      }
+    },
+    "pwa.access.hint %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erlauben gibt der Verbindung dieses Projekt frei, höchstens mit deiner Rolle (%@) und ihren erlaubten Rechten."
+          }
+        }
+      }
+    },
+    "pwa.access.allow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriff erlauben"
+          }
+        }
+      }
+    },
+    "pwa.access.ignore": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ignorieren"
+          }
+        }
+      }
+    },
+    "pwa.role.view": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lesen"
+          }
+        }
+      }
+    },
+    "pwa.role.edit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bearbeiten"
+          }
+        }
+      }
+    },
+    "pwa.role.manage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verwalten"
+          }
+        }
+      }
     }
   }
 }

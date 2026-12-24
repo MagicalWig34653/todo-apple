@@ -27,6 +27,8 @@ jobs:
             load: '1'
           - group: assignments
             only: ''
+          - group: accounts
+            only: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -59,12 +61,14 @@ jobs:
           export TODO_UITEST_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2 TODO_UITEST_TYPE="iPhone 18 Pro"
           mkdir -p "$RUNNER_TEMP/out"
           # A simulator that is still booting makes the test runner fail to initialize, so boot it first.
-          if [[ "$GROUP" != assignments ]]; then
+          if [[ "$GROUP" != assignments && "$GROUP" != accounts ]]; then
             export TODO_UITEST_DEVICE="$(xcrun simctl create ci "$TODO_UITEST_TYPE" "$TODO_UITEST_RUNTIME")"
             xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
           fi
           if [[ "$GROUP" == assignments ]]; then
             TODO_ASSIGN_OUT="$RUNNER_TEMP/out" scripts/ui-tests-assignments.sh
+          elif [[ "$GROUP" == accounts ]]; then
+            TODO_ACCOUNTS_OUT="$RUNNER_TEMP/out" TODO_ACCOUNTS_LOOKS=hell scripts/ui-tests-accounts.sh
           else
             args=(); for c in $ONLY; do args+=("-only-testing:Todo-iOS-UITests/$c"); done
             TODO_UITEST_SEEDS="FEED STATE BOARD W3 CHAT" TODO_TOUR_OUT="$RUNNER_TEMP/out" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" scripts/ui-tests.sh "${args[@]}"

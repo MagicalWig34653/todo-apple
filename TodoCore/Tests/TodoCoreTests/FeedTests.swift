@@ -79,6 +79,32 @@ final class FeedTests: XCTestCase {
         XCTAssertEqual(body(last)["note"] as? String, "Test fehlt")
     }
 
+    /// Card 59C7CAC4: an own answer to a question with options, a sent-back plan and an access request.
+    func testOwnAnswerPlanCommentAndAccessRequest() async throws {
+        reply(#"{"id":"\#(qid)","taskID":"\#(qid)","projectID":"\#(qid)","prompt":"?","options":["a","b"],"state":"answered","blocking":false,"version":2}"#)
+        _ = try? await client.answerQuestion(qid, answer: "c", freeText: true)
+        XCTAssertEqual(body(last)["freeText"] as? Bool, true)
+        _ = try? await client.answerQuestion(qid, answer: "a")
+        XCTAssertNil(body(last)["freeText"], "an option is sent as before")
+
+        let plan = try JSONDecoder().decode(FeedAction.self, from: Data(#"{"key":"request_changes","label":"Ändern","method":"POST","path":"/v1/tasks/x/plan/decision","body":{"decision":"request_changes","version":3},"requiresInput":true,"inputField":"comment"}"#.utf8))
+        reply(#"{}"#)
+        try await client.perform(plan, input: " Kürzer ")
+        XCTAssertEqual(body(last)["comment"] as? String, "Kürzer")
+        XCTAssertEqual(body(last)["version"] as? Int, 3)
+
+        let id = UUID()
+        reply(#"{"generatedAt":"2026-12-24T10:00:00Z","mode":"all","needsYou":[],"needsYouTotal":0,"posts":[],"accessRequests":[{"id":"\#(id)","grantID":"\#(id)","connectionName":"Claude","projectID":"\#(id)","projectName":"Sport","role":"edit","count":2,"firstAt":"2026-12-24T08:00:00Z","lastAt":"2026-12-24T09:00:00Z","allowPath":"/a","ignorePath":"/i"}]}"#)
+        var state = FeedState()
+        state.replace(with: try await client.feed())
+        XCTAssertEqual(state.accessRequests.map(\.projectName), ["Sport"])
+        reply(#"{}"#)
+        try await client.decideAccessRequest(id, allow: false)
+        XCTAssertEqual(last.url?.path, "/v1/connection-access-requests/\(id.uuidString.lowercased())/ignore")
+        state.remove(accessRequestID: id)
+        XCTAssertTrue(state.accessRequests.isEmpty)
+    }
+
     func testOldServerAndForbiddenMapping() async throws {
         reply(#"{"reason":"Not Found"}"#, status: 404)
         do { _ = try await client.feed(); XCTFail() } catch { XCTAssertEqual(error as? APIError, .notFound) }

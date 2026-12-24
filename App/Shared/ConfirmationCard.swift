@@ -16,6 +16,7 @@ struct ConfirmationCard: View {
     @State private var typed = ""
     @State private var ticked = false
     @Environment(\.pwaLook) private var pwa
+    @ScaledMetric(relativeTo: .subheadline) private var basis: CGFloat = 128
 
     enum Step { case ask, confirm }
 
@@ -49,10 +50,14 @@ struct ConfirmationCard: View {
                 ask
                 #endif
             } else {
+                #if os(iOS)
+                if pwa { pwaSecondStep } else { secondStep }
+                #else
                 secondStep
+                #endif
             }
         }
-        .padding(Space.m)
+        .padding(pwa ? 16 : Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
@@ -101,7 +106,7 @@ struct ConfirmationCard: View {
             PWABadge(title: Text(kindKey))
             Text("confirm.by \(item.agentLabel?.isEmpty == false ? item.agentLabel! : String(localized: "confirm.agentFallback"))")
                 .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
-            Text(verbatim: item.summary).font(PWA.font(16, .semibold)).fixedSize(horizontal: false, vertical: true)
+            Text(verbatim: item.summary).font(PWA.font(16, .semibold)).lineSpacing(2).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("confirm.summary")
             Text("confirm.expires \(item.expiresAt.formatted(date: .abbreviated, time: .shortened))")
                 .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
@@ -110,7 +115,7 @@ struct ConfirmationCard: View {
     }
 
     private var pwaAsk: some View {
-        HStack(spacing: 8) {
+        PWAKeyRow(basis: basis, spacing: 8) {
             Button { step = .confirm } label: { Text("confirm.confirm") }
                 .buttonStyle(PWAKey())
                 .accessibilityIdentifier("confirm.confirm")
@@ -119,6 +124,39 @@ struct ConfirmationCard: View {
                 .accessibilityIdentifier("confirm.reject")
         }
         .disabled(busy)
+    }
+
+    /// The web app's second step: a well with a red ring, the name or the tick, the red key and "Abbrechen".
+    private var pwaSecondStep: some View {
+        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        return VStack(alignment: .leading, spacing: 8) {
+            if item.impact.destructive {
+                switch gate {
+                case .typeName:
+                    Text("confirm.typeName \(item.impact.targetName)").font(PWA.font(14, relativeTo: .subheadline))
+                        .fixedSize(horizontal: false, vertical: true)
+                    TextField(accessible: "confirm.nameLabel", text: $typed)
+                        .font(PWA.font(16)).autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .padding(.horizontal, 16).frame(minHeight: 44)
+                        .background(PWA.raised, in: Capsule())
+                        .accessibilityIdentifier("confirm.name")
+                case .tick:
+                    Toggle(isOn: $ticked) { Text("confirm.understood").font(PWA.font(14, relativeTo: .subheadline)) }
+                        .accessibilityIdentifier("confirm.understood")
+                }
+            }
+            PWAKeyRow(basis: basis, spacing: 8) {
+                Button { decide(true) } label: { Text(busy ? "confirm.busy" : "confirm.run") }
+                    .buttonStyle(PWAKey(destructive: true))
+                    .disabled(!ready || busy)
+                    .accessibilityIdentifier("confirm.run")
+                Button { step = .ask; typed = ""; ticked = false } label: { Text("confirm.cancel") }
+                    .buttonStyle(PWAKey()).disabled(busy)
+            }
+        }
+        .padding(12)
+        .pwaWell(shape)
+        .overlay(shape.strokeBorder(PWA.bad.opacity(0.4)))
     }
     #endif
 
@@ -320,12 +358,12 @@ struct BundleCard: View {
                 Button(role: .destructive) { decide(.confirm) } label: {
                     Text(verbatim: busy ? String(localized: "confirm.busy") : BundleRules.deleteButton(selection.ids.count).localized)
                 }
-                    .buttonStyle(.destructiveKey)
+                    .modifier(DecisionKeyStyle(destructive: true))
                     .accessibilityIdentifier("bundle.delete")
                 Button { decide(.reject) } label: {
                     Text(verbatim: BundleRules.rejectButton(selected: selection.ids.count, total: selection.total).localized)
                 }
-                .buttonStyle(AnswerChipStyle())
+                .modifier(DecisionKeyStyle(destructive: false))
                 .accessibilityIdentifier("bundle.reject")
             }
             .disabled(busy || !selection.canDecide)
@@ -335,6 +373,24 @@ struct BundleCard: View {
                     .accessibilityIdentifier("bundle.remaining")
             }
         }
+    }
+}
+
+/// The keys of a bundled decision: the app's keys, on the iPhone "Für dich" page the web app's.
+private struct DecisionKeyStyle: ViewModifier {
+    let destructive: Bool
+    @Environment(\.pwaLook) private var pwa
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if pwa { content.buttonStyle(PWAKey(destructive: destructive, fill: false)) } else { standard(content) }
+        #else
+        standard(content)
+        #endif
+    }
+
+    @ViewBuilder private func standard(_ content: Content) -> some View {
+        if destructive { content.buttonStyle(.destructiveKey) } else { content.buttonStyle(AnswerChipStyle()) }
     }
 }
 

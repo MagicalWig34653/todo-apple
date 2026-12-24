@@ -422,7 +422,8 @@ struct PhoneTabs: View {
     private func badge(_ t: PhoneTab) -> Text? {
         let number: String? = switch t {
         case .forYou: model.attentionMark.tabBadge
-        case .tasks: model.today.count + meta.overdue.count > 0 ? (model.today.count + meta.overdue.count).formatted() : nil
+        // Card 59C7CAC4: the iPhone counts like the web app, which has no number at "Aufgaben" (the day meter has it).
+        case .tasks: !phoneLook && model.today.count + meta.overdue.count > 0 ? (model.today.count + meta.overdue.count).formatted() : nil
         case .projects: model.chatUnread?.tabBadge
         case .search: nil
         }

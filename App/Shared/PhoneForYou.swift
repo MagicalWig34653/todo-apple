@@ -22,7 +22,12 @@ struct PhoneForYouPage<Decision: View>: View {
     private var segment: String { forMe.shownPhase(app) == .hidden ? "all" : chosen ?? "mine" }
     private var needs: [FeedNeedsYou] { model.state.needsYou.filter { !app.isSettled($0.questionID) && !app.isSettled($0.reviewID) } }
     private var chat: [ChatForYouEntry] { app.chatUnread?.forYou ?? [] }
-    private var hasRequests: Bool { !model.decisionCards.isEmpty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty }
+    /// `minePlans` of the web app: a waiting plan of an own card belongs under "Nur an mich".
+    private var myPlans: [FeedNeedsYou] {
+        let own = Set(mine?.tasks.map(\.id) ?? [])
+        return needs.filter { $0.kind == "plan" && $0.concernsMe == true && own.contains($0.taskID) }
+    }
+    private var hasRequests: Bool { !model.decisionCards.isEmpty || !model.state.accessRequests.isEmpty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty }
     private var nothing: Bool {
         model.state.loaded && forMe.shownPhase(app) != .loading && forMe.shownPhase(app) != .failed
             && (mine?.isEmpty ?? true) && needs.isEmpty && model.state.posts.isEmpty && !hasRequests && chat.isEmpty && deploys.isEmpty
@@ -56,9 +61,10 @@ struct PhoneForYouPage<Decision: View>: View {
         .foregroundStyle(PWA.text)
         .font(PWA.font(15))
         .environment(\.pwaLook, true)
+        .task { if app.phone.account == nil { await app.phone.load(app) } }
         .onChange(of: forMe.data != nil, initial: true) { _, loaded in
             guard loaded, chosen == nil, let mine else { return }
-            chosen = mine.questions.isEmpty && mine.reviews.isEmpty && mine.tasks.isEmpty ? "all" : "mine"
+            chosen = mine.questions.isEmpty && mine.reviews.isEmpty && mine.tasks.isEmpty && myPlans.isEmpty ? "all" : "mine"
         }
     }
 
@@ -75,7 +81,7 @@ struct PhoneForYouPage<Decision: View>: View {
                 .padding(.top, 4)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.bottom, 4)
+        .padding(.bottom, 20)
     }
 
     // MARK: States
@@ -123,22 +129,32 @@ struct PhoneForYouPage<Decision: View>: View {
             VStack(alignment: .leading, spacing: 12) {
                 needsHeader
                 ForEach(model.decisionCards) { decision($0) }
+                ForEach(model.state.accessRequests) { request in
+                    PhoneAccessCard(request: request, busy: model.decidingAccess.contains(request.id)) { allow in
+                        Task { await model.decide(request, allow: allow, app) }
+                    }
+                }
                 if !app.assistant.requests.isEmpty { AssistantRequestsSection() }
                 if !roleAsks.rows.isEmpty { RoleAskSection(model: roleAsks) }
                 if segment == "mine" {
                     mineEntries
                 } else {
-                    ForEach(needs) { item in
-                        PhoneNeedCard(item: item, needsChoice: item.reviewID.map(model.choiceReviewIDs.contains) ?? false,
-                                      busy: model.busy.contains(item.id),
-                                      act: { action, input in Task { await model.perform(item, action, input: input, app); await forMe.load(app) } },
-                                      open: { openTask(item.taskID, item.projectID, item.taskTitle) },
-                                      changed: reload)
-                    }
+                    ForEach(needs) { needCard($0) }
                 }
                 if !chat.isEmpty { chatSection }
             }
         }
+    }
+
+    private func needCard(_ item: FeedNeedsYou) -> some View {
+        PhoneNeedCard(item: item, needsChoice: item.reviewID.map(model.choiceReviewIDs.contains) ?? false,
+                      files: item.reviewID.flatMap { model.reviewFiles[$0] } ?? 0,
+                      hatched: item.reviewID.map(model.hatchedReviewIDs.contains) ?? false,
+                      busy: model.busy.contains(item.id),
+                      act: { action, input in Task { await model.perform(item, action, input: input, app); await forMe.load(app) } },
+                      answerOwn: { text in Task { await model.answer(item, with: text, app); await forMe.load(app) } },
+                      open: { openTask(item.taskID, item.projectID, item.taskTitle) },
+                      changed: reload)
     }
 
     private var needsHeader: some View {
@@ -171,7 +187,7 @@ struct PhoneForYouPage<Decision: View>: View {
                 Text("forMe.stale").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
             }
             if let data = mine {
-                if data.isEmpty, !hasRequests {
+                if data.isEmpty, !hasRequests, myPlans.isEmpty {
                     Text("forMe.empty").font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted)
                         .padding(16).frame(maxWidth: .infinity)
                         .pwaModule()
@@ -179,7 +195,7 @@ struct PhoneForYouPage<Decision: View>: View {
                 }
                 ForEach(data.questions) { q in
                     PhoneQuestionCard(question: q, busy: forMe.busy.contains(q.id), changed: reload,
-                                      answer: { text in Task { await forMe.answer(q, with: text, app) } },
+                                      answer: { text, own in Task { await forMe.answer(q, with: text, freeText: own, app) } },
                                       open: { open(q.taskID, q.projectID, q.taskTitle, .question(q.id)) })
                 }
                 ForEach(data.reviews) { r in
@@ -187,6 +203,7 @@ struct PhoneForYouPage<Decision: View>: View {
                                     decide: { d, note, variant in Task { await forMe.decide(r, d, note: note, variantID: variant, app) } },
                                     open: { open(r.taskID, r.projectID, r.taskTitle, .review(r.id)) })
                 }
+                ForEach(myPlans) { needCard($0) }
                 ForEach(data.tasks) { task in
                     // The local copy carries unsent edits (a tick made offline).
                     PhoneTaskCard(task: app.tasks.first { $0.id == task.id } ?? task)
@@ -292,7 +309,7 @@ private struct PhoneHeader: View {
                     .accessibilityLabel(Text("assistant.title"))
                     .accessibilityValue(app.assistant.isOpen ? Text("assistant.opened") : Text(verbatim: ""))
                     .accessibilityIdentifier("assistant.open")
-                Button { Haptics.tap(); adding = true } label: { Image(systemName: "plus").font(.system(size: 20, weight: .bold)).frame(width: 46) }
+                Button { Haptics.tap(); adding = true } label: { Image(systemName: "plus").font(.system(size: 20, weight: .medium)).frame(width: 46) }
                     .buttonStyle(key)
                     .accessibilityLabel(Text("task.add"))
                     .accessibilityIdentifier("quickAddButton")
@@ -321,13 +338,55 @@ private struct PhoneHeader: View {
 
 // MARK: Cards
 
+/// "A connection wanted a project" (`AccessRequestCard` of the web app, ADR 0028).
+private struct PhoneAccessCard: View {
+    let request: FeedAccessRequest
+    let busy: Bool
+    let decide: (Bool) -> Void
+
+    private var role: String {
+        String(localized: String.LocalizationValue("pwa.role.\(request.role)"))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FlowLayout(spacing: 6) {
+                PWAStatus(state: .waiting, title: Text("pwa.access.kind"))
+                PWABadge(title: Text(verbatim: "MCP"))
+            }
+            Text("pwa.access.title \(request.connectionName) \(request.projectName)").font(PWA.font(16, .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if request.count > 1 {
+                    Text("pwa.access.many \(request.count) \(request.lastAt.formatted(date: .abbreviated, time: .shortened))")
+                } else {
+                    Text("pwa.access.once \(request.lastAt.formatted(date: .abbreviated, time: .shortened))")
+                }
+                Text("pwa.access.hint \(role)").fixedSize(horizontal: false, vertical: true)
+            }
+            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            HStack(spacing: 8) {
+                Button("pwa.access.allow") { decide(true) }.buttonStyle(PWAKey(primary: true)).accessibilityIdentifier("access.allow")
+                Button("pwa.access.ignore") { decide(false) }.buttonStyle(PWAKey()).accessibilityIdentifier("access.ignore")
+            }
+            .disabled(busy)
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .pwaModule()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("access.card")
+    }
+}
+
 /// "Für <Name> · Jemand anderem geben", the answer controls and the talk button belong to every question card.
 private struct PhoneQuestionCard: View {
     @Environment(AppModel.self) private var app
     let question: Question
     let busy: Bool
     let changed: () async -> Void
-    let answer: (String) -> Void
+    /// The answer and whether it is the person's own text (not one of the options).
+    let answer: (String, Bool) -> Void
     let open: () -> Void
     @State private var text = ""
 
@@ -348,16 +407,16 @@ private struct PhoneQuestionCard: View {
             ResponsibilityLine(kind: .question, itemID: q.id, projectID: q.projectID, assigneeID: q.assigneeID,
                                assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: changed)
             if !q.options.isEmpty {
-                PhoneOptions(options: q.options.uniquelyKeyed { $0 }.map { ($0.id, $0.item) }, busy: busy) { answer($0) }
+                PhoneOptions(options: q.options.uniquelyKeyed { $0 }.map { ($0.id, $0.item) }, busy: busy) { answer($1, false) }
             }
             PWAField(placeholder: q.options.isEmpty ? "pwa.answerPlaceholder" : "pwa.ownAnswer", text: $text, busy: busy,
                      sendLabel: "cc.question.send", fieldID: "question.answer", sendID: "question.send") {
                 let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !value.isEmpty, !busy else { return }
-                answer(value)
+                answer(value, !q.options.isEmpty)
                 text = ""
             }
-            PhoneEntryButton(look: .card, focus: .question(q.id))
+            PhoneTalkButton(questionID: q.id)
             PhoneCardFooter(id: q.id, open: open)
         }
         .padding(16)
@@ -367,6 +426,15 @@ private struct PhoneQuestionCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forMe.item.\(q.id.uuidString)")
         .onAppear { if text.isEmpty, q.options.isEmpty { text = app.sentAnswers[q.id] ?? "" } }
+    }
+}
+
+/// The talk button of a question card; nothing at all (and no gap) while a conversation is not possible.
+private struct PhoneTalkButton: View {
+    @Environment(AppModel.self) private var app
+    let questionID: UUID
+    var body: some View {
+        if app.phone.account != nil, app.phone.state == .ready { PhoneEntryButton(look: .card, focus: .question(questionID)) }
     }
 }
 
@@ -405,18 +473,18 @@ private struct PhoneOptions: View {
     let options: [(id: String, label: String)]
     var primaryFirst = true
     let busy: Bool
-    let pick: (String) -> Void
+    /// The key and the label of the tapped option.
+    let pick: (String, String) -> Void
+
+    @ScaledMetric(relativeTo: .subheadline) private var basis: CGFloat = 128
 
     var body: some View {
-        let keys = ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
-            Button { pick(option.label) } label: { Text(verbatim: option.label) }
-                .buttonStyle(PWAKey(primary: primaryFirst && index == 0))
-                .disabled(busy)
-        }
-        // Side by side only while every label stays on one line.
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 6) { keys }.fixedSize(horizontal: false, vertical: true).lineLimit(1)
-            VStack(spacing: 2) { keys }
+        PWAKeyRow(basis: basis) {
+            ForEach(Array(options.enumerated()), id: \.element.id) { index, option in
+                Button { pick(option.id, option.label) } label: { Text(verbatim: option.label) }
+                    .buttonStyle(PWAKey(primary: primaryFirst && index == 0))
+                    .disabled(busy)
+            }
         }
     }
 }
@@ -430,6 +498,7 @@ private struct PhoneReviewControls: View {
     let decide: (ReviewDecision, String?, String?) -> Void
     @State private var note = ""
     @State private var choosingID: String?
+    @State private var noteMissing = false
 
     private var locked: Bool { !ReviewNote.allows(.accept, draft: note) }
 
@@ -443,10 +512,16 @@ private struct PhoneReviewControls: View {
                 }
             }
             PWAField(placeholder: "pwa.notePlaceholder", text: $note, busy: busy, sendLabel: "cc.review.requestChanges",
-                     fieldID: "review.note", sendID: "review.changes") {
-                guard !busy, ReviewNote.allows(.requestChanges, draft: note) else { return }
+                     fieldID: "review.note", sendID: "review.changes", emptyAllowed: true) {
+                guard !busy else { return }
+                noteMissing = !ReviewNote.allows(.requestChanges, draft: note)
+                guard !noteMissing else { return }
                 decide(.requestChanges, note, nil)
                 note = ""
+            }
+            if noteMissing, !locked {
+                Text("pwa.noteRequired").font(PWA.font(12, .medium, relativeTo: .caption)).foregroundStyle(PWA.bad)
+                    .padding(.horizontal, 16).accessibilityIdentifier("review.noteRequired")
             }
             Text("pwa.sendHint").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).padding(.horizontal, 4)
             if variants.isEmpty && withAccept {
@@ -489,6 +564,16 @@ private struct PhoneReviewCard: View {
                 if !r.variants.isEmpty { ChoiceNeededBadge() }
                 MarkdownText(r.summary).font(PWA.font(14, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
             }
+            ForEach(r.attachmentIDs, id: \.self) { file in
+                Button(action: open) {
+                    RemoteImage(attachmentID: file, contentMode: .fit)
+                        .frame(maxWidth: .infinity).frame(height: 192)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("pwa.reviewFile"))
+                .accessibilityIdentifier("review.file")
+            }
             ResponsibilityLine(kind: .review, itemID: r.id, projectID: r.projectID, assigneeID: r.reviewerID,
                                assigneeName: r.assigneeName, runner: r.agentJobID != nil, onChanged: changed)
             if app.mayDecideReview(reviewerID: r.reviewerID, projectID: r.projectID) {
@@ -499,7 +584,7 @@ private struct PhoneReviewCard: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pwaModule()
+        .pwaModule(hatched: !r.attachmentIDs.isEmpty || !r.variants.isEmpty)
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(8) } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forMe.item.\(r.id.uuidString)")
@@ -560,8 +645,12 @@ private struct PhoneNeedCard: View {
     @Environment(AppModel.self) private var app
     let item: FeedNeedsYou
     let needsChoice: Bool
+    /// Files the pending review asks to look at.
+    var files = 0
+    var hatched = false
     let busy: Bool
     let act: (FeedAction, String?) -> Void
+    let answerOwn: (String) -> Void
     let open: () -> Void
     let changed: () async -> Void
     @State private var text = ""
@@ -571,7 +660,7 @@ private struct PhoneNeedCard: View {
 
     private var state: PWAStatus.State {
         switch item.kind {
-        case "question", "review": .waiting
+        case "question", "review", "plan": .waiting
         case "blocked", "overdue": .late
         default: .open
         }
@@ -581,6 +670,7 @@ private struct PhoneNeedCard: View {
         switch item.kind {
         case "question": "feed.kind.question"
         case "review": "feed.kind.review"
+        case "plan": "pwa.kind.plan"
         case "blocked": "feed.kind.blocked"
         case "overdue": "feed.kind.overdue"
         default: "feed.kind.due"
@@ -638,6 +728,9 @@ private struct PhoneNeedCard: View {
                     if !parts.rest.isEmpty {
                         Text(verbatim: parts.rest).font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted).lineLimit(3)
                     }
+                    if files > 0 {
+                        Text("pwa.lookAt \(files)").font(PWA.font(12, .semibold, relativeTo: .caption)).accessibilityIdentifier("need.lookAt")
+                    }
                     Text(verbatim: meta).font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
                 }
                 .multilineTextAlignment(.leading)
@@ -652,14 +745,14 @@ private struct PhoneNeedCard: View {
                                    assigneeName: item.assigneeName, runner: item.actor?.type == "Run", onChanged: changed)
             }
             controls
-            if item.kind == "question", let id = item.questionID { PhoneEntryButton(look: .card, focus: .question(id)) }
+            if item.kind == "question", let id = item.questionID { PhoneTalkButton(questionID: id) }
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .pwaModule()
+        .pwaModule(hatched: hatched)
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(8) } }
         // A typed answer that failed to send is in the field again.
-        .onAppear { if text.isEmpty, let id = item.questionID, let sent = app.sentAnswers[id], item.actions.first?.requiresInput == true { text = sent } }
+        .onAppear { if text.isEmpty, let id = item.questionID, let sent = app.sentAnswers[id], item.kind == "question" { text = sent } }
         .alert(Text(verbatim: input?.label ?? ""), isPresented: Binding(get: { input != nil }, set: { if !$0 { input = nil } })) {
             TextField(accessible: "feed.note", text: $text)
             Button("save") { if let input { act(input, text) }; text = ""; input = nil }
@@ -682,13 +775,19 @@ private struct PhoneNeedCard: View {
                 act(item.actions[0], text); text = ""
             }
         } else if !actions.isEmpty {
-            VStack(spacing: 2) {
-                // A runner can ask with a repeated option, hence numbered keys.
-                ForEach(Array(actions.uniquelyKeyed { $0.id }.enumerated()), id: \.element.id) { index, keyed in
-                    let action = keyed.item
-                    Button { if action.requiresInput { input = action } else { act(action, nil) } } label: { Text(verbatim: action.label) }
-                        .buttonStyle(PWAKey(primary: index == 0))
-                        .disabled(busy)
+            // A runner can ask with a repeated option, hence numbered keys.
+            let keyed = actions.uniquelyKeyed { $0.id }
+            PhoneOptions(options: keyed.map { ($0.id, $0.item.label) }, busy: busy) { id, _ in
+                guard let action = keyed.first(where: { $0.id == id })?.item else { return }
+                if action.requiresInput { input = action } else { act(action, nil) }
+            }
+            if item.kind == "question", item.questionID != nil, !item.options.isEmpty {
+                PWAField(placeholder: "pwa.ownAnswer", text: $text, busy: busy, sendLabel: "cc.question.send",
+                         fieldID: "question.answer", sendID: "question.send") {
+                    let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard !value.isEmpty, !busy else { return }
+                    answerOwn(value)
+                    text = ""
                 }
             }
         }

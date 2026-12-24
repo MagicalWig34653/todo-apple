@@ -78,10 +78,10 @@ final class ForMeModel {
         }
     }
 
-    func answer(_ question: Question, with text: String, _ app: AppModel) async {
+    func answer(_ question: Question, with text: String, freeText: Bool = false, _ app: AppModel) async {
         app.sentAnswers[question.id] = text
         await act(question.id, .question, app) { client in
-            _ = try await client.answerQuestion(question.id, answer: text)
+            _ = try await client.answerQuestion(question.id, answer: text, freeText: freeText)
         }
 
     }
