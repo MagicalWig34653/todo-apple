@@ -14,7 +14,7 @@ Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des para
 ## B381F508 – grüne Schrift hell (24.12.2026)
 
 - [x] App und Toddler-Katalog
-- [ ] iOS-Build 101 über das Upload-Tor hochladen, „Was testen“ setzen, Gruppe „intern“
+- [x] iOS-Build 101 hochgeladen, „Was testen“ gesetzt, Gruppe „intern“
 
 ## 23.12.2026 Karte B381F508: Toddler-Farben mit Display P3
 

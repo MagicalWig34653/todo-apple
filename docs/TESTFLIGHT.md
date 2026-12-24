@@ -2,9 +2,10 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
-## Build 101 iOS – grüne Schrift dunkelgrün (`B381F508`, f-17fd8d3d), wartet auf das Upload-Tor
+## Build 101 iOS – grüne Schrift dunkelgrün (`B381F508`, f-17fd8d3d), hochgeladen
 
-- Stand von `main` plus PR dieser Karte; ersetzt das nie hochgeladene Archiv von Build 100. Nachweis `orchestrator/runtime/nachweise/todolino-apple-101.json`, danach `f-17fd8d3d/upload-befehl.sh`.
+- Stand `c693808` (in `main` mit PR #171), 24.12.2026 nach dem Upload-Tor hochgeladen: Build-ID `fc2f3f18-1038-4d52-a469-620b81b51376`, `VALID`, interne Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (nichts eingereicht), „Was testen“ de-DE gesetzt und gelesen. Ersetzt das nie hochgeladene Archiv von Build 100.
+- Ungeprüft: Installation auf einem echten iPhone.
 
 ## Build 100 iOS – ohne Laden und Springen (`C5E985D4`, f-486944e5), archiviert, noch nicht hochgeladen
 
