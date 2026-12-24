@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Profilbild in der iPhone-App (`B05C5E03`, f-c4a0b7d3, PR #186)
+
+- Gebaut: `TodoCore/ProfilePicture.swift` (Zuschnitt, JPEG, API), `App/Shared/ProfilePictureViews.swift` (Kontotaste, Einstellungen → Profil, Zuschnitt), Neuladen über Live-Refresh, Zwischenspeicher je Version im Konto-Cache.
+- Prüfung: CI-Job „Profile picture“ (hell/dunkel) gegen den Server-Zweig `brain/profile-picture-b03e21b4`. Lokal keine Läufe (Rechner überlastet).
+- Vor dem Merge: Server-Teil gemergt, Abnahme bestanden, `ref:` im Job `profile-picture` (`.github/workflows/app.yml`) entfernen.
+
 ## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
 
 - Karte: bis Anhänge, Verlauf und Aktivität da sind, stehen Platzhalter statt leerer Abschnitte. Bekanntes Konto öffnet beim Start sofort, ohne auf den Server zu warten. „Für dich“ und „Überblick“ zeigen beim Laden keine Nullen mehr. Begonnene Vorschaubild-Downloads laufen zu Ende, die ersten zwölf werden vorab geholt.

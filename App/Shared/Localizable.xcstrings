@@ -71,13 +71,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dein Bild sehen alle, mit denen du Projekte teilst."
+            "value": "Dein Bild sehen alle, mit denen du Projekte oder Teams teilst, und Administratoren."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everyone you share projects with sees your picture."
+            "value": "Everyone you share projects or teams with sees your picture, and so do administrators."
           }
         }
       }
