@@ -537,6 +537,8 @@ final class TodoUITests: XCTestCase {
         try XCTSkipIf(isPad(), "iPhone tab bar")
         tab("Für dich").tap()
         let overview = app.buttons["moreViews.overview"]
+        // The debug start view is applied after the first reload and can undo a tap made before it: tap again.
+        if !overview.waitForExistence(timeout: 10) { tab("Für dich").tap() }
         XCTAssertTrue(overview.waitForExistence(timeout: 10), "Überblick under Weitere Ansichten")
         overview.tap()
         XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "command center opened")
