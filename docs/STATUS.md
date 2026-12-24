@@ -6,7 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Nach dem Merge von PR 88 gefunden: die PWA speichert seit dem 19.12. auch Zuständigkeit, Meilenstein und Frist; die App ließ sie beim Speichern und Anwenden fallen. Behoben, Hinweistext „werden noch nicht mitgespeichert“ entfernt.
 - Tests laufen auf GitHub-Macs (Workflow „App“); vor dem Merge alle grün (Lauf 51519954990), darunter die am 24.12. offen gebliebenen `OverviewFilterUITests` und `OverviewFilterStatesMacTests`.
-- Build 102 (iOS und macOS, Stand `62afe75`) ist archiviert, **noch nicht hochgeladen**: wartet auf die Bildsichtung des Brain. Danach `orchestrator/runtime/nachweise/f-c8d4efab/upload-befehl.sh` (Upload-Tor, „Was testen“).
+- Build 102 (iOS und macOS, Stand `62afe75`) ist seit 24.12. auf TestFlight: `VALID`, Gruppe „intern“, deutsches „Was testen“ gesetzt, extern zuweisbar (`READY_FOR_BETA_SUBMISSION`).
 
 ## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
 
