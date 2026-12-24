@@ -1,6 +1,6 @@
 # Überblick filtern – Verhalten für PWA und App (Karte 5483B935)
 
-## Bestand (geprüft 07.12.2026)
+## Bestand (geprüft 07.12.2026, überholt: seit 19.12. kennt `/v1/filters` auch `assignee`, `milestoneID`, `due`)
 
 - Server: `GET/POST/PATCH/DELETE /v1/filters` und `/v1/filters/{id}/results`, MCP `list_filters`, `run_filter`. Kriterien nur
   `q`, `projectID`, `labelID`, `status` (contracts/discovery.yaml). Keine Zuständigkeit, kein Meilenstein, keine Frist.
@@ -40,7 +40,7 @@
 ## Gespeicherte Filter
 
 - Es sind die Filter des Kontos auf dem Server (dieselben wie in der PWA-Suche). Das Menü zeigt die dieses Projekts und die ohne
-  Projekt. Wählen ersetzt den ganzen Filter. Speichern legt `q`, `labelID`, `status`, `projectID` ab; Löschen über das Untermenü.
+  Projekt. Wählen ersetzt den ganzen Filter. Speichern legt alles ab (`q`, `projectID`, `labelID`, `status`, `assignee`, `milestoneID`, `due`, gleiche Werte wie die PWA); Löschen über das Untermenü.
   Wird gespeichert, bevor die Liste da ist, lädt die App die Liste neu.
 - Zuständigkeit, Meilenstein und Frist kann der Server noch nicht speichern; der Speichern-Dialog sagt das. Ist nur so etwas
   gewählt, ist Speichern aus. Nachziehen: Server-Karte (unten), danach App und PWA ergänzen.

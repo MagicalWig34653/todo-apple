@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab, PR #174)
+
+- Nach dem Merge von PR 88 gefunden: die PWA speichert seit dem 19.12. auch Zuständigkeit, Meilenstein und Frist; die App ließ sie beim Speichern und Anwenden fallen. Behoben, Hinweistext „werden noch nicht mitgespeichert“ entfernt.
+- Tests laufen auf GitHub-Macs (Workflow „App“).
+
 ## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
 
 - `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
