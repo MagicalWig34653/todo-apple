@@ -6,7 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `origin/main` eingemischt (`18468af`), Buildnummer 104 reserviert (`06ea44d`); App-Quellen gegenüber `cf13ef4` sonst unverändert.
 - Icon-Bilder (iPhone, iPad, Mac, Watch, Browser) und Nachweise: `orchestrator/runtime/nachweise/f-d1478a72/`, `todolino-apple-104.json`, `todolino-apple-mac-104.json`.
-- **Kein Archiv 104:** die Build-Warteschlange (`sparsam`) war zweimal länger als 20 Minuten belegt. `f-d1478a72/upload-befehl.sh` baut es nach, prüft das Tor und lädt hoch.
+- **Kein Archiv 104:** die Build-Warteschlange (`sparsam`) war dreimal länger als 20 Minuten belegt (zuletzt 21:25 bis 21:46). CI auf `06ea44d` (Lauf 51648753815) stand um 22:19 noch in der GitHub-Warteschlange. `f-d1478a72/upload-befehl.sh` baut es nach, prüft das Tor und lädt hoch.
 - Nächster Schritt: Brain sichtet die Bilder, PR #181 zusammenführen, dann `upload-befehl.sh`. iOS-Build 103 ist durch 104 ersetzt und wird nicht mehr hochgeladen.
 
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
