@@ -52,8 +52,8 @@ jobs:
           ONLY: ${{ matrix.only }}
         run: |
           export TODO_BACKEND_BIN="$PWD/server/.build/debug/App"
-          export TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes -j | python3 -I -c 'import json,sys; r=[x for x in json.load(sys.stdin)["runtimes"] if x["platform"]=="iOS" and x["isAvailable"]]; print(max(r,key=lambda x:[int(p) for p in x["version"].split(".")])["identifier"])')"
-          export TODO_UITEST_TYPE="$(xcrun simctl list runtimes -j | python3 -I -c 'import json,sys,os; r=[x for x in json.load(sys.stdin)["runtimes"] if x["identifier"]==os.environ["TODO_UITEST_RUNTIME"]][0]; n=[d["name"] for d in r["supportedDeviceTypes"] if d["name"].startswith("iPhone") and d["name"].endswith(" Pro")]; print(n[-1])')"
+          # The image ships several iOS runtimes; 27.2 is the newest one with an iPhone 18 Pro.
+          export TODO_UITEST_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2 TODO_UITEST_TYPE="iPhone 18 Pro"
           mkdir -p "$RUNNER_TEMP/out"
           if [[ "$GROUP" == assignments ]]; then
             TODO_ASSIGN_OUT="$RUNNER_TEMP/out" scripts/ui-tests-assignments.sh
