@@ -65,9 +65,11 @@ final class AssignmentUITests: XCTestCase {
         continueAfterFailure = true
         let cases = [("question", "Soll Lavendel ins Beet?", "Ja"), ("review", "Der Zaun ist gestrichen.", "Freigeben")]
         for (size, large) in [("standard", false), ("gross", true)] {
-            for (key, text, control) in cases {
+            for (key, text, decision) in cases {
                 let card = try item(key)
                 for onCard in [false, true] {
+                    // The iPhone page says "Freigeben" like the PWA, the card "Annehmen".
+                    let control = key == "review" && onCard ? "Annehmen" : decision
                     let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
                     let box = element(app, onCard ? "card.\(key).\(id(key))" : "forMe.item.\(id(key))")
                     XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
@@ -119,7 +121,7 @@ final class AssignmentUITests: XCTestCase {
                     // review the note field does.
                     let note = element(app, "review.note")
                     let below = onCard ? (talk.exists ? talk.frame.minY - 4 - 1 / CGFloat(3) : button.minY)
-                        : key == "review" ? note.frame.minY : button.minY
+                        : key == "review" ? note.frame.minY - 4 : button.minY   // the field's capsule starts 4 pt above its text
                     let picture = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
                     let scale = CGFloat(picture.width) / app.windows.firstMatch.frame.width
                     let gaps = try XCTUnwrap(inkGaps(in: picture, scale: scale, columns: line.minX...menu.maxX,
