@@ -38,6 +38,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Build 101 (iOS) enthält auch den Stand von Build 100; Build 100 nicht mehr hochladen.
 - Mac-Testläufe: die unsignierte Test-App hängt beim Start, wenn die DerivedData auf der externen SSD liegt (`open()`).
 
+## 24.12.2026 – Icon mit neuem Orange, helle Fassung hellgrau (`37259666`, f-d2e4cda6)
+
+- App-Icon (iPhone, iPad, Mac, Watch) und Anmelde-Logo aus dem Hauptrepo `design/icon/apple`; alle PNG mit Display-P3-Profil, das Logo ist jetzt PNG (1x–3x) statt SVG.
+- `scripts/check-icon.py` prüft Profil, Orange und hellen Grund: erst rot (5), dann 0 Fehler.
+
 ## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
 
 - Karte: Agent-Block, Verknüpfungen und Ablauf werden mit den übrigen Feldern zugleich geholt; sichtbare Kartenzeilen holen ihren Inhalt vorab (eine Karte zur Zeit, höchstens drei Anfragen, damit der Tipp nicht wartet).
