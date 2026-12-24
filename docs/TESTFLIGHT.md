@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 102 iOS und macOS – gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab), hochgeladen 24.12.
+
+- 0.1.1 (102) aus `62afe75` (PR #174) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Enthält auch den Stand von Build 101.
+- Upload nach grünem Upload-Tor. Beide `VALID`, Gruppe „intern“, Exportkonformität ohne eigene Verschlüsselung, „Was testen“ (de-DE) zurückgelesen, extern `READY_FOR_BETA_SUBMISSION`. iOS-Build `842d4e6f-b16d-4455-930f-da576c9f9155`, Mac-Build `3e4c323b-a538-4ccd-9e3a-f61081cc91b1`. Protokolle `orchestrator/runtime/nachweise/f-c8d4efab/asc-ios-102.log` und `asc-mac-102.log`.
+
 ## Build 101 iOS – grüne Schrift dunkelgrün (`B381F508`, f-17fd8d3d), hochgeladen
 
 - Stand `c693808` (in `main` mit PR #171), 24.12.2026 nach dem Upload-Tor hochgeladen: Build-ID `fc2f3f18-1038-4d52-a469-620b81b51376`, `VALID`, interne Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (nichts eingereicht), „Was testen“ de-DE gesetzt und gelesen. Ersetzt das nie hochgeladene Archiv von Build 100.

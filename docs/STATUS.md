@@ -2,11 +2,24 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab, PR #174)
+
+- Nach dem Merge von PR 88 gefunden: die PWA speichert seit dem 19.12. auch Zuständigkeit, Meilenstein und Frist; die App ließ sie beim Speichern und Anwenden fallen. Behoben, Hinweistext „werden noch nicht mitgespeichert“ entfernt.
+- Tests laufen auf GitHub-Macs (Workflow „App“); vor dem Merge alle grün (Lauf 51519954990), darunter die am 24.12. offen gebliebenen `OverviewFilterUITests` und `OverviewFilterStatesMacTests`.
+- Build 102 (iOS und macOS, Stand `62afe75`) ist seit 24.12. auf TestFlight: `VALID`, Gruppe „intern“, deutsches „Was testen“ gesetzt, extern zuweisbar (`READY_FOR_BETA_SUBMISSION`).
+
 ## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
 
 - `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
 - Geprüft auf `b18e06f`: TodoCore 947/0 (52 übersprungen), CI „Runner“ grün; iPhone-Simulator nur `testDeletedMilestoneIsNamedAndCanBeRemoved` bis zum Bild (`docs/screenshots/ueberblick-filter-5b836055/merge-b18e06f-iphone-hell-meilenstein-weg.png`).
 - Nicht geprüft: die übrigen `OverviewFilterUITests` (Simulator hing nach dem ersten Test, Lauf abgebrochen) und `OverviewFilterStatesMacTests` (Test-Runner hing beim Start; DerivedData auf der externen SSD, siehe B381F508). Nächster Schritt: beide auf ruhiger Maschine nachholen.
+
+## 24.12.2026 – Agenten-Büro: E2E auf GitHub-Macs, Bild der wartenden Figur (`7BBD6482`, f-916ef955)
+
+- `.github/workflows/office.yml`: `scripts/mac-office-e2e.sh` mit `scripts/fixtures/office-report.json` (echte Meldung, alle Namen und IDs erfunden, Sätze wörtlich). Artefakt `office-mac-pictures`, darin `echt-wartet-hell/dunkel.png` (Figur angeklickt).
+- `todolino://office` öffnet das Büro: `testTheWindowOpensAndLeadsIntoTheMainWindow` grün; ohne die Büro-Zeile in `TodoApp.swift` rot („waited for office window from todolino://office“, Actions-Lauf 51519220355). Der echte Klick auf Linos Mac ist offen.
+- Das Skript baut mit eigener Bundle-ID (`de.linolaske.todo.officeshots`) und testet auf Deutsch. Lokal gehört DerivedData auf die interne Platte.
+- Nebenfund: Die App hat nur deutsche Texte; auf einem englisch eingestellten Gerät erscheinen die Textschlüssel (z. B. `office.state.stuck`).
 
 ## 24.12.2026 – Grüne Schrift im Hellen dunkelgrün (`B381F508`)
 

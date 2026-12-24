@@ -1,0 +1,59 @@
+name: Office
+
+# Agent office end to end on a GitHub Mac: throwaway backend built from the public server repository, seat report with
+# invented names, the real Mac app off screen. Includes the check that todolino://office opens the office.
+on:
+  pull_request:
+    paths: ['App/Shared/OfficeView.swift', 'App/Shared/TodoApp.swift', 'App/Tests/AgentOfficeMacTests.swift',
+            'TodoCore/Sources/TodoCore/Office.swift', 'scripts/mac-office-e2e.sh', 'scripts/fixtures/**', '.github/workflows/office.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: office-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  e2e:
+    name: Agent office on the Mac
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MagicalWig34653/todo
+          path: backend
+      - uses: actions/cache/restore@v4
+        id: backend-cache
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+      - name: Build the backend
+        run: swift build --package-path backend --product App
+      - uses: actions/cache/save@v4
+        if: steps.backend-cache.outputs.cache-hit != 'true'
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+      - name: Tools
+        run: brew install xcodegen
+      - name: Office end to end
+        run: |
+          xcodegen generate
+          python3 -I scripts/fixtures/rebase-report.py scripts/fixtures/office-report.json "$RUNNER_TEMP/report.json"
+          TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TODO_OFFICE_SHOTS="$RUNNER_TEMP/shots" DERIVED="$RUNNER_TEMP/derived" \
+            scripts/mac-office-e2e.sh "$RUNNER_TEMP/report.json"
+          ls "$RUNNER_TEMP/shots"
+          test -f "$RUNNER_TEMP/shots/echt-wartet-hell.png" -a -f "$RUNNER_TEMP/shots/echt-wartet-dunkel.png"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: office-mac-pictures
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn

@@ -297,6 +297,19 @@ final class AgentOfficeMacTests: XCTestCase {
             try press(host, "office.figure.\(first.name)")
             try await waitUntil("detail") { self.element(host, "office.detail.close") != nil }
             try shot(host, "echt-klick", dark)
+            // A waiting figure, clicked: its facts carry the report's reason and since when it waits.
+            if let waiting = office.figures.first(where: { $0.state == .waiting }) {
+                live.selected = nil
+                let clicked = open(OfficeView(model: live, reload: {}, open: { _ in }), size: size, dark: dark)
+                try await waitUntil("waiting figure") { self.element(clicked, "office.figure.\(waiting.name)") != nil }
+                try press(clicked, "office.figure.\(waiting.name)")
+                try await waitUntil("waiting detail") { self.element(clicked, "office.detail.close") != nil }
+                let reason = try XCTUnwrap(waiting.reason, "a waiting seat says why")
+                XCTAssertNotNil(waiting.since, "a waiting seat says since when")
+                XCTAssertTrue(texts(clicked).contains { $0.contains(reason) }, reason)
+                try shot(clicked, "echt-wartet", dark)
+                live.selected = nil
+            }
             // The whole floor, down to the blocked seats, and a hanging figure's facts.
             let whole = open(OfficeView(model: live, reload: {}, open: { _ in }), size: NSSize(width: 1120, height: 2000), dark: dark)
             live.selected = office.figures.first { $0.state == .stuck }?.id
