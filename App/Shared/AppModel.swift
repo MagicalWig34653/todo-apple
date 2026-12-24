@@ -81,6 +81,9 @@ final class AppModel {
     @ObservationIgnored var thumbnailDownloads: [UUID: Task<Data?, Never>] = [:]
     /// The command-center screens of this session, already decoded.
     @ObservationIgnored var commandSnapshots: [CommandCenterOptions: CommandSnapshot] = [:]
+    /// What the cards opened in this session showed last: a card opened again stands in its first frame.
+    // ponytail: never trimmed before sign-out; cap it if a long session with huge cards shows up in memory.
+    @ObservationIgnored var cardSnapshots: [UUID: TaskDetailModel.Snapshot] = [:]
     /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
     var sentAnswers: [UUID: String] = [:]
     var sentDecisions: [UUID: ReviewDecision] = [:]
@@ -407,12 +410,7 @@ final class AppModel {
         user = account
         cachedUser = account
         openCache(for: account)
-        // Before the first screen: it opens with the last state, without placeholders that move things when they go.
-        let generation = sessionGeneration
-        await showRemembered()
-        guard generation == sessionGeneration else { return }
-        phase = .signedIn
-        await beginSync()
+        await beginSync()  // shows the first screen once the last state is there
     }
 
     /// Recovery with a one-time code issued by an admin: redeem, create a new passkey for the existing account
@@ -520,7 +518,7 @@ final class AppModel {
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
         let oldCache = cache
-        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; countCaps = [:]; prefetched = []; thumbnailDownloads = [:]
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; cardSnapshots = [:]; countCaps = [:]; prefetched = []; thumbnailDownloads = [:]
         // First thing: nothing of the account stays on disk, even if a later step of the sign-out hangs.
         if !preservingLocalData { oldCache?.remove() }
         await oldEngine?.invalidate()
@@ -574,7 +572,10 @@ final class AppModel {
         guard let client, let user, let path = storePath(for: user),
             let store = try? SQLiteSyncStore(path: path), let engine = try? SyncEngine(client: client, store: store)
         else {
-            usesREST = true; loadPrefsCache(); await reloadREST()
+            usesREST = true; loadPrefsCache(); await showRemembered()
+            guard user.id == self.user?.id else { return }
+            phase = .signedIn
+            await reloadREST()
             initialDataLoaded = true; openPendingPushLink()
             await refreshServerState(); return
         }
@@ -594,6 +595,8 @@ final class AppModel {
         publish(cached)
         await showRemembered()
         guard generation == sessionGeneration, self.engine === engine else { return }
+        // Only now: the first screen opens with the last state (tasks, due dates, "Für dich"), so nothing moves afterwards.
+        phase = .signedIn
         // A cached project is enough to open a tapped notification right away, also without network.
         openPendingPushLink()
         await syncNow()

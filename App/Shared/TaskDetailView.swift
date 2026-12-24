@@ -49,6 +49,41 @@ final class TaskDetailModel {
     var readGuard = PlanReadGuard()
     private var startAttempt = PipelineStartAttempt()
 
+    /// Everything the card shows above its chat, kept for the next opening (`AppModel.cardSnapshots`).
+    struct Snapshot {
+        var planning: PlanningData
+        var activity: [Activity], attachments: [TaskAttachment]
+        var labels: [TaskLabel], allLabels: [TaskLabel]
+        var subtasks: [TodoTask], criteria: [TaskCriterion], dependencies: [TodoTask]
+        var context: TaskContext?
+        var milestone: MilestoneWithTasks?
+        var pipeline: TaskPipeline?
+        var startBindings: [PipelineStartBinding], bindingID: UUID?
+        var mayStart: Bool, canEdit: Bool
+    }
+
+    /// Called when the card closes; a card that never got as far as its content is not kept.
+    func keep(_ app: AppModel) {
+        guard ready else { return }
+        app.cardSnapshots[task.id] = Snapshot(
+            planning: planning, activity: activity, attachments: attachments, labels: labels, allLabels: allLabels,
+            subtasks: subtasks, criteria: criteria, dependencies: dependencies, context: context, milestone: milestone,
+            pipeline: pipeline, startBindings: startBindings, bindingID: bindingID, mayStart: mayStart, canEdit: canEdit)
+    }
+
+    /// Called as the card appears, before anything is awaited; `load` then replaces what changed.
+    func restore(_ app: AppModel) {
+        guard !ready, let kept = app.cardSnapshots[task.id] else { return }
+        if let local = app.tasks.first(where: { $0.id == task.id }) { task = local }
+        planning = app.outboxSnapshot.planning[task.id] ?? kept.planning
+        (activity, attachments, labels, allLabels) = (kept.activity, kept.attachments, kept.labels, kept.allLabels)
+        (subtasks, criteria, dependencies) = (kept.subtasks, kept.criteria, kept.dependencies)
+        (context, milestone, pipeline) = (kept.context, kept.milestone, kept.pipeline)
+        (startBindings, bindingID, mayStart, canEdit) = (kept.startBindings, kept.bindingID, kept.mayStart, kept.canEdit)
+        ready = true
+        recalled = true
+    }
+
     init(task: TodoTask) {
         self.task = task
         self.textBase = task
@@ -355,7 +390,7 @@ final class TaskDetailModel {
 
     /// What was shown last for this card, right away; the fresh answers below then replace only what changed.
     private func showRemembered(_ app: AppModel) async {
-        guard !loaded, let old = app.rememberedClient else { return }
+        guard !loaded, !ready, let old = app.rememberedClient else { return }
         // Read side by side: one after the other, each read waits for its turn on the busy main actor.
         async let p = try? old.planning(taskID: task.id)
         async let a = try? old.activity(taskID: task.id, limit: 30)
@@ -722,7 +757,9 @@ struct TaskDetailView: View {
         .onChange(of: newSubtask) { _, new in keepDraft(\.subtask, new) }
         .onChange(of: newLabel) { _, new in keepDraft(\.label, new) }
         .onChange(of: model.chat.draft) { _, new in keepDraft(\.message, new) }
+        .onAppear { model.restore(app) }
         .onDisappear {
+            model.keep(app)
             saveText()
             // Closed (or another task opened) rather than rebuilt for a text size change: the open task is gone from the path.
             if app.path.last?.id != model.task.id {

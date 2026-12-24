@@ -149,6 +149,8 @@ final class InstantUITests: XCTestCase {
         back()
         let start = Date()
         card.tap()
+        // No placeholder is not enough: the attachments are there as soon as the sheet is, far sooner than any answer.
+        XCTAssertTrue(app.staticTexts["Anhänge"].firstMatch.exists, "second opening: attachments at once")
         var seen: [String] = []
         for _ in 0..<8 {
             if skeleton.exists { seen.append(String(format: "%.1f s", Date().timeIntervalSince(start))) }

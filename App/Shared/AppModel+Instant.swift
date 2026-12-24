@@ -114,17 +114,21 @@ extension AppModel {
         async let feed = try? old.feed(limit: 30)
         async let reviews = try? old.reviews(state: .pending, limit: 200)
         async let roles = try? old.roleAsks()
+        async let unread = try? old.chatUnread()
+        async let center = try? old.commandCenter(Self.summaryOptions)
+        async let teams = try? old.teams()
+        async let invitations = try? old.teamInvitations()
         let cold = await ColdStart(forMe: forMe, feed: feed, choiceReviewIDs: reviews?.choiceReviewIDs ?? [], roleAsks: roles ?? [])
         if generation == sessionGeneration { coldStart = cold }
         let (today, upcoming, upNext) = await (t, u, n)
         guard generation == sessionGeneration else { return }
         if let today, let upcoming { self.today = today; self.upcoming = upcoming; self.upNext = upNext ?? []; agendaLoaded = true }
-        if let unread = try? await old.chatUnread(), generation == sessionGeneration { chatUnread = unread }
-        if let center = try? await old.commandCenter(Self.summaryOptions), generation == sessionGeneration {
+        if let unread = await unread, generation == sessionGeneration { chatUnread = unread }
+        if let center = await center, generation == sessionGeneration {
             commandSummary = center.summary
             runningCards = center.lanes?.first { $0.lane == .running }?.cards ?? []
         }
-        if let teams = try? await old.teams(), let invitations = try? await old.teamInvitations(), generation == sessionGeneration {
+        if let teams = await teams, let invitations = await invitations, generation == sessionGeneration {
             self.teams = teams; teamInvitations = invitations
         }
     }
