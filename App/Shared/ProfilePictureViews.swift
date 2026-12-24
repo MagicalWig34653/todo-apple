@@ -54,7 +54,7 @@ struct ProfileSection: View {
                     }
                 }
                 if let errorKey {
-                    Text(errorKey).font(.footnote).foregroundStyle(Color.statusAlarm).accessibilityIdentifier("profile.error")
+                    Text(errorKey).font(.footnote).foregroundStyle(Color.dueOverdue).accessibilityIdentifier("profile.error")
                 }
                 if model.profilePicturesAvailable {
                     Text("profile.picture.hint").font(.footnote).foregroundStyle(Color.textSecondary)
@@ -100,6 +100,7 @@ struct ProfileSection: View {
         }
         // Each button on its own: a plain List row would trigger all of them with one tap.
         .buttonStyle(.bordered)
+        .controlSize(.large)
         .disabled(busy)
     }
 }
@@ -137,7 +138,7 @@ struct ProfileCropSheet: View {
                         Text("profile.crop.hint").font(.footnote).foregroundStyle(Color.textSecondary)
                     }
                     if failed {
-                        Text("profile.picture.error.save").font(.footnote).foregroundStyle(Color.statusAlarm)
+                        Text("profile.picture.error.save").font(.footnote).foregroundStyle(Color.dueOverdue).accessibilityIdentifier("profile.crop.error")
                     }
                     AdaptiveStack(spacing: Space.s) {
                         Button("profile.crop.save") { save() }

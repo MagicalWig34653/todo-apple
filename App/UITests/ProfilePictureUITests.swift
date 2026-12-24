@@ -6,19 +6,22 @@ import XCTest
 final class ProfilePictureUITests: XCTestCase {
     private var app: XCUIApplication!
     private var server = ""
+    private var proxy = ""
     private var token = ""
     private let env = ProcessInfo.processInfo.environment
 
     override func setUp() async throws {
         continueAfterFailure = false
-        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
-            throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
+        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"], let proxy = env["TODO_UITEST_DELAY_PROXY"] else {
+            throw XCTSkip("not run through scripts/ui-tests.sh")
         }
         self.server = server
         self.token = token
+        self.proxy = proxy
+        try await rules([:])
         // Every run starts without a picture.
         let (_, status) = try await call("DELETE", "v1/me/avatar")
-        try XCTSkipIf(status == 404, "server without profile pictures")
+        XCTAssertNotEqual(status, 404, "this test needs a server with profile pictures")
         XCTAssertEqual(status, 204)
     }
 
@@ -44,42 +47,77 @@ final class ProfilePictureUITests: XCTestCase {
             .press(forDuration: 0.1, thenDragTo: picture.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.4)))
         XCTAssertTrue(app.buttons["profile.crop.save"].exists, "dragging does not close the sheet")
         try shot("2-crop")
+
+        // A refused upload keeps the sheet and says so.
+        try await rules(["avatar-put": ["status": 500]])
+        app.buttons["profile.crop.save"].tap()
+        XCTAssertTrue(app.staticTexts["profile.crop.error"].waitForExistence(timeout: 20))
+        try shot("3-crop-error")
+        try await rules([:])
         app.buttons["profile.crop.save"].tap()
 
         XCTAssertTrue(app.images["profile.picture"].waitForExistence(timeout: 30), "the picture replaces the initials")
         XCTAssertTrue(app.buttons["profile.remove"].waitForExistence(timeout: 10))
         let saved = try await versions()
         XCTAssertEqual(saved, 1, "the server has it")
-        try shot("3-settings-picture")
+        try shot("4-settings-picture")
 
-        app.tabBars.buttons["Projekte"].tap()
-        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 10))
-        try shot("4-bar-picture")
+        leaveSettings()
+        try shot("5-account-button-picture")
 
-        // A fresh start shows it too.
+        // Offline start: the remembered picture is there, a change says that it did not work.
         app.terminate()
-        launch()
+        try await rules(["all": ["drop": true]])
+        launch(keepCache: true)
         openSettings()
-        XCTAssertTrue(app.images["profile.picture"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.images["profile.picture"].waitForExistence(timeout: 30), "offline: the remembered picture")
+        app.buttons["profile.remove"].tap()
+        XCTAssertTrue(app.staticTexts["profile.error"].waitForExistence(timeout: 90), "offline: says it did not work")
+        XCTAssertTrue(app.images["profile.picture"].exists)
+        try shot("6-offline-remove-error")
 
+        try await rules([:])
         app.buttons["profile.remove"].tap()
         XCTAssertTrue(app.images["profile.initials"].waitForExistence(timeout: 30), "removed: initials again")
         let removed = try await versions()
         XCTAssertEqual(removed, 0)
-        app.tabBars.buttons["Projekte"].tap()
-        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 10))
-        try shot("5-bar-initials")
+        try shot("7-removed")
+        leaveSettings()
+        try shot("8-account-button-initials")
     }
 
     @MainActor
-    private func launch() {
+    func testLargeTextKeepsEveryControlReachable() async throws {
+        launch(textSize: "UICTContentSizeCategoryAccessibilityL")
+        openSettings()
+        choosePhoto()
+        try shot("9-large-crop")
+        let save = app.buttons["profile.crop.save"]
+        for _ in 0..<4 where !save.isHittable { app.scrollViews.firstMatch.swipeUp() }
+        XCTAssertTrue(save.isHittable, "save reachable")
+        try shot("10-large-crop-buttons")
+        save.tap()
+        XCTAssertTrue(app.images["profile.picture"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.buttons["profile.change"].isHittable)
+        XCTAssertTrue(app.buttons["profile.remove"].exists)
+        try shot("11-large-settings-picture")
+    }
+
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// The app talks to the proxy, so a test can refuse or drop single requests.
+    @MainActor
+    private func launch(keepCache: Bool = false, textSize: String? = nil) {
         app = XCUIApplication()
-        app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
+        if keepCache { app.launchEnvironment["TODO_DEBUG_KEEP_CACHE"] = "1" }
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        if let textSize { app.launchArguments += ["-UIPreferredContentSizeCategoryName", textSize] }
+        if isPad { XCUIDevice.shared.orientation = .landscapeLeft }
         app.launch()
-        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 60), "signed in")
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 90), "signed in")
     }
 
     @MainActor
@@ -87,6 +125,20 @@ final class ProfilePictureUITests: XCTestCase {
         app.buttons["accountMenu"].tap()
         app.buttons["Einstellungen"].firstMatch.tap()
         XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10))
+    }
+
+    /// Where the account button is visible: a tab root on the iPhone; on the iPad the sidebar is there all along.
+    @MainActor
+    private func leaveSettings() {
+        if !isPad { app.tabBars.buttons["Projekte"].tap() }
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 10))
+    }
+
+    private func rules(_ rules: [String: [String: Any]]) async throws {
+        var request = URLRequest(url: URL(string: proxy)!.appending(path: "__control"))
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        _ = try await URLSession.shared.data(for: request)
     }
 
     /// The system photo picker: the first photo of the library.

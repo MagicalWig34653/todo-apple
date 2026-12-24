@@ -184,11 +184,16 @@ jobs:
           export TODO_UITEST_RUNTIME TODO_UITEST_DEVICE
           xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
           export TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots"
+          ipad="$(xcrun simctl create ci-ipad 'iPad Pro 11-inch (M5)' "$TODO_UITEST_RUNTIME")"
+          xcrun simctl bootstatus "$ipad" -b
+          phone="$TODO_UITEST_DEVICE"
           status=0
-          for look in light dark; do
-            xcrun simctl ui "$TODO_UITEST_DEVICE" appearance $look
-            TEST_RUNNER_TODO_TOUR_LOOK=$look scripts/ui-tests.sh \
-              -only-testing:Todo-iOS-UITests/ProfilePictureUITests || status=1
+          for run in "$phone light" "$phone dark" "$ipad light ipad" "$ipad dark ipad"; do
+            read -r TODO_UITEST_DEVICE look pad <<<"$run"
+            xcrun simctl ui "$TODO_UITEST_DEVICE" appearance "$look"
+            only=Todo-iOS-UITests/ProfilePictureUITests
+            [ -n "$pad" ] && only="$only/testChooseCropSaveAndRemoveTheOwnPicture"
+            TEST_RUNNER_TODO_TOUR_LOOK="${pad:+$pad-}$look" scripts/ui-tests.sh "-only-testing:$only" || status=1
           done
           exit $status
       - uses: actions/upload-artifact@v4
