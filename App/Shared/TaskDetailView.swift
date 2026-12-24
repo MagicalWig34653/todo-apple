@@ -19,6 +19,8 @@ final class TaskDetailModel {
     var agentBusy = false
     var assigning = false
     var loaded = false
+    /// Attachments and agent work are known (remembered or fresh): the card can be laid out in one piece.
+    var ready = false
     /// Acceptance criteria (editable here, like the PWA); kept apart from `context` so edits show at once.
     var criteria: [TaskCriterion] = []
     var criteriaBusy = false
@@ -299,6 +301,7 @@ final class TaskDetailModel {
         async let chatLoad: Void = chat.load(app)
         await loadDetail(app, meta: meta)
         await chatLoad
+        ready = true
     }
 
     private func loadDetail(_ app: AppModel, meta: TaskMeta?) async {
@@ -327,10 +330,12 @@ final class TaskDetailModel {
             task = (app.pendingChanges > 0 ? app.tasks.first { $0.id == task.id } : nil) ?? planned.task
             planning = app.outboxSnapshot.planning[task.id] ?? planned.planning
             activity = try await a.items; attachments = try await f
+            app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
             allLabels = LabelEditing.applying(app.outboxSnapshot, to: try await al.items)
             labels = Self.applyOutbox(try await l.items, task: task.id, known: allLabels, app.outboxSnapshot)
             loaded = true
             _ = await (agent, links, pipe)
+            ready = true  // the chat below has its own loading state
             await loadStartBindings(app)
         } catch APIError.transport {
             offlineFallback(app, meta)
@@ -342,12 +347,14 @@ final class TaskDetailModel {
         guard !loaded, let old = app.rememberedClient else { return }
         if let planned = try? await old.planning(taskID: task.id) { planning = app.outboxSnapshot.planning[task.id] ?? planned.planning }
         if let items = try? await old.activity(taskID: task.id, limit: 30).items { activity = items }
-        if let files = try? await old.attachments(taskID: task.id) { attachments = files }
+        let files = try? await old.attachments(taskID: task.id)
+        if let files { attachments = files }
         if let all = try? await old.labels().items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
         if let own = try? await old.labels(taskID: task.id).items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
-        await loadSubtasks(app, client: old)
+        let known = await loadSubtasks(app, client: old)
         await loadLinks(app, client: old)
         await loadPipeline(app, client: old)
+        if files != nil, known { ready = true; app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? []) }
     }
 
     /// Live refresh: only what others change behind the user's back (activity, attachments, subtasks), and only if it
@@ -545,12 +552,14 @@ struct TaskDetailView: View {
                     // Offline there is no fresh reading: nothing to claim.
                     if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focusRequest?.focus != .chat && focused == nil }
                     if focusRequest?.focus == .chat {
+                        await untilReady()
                         try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
                         if !Task.isCancelled { withAnimation { proxy.scrollTo(Self.chatAnchor, anchor: .top) } }
                     }
                 }
                 .task(id: focused) {
                     guard let focused else { return }
+                    await untilReady()
                     try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
                     if !Task.isCancelled { withAnimation { proxy.scrollTo(AgentContextCard.anchor(focused), anchor: .top) } }
                 }
@@ -580,6 +589,14 @@ struct TaskDetailView: View {
 
     private static let chatAnchor = "card.chat"
 
+    /// The scroll targets appear with the loaded card.
+    private func untilReady() async {
+        while !model.ready, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+    }
+
+    /// Agent work sits above the short detail: showing that first and pushing it down later would jump.
+    private var awaitsAgentWork: Bool { !model.ready && (management || meta.agentState(for: model.task) != nil) }
+
     private var detail: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
@@ -591,45 +608,53 @@ struct TaskDetailView: View {
                         .cardSurface()
                         .accessibilityIdentifier("card.closed")
                 }
-                // Classic projects keep the short detail, except for a review with variants (the default for new projects is
-                // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
-                if let context = model.context, AgentContextCard.hasContent(context),
-                   management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || !context.answeredQuestions.isEmpty || focused != nil {
-                    AgentContextCard(context: context, busy: model.agentBusy,
-                                     onAnswer: { q, text in Task { await model.answer(q, with: text, app) } },
-                                     onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
-                                     onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } },
-                                     focused: focused,
-                                     taskTitle: model.task.title,
-                                     onHandOver: { await model.loadSubtasks(app) })
-                }
-                if model.pipelineDetail(management: management) != .none, let pipeline = model.pipeline {
-                    PipelineCard(pipeline: pipeline, busy: model.pipelineBusy, execution: executionState(pipeline),
-                                 startOnly: model.pipelineDetail(management: management) == .startOnly) { d, comment in
-                        Task { await model.decidePlan(d, comment: comment, app) }
+                if !awaitsAgentWork {
+                    // Classic projects keep the short detail, except for a review with variants (the default for new projects is
+                    // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
+                    if let context = model.context, AgentContextCard.hasContent(context),
+                       management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || !context.answeredQuestions.isEmpty || focused != nil {
+                        AgentContextCard(context: context, busy: model.agentBusy,
+                                         onAnswer: { q, text in Task { await model.answer(q, with: text, app) } },
+                                         onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
+                                         onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } },
+                                         focused: focused,
+                                         taskTitle: model.task.title,
+                                         onHandOver: { await model.loadSubtasks(app) })
                     }
+                    if model.pipelineDetail(management: management) != .none, let pipeline = model.pipeline {
+                        PipelineCard(pipeline: pipeline, busy: model.pipelineBusy, execution: executionState(pipeline),
+                                     startOnly: model.pipelineDetail(management: management) == .startOnly) { d, comment in
+                            Task { await model.decidePlan(d, comment: comment, app) }
+                        }
+                    }
+                    // Classic projects keep the short to-do detail; criteria still show once a card has some.
+                    if model.loaded, management || !model.criteria.isEmpty {
+                        CriteriaCard(criteria: model.criteria, busy: model.criteriaBusy,
+                                     onAdd: { text in Task { await model.addCriterion(text, app) } },
+                                     onToggle: { c in Task { await model.updateCriterion(c, completed: !c.completed, app) } },
+                                     onEdit: { c, text in Task { await model.updateCriterion(c, text: text, app) } },
+                                     onDelete: { c in Task { await model.deleteCriterion(c, app) } })
+                    }
+                    if management, !model.dependencies.isEmpty || model.milestone != nil {
+                        PlanningLinksCard(dependencies: model.dependencies, milestone: model.milestone) { t in app.path = [app.tasks.first { $0.id == t.id } ?? t] }
+                    }
+                    propertiesCard
+                    subtasksCard
                 }
-                // Classic projects keep the short to-do detail; criteria still show once a card has some.
-                if model.loaded, management || !model.criteria.isEmpty {
-                    CriteriaCard(criteria: model.criteria, busy: model.criteriaBusy,
-                                 onAdd: { text in Task { await model.addCriterion(text, app) } },
-                                 onToggle: { c in Task { await model.updateCriterion(c, completed: !c.completed, app) } },
-                                 onEdit: { c, text in Task { await model.updateCriterion(c, text: text, app) } },
-                                 onDelete: { c in Task { await model.deleteCriterion(c, app) } })
+                if model.ready {
+                    AttachmentsSection(taskID: model.task.id, attachments: $model.attachments, named: model.context?.review?.namedAttachmentIDs ?? [])
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .cardSurface()
+                    ConversationView(model: model.chat, title: "chat.title.task")
+                        .padding(Space.m)
+                        .cardSurface()
+                        .id(Self.chatAnchor)
+                    activityCard
+                } else {
+                    SkeletonRows(count: 4)
+                        .cardSurface()
+                        .accessibilityIdentifier("card.loading")
                 }
-                if management, !model.dependencies.isEmpty || model.milestone != nil {
-                    PlanningLinksCard(dependencies: model.dependencies, milestone: model.milestone) { t in app.path = [app.tasks.first { $0.id == t.id } ?? t] }
-                }
-                propertiesCard
-                subtasksCard
-                AttachmentsSection(taskID: model.task.id, attachments: $model.attachments, named: model.context?.review?.namedAttachmentIDs ?? [])
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .cardSurface()
-                ConversationView(model: model.chat, title: "chat.title.task")
-                    .padding(Space.m)
-                    .cardSurface()
-                    .id(Self.chatAnchor)
-                activityCard
             }
             .padding(.top, Space.s).padding(.bottom, Space.xxl)
             .pageMargins()

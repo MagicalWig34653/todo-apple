@@ -14,7 +14,7 @@ final class InstantUITests: XCTestCase {
             throw XCTSkip("needs TODO_UITEST_LOAD=1 (run through scripts/ui-tests.sh)")
         }
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
-        self.token = token; self.proxy = proxy; out = env["TODO_TOUR_OUT"]
+        self.token = token; self.proxy = proxy; out = env["TODO_TOUR_OUT"].flatMap { $0.isEmpty ? nil : $0 }
         try control([:])
     }
 
@@ -71,7 +71,7 @@ final class InstantUITests: XCTestCase {
                 let again = time(page)
                 page.leave()
                 lines.append(String(format: "delay %.1f s | %@ | first %.1f s | again %.1f s", delay, page.name, first, again))
-                if let out { try lines.joined(separator: "\n").write(toFile: out + "/timings.txt", atomically: true, encoding: .utf8) }
+                try record(lines, "timings.txt")
                 XCTAssertLessThan(again, 1.8, "\(page.name) again, at \(delay) s delay")
             }
             app.terminate()
@@ -99,22 +99,27 @@ final class InstantUITests: XCTestCase {
                     let start = Date()
                     card.tap()
                     let header = app.staticTexts["Anhänge"].firstMatch
-                    while !header.exists, Date().timeIntervalSince(start) < 60 {}
-                    let file = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Bild 00")).firstMatch
+                    let skeleton = app.descendants(matching: .any)["card.loading"].firstMatch
+                    // Content stands when the placeholder is gone and the section is there, not merely its title.
+                    while skeleton.exists || !header.exists, Date().timeIntervalSince(start) < 60 {}
                     let opened = Date().timeIntervalSince(start)
-                    // Rows are built as they come on screen, so scroll there (test tool time, not counted below).
+                    XCTAssertTrue(header.exists && !skeleton.exists, "\(name): content")
+                    let file = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Bild 00")).firstMatch
+                    // Rows are built as they come on screen, so scroll there; the scrolling counts into the picture time.
                     reveal(file)
                     XCTAssertTrue(file.exists && file.isHittable, "\(name): the first picture row")
-                    let onScreen = Date()
-                    while !showsPicture(), Date().timeIntervalSince(onScreen) < 40 {}
-                    let shownAfter = Date().timeIntervalSince(onScreen)
-                    let shown = showsPicture()
+                    app.swipeUp(velocity: .slow)  // a screen full of rows, not only the first one
+                    // All pictures on screen: wait until no more magenta appears for longer than one more download takes.
+                    var most = 0, completeAfter = 0.0, lastRise = Date()
+                    while Date().timeIntervalSince(lastRise) < 2 * delay + 2, Date().timeIntervalSince(start) < 90 {
+                        let hits = magentaPixels()
+                        if hits > most + 100 { most = hits; lastRise = Date(); completeAfter = lastRise.timeIntervalSince(start) }
+                    }
+                    XCTAssertGreaterThan(most, 300, "\(name): pictures")
                     shot("files-\(title)-\(visit)-\(Int(delay * 10))")
-                    Thread.sleep(forTimeInterval: 2 * delay + 1)
-                    lines.append(String(format: "delay %.1f s | %@ | %@ | card with attachments section %.1f s | picture after its row is on screen %@ | previews fetched %d",
-                                        delay, name, visit, opened, shown ? String(format: "%.1f s", shownAfter) : "none in 40 s",
-                                        try previewsFetched()))
-                    if let out { try lines.joined(separator: "\n").write(toFile: out + "/timings-files.txt", atomically: true, encoding: .utf8) }
+                    lines.append(String(format: "delay %.1f s | %@ | %@ | tap to content %.1f s | tap to all pictures on screen %.1f s (with scrolling) | previews fetched %d",
+                                        delay, name, visit, opened, completeAfter, try previewsFetched()))
+                    try record(lines, "timings-files.txt")
                     if visit == "first" { back() }
                 }
                 app.terminate()
@@ -124,17 +129,17 @@ final class InstantUITests: XCTestCase {
     }
 
     /// The seeded pictures are magenta noise: more of it than a few stray pixels means a thumbnail is on screen.
-    private func showsPicture() -> Bool {
-        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return false }
+    private func magentaPixels() -> Int {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return 0 }
         let width = 300, height = 650
         var pixels = [UInt8](repeating: 0, count: width * height * 4)
         guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
                                       space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-        else { return false }
+        else { return 0 }
         context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
         var hits = 0
         for i in stride(from: 0, to: pixels.count, by: 4) where pixels[i] > 190 && pixels[i + 1] < 70 && pixels[i + 2] > 190 { hits += 1 }
-        return hits > 300
+        return hits
     }
 
     /// Picture downloads since the last rule change.
@@ -177,11 +182,20 @@ final class InstantUITests: XCTestCase {
         return !frame.isEmpty && window.insetBy(dx: 0, dy: 60).contains(CGPoint(x: frame.midX, y: frame.midY)) && element.isHittable
     }
 
+    /// Scrolls until the element's frame is well inside the window, without asking whether it is hittable.
+    private func bringIntoView(_ element: XCUIElement) {
+        let visible = { element.exists && self.app.windows.firstMatch.frame.insetBy(dx: 0, dy: 110).contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+        _ = element.waitForExistence(timeout: 3)
+        for _ in 0..<12 where !visible() { app.swipeUp() }
+        for _ in 0..<24 where !visible() { app.swipeDown() }
+    }
+
     private var pages: [Page] {
         // The tab bar shrinks while scrolling down; a swipe back brings all tabs.
         let tab = { (name: String) in
             let button = self.app.tabBars.buttons[name]
-            for _ in 0..<12 where !button.exists { self.app.swipeDown() }
+            for _ in 0..<24 where !button.exists { self.app.swipeDown() }
+            _ = button.waitForExistence(timeout: 10)
             button.tap()
         }
         let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Lastprojekt 01")).firstMatch
@@ -189,13 +203,6 @@ final class InstantUITests: XCTestCase {
         let now = app.buttons["moreViews.now"]
         let overview = app.buttons["moreViews.overview"]
         return [
-            Page(name: "Steuerzentrale", approach: { self.reveal(overview) }, open: { overview.tap() },
-                 marker: containing("Lastfrage"), leave: { self.back() }),
-            Page(name: "Jetzt", approach: {
-                let jump = self.app.buttons["moreViews.jump"]
-                if jump.exists { jump.tap() }
-                self.reveal(now)
-            }, open: { now.tap() }, marker: containing("Lastprojekt"), leave: { self.back() }),
             Page(name: "Projekt", approach: { tab("Projekte"); self.reveal(project) }, open: { project.tap() },
                  marker: card, leave: { self.back(); tab("Für dich") }),
             Page(name: "Karte", approach: {
@@ -204,6 +211,13 @@ final class InstantUITests: XCTestCase {
                 project.tap()
                 XCTAssertTrue(card.waitForExistence(timeout: 60))
             }, open: { card.tap() }, marker: containing("Lastfrage 01"), leave: { self.back(); self.back(); tab("Für dich") }),
+            Page(name: "Steuerzentrale", approach: { self.reveal(overview) }, open: { overview.tap() },
+                 marker: containing("Lastfrage"), leave: { self.back() }),
+            Page(name: "Jetzt", approach: {
+                let jump = self.app.buttons["moreViews.jump"]
+                if jump.exists { jump.tap() }
+                self.bringIntoView(now)
+            }, open: { now.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }, marker: containing("Lastprojekt"), leave: { self.back() }),
         ]
     }
 
@@ -256,6 +270,15 @@ final class InstantUITests: XCTestCase {
         attachment.name = name; attachment.lifetime = .keepAlways
         add(attachment)
         if let out { try? picture.pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png")) }
+    }
+
+    /// The timings so far: in the result bundle, and next to the pictures when a folder is given.
+    private func record(_ lines: [String], _ name: String) throws {
+        let text = lines.joined(separator: "\n")
+        let attachment = XCTAttachment(string: text)
+        attachment.name = name; attachment.lifetime = .keepAlways
+        add(attachment)
+        if let out { try text.write(toFile: out + "/" + name, atomically: true, encoding: .utf8) }
     }
 
     private func control(_ rules: [String: Any]) throws {
