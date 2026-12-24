@@ -19,7 +19,9 @@ jobs:
       matrix:
         include:
           - group: for-you
-            only: PhoneForYouUITests GeruestUITests TabSwitchUITests ChatForYouUITests PhoneEntryUITests PushNavigationUITests
+            only: PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests
+          - group: chat
+            only: ''
           - group: main
             only: TodoUITests
           - group: pairs
@@ -85,6 +87,14 @@ jobs:
             TODO_ASSIGN_OUT="$RUNNER_TEMP/out" scripts/ui-tests-assignments.sh
           elif [[ "$GROUP" == accounts ]]; then
             TODO_ACCOUNTS_OUT="$RUNNER_TEMP/out" TODO_ACCOUNTS_LOOKS=hell scripts/ui-tests-accounts.sh
+          elif [[ "$GROUP" == chat ]]; then
+            # Each of these tests reads or deletes the conversations, so each one gets its own seed.
+            status=0
+            for t in testLight testDark testLargeText testProjectGone; do
+              TODO_UITEST_SEEDS=FORYOU TODO_TOUR_OUT="$RUNNER_TEMP/out" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" \
+                scripts/ui-tests.sh "-only-testing:Todo-iOS-UITests/ChatForYouUITests/$t" || status=1
+            done
+            exit $status
           else
             args=(); for c in $ONLY; do args+=("-only-testing:Todo-iOS-UITests/$c"); done
             TODO_UITEST_SEEDS="FEED STATE BOARD W3 CHAT" TODO_TOUR_OUT="$RUNNER_TEMP/out" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" scripts/ui-tests.sh "${args[@]}"
