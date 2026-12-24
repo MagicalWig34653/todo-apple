@@ -65,7 +65,7 @@ for look in ${TODO_ASSIGN_LOOKS:-hell dunkel}; do
     TEST_RUNNER_TODO_ASSIGN_JSON="$(cat "$scratch/seed-$look.json")" TEST_RUNNER_TODO_TOUR_OUT="$(cd "$out/bilder" && pwd)" \
     TEST_RUNNER_TODO_PROOF_LOOK="$look" \
     xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -derivedDataPath "${TODO_ASSIGN_DD:-$scratch/dd}" \
-    -collect-test-diagnostics never "${only[@]}" "$@" \
+    -collect-test-diagnostics never -testLanguage de -testRegion DE "${only[@]}" "$@" \
     >"$out/tests/ui-assign-$look.log" 2>&1
   code=$?
   set -e

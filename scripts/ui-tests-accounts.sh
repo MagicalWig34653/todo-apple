@@ -73,7 +73,7 @@ for look in ${TODO_ACCOUNTS_LOOKS:-hell dunkel}; do
     TEST_RUNNER_TODO_ACCOUNTS_SECOND="$second" TEST_RUNNER_TODO_ACCOUNTS_JSON="$(cat "$scratch/accounts-$look.json")" \
     TEST_RUNNER_TODO_TOUR_OUT="$(cd "$out/bilder" && pwd)" TEST_RUNNER_TODO_PROOF_LOOK="$look" \
     xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -derivedDataPath "${TODO_ACCOUNTS_DD:-$scratch/dd}" \
-    -collect-test-diagnostics never CODE_SIGN_IDENTITY=- -only-testing:Todo-iOS-UITests/AccountSwitchUITests "$@" \
+    -collect-test-diagnostics never -testLanguage de -testRegion DE CODE_SIGN_IDENTITY=- -only-testing:Todo-iOS-UITests/AccountSwitchUITests "$@" \
     >"$out/tests/ui-accounts-$look.log" 2>&1
   code=$?
   set -e

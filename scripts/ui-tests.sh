@@ -142,7 +142,7 @@ set +e
 TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TEST_RUNNER_TODO_UITEST_HELPER="http://127.0.0.1:$helper_port" \
   TEST_RUNNER_TODO_UITEST_DELAY_PROXY="http://127.0.0.1:$proxy_port" \
   TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
-  xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never \
+  xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never -testLanguage de -testRegion DE \
   -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e

@@ -39,11 +39,12 @@ final class AssignmentUITests: XCTestCase {
         XCTAssertFalse(element(app, "forMe.item.\(id("annaReview"))").exists, "nothing of somebody else")
         // The unassigned question is under "Ganzes Team" (card 59C7CAC4: the two segments of the PWA), not under "Nur an mich".
         if app.buttons["Ganzes Team"].exists {
-            XCTAssertFalse(app.staticTexts["Soll der Teich tief werden?"].exists, "only own entries in this segment")
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soll der Teich tief werden?'")).firstMatch.exists, "only own entries in this segment")
             for _ in 0..<8 where !app.buttons["Ganzes Team"].isHittable { app.swipeDown() }
             app.buttons["Ganzes Team"].tap()
         }
-        let unassigned = app.staticTexts["Soll der Teich tief werden?"].firstMatch
+        // The text of a card is part of its button, not a text of its own.
+        let unassigned = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soll der Teich tief werden?'")).firstMatch
         scroll(app, to: unassigned)
         // A "Braucht dich" card is one button with kind and text in its label.
         func cardsBelow(_ text: String) -> Int {
