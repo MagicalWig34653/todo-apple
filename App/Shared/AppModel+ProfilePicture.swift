@@ -4,15 +4,20 @@ import TodoCore
 
 /// The signed-in person's profile picture (B05C5E03).
 extension AppModel {
-    /// Shows the remembered picture at once, then what the server has now. Offline the remembered one stays.
-    func loadProfilePicture() async {
+    /// Asks the server for the current picture; offline the shown one stays. `fromCache` (app start) first shows what
+    /// was remembered, never after a change: the remembered version list may still be the one from before it.
+    func loadProfilePicture(fromCache: Bool = false) async {
         #if os(iOS)
         guard let client, let id = user?.id else { return }
         profilePictureTurn += 1
         let turn = profilePictureTurn
-        if profilePicture == nil, let remembered = try? await Self.picture(of: id, client.remembered), turn == profilePictureTurn {
-            profilePicturesAvailable = true
-            profilePicture = remembered
+        if fromCache {
+            do {
+                let remembered = try await Self.picture(of: id, client.remembered)
+                guard turn == profilePictureTurn else { return }
+                profilePicturesAvailable = true
+                profilePicture = remembered
+            } catch {}  // nothing remembered yet
         }
         do {
             let fresh = try await Self.picture(of: id, client)

@@ -409,11 +409,12 @@ final class AppModel {
             PushCoordinator.shared.forgetNotifications()
         }
         UserDefaults.standard.set(identity, forKey: Self.lastAccountKey)
+        if user?.id != account.id { profilePictureTurn += 1; profilePicture = nil; profilePicturesAvailable = false }
         user = account
         cachedUser = account
         openCache(for: account)
         phase = .signedIn
-        Task { await loadProfilePicture() }
+        Task { await loadProfilePicture(fromCache: true) }
         await beginSync()
     }
 
