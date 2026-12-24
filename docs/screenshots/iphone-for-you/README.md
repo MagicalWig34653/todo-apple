@@ -6,16 +6,15 @@ Vorlage: `todo` origin/main `a1181bbd`. Bilder: links Web-App (Handy-Ansicht, 40
 
 ## Abweichungen (von Lino noch nicht freigegeben, außer der ersten)
 
-1. Untere Leiste samt Sprechtaste ist Apples (von Lino so gewollt).
+1. Untere Leiste samt Sprechtaste ist Apples (von Lino so gewollt). Seiten enden darüber an einer deckenden Kante.
 2. Kein Reiter „Übersicht“ (Teil 2).
-3. Datum „31. Dez. 2026, 6:47“ statt „31.12.2026, 05:59“.
-4. Symbole aus SF Symbols statt aus der Web-App (z. B. der Assistent-Stern).
+3. Datum „31. Dez. 2026, 6:47“ statt „31.12.2026, 06:47“.
+4. Symbole aus SF Symbols statt aus der Web-App (Assistent-Stern, Plus und andere, etwas anderer Strich).
 5. Oben die iOS-Statuszeile; der Kopf beginnt darunter.
 6. „Weitere Ansichten“: Jetzt, Überblick, Aktivität, Brain. Die Web-App zeigt dort auch Pipeline und Kosteneffizienz, aber keinen Überblick.
-7. Eigene Karte abhaken: lange drücken.
+7. Eigene Karte abhaken: zusätzlich lange drücken (die Web-App hat auf der Karte nichts zum Abhaken).
 8. Die Sprechtaste-Leiste zeigt ihren App-Text („Noch nicht eingerichtet …“) statt der Tagesstriche.
-
-Nur das erste Bildschirmbild ist als Paar verglichen; der Rest der Seite ist nicht Seite an Seite geprüft.
+9. Dateien einer eigenen Abnahme stehen als Bild auf der Karte; Antippen öffnet die Karte (Web-App: Betrachter, ab drei Dateien Kacheln).
 
 ## Inventar iPhone „Für dich“: vorher → nachher
 
@@ -25,7 +24,10 @@ Nur das erste Bildschirmbild ist als Paar verglichen; der Rest der Seite ist nic
 | Wartende Deploys | Abschnitt | Abschnitt |
 | Lösch- und Assistent-Bestätigungen, Rollenanfragen | Abschnitte | unter „Braucht dich“ |
 | Eigene Rückfragen, Abnahmen, Karten, Zuständigkeit ändern | „Für mich“ | „Nur an mich“ |
-| Alles im Team (Rückfrage, Review, blockiert, fällig) | „Braucht dich“ | „Ganzes Team“ |
+| Alles im Team (Rückfrage, Review, blockiert, fällig, wartender Plan) | „Braucht dich“ | „Ganzes Team“ |
+| Eigene Antwort auf eine Frage mit Auswahl | nur auf der Karte | Feld auf der Seite |
+| Zugriffsanfrage einer Verbindung | fehlte | unter „Braucht dich“ (wie Web-App) |
+| Zahl am Reiter „Aufgaben“ | ja | nein (wie Web-App); die Tagesanzeige über der Leiste zählt weiter |
 | Neue Nachrichten | Abschnitt | Abschnitt |
 | Neuigkeiten mit Bildern, Nachladen | Abschnitt | Abschnitt |
 | Weitere Ansichten (Jetzt, Überblick, Aktivität, Brain) | unten, mit Sprungzeile oben | über „Neuigkeiten“ |
