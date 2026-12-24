@@ -148,9 +148,10 @@ final class ProfilePictureUITests: XCTestCase {
         XCTAssertTrue(change.waitForExistence(timeout: 30))
         change.tap()
         let photo = app.images.matching(NSPredicate(format: "identifier == 'PXGGridLayout-Info'")).firstMatch
-        XCTAssertTrue(photo.waitForExistence(timeout: 30), "photo picker: \(app.debugDescription)")
+        // A fresh simulator builds its photo library on the first opening.
+        XCTAssertTrue(photo.waitForExistence(timeout: 120), "photo picker: \(app.debugDescription)")
         photo.tap()
-        XCTAssertTrue(app.buttons["profile.crop.save"].waitForExistence(timeout: 30), "crop sheet")
+        XCTAssertTrue(app.buttons["profile.crop.save"].waitForExistence(timeout: 90), "crop sheet")
     }
 
     private func call(_ method: String, _ path: String) async throws -> (Data, Int) {

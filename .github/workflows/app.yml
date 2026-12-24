@@ -160,7 +160,7 @@ jobs:
     name: Profile picture on the iPhone simulator
     if: github.event_name != 'workflow_dispatch'
     runs-on: xcode-27
-    timeout-minutes: 75
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4

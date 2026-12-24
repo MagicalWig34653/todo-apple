@@ -82,26 +82,32 @@ struct ProfileSection: View {
     }
 
     private var actions: some View {
-        AdaptiveStack(spacing: Space.s) {
-            PhotosPicker(selection: $picked, matching: .images) { Text("profile.picture.change") }
-                .accessibilityIdentifier("profile.change")
-            if model.profilePicture != nil {
-                Button("profile.picture.remove") {
-                    errorKey = nil
-                    Task {
-                        busy = true
-                        defer { busy = false }
-                        do { try await model.removeProfilePicture() } catch { errorKey = "profile.picture.error.remove" }
-                    }
-                }
-                .accessibilityIdentifier("profile.remove")
-            }
-            if busy { ProgressView() }
+        // Side by side as designed; one below the other where the words would be cut off.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.s) { buttons }
+            VStack(alignment: .leading, spacing: Space.s) { buttons }
         }
         // Each button on its own: a plain List row would trigger all of them with one tap.
-        .buttonStyle(.bordered)
-        .controlSize(.large)
+        .buttonStyle(.deviceKey)
+        .font(.subheadline)
         .disabled(busy)
+    }
+
+    @ViewBuilder private var buttons: some View {
+        PhotosPicker(selection: $picked, matching: .images) { Text("profile.picture.change").lineLimit(1) }
+            .accessibilityIdentifier("profile.change")
+        if model.profilePicture != nil {
+            Button {
+                errorKey = nil
+                Task {
+                    busy = true
+                    defer { busy = false }
+                    do { try await model.removeProfilePicture() } catch { errorKey = "profile.picture.error.remove" }
+                }
+            } label: { Text("profile.picture.remove").lineLimit(1) }
+            .accessibilityIdentifier("profile.remove")
+        }
+        if busy { ProgressView() }
     }
 }
 
@@ -142,12 +148,11 @@ struct ProfileCropSheet: View {
                     }
                     AdaptiveStack(spacing: Space.s) {
                         Button("profile.crop.save") { save() }
-                            .buttonStyle(.borderedProminent).accessibilityIdentifier("profile.crop.save")
+                            .buttonStyle(.primaryKey).accessibilityIdentifier("profile.crop.save")
                         Button("cancel") { dismiss() }
-                            .buttonStyle(.bordered).accessibilityIdentifier("profile.crop.cancel")
+                            .buttonStyle(.deviceKey).accessibilityIdentifier("profile.crop.cancel")
                         if saving { ProgressView() }
                     }
-                    .controlSize(.large)
                     .disabled(saving)
                 }
                 .padding(Space.page)
