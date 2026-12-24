@@ -22,7 +22,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
 - Geprüft auf `b18e06f`: TodoCore 947/0 (52 übersprungen), CI „Runner“ grün; iPhone-Simulator nur `testDeletedMilestoneIsNamedAndCanBeRemoved` bis zum Bild (`docs/screenshots/ueberblick-filter-5b836055/merge-b18e06f-iphone-hell-meilenstein-weg.png`).
-- Nicht geprüft: die übrigen `OverviewFilterUITests` (Simulator hing nach dem ersten Test, Lauf abgebrochen) und `OverviewFilterStatesMacTests` (Test-Runner hing beim Start; DerivedData auf der externen SSD, siehe B381F508). Nächster Schritt: beide auf ruhiger Maschine nachholen.
+- Damals offen (übrige `OverviewFilterUITests`, `OverviewFilterStatesMacTests`): inzwischen auf GitHub-Macs grün (Workflow „App“, Lauf 51565033100 auf `main` `a0b9ef6`, enthält `3c0af0e`).
 
 ## 24.12.2026 – Agenten-Büro: E2E auf GitHub-Macs, Bild der wartenden Figur (`7BBD6482`, f-916ef955)
 
