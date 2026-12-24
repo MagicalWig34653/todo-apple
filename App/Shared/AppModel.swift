@@ -569,17 +569,17 @@ final class AppModel {
         syncLoop?.cancel()
         initialDataLoaded = false
         Task { await pushSync() }
+        let generation = sessionGeneration
         guard let client, let user, let path = storePath(for: user),
             let store = try? SQLiteSyncStore(path: path), let engine = try? SyncEngine(client: client, store: store)
         else {
             usesREST = true; loadPrefsCache(); await showRemembered()
-            guard user.id == self.user?.id else { return }
+            guard generation == sessionGeneration else { return }
             phase = .signedIn
             await reloadREST()
             initialDataLoaded = true; openPendingPushLink()
             await refreshServerState(); return
         }
-        let generation = sessionGeneration
         self.engine = engine
         metaCacheURL = URL(fileURLWithPath: path + ".meta.json")
         outbox = PlanningOutbox(store: FileOutboxStore(url: URL(fileURLWithPath: path + ".outbox.json")))
