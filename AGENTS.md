@@ -33,6 +33,8 @@ Vor Übergabe, Kontextwechsel oder Sessionende einen konsistenten Checkpoint sch
 
 ## Umsetzung und Abnahme
 
+**CI und macOS-Warteschlange:** Ein PR bleibt Entwurf, solange noch daran gebaut wird; dann belegt er nur Macs für die betroffenen Bereiche (`scripts/ci-areas.py`). Erst „Ready for review“ fährt alle Simulator-Jobs; davor wird nicht gemergt. Die iOS-UI-Suite läuft nur auf Wunsch: Push auf `ci/ios-ui/**` (betroffene Bereiche) oder manuell (alles). Neue Feature-Dateien dürfen in `ci-areas.py` eine eigene Regel bekommen; ohne Regel läuft alles.
+
 Zuerst ausführbaren vertikalen Schnitt herstellen. Relevante Änderungen mit passenden Tests prüfen; unnötige Tests und unbelegte Erfolgsaussagen vermeiden. Bei Backendänderungen Linux/MariaDB und bei nativen Änderungen betroffene Apple-Targets berücksichtigen. Fehlende Geräte-/Infrastrukturprüfungen offen nennen.
 
 Vor Übergabe festhalten: Ziel, tatsächliche Änderungen, Branch/Commit, Vertrags-/Migrationsfolgen, ausgeführte Prüfungen, offene Fehler, laufende Jobs und nächster Schritt. Status und Arbeitsplan im selben Arbeitsschritt aktualisieren. Wesentliche Architekturänderungen als ADR begründen.
