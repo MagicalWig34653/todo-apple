@@ -40,17 +40,28 @@ jobs:
         with:
           repository: MagicalWig34653/todo
           path: backend
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: backend-cache
         with:
           path: backend/.build
           key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
       - name: Build the backend
         run: swift build --package-path backend --product App
+      # Saved right away, so a red UI test does not cost the next run the backend build again.
+      - uses: actions/cache/save@v4
+        if: steps.backend-cache.outputs.cache-hit != 'true'
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
       - name: Tools
         run: brew install xcodegen
       - name: UI tests
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
+          # The newest iOS runtime installed on this image; the script's default names the one of the local Mac.
+          xcrun simctl list runtimes ios
+          TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"]][-1]["identifier"])')"
+          export TODO_UITEST_RUNTIME
           TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots" \
             scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/OverviewFilterUITests
       - uses: actions/upload-artifact@v4
