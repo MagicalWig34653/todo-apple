@@ -89,11 +89,14 @@ jobs:
           TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots" \
             scripts/ui-tests.sh "${args[@]}"
       - uses: actions/upload-artifact@v4
-        if: always()
+        # Pictures of a red run, or of a manual run that asks for them.
+        if: failure() || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         with:
           name: overview-filter-pictures-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
+          retention-days: 3
 
   pictures:
     name: Review pictures (${{ matrix.device }}, ${{ matrix.look }})
@@ -140,11 +143,14 @@ jobs:
             TEST_RUNNER_TODO_TOUR_LOOK=${{ matrix.look }} \
             scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/OverviewFilterUITests/testFilterCombineResetAndSaveOnALargeProject
       - uses: actions/upload-artifact@v4
-        if: always()
+        # Pictures of a red run, or of a manual run that asks for them.
+        if: failure() || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         with:
           name: review-pictures-${{ strategy.job-index }}
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
+          retention-days: 3
 
   mac-states:
     name: Overview filter states on the Mac
@@ -162,8 +168,11 @@ jobs:
             -destination 'platform=macOS' -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO \
             -only-testing:Todo-macOS-Tests/OverviewFilterStatesMacTests
       - uses: actions/upload-artifact@v4
-        if: always()
+        # Pictures of a red run, or of a manual run that asks for them.
+        if: failure() || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         with:
           name: overview-filter-mac-pictures
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
+          retention-days: 3

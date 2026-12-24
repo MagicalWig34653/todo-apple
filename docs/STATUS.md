@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Pflege-Runde (f-634285f9)
+
+- Fundliste und Kartentexte: `docs/pflege/2026-12-24.md` (3 Aufräumkarten, 3 aus Nutzersicht, 1 Idee). Auf dem Board noch nicht angelegt (Todolino nicht angemeldet).
+- CI-Bilder nur noch bei rotem Lauf oder manuellem Start, 3 Tage. Kein App-Code geändert.
+
 ## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
 
 - Karte: bis Anhänge, Verlauf und Aktivität da sind, stehen Platzhalter statt leerer Abschnitte. Bekanntes Konto öffnet beim Start sofort, ohne auf den Server zu warten. „Für dich“ und „Überblick“ zeigen beim Laden keine Nullen mehr. Begonnene Vorschaubild-Downloads laufen zu Ende, die ersten zwölf werden vorab geholt.

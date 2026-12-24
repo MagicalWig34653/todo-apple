@@ -52,8 +52,11 @@ jobs:
           ls "$RUNNER_TEMP/shots"
           test -f "$RUNNER_TEMP/shots/echt-wartet-hell.png" -a -f "$RUNNER_TEMP/shots/echt-wartet-dunkel.png"
       - uses: actions/upload-artifact@v4
-        if: always()
+        # Pictures of a red run, or of a manual run that asks for them.
+        if: failure() || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
         with:
           name: office-mac-pictures
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
+          retention-days: 3
