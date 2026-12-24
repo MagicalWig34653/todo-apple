@@ -43,11 +43,24 @@ final class PhoneForYouUITests: XCTestCase {
                 app.buttons["Ganzes Team"].tap()
             }
             try await Task.sleep(for: .seconds(3))
-            for page in 1...5 {
-                shoot("app-\(dark ? "dark" : "light")-\(page)")
+            let look = dark ? "dark" : "light"
+            for page in 1...8 {
+                shoot("app-\(look)-\(page)")
                 app.swipeUp(velocity: .slow)
                 try await Task.sleep(for: .seconds(1))
             }
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
+            app.buttons["Nur an mich"].tap()
+            try await Task.sleep(for: .seconds(3))
+            for page in 1...5 {
+                shoot("app-\(look)-mine-\(page)")
+                app.swipeUp(velocity: .slow)
+                try await Task.sleep(for: .seconds(1))
+            }
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["Ganzes Team"].waitForExistence(timeout: 30))
+            app.buttons["Ganzes Team"].tap()
         }
         try await appearance("light")
         let more = app.buttons["moreViews.now"]
@@ -100,6 +113,35 @@ final class PhoneForYouUITests: XCTestCase {
         app.buttons["question.send"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Startseite zuerst auf Mobil"))
             .element(boundBy: 0).waitForNonExistence(timeout: 20), "the answered question leaves the list")
+    }
+
+    /// Loading, failed and empty, each told in the page's own words (finding B9). The answers come from the proxy.
+    func testLoadingFailedAndEmptyStates() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let proxy = try XCTUnwrap(env["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        try await appearance("light")
+        func rules(_ rules: [String: Any]) async throws {
+            var request = URLRequest(url: try XCTUnwrap(URL(string: "\(proxy)/__control")))
+            request.httpMethod = "POST"
+            request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+            _ = try await URLSession.shared.data(for: request)
+        }
+        func state(_ name: String, _ marker: String, _ set: [String: Any]) async throws {
+            try await rules(set)
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.descendants(matching: .any)[marker].firstMatch.waitForExistence(timeout: 30), name)
+            shoot("app-state-\(name)")
+        }
+        let day = "2026-12-24T08:00:00Z"
+        try await state("loading", "forMe.loading", ["feed": ["delay": 20], "for-me": ["delay": 20]])
+        try await state("failed", "forMe.retry", ["feed": ["status": 500], "for-me": ["status": 500]])
+        try await state("empty", "forMe.empty", [
+            "feed": ["body": ["generatedAt": day, "mode": "all", "needsYou": [Any](), "needsYouTotal": 0, "posts": [Any]()]],
+            "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],
+            "chat-unread": ["body": ["total": 0, "projects": [Any](), "forYou": [Any]()]],
+        ])
+        try await rules([:])
     }
 
     private func assertNothingOffTheSides(_ where_: String) throws {

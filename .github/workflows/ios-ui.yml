@@ -22,6 +22,9 @@ jobs:
             only: PhoneForYouUITests GeruestUITests TabSwitchUITests ChatForYouUITests PhoneEntryUITests PushNavigationUITests
           - group: main
             only: TodoUITests
+          - group: pairs
+            only: PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp
+            web: '1'
           - group: speed
             only: InstantUITests
             load: '1'
@@ -49,17 +52,30 @@ jobs:
       - name: Backend
         working-directory: server
         run: swift build --product App
+      # The web app's phone view beside the iPhone pictures, from the same backend and data.
+      - name: Web app
+        if: matrix.web == '1'
+        working-directory: server/web
+        run: |
+          npm ci
+          npm run build
+          npx playwright install chromium
       - name: UI tests
         env:
           GROUP: ${{ matrix.group }}
           ONLY: ${{ matrix.only }}
           # InstantUITests measure with a large account (30 projects, 600 cards) and are skipped without it.
           TODO_UITEST_LOAD: ${{ matrix.load }}
+          WEB: ${{ matrix.web }}
         run: |
           export TODO_BACKEND_BIN="$PWD/server/.build/debug/App"
           # The image ships several iOS runtimes; 27.2 is the newest one with an iPhone 18 Pro.
           export TODO_UITEST_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2 TODO_UITEST_TYPE="iPhone 18 Pro"
           mkdir -p "$RUNNER_TEMP/out"
+          if [[ "$WEB" == 1 ]]; then
+            export WEB_ROOT="$PWD/server/web/build" PLAYWRIGHT_DIR="$PWD/server/web" OUT="$RUNNER_TEMP/out"
+            export TODO_UITEST_POST_CMD="node scripts/pwa-foryou-shots.mjs"
+          fi
           # A simulator that is still booting makes the test runner fail to initialize, so boot it first.
           if [[ "$GROUP" != assignments && "$GROUP" != accounts ]]; then
             export TODO_UITEST_DEVICE="$(xcrun simctl create ci "$TODO_UITEST_TYPE" "$TODO_UITEST_RUNTIME")"
