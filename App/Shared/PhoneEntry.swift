@@ -162,7 +162,32 @@ struct PhoneEntryButton: View {
             .task { if entry.account == nil { await entry.load(app) } }
     }
 
+    @Environment(\.pwaLook) private var pwa
+
     @ViewBuilder private var content: some View {
+        if pwa, look == .card { pwaCard } else { standard }
+    }
+
+    /// The web app's card button: outlined, and absent while a conversation is not possible.
+    @ViewBuilder private var pwaCard: some View {
+        if entry.account != nil, !blocked {
+            Button { entry.open(app, focus: focus) } label: {
+                Label(title, systemImage: "phone")
+                    .font(PWA.font(14, .medium, relativeTo: .subheadline)).foregroundStyle(Color.brandText)
+                    .padding(.horizontal, 12).frame(minHeight: 44)
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.brandText.opacity(0.7), lineWidth: 1))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("phone.button.question.a11y"))
+            .accessibilityIdentifier("phone.entry.question")
+        } else {
+            // Not an empty view: the `.task` above has to run so the state gets read.
+            Color.clear.frame(height: 0).padding(.top, -12).accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var standard: some View {
         switch look {
         case .toolbar:
             Button { entry.open(app) } label: {

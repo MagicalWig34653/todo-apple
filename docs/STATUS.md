@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – „Für dich“ am iPhone wie die PWA (`59C7CAC4`, Teil 1, f-91d1a1ea)
+
+- Vorlage: `todo` origin/main `a1181bbdbb04343a4b2b564ff5f204ebbdc0cce7`. Neu: `App/Shared/PhoneForYou.swift`, `PWALook.swift`, Geist-Schriften (`scripts/build-text-fonts.py`), Logo `PWALogo`.
+- Daten, Sync und Aktionen unverändert. iPad/Mac unverändert. Start/„Übersicht“ und die übrigen Reiter sind Teil 2.
+
 ## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
 
 - `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.

@@ -2,6 +2,236 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "pwa.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was dich braucht und was in deinen Projekten passiert."
+          }
+        }
+      }
+    },
+    "pwa.segment.mine": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur an mich"
+          }
+        }
+      }
+    },
+    "pwa.segment.all": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ganzes Team"
+          }
+        }
+      }
+    },
+    "pwa.kind.task": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Karte"
+          }
+        }
+      }
+    },
+    "pwa.status.open": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offen"
+          }
+        }
+      }
+    },
+    "pwa.status.inProgress": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Arbeit"
+          }
+        }
+      }
+    },
+    "pwa.status.inReview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Prüfung"
+          }
+        }
+      }
+    },
+    "pwa.status.done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigt"
+          }
+        }
+      }
+    },
+    "pwa.askedBy %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage von %@"
+          }
+        }
+      }
+    },
+    "pwa.askedBy.blocking %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage von %@ · blockiert die Arbeit"
+          }
+        }
+      }
+    },
+    "pwa.requestedBy %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review angefordert von %@"
+          }
+        }
+      }
+    },
+    "pwa.answerPlaceholder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwort schreiben …"
+          }
+        }
+      }
+    },
+    "pwa.ownAnswer": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oder eigene Antwort schreiben …"
+          }
+        }
+      }
+    },
+    "pwa.notePlaceholder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz (nötig bei Änderungswunsch)"
+          }
+        }
+      }
+    },
+    "pwa.sendHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senden fordert Änderungen an."
+          }
+        }
+      }
+    },
+    "pwa.accept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigeben"
+          }
+        }
+      }
+    },
+    "pwa.openDetails": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details öffnen"
+          }
+        }
+      }
+    },
+    "pwa.handover": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jemand anderem geben"
+          }
+        }
+      }
+    },
+    "pwa.chat.title %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Nachrichten an dich (%lld)"
+          }
+        }
+      }
+    },
+    "pwa.post.done": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat eine Aufgabe erledigt"
+          }
+        }
+      }
+    },
+    "pwa.post.reviewAccepted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat ein Review angenommen"
+          }
+        }
+      }
+    },
+    "pwa.post.reviewChanges": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat Änderungen angefordert"
+          }
+        }
+      }
+    },
+    "pwa.post.answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat eine Frage beantwortet"
+          }
+        }
+      }
+    },
     "logout.unsent.title %lld": {
       "localizations": {
         "de": {

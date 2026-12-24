@@ -15,6 +15,7 @@ struct ConfirmationCard: View {
     @State private var step = Step.ask
     @State private var typed = ""
     @State private var ticked = false
+    @Environment(\.pwaLook) private var pwa
 
     enum Step { case ask, confirm }
 
@@ -34,33 +35,19 @@ struct ConfirmationCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            HStack(alignment: .top, spacing: Space.s) {
-                Image(systemName: "exclamationmark.shield.fill").font(.subheadline).foregroundStyle(Color.dueOverdue)
-                    .scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(kindKey).font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue)
-                    Text("confirm.by \(item.agentLabel?.isEmpty == false ? item.agentLabel! : String(localized: "confirm.agentFallback"))")
-                        .font(.caption).foregroundStyle(Color.textSecondary)
-                    Text(verbatim: item.summary).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("confirm.summary")
-                    Text("confirm.expires \(item.expiresAt.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption).foregroundStyle(Color.textSecondary)
-                }
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
+            #if os(iOS)
+            if pwa { pwaHead } else { head }
+            #else
+            head
+            #endif
             if let outcome {
                 outcomeLine(outcome)
             } else if step == .ask {
-                FlowLayout(spacing: Space.s) {
-                    Button { step = .confirm } label: { Text("confirm.confirm") }
-                        .buttonStyle(.primaryKey)
-                        .accessibilityIdentifier("confirm.confirm")
-                    Button { decide(false) } label: { Text("confirm.reject") }
-                        .buttonStyle(AnswerChipStyle())
-                        .accessibilityIdentifier("confirm.reject")
-                }
-                .disabled(busy)
+                #if os(iOS)
+                if pwa { pwaAsk } else { ask }
+                #else
+                ask
+                #endif
             } else {
                 secondStep
             }
@@ -77,6 +64,63 @@ struct ConfirmationCard: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(highlighted ? "confirm.card.highlighted" : "confirm.card")
     }
+
+    private var head: some View {
+        HStack(alignment: .top, spacing: Space.s) {
+            Image(systemName: "exclamationmark.shield.fill").font(.subheadline).foregroundStyle(Color.dueOverdue)
+                .scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(kindKey).font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue)
+                Text("confirm.by \(item.agentLabel?.isEmpty == false ? item.agentLabel! : String(localized: "confirm.agentFallback"))")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+                Text(verbatim: item.summary).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("confirm.summary")
+                Text("confirm.expires \(item.expiresAt.formatted(date: .abbreviated, time: .shortened))")
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var ask: some View {
+        FlowLayout(spacing: Space.s) {
+            Button { step = .confirm } label: { Text("confirm.confirm") }
+                .buttonStyle(.primaryKey)
+                .accessibilityIdentifier("confirm.confirm")
+            Button { decide(false) } label: { Text("confirm.reject") }
+                .buttonStyle(AnswerChipStyle())
+                .accessibilityIdentifier("confirm.reject")
+        }
+        .disabled(busy)
+    }
+
+    #if os(iOS)
+    private var pwaHead: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            PWABadge(title: Text(kindKey))
+            Text("confirm.by \(item.agentLabel?.isEmpty == false ? item.agentLabel! : String(localized: "confirm.agentFallback"))")
+                .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            Text(verbatim: item.summary).font(PWA.font(16, .semibold)).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("confirm.summary")
+            Text("confirm.expires \(item.expiresAt.formatted(date: .abbreviated, time: .shortened))")
+                .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private var pwaAsk: some View {
+        HStack(spacing: 8) {
+            Button { step = .confirm } label: { Text("confirm.confirm") }
+                .buttonStyle(PWAKey())
+                .accessibilityIdentifier("confirm.confirm")
+            Button { decide(false) } label: { Text("confirm.reject") }
+                .buttonStyle(PWAKey())
+                .accessibilityIdentifier("confirm.reject")
+        }
+        .disabled(busy)
+    }
+    #endif
 
     private var secondStep: some View {
         VStack(alignment: .leading, spacing: Space.s) {

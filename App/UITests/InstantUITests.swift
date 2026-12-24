@@ -187,7 +187,7 @@ final class InstantUITests: XCTestCase {
         let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Lastprojekt 01")).firstMatch
         let card = containing("Lastkarte 001")
         let now = app.buttons["moreViews.now"]
-        let overview = app.buttons["forYou.commandCenter"]
+        let overview = app.buttons["moreViews.overview"]
         return [
             Page(name: "Steuerzentrale", approach: { self.reveal(overview) }, open: { overview.tap() },
                  marker: containing("Lastfrage"), leave: { self.back() }),
@@ -235,7 +235,9 @@ final class InstantUITests: XCTestCase {
 
     /// The prompt of the first question with "Variante A" under "Braucht dich", scrolled into view.
     private func firstQuestion() -> XCUIElement {
-        XCTAssertTrue(app.buttons["forYou.commandCenter"].waitForExistence(timeout: 60), "Für dich")
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 60), "Für dich")
+        // iPhone page (card 59C7CAC4): the team's questions are under "Ganzes Team".
+        if app.buttons["Ganzes Team"].waitForExistence(timeout: 20) { app.buttons["Ganzes Team"].tap() }
         let option = app.buttons["Variante A"].firstMatch
         _ = option.waitForExistence(timeout: 30)
         reveal(option)

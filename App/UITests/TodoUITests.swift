@@ -532,12 +532,12 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(tab("Aufgaben").isSelected)
     }
 
-    /// "Für dich" shows the agent overview; the Steuerzentrale is one tap away.
+    /// The Steuerzentrale is one tap away from "Für dich" (on the iPhone under "Weitere Ansichten", card 59C7CAC4).
     func testForYouOpensCommandCenterInOneTap() throws {
         try XCTSkipIf(isPad(), "iPhone tab bar")
         tab("Für dich").tap()
-        let overview = app.buttons["forYou.commandCenter"]
-        XCTAssertTrue(overview.waitForExistence(timeout: 10), "agent overview")
+        let overview = app.buttons["moreViews.overview"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 10), "Überblick under Weitere Ansichten")
         overview.tap()
         XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "command center opened")
         // Back to the start tab root.

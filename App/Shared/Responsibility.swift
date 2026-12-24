@@ -93,6 +93,7 @@ struct ResponsibilityLine: View {
     var runner = false
     let onChanged: () async -> Void
     @State private var busy = false
+    @Environment(\.pwaLook) private var pwa
 
     var body: some View {
         let directory = app.directory
@@ -114,7 +115,7 @@ struct ResponsibilityLine: View {
                         Button { handOver(person.userID) } label: { Text(verbatim: person.displayName) }
                     }
                 } label: {
-                    Text("assign.handover").fontWeight(.semibold).foregroundStyle(Color.brandText).tapTarget()
+                    Text(pwa ? "pwa.handover" : "assign.handover").fontWeight(.semibold).foregroundStyle(pwa ? Color.primary : Color.brandText).tapTarget()
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)

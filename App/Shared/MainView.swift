@@ -412,7 +412,7 @@ struct PhoneTabs: View {
 
     @ViewBuilder private func screen(_ t: PhoneTab) -> some View {
         switch t {
-        case .forYou: stack(t) { FeedView(showsAgentOverview: true, showsSystemStatus: true) }
+        case .forYou: stack(t, bar: !phoneLook) { FeedView(showsAgentOverview: true, showsSystemStatus: true, phoneLook: phoneLook) }
         case .tasks: stack(t) { PlanView() }
         case .projects: stack(t) { ProjectsHome() }
         case .search: stack(t) { SearchView() }
@@ -438,7 +438,17 @@ struct PhoneTabs: View {
         }
     }
 
-    private func stack<Root: View>(_ t: PhoneTab, @ViewBuilder root: () -> Root) -> some View {
+    /// Card 59C7CAC4: only the iPhone takes the web app's look; an iPad in a narrow window keeps its own.
+    private var phoneLook: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
+    /// `bar`: the page below brings its own head with the same keys.
+    private func stack<Root: View>(_ t: PhoneTab, bar: Bool = true, @ViewBuilder root: () -> Root) -> some View {
         NavigationStack(path: pathBinding(t)) {
             root()
                 #if os(iOS)
@@ -446,7 +456,7 @@ struct PhoneTabs: View {
                 .modifier(PhoneEntryBar())
                 #endif
                 // Tab roots only: pushed screens keep their own toolbar (project actions, command-center mode).
-                .accountMenu()
+                .modifier(RootKeys(shown: bar))
                 .navigationDestination(for: SidebarItem.self) { SidebarScreen(item: $0) }
         }
     }
@@ -635,3 +645,11 @@ private struct PlanPreview: View {
 #Preview("Plan Eingang dark") { PlanPreview(.inbox).preferredColorScheme(.dark) }
 #Preview("Plan Kalender light") { PlanPreview(.today, .calendar).preferredColorScheme(.light) }
 #endif
+
+/// The keys of a tab root's navigation bar, unless the page has its own head.
+private struct RootKeys: ViewModifier {
+    let shown: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if shown { content.accountMenu() } else { content }
+    }
+}
