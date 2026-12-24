@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
+
+- `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
+- Geprüft auf `b18e06f`: TodoCore 947/0 (52 übersprungen), CI „Runner“ grün; iPhone-Simulator nur `testDeletedMilestoneIsNamedAndCanBeRemoved` bis zum Bild (`docs/screenshots/ueberblick-filter-5b836055/merge-b18e06f-iphone-hell-meilenstein-weg.png`).
+- Nicht geprüft: die übrigen `OverviewFilterUITests` (Simulator hing nach dem ersten Test, Lauf abgebrochen) und `OverviewFilterStatesMacTests` (Test-Runner hing beim Start; DerivedData auf der externen SSD, siehe B381F508). Nächster Schritt: beide auf ruhiger Maschine nachholen.
+
 ## 24.12.2026 – Grüne Schrift im Hellen dunkelgrün (`B381F508`)
 
 - Neue Textfarbe `DoneText` (#0C5C30, wie `--ok` der Web-App) für grüne Wörter und Zahlen; Punkte, Häkchen, Flächen, `TileGreen` und Dunkel unverändert. Kontrast vorher/nachher: grau 3,95 → 6,74, creme 3,63 → 6,20.
