@@ -236,8 +236,20 @@ public struct CommandSummary: Codable, Sendable, Equatable {
     public let activeAgents: Int
     /// Open role requests this account may answer (command-center 1.17.0); nil on older servers.
     public var pendingRoleRequests: Int? = nil
-    /// What the mark on "Für dich" counts, like the web app.
+    public var pendingConfirmations: Int? = nil
+    public var pendingAccessRequests: Int? = nil
+    public var pendingAssistantRequests: Int? = nil
+    public var plansWaiting: Int? = nil
+    public var concerningQuestions: Int? = nil
+    public var concerningReviews: Int? = nil
+    public var concerningPlans: Int? = nil
+    /// What the mark on "Für dich" counts on iPad and Mac.
     public var waitingForMe: Int { openQuestions + pendingReviews + (pendingRoleRequests ?? 0) }
+    /// `attentionCount` of the web app without the deploys, for the iPhone mark.
+    public var waitingForMeAsWeb: Int {
+        (concerningQuestions ?? openQuestions) + (concerningReviews ?? pendingReviews) + (concerningPlans ?? plansWaiting ?? 0)
+            + (pendingConfirmations ?? 0) + (pendingAccessRequests ?? 0) + (pendingRoleRequests ?? 0) + (pendingAssistantRequests ?? 0)
+    }
     /// Questions and reviews that concern the account, per project (command-center 1.13.0); nil on older servers.
     public let concerningByProject: [ProjectAttention]?
     /// Deploys waiting for approval (command-center 1.20.0); nil on older servers. Read through `waiting(at:)`.

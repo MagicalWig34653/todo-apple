@@ -44,16 +44,19 @@ final class PhoneForYouUITests: XCTestCase {
             }
             try await Task.sleep(for: .seconds(3))
             let look = dark ? "dark" : "light"
-            for page in 1...8 {
+            for page in 1...12 {
                 shoot("app-\(look)-\(page)")
                 app.swipeUp(velocity: .slow)
                 try await Task.sleep(for: .seconds(1))
             }
             app.terminate(); app.launch()
             XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
-            app.buttons["Nur an mich"].tap()
+            // Status bar and deploys arrive late and move the segments: tap once the page stands still.
             try await Task.sleep(for: .seconds(3))
-            for page in 1...5 {
+            app.buttons["Nur an mich"].tap()
+            XCTAssertTrue(app.buttons["Nur an mich"].isSelected)
+            try await Task.sleep(for: .seconds(1))
+            for page in 1...6 {
                 shoot("app-\(look)-mine-\(page)")
                 app.swipeUp(velocity: .slow)
                 try await Task.sleep(for: .seconds(1))

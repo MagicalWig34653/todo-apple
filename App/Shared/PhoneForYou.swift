@@ -825,7 +825,7 @@ private struct PhoneChatCard: View {
             .buttonStyle(PWAKey(height: 34, radius: 9, fontSize: 12.8, fill: false))
             .accessibilityLabel(Text("chat.forYou.openNamed \(title) \(entry.projectName)"))
         ViewThatFits(in: .horizontal) {
-            HStack(spacing: 12) { words.frame(minWidth: 150); button.fixedSize() }
+            HStack(spacing: 12) { words.frame(minWidth: 150, idealWidth: 150); button.fixedSize() }
             VStack(alignment: .leading, spacing: 8) { words; button }
         }
         .padding(16)
