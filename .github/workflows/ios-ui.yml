@@ -2,38 +2,57 @@ name: iOS UI
 
 # iOS UI tests on a GitHub Mac, on demand only: push to a ci/ios-ui/** branch or start it by hand.
 # The backend is built from the public server repository; all data is seeded and made up.
+# A push tests the areas changed since main (scripts/ci-areas.py); a manual run without `areas` tests everything.
+# A newer push to the same branch cancels the older run, and one run holds at most three Macs.
 on:
   push:
     branches: ['ci/ios-ui/**']
   workflow_dispatch:
+    inputs:
+      areas:
+        description: 'Space separated areas (empty: all), see scripts/ci-areas.py'
+        required: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: ios-ui-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  plan:
+    name: Affected areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.areas.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/ci-areas-test.py
+      - id: areas
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          AREAS: ${{ inputs.areas }}
+        run: |
+          if [[ "$EVENT" == push ]]; then args=(--base origin/main)
+          elif [[ -n "$AREAS" ]]; then args=(--groups "$AREAS")
+          else args=(--all); fi
+          python3 -I scripts/ci-areas.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
+
   ui:
+    needs: plan
+    if: needs.plan.outputs.matrix != '[]'
     runs-on: xcode-27
     timeout-minutes: 90
     strategy:
       fail-fast: false
+      max-parallel: 3
       matrix:
-        include:
-          - group: for-you
-            only: PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests
-          - group: chat
-            only: ''
-          - group: main
-            only: TodoUITests
-          - group: pairs
-            only: PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp
-            web: '1'
-          - group: speed
-            only: InstantUITests
-            load: '1'
-          - group: assignments
-            only: ''
-          - group: accounts
-            only: ''
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -56,7 +75,7 @@ jobs:
         run: swift build --product App
       # The web app's phone view beside the iPhone pictures, from the same backend and data.
       - name: Web app
-        if: matrix.web == '1'
+        if: matrix.web == '1' && hashFiles('scripts/pwa-foryou-shots.mjs') != ''
         working-directory: server/web
         run: |
           npm ci
@@ -74,7 +93,7 @@ jobs:
           # The image ships several iOS runtimes; 27.2 is the newest one with an iPhone 18 Pro.
           export TODO_UITEST_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2 TODO_UITEST_TYPE="iPhone 18 Pro"
           mkdir -p "$RUNNER_TEMP/out"
-          if [[ "$WEB" == 1 ]]; then
+          if [[ "$WEB" == 1 && -f scripts/pwa-foryou-shots.mjs ]]; then
             export WEB_ROOT="$PWD/server/web/build" PLAYWRIGHT_DIR="$PWD/server/web" OUT="$RUNNER_TEMP/out"
             export TODO_UITEST_POST_CMD="node scripts/pwa-foryou-shots.mjs"
           fi
