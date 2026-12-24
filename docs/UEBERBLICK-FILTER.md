@@ -42,14 +42,10 @@
 - Es sind die Filter des Kontos auf dem Server (dieselben wie in der PWA-Suche). Das Menü zeigt die dieses Projekts und die ohne
   Projekt. Wählen ersetzt den ganzen Filter. Speichern legt alles ab (`q`, `projectID`, `labelID`, `status`, `assignee`, `milestoneID`, `due`, gleiche Werte wie die PWA); Löschen über das Untermenü.
   Wird gespeichert, bevor die Liste da ist, lädt die App die Liste neu.
-- Zuständigkeit, Meilenstein und Frist kann der Server noch nicht speichern; der Speichern-Dialog sagt das. Ist nur so etwas
-  gewählt, ist Speichern aus. Nachziehen: Server-Karte (unten), danach App und PWA ergänzen.
 
-## Offen / Karten
+## Karten
 
-- **Server:** `DiscoveryCriteria` um `assignee` (me | none | Konto-ID | Agentenname), `milestoneID`, `due`
-  (overdue | today | week | none) erweitern (REST, Vertrag, MCP `run_filter`). Heute werden unbekannte Schlüssel still verworfen.
-- **PWA:** dieses Verhalten im Überblick (`CommandCenter.svelte`, Projekt-Umfang) bauen.
+- Erledigt: Server speichert `assignee`, `milestoneID`, `due` (todo `76a10bc1`, 19.12.), PWA und App nutzen es.
 
 ## Gemessen
 
