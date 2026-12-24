@@ -294,7 +294,7 @@ final class OverviewFilterStatesMacTests: XCTestCase {
     /// A fresh overview, as after opening the project's overview again (new model, loads on appear).
     private func screen() -> AnyView {
         AnyView(CommandCenterView(projectID: pid).id(UUID())
-            .environment(app).environment(TaskMeta()).tint(.brand).environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(app).environment(TaskMeta()).tint(.brandText).environment(\.locale, Locale(identifier: "de_DE"))
             .frame(width: 900, height: 620).background(Color.canvas))
     }
 

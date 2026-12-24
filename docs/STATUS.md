@@ -18,7 +18,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Gemessen (Sekunden erster/zweiter Besuch, großer Bestand, Last 150–320), 0,3 s: Projekt 2,0/0,9, Karte 1,0/0,6, Überblick 1,3/1,0, Jetzt 1,0/1,0. 2 s: Projekt 0,7/0,9, Karte (vorab geholt) 5,0/0,6, Überblick 1,4/0,8, Jetzt 1,1/1,0.
 - Karten mit 50 und 200 Anhängen, 2 s: nie geöffnet 7–10 s Platzhalter, alle sichtbaren Bilder nach 19–21 s; zweites Öffnen Inhalt nach 1,0–1,1 s, Bilder nach 11–17 s gemessen (samt Scrollen des Tests), höchstens 3 noch fehlende Downloads. Die Grenze liegt bei vier Server-Anfragen nacheinander zu je 2 s; die Vorschau liefert zudem das Original (Karte 0192C7E4).
 - Ersetzt die Angabe „0,5–0,9 s bis zum Anhang-Abschnitt“ vom 23.12.: gemessen war nur die Überschrift.
-- Geprüft: macOS-Tests 193, 0 Fehler (Stand `2322d5c`; danach nur `build-for-testing`, der Testlauf hängt beim Start, wenn die DerivedData auf der SSD liegt). `InstantUITests` im Simulator grün. CI läuft für `App/` nicht.
+- Geprüft: macOS-Tests 193, 0 Fehler (Stand `2322d5c`; danach nur `build-for-testing`, der Testlauf hängt beim Start, wenn die DerivedData auf der SSD liegt). `InstantUITests` im Simulator grün. CI (Workflow „App“, Lauf 51544888172 auf `296d221`): TodoCore-Tests und zwei Filter-Jobs grün; „filtering and saving“ durch einen neueren `main`-Push abgebrochen.
 - Offen: Größe des Vorschaubild-Speichers unbegrenzt; iPad und Mac nicht angesehen; Installation auf echtem Gerät.
 - iOS-Build 103 (Stand `91452ed`) ist archiviert und wartet auf das Upload-Tor. Build 100 nicht mehr hochladen.
 
@@ -32,7 +32,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
 - Geprüft auf `b18e06f`: TodoCore 947/0 (52 übersprungen), CI „Runner“ grün; iPhone-Simulator nur `testDeletedMilestoneIsNamedAndCanBeRemoved` bis zum Bild (`docs/screenshots/ueberblick-filter-5b836055/merge-b18e06f-iphone-hell-meilenstein-weg.png`).
-- Nicht geprüft: die übrigen `OverviewFilterUITests` (Simulator hing nach dem ersten Test, Lauf abgebrochen) und `OverviewFilterStatesMacTests` (Test-Runner hing beim Start; DerivedData auf der externen SSD, siehe B381F508). Nächster Schritt: beide auf ruhiger Maschine nachholen.
+- Damals offen (übrige `OverviewFilterUITests`, `OverviewFilterStatesMacTests`): inzwischen auf GitHub-Macs grün (Workflow „App“, Lauf 51565033100 auf `main` `a0b9ef6`, enthält `3c0af0e`).
 
 ## 24.12.2026 – Agenten-Büro: E2E auf GitHub-Macs, Bild der wartenden Figur (`7BBD6482`, f-916ef955)
 
@@ -117,7 +117,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 24.12.2026 – `1EFDA6B6` gegen `main` geprüft (f-10302caf)
 
 - Nichts zu bauen: alle vier Stellen nutzen weiter `DuePreset`; Build 96 ist für iOS und macOS auf TestFlight.
-- Kein neuer Lauf: Der Simulator war durch einen anderen Auftrag belegt, die Belege sind die vom 22.12.
+- Lauf auf heutigem `main` (nach der Abnahme): `DuePresetsEverywhereUITests` 1/1, alle vier Stellen hell und dunkel, jede Wahl nach Neustart am Task. Bilder: `orchestrator/runtime/nachweise/todolino-apple-96/f-10302caf/`.
 
 ## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
 
