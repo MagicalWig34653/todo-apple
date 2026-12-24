@@ -107,7 +107,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 24.12.2026 – `1EFDA6B6` gegen `main` geprüft (f-10302caf)
 
 - Nichts zu bauen: alle vier Stellen nutzen weiter `DuePreset`; Build 96 ist für iOS und macOS auf TestFlight.
-- Kein neuer Lauf: Der Simulator war durch einen anderen Auftrag belegt, die Belege sind die vom 22.12.
+- Lauf auf heutigem `main` (nach der Abnahme): `DuePresetsEverywhereUITests` 1/1, alle vier Stellen hell und dunkel, jede Wahl nach Neustart am Task. Bilder: `orchestrator/runtime/nachweise/todolino-apple-96/f-10302caf/`.
 
 ## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
 
