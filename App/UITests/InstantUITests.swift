@@ -14,7 +14,7 @@ final class InstantUITests: XCTestCase {
             throw XCTSkip("needs TODO_UITEST_LOAD=1 (run through scripts/ui-tests.sh)")
         }
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
-        self.token = token; self.proxy = proxy; out = env["TODO_TOUR_OUT"]
+        self.token = token; self.proxy = proxy; out = env["TODO_TOUR_OUT"].flatMap { $0.isEmpty ? nil : $0 }
         try control([:])
     }
 
@@ -71,7 +71,7 @@ final class InstantUITests: XCTestCase {
                 let again = time(page)
                 page.leave()
                 lines.append(String(format: "delay %.1f s | %@ | first %.1f s | again %.1f s", delay, page.name, first, again))
-                if let out { try lines.joined(separator: "\n").write(toFile: out + "/timings.txt", atomically: true, encoding: .utf8) }
+                try record(lines, "timings.txt")
                 XCTAssertLessThan(again, 1.8, "\(page.name) again, at \(delay) s delay")
             }
             app.terminate()
@@ -119,7 +119,7 @@ final class InstantUITests: XCTestCase {
                     shot("files-\(title)-\(visit)-\(Int(delay * 10))")
                     lines.append(String(format: "delay %.1f s | %@ | %@ | tap to content %.1f s | tap to all pictures on screen %.1f s (with scrolling) | previews fetched %d",
                                         delay, name, visit, opened, completeAfter, try previewsFetched()))
-                    if let out { try lines.joined(separator: "\n").write(toFile: out + "/timings-files.txt", atomically: true, encoding: .utf8) }
+                    try record(lines, "timings-files.txt")
                     if visit == "first" { back() }
                 }
                 app.terminate()
@@ -268,6 +268,15 @@ final class InstantUITests: XCTestCase {
         attachment.name = name; attachment.lifetime = .keepAlways
         add(attachment)
         if let out { try? picture.pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(name).png")) }
+    }
+
+    /// The timings so far: in the result bundle, and next to the pictures when a folder is given.
+    private func record(_ lines: [String], _ name: String) throws {
+        let text = lines.joined(separator: "\n")
+        let attachment = XCTAttachment(string: text)
+        attachment.name = name; attachment.lifetime = .keepAlways
+        add(attachment)
+        if let out { try text.write(toFile: out + "/" + name, atomically: true, encoding: .utf8) }
     }
 
     private func control(_ rules: [String: Any]) throws {
