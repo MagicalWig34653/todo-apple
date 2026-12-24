@@ -16324,16 +16324,6 @@
         }
       }
     },
-    "ofilter.save.partial": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gespeichert werden Suchtext, Status und Label. Zuständigkeit, Meilenstein und Frist werden noch nicht mitgespeichert."
-          }
-        }
-      }
-    },
     "ofilter.delete": {
       "localizations": {
         "de": {

@@ -353,6 +353,55 @@ final class OverviewFilterUITests: XCTestCase {
         milestoneMenu(nil, shot: "ms-menu-7-wieder-da")
     }
 
+    /// A saved filter keeps who, milestone and due date, in both directions between the app and the web app.
+    func testSavedFilterKeepsWhoMilestoneAndDue() async throws {
+        let s = try await seed(cards: 3)
+        openOverview(s.project)
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 20), "cards of the project")
+        choose("who", "Mir"); choose("milestone", s.milestone); choose("due", "Überfällig")
+        count("1 Treffer", "three menus")
+        let name = "Meine Beta \(stamp)"
+        choose("saved", "Aktuellen Filter speichern …")
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "name prompt")
+        XCTAssertTrue(alert.staticTexts["Der Filter steht auf allen deinen Geräten bereit."].exists)
+        alert.textFields.firstMatch.tap()
+        alert.textFields.firstMatch.typeText(name)
+        shot("5-speichern")
+        alert.buttons["Sichern"].tap()
+
+        var criteria: [String: Any] = [:]
+        for _ in 0..<20 where criteria.isEmpty {
+            try await Task.sleep(for: .milliseconds(250))
+            let items = (try await call("GET", server + "/v1/filters") as? [String: Any])?["items"] as? [[String: Any]] ?? []
+            criteria = items.first { $0["name"] as? String == name }?["criteria"] as? [String: Any] ?? [:]
+        }
+        XCTAssertEqual(criteria["assignee"] as? String, "me")
+        XCTAssertNotNil(criteria["milestoneID"])
+        XCTAssertEqual(criteria["due"] as? String, "overdue")
+
+        element("ofilter.reset").tap()
+        choose("saved", name)
+        count("1 Treffer", "saved filter applied")
+        XCTAssertEqual(element("ofilter.who").value as? String, "Mir")
+        XCTAssertEqual(element("ofilter.milestone").value as? String, s.milestone)
+        XCTAssertEqual(element("ofilter.due").value as? String, "Überfällig")
+        shot("6-wieder-angewendet")
+
+        // As the web app saves it: cards of nobody without a due date.
+        let web = "Aus der Web-App \(stamp)"
+        try await call("POST", server + "/v1/filters", body: ["name": web, "criteria": ["assignee": "none", "due": "none", "projectID": s.id]])
+        reopenOverview()
+        expandFilters()
+        choose("saved", web)
+        count("2 Treffer", "filter of the web app")
+        XCTAssertTrue(card(s.export).waitForExistence(timeout: 5))
+        XCTAssertFalse(card(s.login).exists)
+        XCTAssertEqual(element("ofilter.who").value as? String, "Niemandem")
+        XCTAssertEqual(element("ofilter.due").value as? String, "Ohne Frist")
+        shot("7-aus-der-web-app")
+    }
+
     /// Opens the menu of a chip, checks which of `lines` it shows (exactly `expected`), takes the picture and closes it
     /// again, or taps `then` in it.
     private func menu(_ chip: String, opened: String, lines: [String], shows expected: [String], shot name: String, then: String? = nil) {

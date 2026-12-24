@@ -117,7 +117,7 @@ struct OverviewFilterBar: View {
             }
             Button("cancel", role: .cancel) {}
         } message: {
-            Text(current.unsavedDimensions.isEmpty ? "ofilter.save.message" : "ofilter.save.partial")
+            Text("ofilter.save.message")
         }
     }
 
@@ -200,7 +200,10 @@ struct OverviewFilterBar: View {
     }
 
     private func who(_ current: OverviewFilter) -> some View {
-        let people = people(), agents = agents()
+        // A saved filter can name someone who is on no loaded card: the menu still shows the choice.
+        var people = people(), agents = agents()
+        if case .person(let id) = current.who, !people.contains(id) { people.append(id) }
+        if case .agent(let agent) = current.who, !agents.contains(agent) { agents.append(agent) }
         let value: Text? = switch current.who {
         case .mine: Text("ofilter.who.mine")
         case .nobody: Text("ofilter.who.nobody")
