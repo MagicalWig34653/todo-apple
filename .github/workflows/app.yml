@@ -146,6 +146,50 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
 
+  # Card B05C5E03: the own profile picture end to end on an iPhone simulator, light and dark. The server part lives on
+  # its own branch until it is merged; drop `ref` then.
+  profile-picture:
+    name: Profile picture on the iPhone simulator (${{ matrix.look }})
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        look: [light, dark]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MagicalWig34653/todo
+          ref: brain/profile-picture-b03e21b4
+          path: backend
+      - uses: actions/cache/restore@v4
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+      - name: Build the backend
+        run: swift build --package-path backend --product App
+      - name: Tools
+        run: brew install xcodegen
+      - name: UI test
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
+          TODO_UITEST_DEVICE="$(xcrun simctl create ci-iphone 'iPhone 18 Pro' "$TODO_UITEST_RUNTIME")"
+          export TODO_UITEST_RUNTIME TODO_UITEST_DEVICE
+          xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
+          xcrun simctl ui "$TODO_UITEST_DEVICE" appearance ${{ matrix.look }}
+          TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots" \
+            TEST_RUNNER_TODO_TOUR_LOOK=${{ matrix.look }} \
+            scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/ProfilePictureUITests
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-picture-${{ matrix.look }}
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn
+
   mac-states:
     name: Overview filter states on the Mac
     runs-on: xcode-27

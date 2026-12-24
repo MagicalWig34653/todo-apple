@@ -282,19 +282,13 @@ struct AccountFooter: View {
     @State private var showHelp = false
     @ScaledMetric(relativeTo: .body) private var avatarSide = SidebarMetrics.avatar
 
-    private var initials: String {
-        let parts = (model.user?.displayName ?? "?").split(separator: " ").prefix(2)
-        return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
-    }
-
     var body: some View {
         HStack(spacing: Space.s) {
             Menu {
                 AccountMenuItems(showHelp: $showHelp)
             } label: {
                 HStack(spacing: Space.s) {
-                    Text(verbatim: initials).font(.caption.weight(.bold)).foregroundStyle(Color.onBrand)
-                        .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
+                    AccountAvatar(side: avatarSide)
                     Text(verbatim: model.user?.displayName ?? "").font(.body.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: Space.xs)
                     Image(systemName: "chevron.up").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
@@ -338,17 +332,11 @@ struct AccountMenuButton: View {
     @State private var showHelp = false
     @ScaledMetric(relativeTo: .body) private var avatarSide = SidebarMetrics.avatar
 
-    private var initials: String {
-        let parts = (model.user?.displayName ?? "?").split(separator: " ").prefix(2)
-        return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
-    }
-
     var body: some View {
         Menu {
             AccountMenuItems(showHelp: $showHelp)
         } label: {
-            Text(verbatim: initials).font(.caption.weight(.bold)).foregroundStyle(Color.onBrand)
-                .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
+            AccountAvatar(side: avatarSide)
                 .overlay(alignment: .topTrailing) {
                     if !model.teamInvitations.isEmpty {
                         Circle().fill(Color.statusAlarm).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
@@ -567,8 +555,13 @@ struct AccountView: View {
 
     var body: some View {
         List {
+            #if os(iOS)
+            ProfileSection()
+            #endif
             Section {
+                #if !os(iOS)
                 LabeledContent("account.name") { Text(verbatim: model.user?.displayName ?? "") }
+                #endif
                 if let u = model.user?.username { LabeledContent("account.username") { Text(verbatim: u) } }
                 LabeledContent("login.server") { Text(verbatim: model.serverURL).textSelection(.enabled) }
             } header: { Text("settings.account") }
@@ -580,7 +573,8 @@ struct AccountView: View {
         .navigationTitle("view.account")
         .modifier(ProjectGroupsSheets(model: hub))
         .task { await hub.load(model) }
-        .refreshable { await hub.load(model) }
+        .task { await model.loadProfilePicture() }
+        .refreshable { await hub.load(model); await model.loadProfilePicture() }
     }
 }
 
