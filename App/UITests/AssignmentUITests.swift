@@ -107,6 +107,7 @@ final class AssignmentUITests: XCTestCase {
                     XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
                     let handover = element(app, "assign.handover.\(id(key))")
                     bring(app, handover, below: large ? 0.55 : 0.5)
+                    Thread.sleep(forTimeInterval: 1.5)   // the frames and the picture must show the same scroll position
                     // "Für mich" says "Freigeben" like the PWA (card 59C7CAC4).
                     let control = key == "review" && !onCard ? "Freigeben" : decision
                     let place = onCard ? "karte" : "fuer-mich"

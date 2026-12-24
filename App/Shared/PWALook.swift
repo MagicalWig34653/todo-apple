@@ -27,6 +27,8 @@ enum PWA {
     static var text2: Color { color(0x3f4248, 0xbcbdc0, cream: 0x3f4044) }
     static var muted: Color { color(0x505359, 0x9fa0a5, cream: 0x4d4e52) }
     static var bad: Color { color(0x8c0f20, 0xff7a80) }
+    /// "Jemand anderem geben": text colour in light, the web app's orange in dark.
+    static var handover: Color { color(0x15161a, 0xff7931, cream: 0x161617) }
     static var line: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.08) : UIColor(red: 0.047, green: 0.051, blue: 0.063, alpha: 0.08) }) }
     static var signal: Color { Color(.displayP3, red: 0.994, green: 0.783, blue: 0.008) }
     static var signalInk: Color { color(0x1c1500, 0x1c1500) }

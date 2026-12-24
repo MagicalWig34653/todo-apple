@@ -96,6 +96,13 @@ struct ResponsibilityLine: View {
     @Environment(\.pwaLook) private var pwa
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var handoverColor: Color {
+#if os(iOS)
+        if pwa { return PWA.handover }
+#endif
+        return Color.brandText
+    }
+
     /// iPhone page only: moves the line up so that the visible gaps above and below it are equal (card 8D1C2B07). These are
     /// measures of the font and of the tap target around the words, checked by `test1cHandoverHasTheSameGapAboveAndBelow`.
     private var raise: CGFloat {
@@ -124,7 +131,7 @@ struct ResponsibilityLine: View {
                         Button { handOver(person.userID) } label: { Text(verbatim: person.displayName) }
                     }
                 } label: {
-                    Text(pwa ? "pwa.handover" : "assign.handover").fontWeight(.semibold).foregroundStyle(pwa ? Color.primary : Color.brandText).tapTarget()
+                    Text(pwa ? "pwa.handover" : "assign.handover").fontWeight(.semibold).foregroundStyle(handoverColor).tapTarget()
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)
