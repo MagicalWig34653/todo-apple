@@ -182,7 +182,7 @@ extension APIClient {
     }
 
     /// Original image bytes for inline display; PDFs answer 415 (mapped to `.server(status: 415)`).
-    public func previewAttachment(_ id: UUID) async throws -> Data {
+    public func previewAttachment(_ id: UUID, small: Bool = false) async throws -> Data {
         try await rawGet("v1/attachments/\(id.uuidString)/preview")
     }
 
