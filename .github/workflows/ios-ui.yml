@@ -67,7 +67,7 @@ jobs:
             TODO_ASSIGN_OUT="$RUNNER_TEMP/out" scripts/ui-tests-assignments.sh
           else
             args=(); for c in $ONLY; do args+=("-only-testing:Todo-iOS-UITests/$c"); done
-            TODO_UITEST_SEEDS="FEED STATE BOARD W3 CHAT" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" scripts/ui-tests.sh "${args[@]}"
+            TODO_UITEST_SEEDS="FEED STATE BOARD W3 CHAT" TODO_TOUR_OUT="$RUNNER_TEMP/out" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" scripts/ui-tests.sh "${args[@]}"
           fi
       - uses: actions/upload-artifact@v4
         if: always()
