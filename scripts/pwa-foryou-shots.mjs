@@ -16,9 +16,10 @@ for (const colorScheme of ['light', 'dark']) {
   await context.addInitScript(() => localStorage.setItem('todo.hadSession', '1'));
   for (const [segment, label] of [['all', 'Ganzes Team'], ['mine', 'Nur an mich']]) {
     const page = await context.newPage();
-    await page.goto(`${base}/for-you`, { waitUntil: 'networkidle' });
+    // The web app keeps a connection open, so "network idle" never comes: wait for the segment, then let the page settle.
+    await page.goto(`${base}/for-you`);
     await page.getByText(label, { exact: true }).first().click();
-    await page.waitForTimeout(2000);
+    await page.waitForTimeout(5000);
     await page.screenshot({ path: `${out}/pwa-${colorScheme}-${segment}-view.png` });
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.setViewportSize({ width: 402, height: Math.min(height, 7000) });
