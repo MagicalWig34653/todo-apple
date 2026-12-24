@@ -169,10 +169,13 @@ final class InstantUITests: XCTestCase {
 
         // Restart of the installed app: the remembered state, on the slow connection from the first moment.
         try control(["all": ["delay": 2]])
+        let launched = Date()
         launch(keepCache: true)
         let title = app.staticTexts["forMe.title"].firstMatch
         let overview = app.buttons["forYou.commandCenter"]
         XCTAssertTrue(overview.waitForExistence(timeout: 30))
+        // Includes the launch of the process itself and XCUITest's own waiting: an upper bound.
+        lines.append(String(format: "restart, 2 s delay: launch to content %.1f s", Date().timeIntervalSince(launched)))
         let top = overview.frame.minY
         var moved: [String] = [], flashed = false
         let restart = Date()
