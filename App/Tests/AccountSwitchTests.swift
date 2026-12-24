@@ -61,6 +61,23 @@ final class AccountSwitchTests: XCTestCase {
 
     // MARK: Nothing of the old account stays
 
+    /// Card C5E985D4: the remembered answers are gone even when a later step of the sign-out does not return.
+    func testTheCacheIsGoneEvenIfTheNotificationCleanupHangs() async throws {
+        await signIn("anna")
+        let directory = try XCTUnwrap(AppModel.cacheDirectory(server: app.serverURL, user: try XCTUnwrap(app.user).id))
+        app.cache?.store(Data("x".utf8), for: "anything")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.path))
+        var release: CheckedContinuation<Void, Never>?
+        push.beforeBadge = { await withCheckedContinuation { release = $0 } }
+        let leaving = Task { await app.logout() }
+        for _ in 0..<250 where release == nil { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNotNil(release, "the sign-out hangs in the notification cleanup")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path), "cache of the account")
+        push.beforeBadge = nil
+        release?.resume()
+        await leaving.value
+    }
+
     func testSignOutLeavesNothingOfTheOldAccountBehind() async throws {
         await signIn("anna")
         let task = TodoTask(id: UUID(), projectID: UUID(), title: "Annas Aufgabe")
@@ -473,7 +490,8 @@ final class SpyPushSystem: PushSystem {
     var registered = 0, unregistered = 0, removedAll = 0
     func reset() { badges = []; registered = 0; unregistered = 0; removedAll = 0 }
     func authorizationStatus() async -> UNAuthorizationStatus { status }
-    func setBadge(_ count: Int) async { badges.append(count) }
+    var beforeBadge: (() async -> Void)?
+    func setBadge(_ count: Int) async { await beforeBadge?(); badges.append(count) }
     func register() { registered += 1 }
     func unregister() { unregistered += 1 }
     func removeAllNotifications() { removedAll += 1 }

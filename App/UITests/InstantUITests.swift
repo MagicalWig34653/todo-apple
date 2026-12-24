@@ -79,6 +79,74 @@ final class InstantUITests: XCTestCase {
         print(lines.joined(separator: "\n"))
     }
 
+    /// The large case (`TODO_SEED_BIG=1`): a card with 50 pictures and one with 200 attachments. Writes the timings.
+    func testCardsWithManyAttachments() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["TODO_SEED_BIG"] != "1", "needs TODO_SEED_BIG=1")
+        var lines: [String] = []
+        for delay in ProcessInfo.processInfo.environment["TODO_TOUR_VIDEO"] == "1" ? [2.0] : [0.3, 2.0] {
+            for (name, title) in [("50 Bilder", "Bilderkarte"), ("200 Anhänge", "Anhangkarte")] {
+                try control([:])
+                launch()
+                try control(["all": ["delay": delay]])
+                let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Anhangprojekt")).firstMatch
+                for _ in 0..<12 where !app.tabBars.buttons["Projekte"].exists { app.swipeDown() }
+                app.tabBars.buttons["Projekte"].tap()
+                reveal(project)
+                project.tap()
+                let card = containing(title)
+                XCTAssertTrue(card.waitForExistence(timeout: 60))
+                for visit in ["first", "again"] {
+                    let start = Date()
+                    card.tap()
+                    let header = app.staticTexts["Anhänge"].firstMatch
+                    while !header.exists, Date().timeIntervalSince(start) < 60 {}
+                    let file = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Bild 00")).firstMatch
+                    let opened = Date().timeIntervalSince(start)
+                    // Rows are built as they come on screen, so scroll there (test tool time, not counted below).
+                    reveal(file)
+                    XCTAssertTrue(file.exists && file.isHittable, "\(name): the first picture row")
+                    let onScreen = Date()
+                    while !showsPicture(), Date().timeIntervalSince(onScreen) < 40 {}
+                    let shownAfter = Date().timeIntervalSince(onScreen)
+                    let shown = showsPicture()
+                    shot("files-\(title)-\(visit)-\(Int(delay * 10))")
+                    Thread.sleep(forTimeInterval: 2 * delay + 1)
+                    lines.append(String(format: "delay %.1f s | %@ | %@ | card with attachments section %.1f s | picture after its row is on screen %@ | previews fetched %d",
+                                        delay, name, visit, opened, shown ? String(format: "%.1f s", shownAfter) : "none in 40 s",
+                                        try previewsFetched()))
+                    if let out { try lines.joined(separator: "\n").write(toFile: out + "/timings-files.txt", atomically: true, encoding: .utf8) }
+                    if visit == "first" { back() }
+                }
+                app.terminate()
+            }
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
+    /// The seeded pictures are magenta noise: more of it than a few stray pixels means a thumbnail is on screen.
+    private func showsPicture() -> Bool {
+        guard let image = XCUIScreen.main.screenshot().image.cgImage else { return false }
+        let width = 300, height = 650
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        guard let context = CGContext(data: &pixels, width: width, height: height, bitsPerComponent: 8, bytesPerRow: width * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        else { return false }
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        var hits = 0
+        for i in stride(from: 0, to: pixels.count, by: 4) where pixels[i] > 190 && pixels[i + 1] < 70 && pixels[i + 2] > 190 { hits += 1 }
+        return hits > 300
+    }
+
+    /// Picture downloads since the last rule change.
+    private func previewsFetched() throws -> Int {
+        var data = Data()
+        let done = expectation(description: "proxy log")
+        URLSession.shared.dataTask(with: try XCTUnwrap(URL(string: proxy + "/__log"))) { body, _, _ in data = body ?? Data(); done.fulfill() }.resume()
+        wait(for: [done], timeout: 10)
+        let entries = try JSONSerialization.jsonObject(with: data) as? [[String: Any]] ?? []
+        return entries.filter { $0["rule"] as? String == "attachment-preview" }.count
+    }
+
     // MARK: Pages
 
     private struct Page {
@@ -98,8 +166,15 @@ final class InstantUITests: XCTestCase {
 
     private func reveal(_ element: XCUIElement) {
         _ = element.waitForExistence(timeout: 3)
-        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp() }
-        for _ in 0..<24 where !(element.exists && element.isHittable) { app.swipeDown() }
+        for _ in 0..<12 where !onScreen(element) { app.swipeUp() }
+        for _ in 0..<24 where !onScreen(element) { app.swipeDown() }
+    }
+
+    /// Asking a half-built row of a long list whether it is hittable can fail the test, so its frame is checked first.
+    private func onScreen(_ element: XCUIElement) -> Bool {
+        guard element.exists else { return false }
+        let frame = element.frame, window = app.windows.firstMatch.frame
+        return !frame.isEmpty && window.insetBy(dx: 0, dy: 60).contains(CGPoint(x: frame.midX, y: frame.midY)) && element.isHittable
     }
 
     private var pages: [Page] {
@@ -151,7 +226,7 @@ final class InstantUITests: XCTestCase {
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
-        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE",
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-push.primerDismissed", "YES",
                                "-appearance.colorScheme", ProcessInfo.processInfo.environment["TODO_TOUR_LOOK"] == "dunkel" ? "dark" : "light"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Für dich"].waitForExistence(timeout: 60), "signed in, tab bar")

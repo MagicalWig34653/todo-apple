@@ -40,8 +40,9 @@ extension AppModel {
 
     func isSettled(_ id: UUID?) -> Bool { id.map { settled.contains($0.uuidString) } ?? false }
 
-    /// Hides a question, a review or a request right away.
-    func settle(_ id: UUID) {
+    /// Hides a question, a review or a request right away; the counters drop with it.
+    func settle(_ id: UUID, as kind: CountedKind? = nil) {
+        if let kind { capCount(kind, without: id) }
         settled.insert(id.uuidString)
         settledAt[id.uuidString] = Date()
         cache?.setSettled(settled)
@@ -50,7 +51,30 @@ extension AppModel {
     /// The send failed, or a decision was taken back: it is shown again.
     func unsettle(_ id: UUID) {
         settled.remove(id.uuidString)
+        countCaps = countCaps.filter { !$0.value.ids.contains(id) }
         cache?.setSettled(settled)
+    }
+
+    // MARK: Counters
+
+    /// A summary still on its way (or asked for before the answer arrived) counts the item that was just dealt with.
+    /// For `capWindow` the shown number is therefore at most "one less than at the tap"; `min` never subtracts twice.
+    private func capCount(_ kind: CountedKind, without id: UUID) {
+        guard let summary = commandSummary.map(shown) else { return }
+        let now = kind == .question ? summary.openQuestions : summary.pendingReviews
+        var ids = countCaps[kind]?.ids ?? []
+        ids.insert(id)
+        countCaps[kind] = CountCap(limit: max(0, now - 1), until: Date().addingTimeInterval(Self.capWindow), ids: ids)
+    }
+
+    static let capWindow: TimeInterval = 10
+
+    /// The numbers to put on screen.
+    func shown(_ summary: CommandSummary) -> CommandSummary {
+        var result = summary
+        if let cap = countCaps[.question], cap.until > Date() { result.openQuestions = min(result.openQuestions, cap.limit) }
+        if let cap = countCaps[.review], cap.until > Date() { result.pendingReviews = min(result.pendingReviews, cap.limit) }
+        return result
     }
 
     /// A list asked for well after the send that still has the item open means it is open on the server (decision taken back
@@ -126,14 +150,66 @@ extension AppModel {
         }
         let cards = (waiting?.questions.map(\.taskID) ?? []) + (waiting?.reviews.map(\.taskID) ?? [])
         for taskID in cards.prefix(8) {
+            await prefetchSlots.acquire()
+            defer { prefetchSlots.release() }
             guard !Task.isCancelled else { return }
-            async let context = try? client.taskContext(taskID)
-            async let comments = try? client.comments(taskID: taskID, thread: .task)
-            async let attachments = try? client.attachments(taskID: taskID)
-            async let activity = try? client.activity(taskID: taskID, limit: 30)
-            async let planning = try? client.planning(taskID: taskID)
-            async let labels = try? client.labels(taskID: taskID)
-            _ = await (context, comments, attachments, activity, planning, labels)
+            await fetchAhead(taskID, client)
         }
+    }
+
+    /// A card row on screen: what opening it shows is fetched before the tap.
+    func prefetch(_ taskID: UUID) async {
+        // Rows that are only scrolled past do not ask.
+        guard !prefetched.contains(taskID), (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
+        await prefetchSlots.acquire()
+        defer { prefetchSlots.release() }
+        guard !Task.isCancelled, let client, !prefetched.contains(taskID) else { return }
+        // Its own task: opening the card ends the row, not the fetch.
+        await Task { await fetchAhead(taskID, client) }.value
+    }
+
+    /// Everything a card shows above its chat; the answers land in the account's cache. Never more than three requests at
+    /// once: a connection over HTTP/1.1 has six, and the tap that follows must not wait behind this.
+    private func fetchAhead(_ taskID: UUID, _ client: APIClient) async {
+        prefetched.insert(taskID)
+        // What would move the card when it arrives late comes first.
+        async let context = try? client.taskContext(taskID)
+        async let attachments = try? client.attachments(taskID: taskID)
+        async let planning = try? client.planning(taskID: taskID)
+        _ = await (attachments, planning)
+        if await context == nil { prefetched.remove(taskID); return }
+        async let activity = try? client.activity(taskID: taskID, limit: 30)
+        async let comments = try? client.comments(taskID: taskID, thread: .task)
+        async let labels = try? client.labels(taskID: taskID)
+        _ = await (activity, comments, labels)
+        async let allLabels = try? client.labels()
+        async let dependencies = try? client.dependencies(taskID: taskID)
+        async let pipeline = try? client.taskPipelineIfAvailable(taskID: taskID)
+        _ = await (allLabels, dependencies, pipeline)
+    }
+}
+
+enum CountedKind: Hashable { case question, review }
+
+struct CountCap {
+    var limit: Int
+    var until: Date
+    var ids: Set<UUID>
+}
+
+/// At most `free` pieces of background work at once; the newest waiter goes first (it is what is on screen now).
+@MainActor
+final class Slots {
+    private var free: Int
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    init(_ count: Int) { free = count }
+
+    func acquire() async {
+        if free > 0 { free -= 1; return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func release() {
+        if let next = waiting.popLast() { next.resume() } else { free += 1 }
     }
 }

@@ -3,12 +3,12 @@
     {
       "idiom": "universal",
       "color": {
-        "color-space": "srgb",
+        "color-space": "display-p3",
         "components": {
           "alpha": "1.000",
-          "red": "0xFF",
-          "green": "0x4F",
-          "blue": "0x1F"
+          "red": "0.979",
+          "green": "0.401",
+          "blue": "0.006"
         }
       }
     }

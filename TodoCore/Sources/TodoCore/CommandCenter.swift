@@ -230,8 +230,8 @@ public struct CommandSummary: Codable, Sendable, Equatable {
     public let blocked: Int
     public let done: Int
     public let backlog: Int
-    public let openQuestions: Int
-    public let pendingReviews: Int
+    public var openQuestions: Int
+    public var pendingReviews: Int
     public let features: Int
     public let activeAgents: Int
     /// Open role requests this account may answer (command-center 1.17.0); nil on older servers.

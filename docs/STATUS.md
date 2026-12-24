@@ -2,6 +2,23 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
+
+- Karte: Agent-Block, Verknüpfungen und Ablauf werden mit den übrigen Feldern zugleich geholt; sichtbare Kartenzeilen holen ihren Inhalt vorab (eine Karte zur Zeit, höchstens drei Anfragen, damit der Tipp nicht wartet).
+- Anhänge: nur ein kleines Vorschaubild je Bild wird gemerkt (je Konto, beim Abmelden gelöscht), höchstens vier Downloads zugleich, Zeilen entstehen erst beim Sichtbarwerden. Die Originalgröße der Server-Vorschau bleibt offen (Server, Karte 0192C7E4).
+- Zähler „Fragen“/„Reviews“ und die Marke sinken beim Tipp; 10 s lang hebt eine ältere Antwort sie nicht wieder an.
+- Abmelden löscht den Merkspeicher als Erstes (vorher hinter dem Push-Abbau, der im Simulator hängt; das Hängen selbst besteht weiter).
+- Großer Messfall: `TODO_SEED_BIG=1` (1.500 Karten, 900 erledigt, Karten mit 50 und 200 Anhängen), Test `InstantUITests/testCardsWithManyAttachments`.
+- Gemessen (Sekunden erster/zweiter Besuch, großer Bestand, Last 260–540), 2 s Verzögerung, vorher → nachher: Überblick 4,7/3,5 → 0,9/1,5, Jetzt 3,6/3,2 → 0,8/0,9. Anhang-Karten: nachher 0,5–0,9 s bis zum Anhang-Abschnitt, Vorschaubilder werden nicht erneut geladen.
+- Offen: Projekt und Karte bei 2 s mit großem Bestand sind auf dem Endstand nicht gemessen (Test bricht dort beim Antippen von „Jetzt“ bzw. an der Zeitgrenze ab; Maschine überlastet, interne Platte 13 GB frei).
+
+## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394, f-e86b3e5f), Stand 20:15
+
+- Neue Werte im Asset-Katalog (`display-p3`), neues `StatusAlarm` für gefüllte rote Flächen und Punkte (`Color.asDot`), rote Schrift in `DueOverdue`. Werte, Regeln und gemeldete Kontraste: `docs/entscheidungen.md`. Gilt durch den gemeinsamen Katalog auch für iPad und Mac.
+- TestFlight: iOS-Build 99 (Stand `ae6164c`) verarbeitet, interne Gruppe „intern“, extern zuweisbar (nicht zugewiesen, nicht eingereicht), „Was testen“ de-DE gegengelesen, ohne Exportbeschränkung.
+- Achtung: Das für iOS-Build 100 (`C5E985D4`) gebaute Archiv ist ohne diese Farben. Vor dessen Upload von `main` mit neuer Nummer neu archivieren.
+- Offen: Kontraste entscheidet Lino; Ansehen am echten iPhone.
+
 ## 23.12.2026 – Agenten-Büro in der Mac-App (`7BBD6482`, f-b0930e90)
 
 - Eigenes Fenster „Agenten-Büro“: je Platz eine Figur mit Name, Projekt, Karte und Zustand; Klick zeigt die Angaben, „Karte öffnen“ und „Chat öffnen“. Zugang: Menü „Fenster“, Knopf auf „Dieser Mac“, `todolino://office`.

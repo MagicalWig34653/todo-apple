@@ -137,7 +137,7 @@ final class FeedModel {
         // An answer or decision leaves every list at the tap; only a real failure brings it back.
         let settling = item.questionID ?? item.reviewID
         if let id = item.questionID, let input { app.sentAnswers[id] = input }
-        if let settling { app.settle(settling) }
+        if let settling { app.settle(settling, as: item.questionID != nil ? .question : .review) }
         var failed = false
         do {
             try await client.perform(action, input: input)

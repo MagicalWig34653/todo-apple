@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 23.12.2026 | Nachbesserung C5E985D4: Vorabladen der Karten höchstens drei Anfragen zugleich; Vorschaubilder klein je Konto merken; Zähler 10 s lang nicht über den Stand beim Tipp heben (min, zieht nie doppelt ab). | Abnahme: erste Karte schob Felder, Bilder wurden jedes Mal neu geladen, Zähler hinkte nach. Sechs Verbindungen bei HTTP/1.1. |
 | 23.12.2026 | Agenten-Büro (7BBD6482, f-b0930e90): eigenes Mac-Fenster (`OfficeView.swift`), erreichbar über das Menü „Fenster“, den Knopf auf „Dieser Mac“ und `todolino://office` (dafür „Agenten-Büro öffnen“ in der Menüleiste des Wächters). Daten nur aus `GET /v1/seats` (Brain-Meldung), alle 20 s neu gelesen; kein neuer Prozess, keine Hooks, keine zweite Quelle. Keine Seite „Plätze“, kein PWA-Teil. | Angenommenes Konzept mit Linos Antworten an der Karte. |
 | 23.12.2026 | Agenten-Büro, Dauer nach Abnahme (7BBD6482): „arbeitet“ zählt ab Auftragsbeginn, „wartet“ ab `waitingFor.since` bzw. `verdict.since` (fehlt beides: keine Dauer), „hängt“ ab dem früheren von `verdict.since` und letztem Lebenszeichen. | Der Brain datiert ein Urteil auf den Zeitpunkt der Bewertung; der Auftragsbeginn zeigte „hängt · 22 Std“ für eine Stunde. Die PWA nimmt noch `verdict.since` zuerst und kann deshalb kürzer anzeigen. |
 | 23.12.2026 | Büro-Figuren: nur aus dem CC0-Paket MetroCity (JIK-A-4) als ein Atlas (`OfficeSprites`, gebaut von `scripts/build-office-sprites.swift`); Raum, Tisch und Bildschirm zeichnet die App. Keine Möbel aus Pixel Agents. | Lizenz eindeutig; die Figur hängt am Auftrag und bleibt beim Wiederöffnen gleich. |
@@ -212,3 +213,10 @@
 
 - 15.12.2026 Überblick-Filter am Handy (Karte 5B836055): auf kompakter Breite (iPhone) stehen Suchfeld und ein Knopf „Filter“ mit der Zahl der gesetzten Menüs vor den Karten, die fünf Menüs (Zuständig, Status, Label, Meilenstein, Frist) erst nach dem Aufklappen; „Gespeichert“ bleibt neben der Trefferzahl sichtbar; iPad und Mac zeigen sie wie bisher. Grund: gleicher Stand wie die PWA (Abnahme-Befund 5), keine zweite Lösung.
 
+## Toddler-Farben mit Display P3 (23.12.2026, Karte B381F508, f-9db01394)
+
+- Lino 23.12.: „P3 sieht super aus. bitte so einbauen“. Die Werte stehen als `display-p3` im Asset-Katalog (nicht als `Color(.displayP3, …)` im Code): Farben leben in dieser App nur im Katalog, das Ergebnis ist dasselbe.
+- Akzent (`Brand`, `AccentColor`) `#ff6a1a`, Sprechtaste `#ff9152` → `#f25408`, Kante `#9a3603` (nur sRGB). Gelb `#ffc81f`, Grün hell `#17834a`, dunkel `#33b06c`.
+- Rot ist geteilt: Text `DueOverdue` `#8c0f20` / `#ff7a80` (sRGB), gefüllte Flächen und Punkte `StatusAlarm` `#a30f22` / `#d4213a`. Zeichen auf Alarmrot sind in beiden Modi weiß (`OnStatus`).
+- Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
+- Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).

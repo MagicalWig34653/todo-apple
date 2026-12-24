@@ -414,8 +414,9 @@ final class DeployStub: URLProtocol, @unchecked Sendable {
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
         let key = request.url!.lastPathComponent
+        let method = request.httpMethod ?? "GET"
         work = Task {
-            Self.lock.withLock { _ = Self.seen.insert(key) }
+            Self.lock.withLock { _ = Self.seen.insert(key); _ = Self.seen.insert("\(method) \(key)") }
             while Self.lock.withLock({ Self.held.contains(key) }) {
                 try? await Task.sleep(for: .milliseconds(20))
                 if Task.isCancelled { return }

@@ -96,7 +96,7 @@ struct CommandCenterView: View {
             Picker("cc.section", selection: $cc.section) {
                 Text("cc.section.overview").tag(CommandCenterModel.Section.overview)
                 Text("cc.section.updates").tag(CommandCenterModel.Section.updates)
-                Text("cc.section.questions \(cc.summary.openQuestions)").tag(CommandCenterModel.Section.questions)
+                Text("cc.section.questions \(app.shown(cc.summary).openQuestions)").tag(CommandCenterModel.Section.questions)
             }
             .pickerStyle(.segmented).labelsHidden()
         }
