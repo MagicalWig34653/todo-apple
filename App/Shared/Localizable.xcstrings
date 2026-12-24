@@ -3523,6 +3523,23 @@
         }
       }
     },
+    "cc.section.questions.short": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fragen"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questions"
+          }
+        }
+      }
+    },
     "cc.section.updates": {
       "localizations": {
         "de": {
@@ -16320,16 +16337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Filter steht auf allen deinen Geräten bereit."
-          }
-        }
-      }
-    },
-    "ofilter.save.partial": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gespeichert werden Suchtext, Status und Label. Zuständigkeit, Meilenstein und Frist werden noch nicht mitgespeichert."
           }
         }
       }

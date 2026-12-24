@@ -2,6 +2,22 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
+
+- Karte: bis Anhänge, Verlauf und Aktivität da sind, stehen Platzhalter statt leerer Abschnitte. Bekanntes Konto öffnet beim Start sofort, ohne auf den Server zu warten. „Für dich“ und „Überblick“ zeigen beim Laden keine Nullen mehr. Begonnene Vorschaubild-Downloads laufen zu Ende, die ersten zwölf werden vorab geholt.
+- Gemessen (Sekunden erster/zweiter Besuch, großer Bestand, Last 150–320), 0,3 s: Projekt 2,0/0,9, Karte 1,0/0,6, Überblick 1,3/1,0, Jetzt 1,0/1,0. 2 s: Projekt 0,7/0,9, Karte (vorab geholt) 5,0/0,6, Überblick 1,4/0,8, Jetzt 1,1/1,0.
+- Karten mit 50 und 200 Anhängen, 2 s: nie geöffnet 7–10 s Platzhalter, alle sichtbaren Bilder nach 19–21 s; zweites Öffnen Inhalt nach 1,0–1,1 s, Bilder nach 11–17 s gemessen (samt Scrollen des Tests), höchstens 3 noch fehlende Downloads. Die Grenze liegt bei vier Server-Anfragen nacheinander zu je 2 s; die Vorschau liefert zudem das Original (Karte 0192C7E4).
+- Ersetzt die Angabe „0,5–0,9 s bis zum Anhang-Abschnitt“ vom 23.12.: gemessen war nur die Überschrift.
+- Geprüft: macOS-Tests 193, 0 Fehler (Stand `2322d5c`; danach nur `build-for-testing`, der Testlauf hängt beim Start, wenn die DerivedData auf der SSD liegt). `InstantUITests` im Simulator grün. CI (Workflow „App“, Lauf 51544888172 auf `296d221`): TodoCore-Tests und zwei Filter-Jobs grün; „filtering and saving“ durch einen neueren `main`-Push abgebrochen.
+- Offen: Größe des Vorschaubild-Speichers unbegrenzt; iPad und Mac nicht angesehen; Installation auf echtem Gerät.
+- iOS-Build 103 (Stand `91452ed`) ist archiviert und wartet auf das Upload-Tor. Build 100 nicht mehr hochladen.
+
+## 24.12.2026 – Gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab, PR #174)
+
+- Nach dem Merge von PR 88 gefunden: die PWA speichert seit dem 19.12. auch Zuständigkeit, Meilenstein und Frist; die App ließ sie beim Speichern und Anwenden fallen. Behoben, Hinweistext „werden noch nicht mitgespeichert“ entfernt.
+- Tests laufen auf GitHub-Macs (Workflow „App“); vor dem Merge alle grün (Lauf 51519954990), darunter die am 24.12. offen gebliebenen `OverviewFilterUITests` und `OverviewFilterStatesMacTests`.
+- Build 102 (iOS und macOS, Stand `62afe75`) ist seit 24.12. auf TestFlight: `VALID`, Gruppe „intern“, deutsches „Was testen“ gesetzt, extern zuweisbar (`READY_FOR_BETA_SUBMISSION`).
+
 ## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
 
 - `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.

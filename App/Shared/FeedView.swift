@@ -347,6 +347,8 @@ struct AgentOverviewCard: View {
                         stat("question", count: summary.openQuestions, title: "forYou.questions")
                         stat("review", count: summary.pendingReviews, title: "forYou.reviews")
                     }
+                    // Not known yet is not zero.
+                    .redacted(reason: app.commandSummary == nil ? .placeholder : [])
                 }
                 .contentShape(Rectangle())
                 .tapTarget()
@@ -354,7 +356,7 @@ struct AgentOverviewCard: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("forYou.openCommandCenter"))
-            .accessibilityValue(Text("forYou.a11y.summary \(summary.running) \(summary.openQuestions) \(summary.pendingReviews)"))
+            .accessibilityValue(app.commandSummary == nil ? Text("loading") : Text("forYou.a11y.summary \(summary.running) \(summary.openQuestions) \(summary.pendingReviews)"))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("forYou.commandCenter")
             if !app.runningCards.isEmpty {

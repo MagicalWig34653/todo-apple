@@ -6,7 +6,6 @@ import Foundation
 public struct OverviewFilter: Sendable, Equatable {
     public enum Who: Sendable, Equatable, Hashable { case mine, nobody, person(UUID), agent(String) }
     public enum Due: String, Sendable, CaseIterable { case overdue, today, week, none }
-    public enum Dimension: Sendable, Equatable { case who, milestone, due }
 
     public var who: Who?
     public var status: String?
@@ -69,23 +68,30 @@ public struct OverviewFilter: Sendable, Equatable {
 
     // MARK: Saved filters
 
-    /// The part a saved filter of the server can hold; nil when there is nothing of that kind to save.
+    /// The filter as criteria of the server, with the same keys and values as the web app; nil when nothing is set.
     public func savableCriteria(projectID: UUID?) -> SavedFilterCriteria? {
-        if needle.isEmpty && status == nil && labelID == nil { return nil }
-        return SavedFilterCriteria(q: needle.isEmpty ? nil : needle, projectID: projectID, labelID: labelID, status: status)
-    }
-
-    /// Active dimensions the server cannot store (they stay on this device only while the app runs).
-    public var unsavedDimensions: [Dimension] {
-        var out: [Dimension] = []
-        if who != nil { out.append(.who) }
-        if milestoneID != nil { out.append(.milestone) }
-        if due != nil { out.append(.due) }
-        return out
+        guard isActive else { return nil }
+        let assignee: String? = switch who {
+        case .mine: "me"
+        case .nobody: "none"
+        case .person(let id): id.uuidString
+        case .agent(let name): name
+        case nil: nil
+        }
+        return SavedFilterCriteria(q: needle.isEmpty ? nil : needle, projectID: projectID, labelID: labelID, status: status,
+                                   assignee: assignee, milestoneID: milestoneID, due: due?.rawValue)
     }
 
     public init(_ criteria: SavedFilterCriteria) {
-        self.init(status: criteria.status, labelID: criteria.labelID, text: criteria.q ?? "")
+        let who: Who? = criteria.assignee.map {
+            switch $0 {
+            case "me": .mine
+            case "none": .nobody
+            default: UUID(uuidString: $0).map(Who.person) ?? .agent($0)
+            }
+        }
+        self.init(who: who, status: criteria.status, labelID: criteria.labelID, milestoneID: criteria.milestoneID,
+                  due: criteria.due.flatMap(Due.init(rawValue:)), text: criteria.q ?? "")
     }
 }
 
@@ -106,8 +112,15 @@ public struct SavedFilterCriteria: Codable, Sendable, Equatable {
     public var projectID: UUID?
     public var labelID: UUID?
     public var status: String?
-    public init(q: String? = nil, projectID: UUID? = nil, labelID: UUID? = nil, status: String? = nil) {
+    /// `me`, `none`, an account id or the name under which an agent claimed the card.
+    public var assignee: String?
+    public var milestoneID: UUID?
+    /// One of the raw values of `OverviewFilter.Due`.
+    public var due: String?
+    public init(q: String? = nil, projectID: UUID? = nil, labelID: UUID? = nil, status: String? = nil,
+                assignee: String? = nil, milestoneID: UUID? = nil, due: String? = nil) {
         self.q = q; self.projectID = projectID; self.labelID = labelID; self.status = status
+        self.assignee = assignee; self.milestoneID = milestoneID; self.due = due
     }
 }
 
