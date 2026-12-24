@@ -44,6 +44,8 @@ struct PhoneForYouPage<Decision: View>: View {
             } else if !model.state.loaded, forMe.data == nil {
                 loading
             } else {
+                // Own entries are there, the feed is not: say so, or "Ganzes Team" would just look empty.
+                if !model.state.loaded, model.failed { failure("feed.failed", identifier: "feed.failed") { await reload() } }
                 needsSection
                 moreViews
                 if !model.state.posts.isEmpty { posts }

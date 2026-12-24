@@ -19,11 +19,12 @@ jobs:
       matrix:
         include:
           - group: for-you
-            only: PhoneForYouUITests GeruestUITests TabSwitchUITests ChatForYouUITests PhoneEntryUITests
+            only: PhoneForYouUITests GeruestUITests TabSwitchUITests ChatForYouUITests PhoneEntryUITests PushNavigationUITests
           - group: main
             only: TodoUITests
           - group: speed
-            only: InstantUITests PushNavigationUITests
+            only: InstantUITests
+            load: '1'
           - group: assignments
             only: ''
     steps:
@@ -50,6 +51,8 @@ jobs:
         env:
           GROUP: ${{ matrix.group }}
           ONLY: ${{ matrix.only }}
+          # InstantUITests measure with a large account (30 projects, 600 cards) and are skipped without it.
+          TODO_UITEST_LOAD: ${{ matrix.load }}
         run: |
           export TODO_BACKEND_BIN="$PWD/server/.build/debug/App"
           # The image ships several iOS runtimes; 27.2 is the newest one with an iPhone 18 Pro.
