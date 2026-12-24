@@ -21,8 +21,6 @@ final class TaskDetailModel {
     var loaded = false
     /// Attachments and agent work are known (remembered or fresh): the card can be laid out in one piece.
     var ready = false
-    /// The remembered state has been looked up: until then nothing is shown in its place, not even a placeholder.
-    var recalled = false
     /// Acceptance criteria (editable here, like the PWA); kept apart from `context` so edits show at once.
     var criteria: [TaskCriterion] = []
     var criteriaBusy = false
@@ -81,7 +79,6 @@ final class TaskDetailModel {
         (context, milestone, pipeline) = (kept.context, kept.milestone, kept.pipeline)
         (startBindings, bindingID, mayStart, canEdit) = (kept.startBindings, kept.bindingID, kept.mayStart, kept.canEdit)
         ready = true
-        recalled = true
     }
 
     init(task: TodoTask) {
@@ -347,7 +344,6 @@ final class TaskDetailModel {
         let local = app.tasks.first { $0.id == task.id }
         if let local { task = local }
         await showRemembered(app)
-        recalled = true
         // Never opened: labels and planning are known from the sync feed, so they stand before the first answer.
         if !ready { offlineFallback(app, meta) }
         chat.onChange = { [weak self] in
@@ -702,7 +698,7 @@ struct TaskDetailView: View {
                         .cardSurface()
                         .id(Self.chatAnchor)
                     activityCard
-                } else if model.recalled {
+                } else {
                     SkeletonRows(count: 4)
                         .cardSurface()
                         .accessibilityIdentifier("card.loading")
