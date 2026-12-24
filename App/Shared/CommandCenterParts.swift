@@ -202,6 +202,8 @@ struct RemoteImage: View {
     @Environment(AppModel.self) private var app
     let attachmentID: UUID
     var contentMode: ContentMode = .fill
+    /// Thumbnails take the server's small copy; large views keep the original.
+    var small = false
     /// Called when the preview could not be loaded or decoded (the caller may show its own fallback).
     var onFailure: (() -> Void)?
     @State private var image: PlatformImage?
@@ -234,11 +236,11 @@ struct RemoteImage: View {
             }
         }
         .task(id: attachmentID) {
-            let key = attachmentID.uuidString as NSString
+            let key = (attachmentID.uuidString + (small ? "-small" : "")) as NSString
             if let cached = ImageCache.cache.object(forKey: key) { image = cached; return }
             guard let client = app.client else { return }
             do {
-                let data = try await client.previewAttachment(attachmentID)
+                let data = try await client.previewAttachment(attachmentID, small: small)
                 if let decoded = PlatformImage(data: data) {
                     ImageCache.cache.setObject(decoded, forKey: key)
                     image = decoded
@@ -263,7 +265,7 @@ struct BuildStrip: View {
                 ForEach(builds) { b in
                     Button { shown = b } label: {
                         VStack(alignment: .leading, spacing: Space.xs) {
-                            RemoteImage(attachmentID: b.attachmentID)
+                            RemoteImage(attachmentID: b.attachmentID, small: true)
                                 .aspectRatio(Self.thumbAspect, contentMode: .fit)
                                 .frame(width: thumbWidth)
                                 .clipShape(RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
