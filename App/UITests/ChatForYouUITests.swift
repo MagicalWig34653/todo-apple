@@ -83,7 +83,8 @@ final class ChatForYouUITests: XCTestCase {
 
         let title = app.staticTexts["chat.forYou.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 20), "the section is on Für dich")
-        XCTAssertEqual(title.label, "Neue Nachrichten an dich")
+        // The iPhone page counts the conversations like the web app does.
+        XCTAssertEqual(title.label, UIDevice.current.userInterfaceIdiom == .phone ? "Neue Nachrichten an dich (1)" : "Neue Nachrichten an dich")
         let card = app.buttons[cardLabel], project = app.buttons[projectLabel]
         reveal(project)
         XCTAssertTrue(project.exists, "the mention in the project chat is listed")
