@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
+
+- `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
+- Geprüft auf `b18e06f`: TodoCore 947/0 (52 übersprungen), CI „Runner“ grün; iPhone-Simulator nur `testDeletedMilestoneIsNamedAndCanBeRemoved` bis zum Bild (`docs/screenshots/ueberblick-filter-5b836055/merge-b18e06f-iphone-hell-meilenstein-weg.png`).
+- Nicht geprüft: die übrigen `OverviewFilterUITests` (Simulator hing nach dem ersten Test, Lauf abgebrochen) und `OverviewFilterStatesMacTests` (Test-Runner hing beim Start; DerivedData auf der externen SSD, siehe B381F508). Nächster Schritt: beide auf ruhiger Maschine nachholen.
+
 ## 24.12.2026 – Grüne Schrift im Hellen dunkelgrün (`B381F508`)
 
 - Neue Textfarbe `DoneText` (#0C5C30, wie `--ok` der Web-App) für grüne Wörter und Zahlen; Punkte, Häkchen, Flächen, `TileGreen` und Dunkel unverändert. Kontrast vorher/nachher: grau 3,95 → 6,74, creme 3,63 → 6,20.
@@ -320,6 +326,14 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - Mac-Bild: Im Bildlauf (`scripts/mac-review-files-e2e.sh`) war „Wählen“ grau, weil das nie aktive Offscreen-Fenster alle Knöpfe im Inaktiv-Stil zeichnet. Die App selbst ist nicht betroffen. `TODO_DEBUG_WINDOW_ACTIVE=1` setzt `controlActiveState` auf `.key` (nur Debug-Aufnahme); danach ist „Wählen“ rot (hell) bzw. korall (dunkel) lesbar.
 - Pille „1 von 2“ im geöffneten PDF: gehört zur Quick-Look-Vorschau des Systems (`quickLookPreview`), die App zeichnet sie nicht und kann sie nicht verschieben. Entscheidung: nicht änderbar, kein eigener PDF-Betrachter (Eintrag in `docs/entscheidungen.md`, Review-Dateien). Das Test-PDF hat deshalb einen oberen Seitenrand wie echte Dokumente; ein PDF ganz ohne Rand wird an der Kante von der Pille überdeckt.
 - Mac-Nachweis Build 65: neue Bilder und `tests/mac-suite.log` (115/0), Distribution-Signierung in `tests/archive-checks-mac.txt`.
+
+## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f; Nachforderung Runde 1 erledigt)
+
+- Soll/Ist gegen PWA (`origin/main` 6746bb65): gleich sind Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist, Freitext, „Alle zurücksetzen“, Leerzustand. Behoben: (1) Handy klappt die Menüs hinter „Filter“ mit Zahl; (2) „Gespeichert“ bleibt am Handy neben der Trefferzahl sichtbar (wie PWA); (3) Hinweis „Label/Meilenstein gibt es nicht mehr“ + „Filter entfernen“; (4) aufgeklappt umbrechen die Menüs statt zu scrollen, alle gesetzten sind sichtbar; (5) Zahl am Knopf in `onBrand` (dunkel lesbar).
+- Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
+- Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
+- Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
+
 
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 

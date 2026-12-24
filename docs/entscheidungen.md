@@ -212,6 +212,8 @@
 - Punkteschrift Doto (HITL 22.12. 22:36): nur Seitentitel und große Zahlen ab etwa 32 pt, Schnitt 800 mit `ROND` 100, alles andere wie bisher. Die Schrift liegt mit Lizenz in `App/Fonts`, kein Abruf von außen (`DisplayFontTests`). Als feste Schnitte `TodolinoDoto-ExtraBold`/`-Black` (`scripts/build-display-font.py`): „Fetter Text“ nimmt Black, und der Doppelpunkt ist in der Schrift selbst zwei runde Punkte, damit er auch in Titeln stimmt und VoiceOver normalen Text liest.
 - Seitentitel in Doto wachsen mit der Textgröße, sind aber gedeckelt (Leiste oben 44 pt, Projektname Bedienungshilfen-Stufe 2, bis vier Zeilen): darüber passen „Einstellungen“ und lange Projektnamen nicht mehr ins Bild. Große Zahlen ab 32 pt hat die iPhone-App noch nicht; die Anruf-Zeit ist kleiner und bleibt Systemschrift.
 
+- 15.12.2026 Überblick-Filter am Handy (Karte 5B836055): auf kompakter Breite (iPhone) stehen Suchfeld und ein Knopf „Filter“ mit der Zahl der gesetzten Menüs vor den Karten, die fünf Menüs (Zuständig, Status, Label, Meilenstein, Frist) erst nach dem Aufklappen; „Gespeichert“ bleibt neben der Trefferzahl sichtbar; iPad und Mac zeigen sie wie bisher. Grund: gleicher Stand wie die PWA (Abnahme-Befund 5), keine zweite Lösung.
+
 ## Toddler-Farben mit Display P3 (23.12.2026, Karte B381F508, f-9db01394)
 
 - Lino 23.12.: „P3 sieht super aus. bitte so einbauen“. Die Werte stehen als `display-p3` im Asset-Katalog (nicht als `Color(.displayP3, …)` im Code): Farben leben in dieser App nur im Katalog, das Ergebnis ist dasselbe.
