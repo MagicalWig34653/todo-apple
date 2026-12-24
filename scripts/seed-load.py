@@ -57,9 +57,9 @@ if big:
     holder = call("POST", "/v1/projects", {"name": "Anhangprojekt"})
     for title, count, side in (("Bilderkarte mit 50 Dateien", 50, 440), ("Anhangkarte mit 200 Dateien", 200, 120)):
         card = call("POST", "/v1/tasks", {"projectID": holder["id"], "title": title, "description": "Karte mit vielen Anhängen."})
-        data = [picture(i, side) for i in range(10)]
+        data = [picture(i, side) for i in range(count)]  # all different: equal content is listed once
         for i in range(count):
-            attach(card["id"], f"Bild {i + 1:03d}.png", data[i % len(data)])
+            attach(card["id"], f"Bild {i + 1:03d}.png", data[i])
 
 projects = []
 for i in range(30):

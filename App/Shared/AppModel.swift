@@ -76,6 +76,8 @@ final class AppModel {
     @ObservationIgnored var prefetched: Set<UUID> = []
     @ObservationIgnored let prefetchSlots = Slots(1)
     @ObservationIgnored let thumbnailSlots = Slots(4)
+    /// Started picture downloads by attachment: rows asking again join them.
+    @ObservationIgnored var thumbnailDownloads: [UUID: Task<Data?, Never>] = [:]
     /// The command-center screens of this session, already decoded.
     @ObservationIgnored var commandSnapshots: [CommandCenterOptions: CommandSnapshot] = [:]
     /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
@@ -311,6 +313,13 @@ final class AppModel {
         #endif
         guard let client, client.hasStoredSession() else { phase = .signedOut; await refreshCapabilities(); return }
         let generation = sessionGeneration
+        // A known account opens from the local store at once; the server confirms the session meanwhile.
+        if let cached = cachedUser {
+            async let check: Void = confirmSession(client, cached: cached, generation: generation)
+            await openSession(cached, signingIn: false)
+            await check
+            return
+        }
         do {
             let result = try await client.me()
             guard generation == sessionGeneration else { return }
@@ -324,14 +333,21 @@ final class AppModel {
             await refreshCapabilities()
         } catch {
             guard generation == sessionGeneration else { return }
-            if let cached = cachedUser {
-                // Offline at launch with a stored session: work from the local store, sync when the server is back.
-                await openSession(cached, signingIn: false)
-            } else {
-                phase = .signedOut
-                errorKey = error is CancellationError ? nil : "error.network"
-            }
+            phase = .signedOut
+            errorKey = error is CancellationError ? nil : "error.network"
         }
+    }
+
+    /// Checks a session that was opened from the local store. Offline: keep working, sync when the server is back.
+    private func confirmSession(_ client: APIClient, cached: User, generation: UUID) async {
+        do {
+            let result = try await client.me()
+            guard generation == sessionGeneration else { return }
+            if result.id == cached.id { user = result; cachedUser = result } else { await openSession(result) }
+        } catch APIError.unauthorized {
+            guard generation == sessionGeneration else { return }
+            await logout(preservingLocalData: true); errorKey = "error.sessionExpired"
+        } catch {}
     }
 
     func refreshCapabilities() async {
@@ -499,7 +515,7 @@ final class AppModel {
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
         let oldCache = cache
-        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; countCaps = [:]; prefetched = []
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; countCaps = [:]; prefetched = []; thumbnailDownloads = [:]
         // First thing: nothing of the account stays on disk, even if a later step of the sign-out hangs.
         if !preservingLocalData { oldCache?.remove() }
         await oldEngine?.invalidate()
