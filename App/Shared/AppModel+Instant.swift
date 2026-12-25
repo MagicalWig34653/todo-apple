@@ -9,6 +9,8 @@ struct ColdStart: Sendable {
     var feed: FeedPage?
     var choiceReviewIDs: Set<UUID> = []
     var roleAsks: [RoleAsk] = []
+    /// Due dates, subtasks and lanes of the lists, filled before the first screen.
+    var meta: TaskMeta?
 }
 
 extension AppModel {
