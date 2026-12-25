@@ -227,3 +227,11 @@
 - Rot ist geteilt: Text `DueOverdue` `#8c0f20` / `#ff7a80` (sRGB), gefüllte Flächen und Punkte `StatusAlarm` `#a30f22` / `#d4213a`. Zeichen auf Alarmrot sind in beiden Modi weiß (`OnStatus`).
 - Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
 - Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).
+
+## Start ohne Ladekreis und ohne springende Zähler (25.12.2026, Karte C5E985D4, f-2db08930)
+
+- Vor dem ersten Bild wird auch das gefüllt, woraus die Zähler entstehen (überfällige Karten, Unteraufgaben, Hinweis zur Telefonie), aus den gemerkten Antworten. Grund: sonst ändern sich Zahl und Text kurz nach dem Start.
+- Die Farbe der Zahlen an den Reitern wird beim App-Start über `UITabBarItem.appearance()` gesetzt. Grund: die nachträgliche Einfärbung ließ sie für einige Bilder rot erscheinen.
+- Beim Start erscheint erst nach 2 s ein Ladekreis. Grund: ein normaler Start soll keinen aufblitzen lassen.
+- Vorschaubilder: 6 gleichzeitig, in Listenreihenfolge (oberstes zuerst). Grund: die ersten Plätze gingen an die untersten, nicht sichtbaren Zeilen.
+- Messungen laufen auf den GitHub-Macs (`ci/instant/**`), Release mit den Debug-Helfern (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`). Grund: nur so lässt sich der optimierte Stand mit Testserver und Verzögerung messen.
