@@ -53,7 +53,7 @@ final class AppModel {
     var phase: Phase = .launching
     /// How long the steps to the first screen take (`log show --predicate 'category == "start"'`).
     @ObservationIgnored private let startedAt = ContinuousClock.now
-    private func logStart(_ step: String) {
+    func logStart(_ step: String) {
         let elapsed = (ContinuousClock.now - startedAt).components
         let ms = elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
         Logger(subsystem: "de.linolaske.todo", category: "start").notice("\(step, privacy: .public) after \(ms) ms")

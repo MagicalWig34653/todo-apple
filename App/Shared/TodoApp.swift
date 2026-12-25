@@ -142,7 +142,11 @@ private struct LaunchingView: View {
 
     var body: some View {
         ZStack {
+            #if os(iOS)
+            Color(.systemBackground).ignoresSafeArea()  // same ground as the launch screen
+            #else
             Color.canvas.ignoresSafeArea()
+            #endif
             if slow { ProgressView() }
         }
         .task { if (try? await Task.sleep(for: .seconds(2))) != nil { slow = true } }

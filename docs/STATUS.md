@@ -4,8 +4,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 ## 25.12.2026 – Ohne Laden und Springen, Neustart-Rest (`C5E985D4`, f-2db08930, PR #185)
 
-- Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand, die Abzeichenfarbe wird vor dem ersten Bild gesetzt. Vorschaubilder werden von oben nach unten geladen.
+- Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand. Vorschaubilder werden von oben nach unten geladen.
 - Kein Ladekreis mehr in den ersten 2 s des Starts, danach weiterhin (Entscheidung in `docs/entscheidungen.md`).
+- Nach der Abnahme (f-2db08930), **ungeprüft** (kein Build, kein Lauf): Abzeichenfarbe wird zusätzlich sofort statt erst verzögert gesetzt; die Zähler-Antworten werden parallel zu den übrigen gelesen und jeder Startschritt protokolliert; die Wartefläche beim Start hat die Farbe des Startbildschirms (kein Wechsel Weiß → Grau).
 - **Weiter offen:** die Abzeichen an den Reitern sind nach dem Neustart rund 0,6 s rot und werden dann gelb (CI-Video Release, Stand `33c1989`). Der Versuch über `UITabBarItem.appearance()` wirkte nicht und ist entfernt.
 - Sichtbar ist beim Neustart in CI kein Unterschied in der Wartezeit: leerer Bildschirm (samt Ladekreis) vorher 9,0 und 11,4 s, nachher 10,2 und 9,8 s.
 - CI auf `33c1989`: alle PR-Prüfungen grün. `ColdStartTests` rot auf `7997dc8` (2/2), grün mit dem Fix.
@@ -28,6 +29,12 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - GitHub-Lauf 51665921924 (Stand 7d52c74): „reopen“ grün; „measure“ rot nur bei den Zeitgrenzen für erneute Seitenbesuche (auch bei 0,3 s, langsamer Rechner).
 - Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb (etwa 0,2 s). Ohne eingerichtete Telefonie erscheint die Hinweiszeile der Leiste „Heute“ etwa 0,5 s nach dem Start.
 - Kein TestFlight-Build: das Archiv bekam keinen Bauplatz, und der Stand ist wegen der offenen Punkte nicht fertig getestet.
+
+## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
+
+- Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.
+- Belege hell und dunkel: `docs/screenshots/view-switchers-11F45981/` (vorhandene Bilder; dunkler Überblick Stand 15.12.). Nicht im Bild: Deploy-Blatt, „Aufgaben“-Segmente, Chat-Filter (nur im Code geprüft).
+- Offen: Die Projekt-Reiter sind eckiger als das System-Segment (Liste/Board, Überblick). Ob angeglichen wird, entscheidet Lino.
 
 ## 24.12.2026 – Neues App-Symbol: Upload vorbereitet, wartet auf das Upload-Tor (`37259666`, f-d1478a72, PR #181)
 

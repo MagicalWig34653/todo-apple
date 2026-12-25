@@ -120,21 +120,26 @@ extension AppModel {
         async let center = try? old.commandCenter(Self.summaryOptions)
         async let teams = try? old.teams()
         async let invitations = try? old.teamInvitations()
+        // Numbers at "Aufgaben" and the day meter need overdue cards and subtasks; read alongside the rest.
+        let meta = TaskMeta()
+        meta.overlay = outboxSnapshot
+        async let numbers: Void = meta.refresh(self, from: old)
         let cold = await ColdStart(forMe: forMe, feed: feed, choiceReviewIDs: reviews?.choiceReviewIDs ?? [], roleAsks: roles ?? [])
         if generation == sessionGeneration { coldStart = cold }
+        logStart("remembered: for you")
         let (today, upcoming, upNext) = await (t, u, n)
         guard generation == sessionGeneration else { return }
         if let today, let upcoming { self.today = today; self.upcoming = upcoming; self.upNext = upNext ?? []; agendaLoaded = true }
-        // Numbers at "Aufgaben" and the day meter need overdue cards and subtasks; without them they change after the start.
-        let meta = TaskMeta()
-        meta.overlay = outboxSnapshot
-        await meta.refresh(self, from: old)
+        logStart("remembered: agenda")
+        await numbers
+        logStart("remembered: numbers")
         guard generation == sessionGeneration else { return }
         coldStart.meta = meta
         #if os(iOS)
         let account = try? await old.phoneAccount()
         guard generation == sessionGeneration else { return }
         phone.show(account)
+        logStart("remembered: phone")
         #endif
         if let unread = await unread, generation == sessionGeneration { chatUnread = unread }
         if let center = await center, generation == sessionGeneration {
