@@ -1,0 +1,76 @@
+import XCTest
+
+/// Card 17A4E197: the floating day meter and talk key must not leave page text shining through them, and every row has to
+/// be reachable above them, also at the largest text size. Needs `TODO_UITEST_SERVER` / `TODO_UITEST_TOKEN` /
+/// `TODO_UITEST_HELPER` (`scripts/ui-tests.sh`).
+@MainActor
+final class BarReadabilityUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = true
+    }
+
+    func testSettingsStayReadableAndReachableAboveTheTalkKey() async throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
+            throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
+        }
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
+        try await helper("/appearance/light")
+        app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+        app.launchEnvironment["TODO_DEBUG_PHONE_ACCOUNT"] = #"{"allowed":true,"routeConfigured":true,"brainReachable":true}"#
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", "system"]
+        app.launch()
+
+        app.tabBars.buttons["Projekte"].tap()
+        let avatar = app.buttons["accountMenu"]
+        XCTAssertTrue(avatar.waitForExistence(timeout: 30), "account menu")
+        avatar.tap()
+        app.buttons["Einstellungen"].tap()
+        XCTAssertTrue(app.navigationBars["Einstellungen"].waitForExistence(timeout: 10), "settings")
+
+        do {
+            for (look, suffix) in [("/appearance/light", "light"), ("/appearance/dark", "dark")] {
+                try await helper(look)
+                try await attach("50-settings-top-\(suffix)")
+            }
+            try await helper("/appearance/light")
+            try await helper("/size/accessibility-extra-extra-extra-large")
+            try await attach("51-settings-largest-top")
+            let logout = app.buttons["Abmelden"].firstMatch
+            for _ in 0..<30 where !(logout.exists && logout.isHittable) { app.swipeUp() }
+            app.swipeUp()
+            try await attach("52-settings-largest-end")
+            let talk = app.buttons["phone.entry"]
+            XCTAssertTrue(logout.exists, "last row")
+            if talk.exists { XCTAssertLessThanOrEqual(logout.frame.maxY, talk.frame.minY, "the last row ends above the talk key") }
+        } catch {
+            XCTFail("\(error)")
+        }
+        try await helper("/size/large")
+        try await helper("/appearance/light")
+    }
+
+    private func attach(_ name: String) async throws {
+        try await Task.sleep(for: .seconds(2))
+        let screen = XCUIScreen.main.screenshot()
+        if let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] {
+            try screen.pngRepresentation.write(to: URL(fileURLWithPath: out).appending(path: "\(name).png"))
+        }
+        let shot = XCTAttachment(screenshot: screen)
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func helper(_ path: String) async throws {
+        guard let base = ProcessInfo.processInfo.environment["TODO_UITEST_HELPER"], let url = URL(string: base + path) else {
+            throw XCTSkip("TODO_UITEST_HELPER not set (run through scripts/ui-tests.sh)")
+        }
+        let (_, response) = try await URLSession.shared.data(from: url)
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200, path)
+    }
+}
