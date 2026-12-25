@@ -21,6 +21,11 @@ final class TodoUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_NOW"] = env["TODO_UITEST_NOW"] ?? "12:00"
         app.launch()
         XCTAssertTrue(app.buttons["quickAddButton"].waitForExistence(timeout: 20))
+        // The debug start view is applied after the first reload and would undo an earlier tap on a tab.
+        if !isPad() {
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tab("Aufgaben"))
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 30), .completed, "start view")
+        }
     }
 
     func testCreateCompleteAndOpenDetail() throws {
