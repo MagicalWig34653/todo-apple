@@ -6,11 +6,14 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Vorschaubilder laden die kleine Fassung des Servers (`preview?size=small`); das Original nur in der Großansicht.
 - Schon besuchte Karte: ihr letzter Stand wird im Speicher gehalten und steht beim Wiederöffnen im ersten Bild. Vorher blieb die Stelle leer, bis der gemerkte Stand gelesen war (GitHub-Video 4–6 s). Ist der Stand noch nicht da (nach Neustart, nie geöffnet), steht dort ein Platzhalter statt einer leeren Stelle.
-- Start: vor dem ersten Bild werden der lokale Speicher und der gemerkte Stand nebeneinander gelesen; damit stehen auch die Fälligkeiten der Leiste „Heute“ sofort. Noch nicht am Gerät gemessen.
-- Nie geöffnete Karte: steht nach der ersten Anfragerunde; Verlauf, Labels und Chat kommen danach. Bei 2 s Verzögerung auf dem Mac 5,0–5,3 s statt 6,8–10,1 s; der Rest ist der Server-Weg (Anfragen nacheinander zu je 2 s). Auf dem GitHub-Rechner 30 s, und vor dem Inhalt war kein Platzhalter zu sehen.
-- Neustart: der letzte Stand von „Für dich“ steht sofort. Im alten Video war es ein Messfehler (der Test-Zugang leerte den Merkspeicher); zusätzlich war ein echter Platzhalter von rund 0,75 s samt „Für mich“ da, behoben in ab9e054 und im GitHub-Video bestätigt. „Nichts wartet auf dich“ erscheint erst, wenn der Stand bekannt ist.
-- Zum roten GitHub-Lauf 51639479054: „reopen“ sah beim ersten Öffnen keinen Platzhalter (es war die leere Stelle, jetzt behoben); „measure“ scheiterte an Zeitgrenzen, auch bei 0,3 s Verzögerung (erneute Besuche 2,5–4,9 s statt unter 1,8 s). Dass nur der langsame Rechner schuld ist, ist wahrscheinlich, aber nicht belegt.
-- Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb.
+- Start: vor dem ersten Bild werden der lokale Speicher und der gemerkte Stand nebeneinander gelesen; damit stehen auch die Fälligkeiten der Leiste „Heute“ sofort.
+- Nie geöffnete Karte: Ursache der langen Wartezeit war die Grenze von 6 Verbindungen je Server. Vorladen und Dauerabfrage belegten sie, die Anfragen der angetippten Karte gingen 3–4 s später los. Jetzt 16 Verbindungen; im Simulator bei 2 s Verzögerung 3,6 s statt 7,2 s vom Tipp bis zum Inhalt (je ein Lauf, Mac unter Last). Titel und Felder stehen sofort, darunter Platzhalterzeilen.
+- Gemessen auf 342628a im Simulator (Anhang-Karte mit 200 Dateien, Tipp bis Inhalt): 2 s Verzögerung erstes Öffnen 3,2 s, zweites 0,6 s; 0,3 s: 1,0 / 0,6 s. Alle sichtbaren Bilder mit Scrollen: 2 s 12,7 / 9,6 s. Neustart bis Inhalt 7,2 s (Testuhr ab App-Start, Debug-Build).
+- Während des ersten Ladens steht im Reiter Projekte und bei „Heute“ keine Aussage mehr („Kein Projekt ausgewählt“, „Nichts fällig“), sondern Platzhalter bzw. nichts.
+- Neustart: die App zeigt „Für dich“ aus dem lokalen Stand, ohne auf den Server zu warten; im Video davor einige Sekunden Ladekreis (Lesen auf dem Gerät, Debug-Build unter Last). Kein „Für mich“.
+- Erstes Anmelden mit großem Bestand: die App holt die Änderungen in Seiten zu 200 nacheinander (hier 13 Runden); bei 2 s Verzögerung steht so lange ein Platzhalter. Nicht geändert.
+- GitHub-Lauf 51665921924 (Stand 7d52c74): „reopen“ grün; „measure“ rot nur bei den Zeitgrenzen für erneute Seitenbesuche (auch bei 0,3 s, langsamer Rechner).
+- Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb (etwa 0,2 s). Ohne eingerichtete Telefonie erscheint die Hinweiszeile der Leiste „Heute“ etwa 0,5 s nach dem Start.
 - Kein TestFlight-Build: das Archiv bekam keinen Bauplatz, und der Stand ist wegen der offenen Punkte nicht fertig getestet.
 
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
