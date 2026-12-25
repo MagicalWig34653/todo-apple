@@ -110,15 +110,16 @@ final class InstantUITests: XCTestCase {
                     XCTAssertTrue(file.exists && file.isHittable, "\(name): the first picture row")
                     app.swipeUp(velocity: .slow)  // a screen full of rows, not only the first one
                     // All pictures on screen: wait until no more magenta appears for longer than one more download takes.
-                    var most = 0, completeAfter = 0.0, lastRise = Date()
+                    var most = 0, completeAfter = 0.0, lastRise = Date(), firstAfter = -1.0
                     while Date().timeIntervalSince(lastRise) < 2 * delay + 2, Date().timeIntervalSince(start) < 90 {
                         let hits = magentaPixels()
                         if hits > most + 100 { most = hits; lastRise = Date(); completeAfter = lastRise.timeIntervalSince(start) }
+                        if firstAfter < 0, hits > 300 { firstAfter = Date().timeIntervalSince(start) }
                     }
                     XCTAssertGreaterThan(most, 300, "\(name): pictures")
                     shot("files-\(title)-\(visit)-\(Int(delay * 10))")
-                    lines.append(String(format: "delay %.1f s | %@ | %@ | tap to content %.1f s | tap to all pictures on screen %.1f s (with scrolling) | previews fetched %d",
-                                        delay, name, visit, opened, completeAfter, try previewsFetched()))
+                    lines.append(String(format: "delay %.1f s | %@ | %@ | tap to content %.1f s | tap to first picture %.1f s | tap to all pictures on screen %.1f s (with scrolling) | previews fetched %d",
+                                        delay, name, visit, opened, firstAfter, completeAfter, try previewsFetched()))
                     try record(lines, "timings-files.txt")
                     if visit == "first" { back() }
                 }
@@ -176,17 +177,32 @@ final class InstantUITests: XCTestCase {
         XCTAssertTrue(overview.waitForExistence(timeout: 30))
         // Includes the launch of the process itself and XCUITest's own waiting: an upper bound.
         lines.append(String(format: "restart, 2 s delay: launch to content %.1f s", Date().timeIntervalSince(launched)))
+        let counters = { [app] in
+            [app.tabBars.buttons["Für dich"], app.tabBars.buttons["Aufgaben"], app.descendants(matching: .any)["day.meter"].firstMatch]
+                .map { "\($0.value as? String ?? "")" }.joined(separator: " | ")
+        }
+        let first = counters()
+        var changed: [String] = []
         let top = overview.frame.minY
         var moved: [String] = [], flashed = false
         let restart = Date()
         while Date().timeIntervalSince(restart) < 12 {
             if title.exists { flashed = true }
             if overview.exists, abs(overview.frame.minY - top) > 1 { moved.append(String(format: "%.0f at %.1f s", overview.frame.minY, Date().timeIntervalSince(restart))) }
+            if counters() != first { changed.append(counters()) }
             shot("restart-\(Int(Date().timeIntervalSince(restart) * 10))")
             Thread.sleep(forTimeInterval: 1)
         }
         lines.append("restart: Für mich shown \(flashed), overview moved: \(moved.joined(separator: ", "))")
+        lines.append("restart: counters \(first), changed: \(changed.first ?? "no")")
+        app.terminate()
+        try control(["all": ["delay": 0.3]])
+        let again = Date()
+        launch(keepCache: true)
+        XCTAssertTrue(app.buttons["forYou.commandCenter"].waitForExistence(timeout: 30))
+        lines.append(String(format: "restart, 0.3 s delay: launch to content %.1f s", Date().timeIntervalSince(again)))
         try record(lines, "second-and-restart.txt")
+        XCTAssertTrue(changed.isEmpty, "counters keep their value after the restart: \(first) -> \(changed)")
         XCTAssertFalse(flashed, "“Für mich” stays away while confirmations wait")
         XCTAssertTrue(moved.isEmpty, "nothing moves after the restart: \(moved)")
     }

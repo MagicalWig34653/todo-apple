@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import SwiftUI
 import TodoCore
 
@@ -50,6 +51,13 @@ final class AppModel {
     enum Phase { case launching, signedOut, signedIn }
 
     var phase: Phase = .launching
+    /// How long the steps to the first screen take (`log show --predicate 'category == "start"'`).
+    @ObservationIgnored private let startedAt = ContinuousClock.now
+    private func logStart(_ step: String) {
+        let elapsed = (ContinuousClock.now - startedAt).components
+        let ms = elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
+        Logger(subsystem: "de.linolaske.todo", category: "start").notice("\(step, privacy: .public) after \(ms) ms")
+    }
 #if os(iOS)
     /// The entry "Mit dem Brain sprechen" (card 18ADA170): state, consent and call for every place that offers it.
     let phone = PhoneEntry()
@@ -304,6 +312,7 @@ final class AppModel {
     var tree: [ProjectNode] { ProjectTree.build(projects) }
 
     func start() async {
+        logStart("start")
         PushCoordinator.shared.model = self
         #if DEBUG
         DebugLaunch.seedSession(model: self)
@@ -413,6 +422,7 @@ final class AppModel {
         user = account
         cachedUser = account
         openCache(for: account)
+        logStart("session opening")
         await beginSync()  // shows the first screen once the last state is there
     }
 
@@ -593,6 +603,7 @@ final class AppModel {
         loadPrefsCache()
         let cached = await engine.snapshot()
         guard generation == sessionGeneration, self.engine === engine else { return }
+        logStart("local store read, \(cached.tasks.count) cards")
         // A cache that already holds feed planning (contract 1.4.0) serves chips and due dates offline right away.
         metaFromFeed = !cached.planning.isEmpty
         publish(cached)
@@ -600,6 +611,7 @@ final class AppModel {
         guard generation == sessionGeneration, self.engine === engine else { return }
         // Only now: the first screen opens with the last state (tasks, due dates, "Für dich"), so nothing moves afterwards.
         phase = .signedIn
+        logStart("first screen")
         // A cached project is enough to open a tapped notification right away, also without network.
         openPendingPushLink()
         await syncNow()
