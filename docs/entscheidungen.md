@@ -231,7 +231,7 @@
 ## Start ohne Ladekreis und ohne springende Zähler (25.12.2026, Karte C5E985D4, f-2db08930)
 
 - Vor dem ersten Bild wird auch das gefüllt, woraus die Zähler entstehen (überfällige Karten, Unteraufgaben, Hinweis zur Telefonie), aus den gemerkten Antworten. Grund: sonst ändern sich Zahl und Text kurz nach dem Start.
-- Die Farbe der Zahlen an den Reitern wird beim App-Start über `UITabBarItem.appearance()` gesetzt. Grund: die nachträgliche Einfärbung ließ sie für einige Bilder rot erscheinen.
+- Verworfen (25.12.2026): die Abzeichenfarbe beim Start über `UITabBarItem.appearance()` setzen. Grund: im CI-Video (Release) waren die Abzeichen trotzdem rund 0,6 s rot; der Code ist entfernt. Der Wechsel Rot → Gelb ist offen.
 - Beim Start erscheint erst nach 2 s ein Ladekreis. Grund: ein normaler Start soll keinen aufblitzen lassen.
 - Vorschaubilder: 6 gleichzeitig, in Listenreihenfolge (oberstes zuerst). Grund: die ersten Plätze gingen an die untersten, nicht sichtbaren Zeilen.
 - Messungen laufen auf den GitHub-Macs (`ci/instant/**`), Release mit den Debug-Helfern (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`). Grund: nur so lässt sich der optimierte Stand mit Testserver und Verzögerung messen.

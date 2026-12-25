@@ -30,7 +30,6 @@ struct TodoApp: App {
 
     #if os(iOS)
     init() {
-        TabBadgeColors.primeAppearance()
         // A VoIP push can launch the app in the background without a scene: the calls need the model (session) before that.
         let m = AppModel()
         _model = State(initialValue: m)

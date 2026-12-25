@@ -6,6 +6,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand, die Abzeichenfarbe wird vor dem ersten Bild gesetzt. Vorschaubilder werden von oben nach unten geladen.
 - Kein Ladekreis mehr in den ersten 2 s des Starts, danach weiterhin (Entscheidung in `docs/entscheidungen.md`).
+- **Weiter offen:** die Abzeichen an den Reitern sind nach dem Neustart rund 0,6 s rot und werden dann gelb (CI-Video Release, Stand `33c1989`). Der Versuch über `UITabBarItem.appearance()` wirkte nicht und ist entfernt.
+- Sichtbar ist beim Neustart in CI kein Unterschied in der Wartezeit: leerer Bildschirm (samt Ladekreis) vorher 9,0 und 11,4 s, nachher 10,2 und 9,8 s.
 - CI auf `33c1989`: alle PR-Prüfungen grün. `ColdStartTests` rot auf `7997dc8` (2/2), grün mit dem Fix.
 - Release-Build, 2 s, 1500 Karten (CI-Läufe 51703400111 vorher / 51705528174 nachher, „reopen (Release)“): Zähler blieben in beiden gleich (XCUITest liest erst nach dem ersten Bild; der frühere Wechsel ist nur im Video und im Unit-Test belegt). Zweites Öffnen ohne Platzhalter.
 - **Nachteil des Fixes:** zwischen „lokaler Speicher gelesen“ und „erstes Bild“ vergehen nachher 2,7 s statt vorher 1,2–1,3 s (je 2 Neustarts, App-Protokoll, verschiedene CI-Rechner); erstes Bild ab Modellstart 3,7 s statt 2,5 s. Im Testlauf „measure“ ist der Abstand klein (0,03–0,3 s). Vermutung, nicht gemessen: das zusätzliche Lesen der Fälligkeiten/Unteraufgaben (`TaskMeta.refresh`) vor dem ersten Bild. Nächster Schritt: diese Teilschritte protokollieren und dann parallel lesen.
