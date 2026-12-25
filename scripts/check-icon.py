@@ -25,6 +25,12 @@ TARGETS = ("Todo-iOS", "Todo-macOS", "Todo-watchOS")
 LARGE = {"box": 100, "start": 17.6, "pitch": 7.2, "rows": (5, 6, 7, 8, 7, 6, 5, 4, 3, 2)}
 SMALL = {"box": 16, "start": 2, "pitch": 3, "rows": (2, 3, 2, 1, 0)}
 SMALL_MAX = 64
+# Card 37259666. The PNGs carry a Display P3 profile, so the raw values are P3 values: the orange tip is
+# color(display-p3 0.979 0.401 0.006), the light tile is the light grey #E9EAED.
+ORANGE = (250, 102, 2)
+LIGHT_TILE = (233, 234, 237)
+# Red primary (XYZ) of the Display P3 profile; sRGB has (0.436, 0.223, 0.014).
+P3_RED = (0.5151, 0.2412, -0.0011)
 
 failures = []
 
@@ -54,8 +60,19 @@ def check_catalog():
     for name, size in (("ios-light-29@2x.png", 58), ("ios-light-20@3x.png", 60), ("ios-light-60@2x.png", 120),
                        ("ios-light-1024@1x.png", 1024)):
         check_mark(ICONSET / name, size)
-    logos = sorted(p.name for p in LOGOSET.glob("*.svg"))
-    check(logos == ["logo-dark.svg", "logo-light.svg"], f"in-app logo ships light and dark ({logos})")
+    light = read_png(ICONSET / "ios-light-1024@1x.png")
+    tile = light(1, 1)
+    check(max(abs(a - b) for a, b in zip(tile, LIGHT_TILE)) <= 2, f"light tile is light grey {tile}")
+    for theme in ("light", "dark"):
+        pixel = read_png(ICONSET / f"ios-{theme}-1024@1x.png")
+        # Column 9, row 2 of the large grid: the tip of the check.
+        tip = pixel(*(int((LARGE["start"] + n * LARGE["pitch"]) / LARGE["box"] * 1024) for n in (9, 2)))
+        check(max(abs(a - b) for a, b in zip(tip, ORANGE)) <= 3, f"{theme}: tip of the check is the new orange {tip}")
+    untagged = [p.name for p in sorted(ICONSET.glob("*.png")) + sorted(LOGOSET.glob("*.png")) if not is_display_p3(p)]
+    check(not untagged, f"all icon and logo PNGs embed a Display P3 profile ({len(untagged)} do not, {untagged[:3]})")
+    logos = sorted(p.name for p in LOGOSET.glob("logo-*"))
+    expected = sorted(f"logo-{t}@{s}x.png" for t in ("light", "dark") for s in (1, 2, 3))
+    check(logos == expected, f"in-app logo ships light and dark as 1x to 3x PNG ({logos})")
     login = (ROOT / "App" / "Shared" / "LoginView.swift").read_text()
     check('Image("Logo")' in login and "LogoMark" not in login, "sign-in screen shows the logo asset, not the old mark")
 
@@ -78,6 +95,23 @@ def check_mark(path, size):
             if (contrast > 80) != lit:
                 wrong.append((column, row))
     check(not wrong, f"{path.name}: {'B (one row)' if small else 'B2 (two rows)'} {wrong[:4]}")
+
+
+def is_display_p3(path):
+    data = path.read_bytes()
+    at = 8
+    while at < len(data):
+        length, kind = struct.unpack(">I4s", data[at:at + 8])
+        if kind == b"iCCP":
+            chunk = data[at + 8:at + 8 + length]
+            icc = zlib.decompress(chunk[chunk.index(0) + 2:])
+            for tag in range(132, 132 + struct.unpack(">I", icc[128:132])[0] * 12, 12):
+                if icc[tag:tag + 4] == b"rXYZ":
+                    offset = struct.unpack(">I", icc[tag + 4:tag + 8])[0]
+                    red = [v / 65536 for v in struct.unpack(">iii", icc[offset + 8:offset + 20])]
+                    return all(abs(a - b) < 0.002 for a, b in zip(red, P3_RED))
+        at += length + 12
+    return False
 
 
 def check_targets():
