@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 24.12.2026 – Neues App-Symbol: Upload vorbereitet, wartet auf das Upload-Tor (`37259666`, f-d1478a72, PR #181)
+
+- `origin/main` eingemischt (`18468af`), Buildnummer 104 reserviert (`06ea44d`); App-Quellen gegenüber `cf13ef4` sonst unverändert.
+- Icon-Bilder (iPhone, iPad, Mac, Watch, Browser) und Nachweise: `orchestrator/runtime/nachweise/f-d1478a72/`, `todolino-apple-104.json`, `todolino-apple-mac-104.json`.
+- **Kein Archiv 104:** die Build-Warteschlange (`sparsam`) war dreimal länger als 20 Minuten belegt (zuletzt 21:25 bis 21:46). CI auf `06ea44d` (Lauf 51648753815) stand um 22:19 noch in der GitHub-Warteschlange. `f-d1478a72/upload-befehl.sh` baut es nach, prüft das Tor und lädt hoch.
+- Nächster Schritt: Brain sichtet die Bilder, PR #181 zusammenführen, dann `upload-befehl.sh`. iOS-Build 103 ist durch 104 ersetzt und wird nicht mehr hochgeladen.
+
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 
 - `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs nur bei PRs (Entwurf: betroffen, fertig: alle).
@@ -43,6 +50,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Geprüft: `DeviceStyleMacTests` (rot ohne die Änderung) und `DeviceLookUITests/testGreenStatusColours` vorher/nachher. Toddler-Katalog gleich (design-languages PR #1, `1df5151`).
 - Build 101 (iOS) enthält auch den Stand von Build 100; Build 100 nicht mehr hochladen.
 - Mac-Testläufe: die unsignierte Test-App hängt beim Start, wenn die DerivedData auf der externen SSD liegt (`open()`).
+
+## 24.12.2026 – Icon mit neuem Orange, helle Fassung hellgrau (`37259666`, f-d2e4cda6)
+
+- App-Icon (iPhone, iPad, Mac, Watch) und Anmelde-Logo aus dem Hauptrepo `design/icon/apple`; alle PNG mit Display-P3-Profil, das Logo ist jetzt PNG (1x–3x) statt SVG.
+- `scripts/check-icon.py` prüft Profil, Orange und hellen Grund: erst rot (5), dann 0 Fehler.
 
 ## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
 
