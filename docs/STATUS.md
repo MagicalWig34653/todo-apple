@@ -6,10 +6,12 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand, die Abzeichenfarbe wird vor dem ersten Bild gesetzt. Vorschaubilder werden von oben nach unten geladen.
 - Kein Ladekreis mehr in den ersten 2 s des Starts, danach weiterhin (Entscheidung in `docs/entscheidungen.md`).
-- CI (Stand `33c1989`): TodoCore- und Mac-Tests grün, darunter neu `ColdStartTests` (2/2).
-- Release-Build in CI, 2 s, 1500 Karten (Lauf 51705528174, „reopen (Release)“): Zähler unverändert, Seite ruhig, zweites Öffnen ohne Platzhalter. Start laut App-Protokoll: lokaler Speicher nach 0,9–1,0 s, erstes Bild nach 3,7 s ab Modellstart; davon 2,7 s zwischen Speicher und erstem Bild (gemerkter Stand). Im Video dieses Laufs (3-s-Raster) ist der Ladekreis noch zu sehen. Es liegt also **nicht nur am Debug-Build**: auch Release braucht diese Zeit, sie wächst mit dem Bestand (leer 16 ms).
-- Offen und rot: derselbe Lauf scheitert an „erstes Öffnen in 4,5 s“ (12,0 s). Laut Proxy gingen Kartenanfragen sofort los, Bilder 3,8 s später; Ursache der Differenz ungeklärt.
-- Offen: Vorher-Werte aus CI, Debug-Vergleich, Ursache der 2,7 s, Video ohne Home-Bildschirm, Merge, TestFlight (Nummer 105 reserviert, noch kein Archiv).
+- CI auf `33c1989`: alle PR-Prüfungen grün. `ColdStartTests` rot auf `7997dc8` (2/2), grün mit dem Fix.
+- Release-Build, 2 s, 1500 Karten (CI-Läufe 51703400111 vorher / 51705528174 nachher, „reopen (Release)“): Zähler blieben in beiden gleich (XCUITest liest erst nach dem ersten Bild; der frühere Wechsel ist nur im Video und im Unit-Test belegt). Zweites Öffnen ohne Platzhalter.
+- **Nachteil des Fixes:** zwischen „lokaler Speicher gelesen“ und „erstes Bild“ vergehen nachher 2,7 s statt vorher 1,2–1,3 s (je 2 Neustarts, App-Protokoll, verschiedene CI-Rechner); erstes Bild ab Modellstart 3,7 s statt 2,5 s. Im Testlauf „measure“ ist der Abstand klein (0,03–0,3 s). Vermutung, nicht gemessen: das zusätzliche Lesen der Fälligkeiten/Unteraufgaben (`TaskMeta.refresh`) vor dem ersten Bild. Nächster Schritt: diese Teilschritte protokollieren und dann parallel lesen.
+- Der Start liegt **nicht nur am Debug-Build**: auch Release braucht Sekunden (Debug nachher noch nicht gelaufen).
+- Offen und rot (Lauf „Instant“, keine PR-Prüfung): „erstes Öffnen in 4,5 s“ nachher 12,0 s, vorher 8,5 s (Release) und 38 s (Debug). Bildzeiten aus CI sind unbrauchbar (das Scrollen im Test dauert dort über 60 s).
+- TestFlight: Nummer 105 reserviert. Offen bis zum Upload-Tor, siehe `docs/TESTFLIGHT.md`.
 
 ## 24.12.2026 – Ohne Laden und Springen, Rest nach der Rundengrenze (`C5E985D4`, f-2783f5bb, PR #185)
 
@@ -24,6 +26,13 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - GitHub-Lauf 51665921924 (Stand 7d52c74): „reopen“ grün; „measure“ rot nur bei den Zeitgrenzen für erneute Seitenbesuche (auch bei 0,3 s, langsamer Rechner).
 - Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb (etwa 0,2 s). Ohne eingerichtete Telefonie erscheint die Hinweiszeile der Leiste „Heute“ etwa 0,5 s nach dem Start.
 - Kein TestFlight-Build: das Archiv bekam keinen Bauplatz, und der Stand ist wegen der offenen Punkte nicht fertig getestet.
+
+## 24.12.2026 – Neues App-Symbol: Upload vorbereitet, wartet auf das Upload-Tor (`37259666`, f-d1478a72, PR #181)
+
+- `origin/main` eingemischt (`18468af`), Buildnummer 104 reserviert (`06ea44d`); App-Quellen gegenüber `cf13ef4` sonst unverändert.
+- Icon-Bilder (iPhone, iPad, Mac, Watch, Browser) und Nachweise: `orchestrator/runtime/nachweise/f-d1478a72/`, `todolino-apple-104.json`, `todolino-apple-mac-104.json`.
+- **Kein Archiv 104:** die Build-Warteschlange (`sparsam`) war dreimal länger als 20 Minuten belegt (zuletzt 21:25 bis 21:46). CI auf `06ea44d` (Lauf 51648753815) stand um 22:19 noch in der GitHub-Warteschlange. `f-d1478a72/upload-befehl.sh` baut es nach, prüft das Tor und lädt hoch.
+- Nächster Schritt: Brain sichtet die Bilder, PR #181 zusammenführen, dann `upload-befehl.sh`. iOS-Build 103 ist durch 104 ersetzt und wird nicht mehr hochgeladen.
 
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 
@@ -66,6 +75,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Geprüft: `DeviceStyleMacTests` (rot ohne die Änderung) und `DeviceLookUITests/testGreenStatusColours` vorher/nachher. Toddler-Katalog gleich (design-languages PR #1, `1df5151`).
 - Build 101 (iOS) enthält auch den Stand von Build 100; Build 100 nicht mehr hochladen.
 - Mac-Testläufe: die unsignierte Test-App hängt beim Start, wenn die DerivedData auf der externen SSD liegt (`open()`).
+
+## 24.12.2026 – Icon mit neuem Orange, helle Fassung hellgrau (`37259666`, f-d2e4cda6)
+
+- App-Icon (iPhone, iPad, Mac, Watch) und Anmelde-Logo aus dem Hauptrepo `design/icon/apple`; alle PNG mit Display-P3-Profil, das Logo ist jetzt PNG (1x–3x) statt SVG.
+- `scripts/check-icon.py` prüft Profil, Orange und hellen Grund: erst rot (5), dann 0 Fehler.
 
 ## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
 
