@@ -64,8 +64,13 @@ final class PhoneEntry {
         #endif
         let status: PhoneAccount? = if let forced { forced } else { try? await app.client?.phoneAccount() }
         guard let status else { return }
+        show(status)
+    }
+
+    /// Also used before the first screen, with the answer of the last run, so the note under the day meter does not pop in.
+    func show(_ status: PhoneAccount?) {
         account = status
-        if let usage = status.usage { limit = usage.reached ? usage : nil }
+        if let usage = status?.usage { limit = usage.reached ? usage : nil }
     }
 
     /// The button was tapped; `focus` on a card: only that question.

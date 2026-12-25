@@ -122,6 +122,8 @@ class Proxy(BaseHTTPRequestHandler):
             return self.reply(200, [], b"{}")
         if path == "/__log":
             return self.reply(200, [("content-type", "application/json")], json.dumps(log).encode())
+        # One line per request with its arrival time: the order and overlap of what a screen asks for (`proxy.log`).
+        print(f"{time.time():.2f} {self.command} {self.path}", flush=True)
         name = rule_name(self.command, path)
         rule = rules.get(name, {}) if name else {}
         time.sleep(rules.get("all", {}).get("delay", 0) + rule.get("delay", 0))

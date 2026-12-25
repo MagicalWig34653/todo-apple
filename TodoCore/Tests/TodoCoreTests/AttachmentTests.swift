@@ -133,6 +133,16 @@ final class AttachmentTests: XCTestCase {
         XCTAssertEqual(MockURLProtocol.seen.last?.url?.path, "/v1/attachments/\(aid)/preview")
     }
 
+    /// Thumbnails ask for the small server copy (contract attachments 1.4.0); large views keep the original.
+    func testSmallPreviewAsksForTheSmallCopy() async throws {
+        MockURLProtocol.handler = { _ in (200, self.png) }
+        _ = try await client.previewAttachment(aid, small: true)
+        XCTAssertEqual(MockURLProtocol.seen.last?.url?.path, "/v1/attachments/\(aid)/preview")
+        XCTAssertEqual(MockURLProtocol.seen.last?.url?.query, "size=small")
+        _ = try await client.previewAttachment(aid)
+        XCTAssertNil(MockURLProtocol.seen.last?.url?.query)
+    }
+
     func testPreviewOfPdfMapsTo415() async {
         MockURLProtocol.handler = { _ in (415, Data()) }
         do { _ = try await client.previewAttachment(aid); XCTFail() }
