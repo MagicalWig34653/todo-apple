@@ -5,6 +5,9 @@ Vorlage: `todo` origin/main `a1181bbd`. Ganze Seite, Web-App (Handy-Ansicht, 402
 - Ganzes Team: [hell](pwa-vs-app-ganz-team-hell.png) · [dunkel](pwa-vs-app-ganz-team-dunkel.png)
 - Nur an mich: [hell](pwa-vs-app-ganz-mich-hell.png) · [dunkel](pwa-vs-app-ganz-mich-dunkel.png)
 
+- Leer, lädt, Fehler: [Zustände](app-zustaende.png) (nur die Seiteninhalte sind dafür leer bzw. gestört; die Zahl am Reiter stammt weiter aus den Testdaten)
+- Größte Bedienungshilfen-Schrift: [sechs Ausschnitte](app-grosse-schrift.png)
+
 Das Build-Bild unter „Neuigkeiten“ ist in den Testdaten ein winziger Farbpunkt. Die Web-App zieht ihn zur Farbfläche auf, die App zeigt dafür seit jeher ein Bildzeichen; echte Bilder erscheinen in beiden.
 
 ## Abweichungen (von Lino noch nicht freigegeben, außer der ersten)
@@ -18,6 +21,10 @@ Das Build-Bild unter „Neuigkeiten“ ist in den Testdaten ein winziger Farbpun
 7. Eigene Karte abhaken: zusätzlich lange drücken, ohne sichtbaren Hinweis (die Web-App hat auf der Karte nichts zum Abhaken).
 8. Die Sprechtaste-Leiste zeigt ihren App-Text („Noch nicht eingerichtet …“) statt der Tagesstriche.
 9. Dateien einer eigenen Abnahme stehen als Bild auf der Karte; Antippen öffnet die Karte (Web-App: Betrachter, ab drei Dateien Kacheln).
+10. Schlägt das Laden fehl, erscheint zusätzlich zur Karte „Erneut versuchen“ der Fehlerhinweis, den die App schon vorher überall zeigt.
+11. Bei größter Schrift ist der Hinweistext im Antwortfeld gekürzt („Oder eigen…“).
+
+Nicht als Bild belegt: der zweite Bestätigungsschritt beim Löschen (im neuen Stil gebaut, nur am Code geprüft).
 
 ## Inventar iPhone „Für dich“: vorher → nachher
 
