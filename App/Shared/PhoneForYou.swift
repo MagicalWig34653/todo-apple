@@ -28,6 +28,11 @@ struct PhoneForYouPage<Decision: View>: View {
         return needs.filter { $0.kind == "plan" && $0.concernsMe == true && own.contains($0.taskID) }
     }
     private var hasRequests: Bool { !model.decisionCards.isEmpty || !model.state.accessRequests.isEmpty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty }
+    /// The reason as the web app words it; its sentence for an unreachable server is shorter than the app's.
+    private var feedFailure: LocalizedStringKey {
+        let key = model.failureKey ?? "error.generic"
+        return LocalizedStringKey(key == "error.network" ? "pwa.error.network" : key)
+    }
     private var nothing: Bool {
         model.state.loaded && forMe.shownPhase(app) != .loading && forMe.shownPhase(app) != .failed
             && (mine?.isEmpty ?? true) && needs.isEmpty && model.state.posts.isEmpty && !hasRequests && chat.isEmpty && deploys.isEmpty
@@ -44,14 +49,14 @@ struct PhoneForYouPage<Decision: View>: View {
                 emptyCard("feed.empty", "feed.emptyHint").accessibilityIdentifier("forMe.empty")
                 moreViews
             } else if !model.state.loaded, model.failed, forMe.data == nil {
-                failure("feed.failed", identifier: "feed.failed") { await reload() }
+                failure(feedFailure, identifier: "feed.failed") { await reload() }
                 moreViews
             } else if !model.state.loaded, forMe.data == nil {
                 loading
                 moreViews   // reachable while loading, as before
             } else {
                 // Own entries are there, the feed is not: say so, or "Ganzes Team" would just look empty.
-                if !model.state.loaded, model.failed { failure("feed.failed", identifier: "feed.failed") { await reload() } }
+                if !model.state.loaded, model.failed { failure(feedFailure, identifier: "feed.failed") { await reload() } }
                 needsSection
                 moreViews
                 if !model.state.posts.isEmpty { posts }

@@ -5,7 +5,7 @@ Vorlage: `todo` origin/main `a1181bbd`. Ganze Seite, Web-App (Handy-Ansicht, 402
 - Ganzes Team: [hell](pwa-vs-app-ganz-team-hell.png) · [dunkel](pwa-vs-app-ganz-team-dunkel.png)
 - Nur an mich: [hell](pwa-vs-app-ganz-mich-hell.png) · [dunkel](pwa-vs-app-ganz-mich-dunkel.png)
 
-- Leer, lädt, Fehler: [Zustände](app-zustaende.png) (nur die Seiteninhalte sind dafür leer bzw. gestört; die Zahl am Reiter stammt weiter aus den Testdaten)
+- Leer, lädt, Fehler: [Zustände](app-zustaende.png) – das Fehlerbild ist **veraltet**: Seit 25.12. zeigt das iPhone nur noch die Karte mit dem Satz der Web-App („Etwas ist schiefgelaufen. …“ bzw. „Der Server ist nicht erreichbar.“) und kein Hinweisfenster; neues Bild folgt aus der GitHub-Prüfung (nur die Seiteninhalte sind dafür leer bzw. gestört; die Zahl am Reiter stammt weiter aus den Testdaten)
 - Größte Bedienungshilfen-Schrift: [sechs Ausschnitte](app-grosse-schrift.png)
 
 Das Build-Bild unter „Neuigkeiten“ ist in den Testdaten ein winziger Farbpunkt. Die Web-App zieht ihn zur Farbfläche auf, die App zeigt dafür seit jeher ein Bildzeichen; echte Bilder erscheinen in beiden.
@@ -21,10 +21,10 @@ Das Build-Bild unter „Neuigkeiten“ ist in den Testdaten ein winziger Farbpun
 7. Eigene Karte abhaken: zusätzlich lange drücken, ohne sichtbaren Hinweis (die Web-App hat auf der Karte nichts zum Abhaken).
 8. Die Sprechtaste-Leiste zeigt ihren App-Text („Noch nicht eingerichtet …“) statt der Tagesstriche.
 9. Dateien einer eigenen Abnahme stehen als Bild auf der Karte; Antippen öffnet die Karte (Web-App: Betrachter, ab drei Dateien Kacheln).
-10. Schlägt das Laden fehl, erscheint zusätzlich zur Karte „Erneut versuchen“ der Fehlerhinweis, den die App schon vorher überall zeigt.
+10. „Neue Nachrichten an dich“: Lange Kartentitel („Chat sichtbar machen“) brechen in der App um, weil der Öffnen-Knopf seine volle Breite behält.
 11. Bei größter Schrift ist der Hinweistext im Antwortfeld gekürzt („Oder eigen…“).
 
-Nicht als Bild belegt: der zweite Bestätigungsschritt beim Löschen (im neuen Stil gebaut, nur am Code geprüft).
+Noch nicht als Bild belegt: eigene Rückfrage, Abnahme, Karte, Plan und Zugriffsanfrage unter „Nur an mich“ sowie der zweite Löschschritt. Testdaten (`TODO_LIVE_SEED_MINE`) und Test (`testOwnEntriesAndTheSecondDeleteStep`) stehen, die Bilder entstehen in der GitHub-Prüfung.
 
 ## Inventar iPhone „Für dich“: vorher → nachher
 

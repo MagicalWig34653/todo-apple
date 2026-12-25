@@ -80,7 +80,12 @@ struct FeedView: View {
         .navigationTitle("view.feed")
         .refreshable { await reload(clearResults: true) }
         .waitingDeploySheet($openedDeploy)
-        .task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
+        .task {
+            #if os(iOS)
+            model.failureShownOnPage = phoneLook
+            #endif
+            await reload(); resolveConfirmationFocus(proxy, refreshed: true)
+        }
         .task { await resolveRoleAskFocus(proxy) }
         .task { if showsSystemStatus { await app.systemStatus.poll(app) } }
         .onChange(of: scenePhase) { _, phase in if phase == .active, showsAgentOverview { Task { await app.refreshCommandSummary() } } }

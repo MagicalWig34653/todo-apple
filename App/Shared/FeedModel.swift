@@ -10,6 +10,10 @@ final class FeedModel {
     private(set) var loadingMore = false
     private(set) var unsupported = false
     private(set) var failed = false
+    /// Why the last load failed, in the person's words.
+    private(set) var failureKey: String?
+    /// The iPhone page says it on its own card, once, like the web app; iPad and Mac raise an alert.
+    @ObservationIgnored var failureShownOnPage = false
     /// Only the latest request is applied: an older answer never brings a handled entry back.
     @ObservationIgnored private var sequence = 0
     private(set) var busy: Set<String> = []
@@ -121,7 +125,8 @@ final class FeedModel {
         } catch {
             guard mine == sequence else { return }
             failed = true
-            if !state.loaded { errorKey = AppModel.key(for: error) }
+            failureKey = AppModel.key(for: error)
+            if !state.loaded, !failureShownOnPage { errorKey = failureKey }
         }
     }
 
