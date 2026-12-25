@@ -274,7 +274,10 @@ final class AgentOfficeMacTests: XCTestCase {
     /// Card C8F91EFD: with many seats the rooms use the whole window, and the facts never cover the clicked figure.
     func testManySeatsFillTheWidthAndTheFactsKeepTheFigureVisible() async throws {
         let seats: [[String: Any]] = ["Newsletter", "Torwache", "PulseDeck", "Lagerliste"].enumerated().flatMap { p, project in
-            (0..<5).map { busy("claude-\(p * 5 + $0 + 1)", project, "Card \($0)", "working", "2026-12-23T13:04:00Z") }
+            (0..<5).map { n -> [String: Any] in
+                ["id": "claude-\(p * 5 + n + 1)", "kind": "claude", "state": "running", "project": project, "card": "Card \(n)",
+                 "since": "2026-12-23T13:04:00Z", "lastSign": "2026-12-23T13:10:00Z", "verdict": ["kind": "working"]]
+            }
         }
         let model = OfficeModel(response: try Self.sample(seats: seats), now: now)
         let host = open(OfficeView(model: model, reload: {}, open: { _ in }), size: size, dark: false)
