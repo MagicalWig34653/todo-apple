@@ -20419,7 +20419,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Konto darf die Plätze nicht lesen."
+            "value": "Dieses Konto darf die Plätze nicht lesen. Eine Administratorin oder ein Administrator deines Todolino-Servers kann den Zugriff ändern."
           }
         }
       }

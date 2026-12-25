@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 25.12.2026 – Agenten-Büro: drei Kleinigkeiten (`C8F91EFD`, f-24638f9f)
+
+- „Grund“ bei „wartet“ nur noch, wenn er mehr sagt als „Gerade“ (`Office.swift`).
+- Räume in gleich breiten Spalten über das ganze Fenster; Angaben gegenüber der angeklickten Figur (`OfficeView.swift`).
+- „Kein Zugriff“ sagt, wer das ändern kann. Der Server antwortet auf `GET /v1/seats` derzeit nie mit 403 (gesperrtes Konto: 401).
+- Tests: `OfficeTests`, `AgentOfficeMacTests` (Breite, verdeckte Figur, Hinweistext); Bilder aus dem Workflow `Office`.
+
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 
 - `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs nur bei PRs (Entwurf: betroffen, fertig: alle).

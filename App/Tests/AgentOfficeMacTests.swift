@@ -271,6 +271,32 @@ final class AgentOfficeMacTests: XCTestCase {
         XCTAssertGreaterThan(opaque, 100, "an empty atlas would draw nothing")
     }
 
+    /// Card C8F91EFD: with many seats the rooms use the whole window, and the facts never cover the clicked figure.
+    func testManySeatsFillTheWidthAndTheFactsKeepTheFigureVisible() async throws {
+        let seats: [[String: Any]] = ["Newsletter", "Torwache", "PulseDeck", "Lagerliste"].enumerated().flatMap { p, project in
+            (0..<5).map { busy("claude-\(p * 5 + $0 + 1)", project, "Card \($0)", "working", "2026-12-23T13:04:00Z") }
+        }
+        let model = OfficeModel(response: try Self.sample(seats: seats), now: now)
+        let host = open(OfficeView(model: model, reload: {}, open: { _ in }), size: size, dark: false)
+        try await waitUntil("figures") { self.element(host, "office.figure.Claude 1") != nil }
+        let names = (1...20).map { "office.figure.Claude \($0)" }
+        let frames = try names.map { try frame(host, $0) }
+        let window = try XCTUnwrap(host.window).frame
+        XCTAssertGreaterThan(frames.map(\.maxX).max() ?? 0, window.minX + size.width * 0.85, "the right half stays empty")
+        let rightmost = try XCTUnwrap(names.indices.max { frames[$0].maxX < frames[$1].maxX })
+        try press(host, names[rightmost])
+        try await waitUntil("detail") { self.element(host, "office.detail.close") != nil }
+        try await Task.sleep(for: .milliseconds(300))
+        let close = try frame(host, "office.detail.close")
+        XCTAssertLessThan(close.maxX, try frame(host, names[rightmost]).minX, "the facts cover the clicked figure")
+    }
+
+    func testNoAccessSaysWhoCanChangeIt() async throws {
+        let host = open(OfficeView(model: OfficeModel(failure: .forbidden, now: now), reload: {}, open: { _ in }), size: size, dark: false)
+        try await waitUntil("message") { self.element(host, "office.message") != nil }
+        XCTAssertTrue(texts(host).contains { $0.contains("Administrator") }, "\(texts(host))")
+    }
+
     // MARK: Real run: the report of the Brain through a running Todolino server
 
     func testRealReportFromARunningServer() async throws {
@@ -304,9 +330,9 @@ final class AgentOfficeMacTests: XCTestCase {
                 try await waitUntil("waiting figure") { self.element(clicked, "office.figure.\(waiting.name)") != nil }
                 try press(clicked, "office.figure.\(waiting.name)")
                 try await waitUntil("waiting detail") { self.element(clicked, "office.detail.close") != nil }
-                let reason = try XCTUnwrap(waiting.reason, "a waiting seat says why")
+                let why = try XCTUnwrap(waiting.reason ?? waiting.doing, "a waiting seat says why")
                 XCTAssertNotNil(waiting.since, "a waiting seat says since when")
-                XCTAssertTrue(texts(clicked).contains { $0.contains(reason) }, reason)
+                XCTAssertTrue(texts(clicked).contains { $0.contains(why) }, why)
                 try shot(clicked, "echt-wartet", dark)
                 live.selected = nil
             }
@@ -377,6 +403,12 @@ final class AgentOfficeMacTests: XCTestCase {
 
     private func element(_ view: NSView, _ identifier: String) -> NSObject? {
         nodes(view).first { value($0, "accessibilityIdentifier") as? String == identifier }
+    }
+
+    /// Screen frame of an element.
+    private func frame(_ view: NSView, _ identifier: String) throws -> NSRect {
+        let node = try XCTUnwrap(element(view, identifier), "\(identifier) not found")
+        return try XCTUnwrap(node.value(forKey: "accessibilityFrame") as? NSValue, "\(identifier) has no frame").rectValue
     }
 
     private func press(_ view: NSView, _ identifier: String) throws {
