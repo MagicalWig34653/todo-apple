@@ -30,7 +30,9 @@ extension AppModel {
         let directory = Self.cacheDirectory(server: serverURL, user: user.id)
         #if DEBUG
         // A test signs in with a token: like a fresh installation, so no earlier run shows through.
-        if let directory, ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil { try? FileManager.default.removeItem(at: directory) }
+        // `TODO_DEBUG_KEEP_CACHE=1` keeps it: an offline start shows what the run before remembered.
+        let env = ProcessInfo.processInfo.environment
+        if let directory, env["TODO_DEBUG_TOKEN"] != nil, env["TODO_DEBUG_KEEP_CACHE"] == nil { try? FileManager.default.removeItem(at: directory) }
         #endif
         cache = ResponseCache(directory: directory)
         settled = cache?.settled ?? []

@@ -154,6 +154,58 @@ jobs:
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
 
+  # Card B05C5E03: the own profile picture end to end on an iPhone simulator, light and dark in one job (one place in
+  # the queue). The server part lives on its own branch until it is merged; drop `ref` then.
+  profile-picture:
+    name: Profile picture on the iPhone simulator
+    if: github.event_name != 'workflow_dispatch'
+    runs-on: xcode-27
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: MagicalWig34653/todo
+          ref: brain/profile-picture-b03e21b4
+          path: backend
+      - uses: actions/cache/restore@v4
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+      - name: Build the backend
+        run: swift build --package-path backend --product App
+      - name: Tools
+        run: brew install xcodegen
+      - name: UI test
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          TODO_UITEST_RUNTIME="$(xcrun simctl list runtimes ios -j | python3 -I -c 'import json,sys,re; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"] and re.search(r"iOS-\d+-\d+$", r["identifier"])][-1]["identifier"])')"
+          TODO_UITEST_DEVICE="$(xcrun simctl create ci-iphone 'iPhone 18 Pro' "$TODO_UITEST_RUNTIME")"
+          export TODO_UITEST_RUNTIME TODO_UITEST_DEVICE
+          xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
+          export TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots"
+          ipad="$(xcrun simctl create ci-ipad 'iPad Pro 11-inch (M5)' "$TODO_UITEST_RUNTIME")"
+          xcrun simctl bootstatus "$ipad" -b
+          phone="$TODO_UITEST_DEVICE"
+          # A new simulator fills its photo library on the first use; until then the photo picker can stay empty.
+          for device in "$phone" "$ipad"; do xcrun simctl launch "$device" com.apple.mobileslideshow; done
+          sleep 90
+          status=0
+          for run in "$phone light" "$phone dark" "$ipad light ipad" "$ipad dark ipad"; do
+            read -r TODO_UITEST_DEVICE look pad <<<"$run"
+            xcrun simctl ui "$TODO_UITEST_DEVICE" appearance "$look"
+            only=Todo-iOS-UITests/ProfilePictureUITests
+            [ -n "$pad" ] && only="$only/testChooseCropSaveAndRemoveTheOwnPicture"
+            TEST_RUNNER_TODO_TOUR_LOOK="${pad:+$pad-}$look" scripts/ui-tests.sh "-only-testing:$only" || status=1
+          done
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: profile-picture-pictures
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: warn
+
   pictures:
     name: Review pictures (${{ matrix.device }}, ${{ matrix.look }})
     if: github.event_name == 'workflow_dispatch'

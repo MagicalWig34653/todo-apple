@@ -10,8 +10,9 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations)
-                  The rule "all" ({"delay": 2}) delays every request (measuring a slow connection).
+                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations,
+                  avatar-put, avatar-remove)
+                  The rule "all" ({"delay": 2}) delays every request (measuring a slow connection), {"drop": true} drops every one (offline).
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
                 A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
@@ -36,7 +37,8 @@ RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/sett
          ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/me/chat/unread"): "chat-unread", ("GET", "/v1/questions"): "questions", ("GET", "/v1/planning/milestones"): "milestones", ("GET", "/v1/filters"): "filters", ("GET", "/v1/planning/up-next"): "up-next", ("GET", "/v1/admin/settings"): "admin-settings", ("GET", "/v1/admin/assistant-access"): "assistant-access",
          ("GET", "/v1/assistant/status"): "assistant-status", ("POST", "/v1/assistant/messages"): "assistant-send",
          ("POST", "/v1/action-requests/decide"): "decide", ("POST", "/v1/voice/conversations"): "phone-start",
-         ("POST", "/v1/sync/mutations"): "mutations"}
+         ("POST", "/v1/sync/mutations"): "mutations",
+         ("PUT", "/v1/me/avatar"): "avatar-put", ("DELETE", "/v1/me/avatar"): "avatar-remove"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []
 
@@ -131,7 +133,7 @@ class Proxy(BaseHTTPRequestHandler):
             while rules.get(name) is rule:
                 time.sleep(0.2)
             rule = rules.get(name, {})   # the new rule decides how the held request ends (e.g. loading, then failed)
-        if rule.get("drop"):   # the request breaks off without any answer (connection closed)
+        if rule.get("drop") or rules.get("all", {}).get("drop"):   # the request breaks off without any answer (connection closed)
             if name: log.append({"rule": name, "status": 0, "forwarded": False}); print(log[-1], flush=True)
             self.close_connection = True
             return self.connection.close()
