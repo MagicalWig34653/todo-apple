@@ -63,6 +63,8 @@ struct AssistantPanel: View {
             await assistant.poll(app)
         }
         .onChange(of: viewContext) { assistant.detached = nil }
+        // The release for the API depends on the project in view.
+        .onChange(of: context.projectID) { Task { await assistant.loadStatus(app) } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("assistant.panel")
     }
@@ -331,6 +333,7 @@ private struct AssistantConversationView: View {
     let context: AssistantViewContext
     let leave: (@escaping () -> Void) -> Void
     @FocusState private var focused: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var assistant: AssistantModel { app.assistant }
     private var messages: [AssistantMessage] { assistant.messages ?? [] }
@@ -349,7 +352,9 @@ private struct AssistantConversationView: View {
                     } else if empty {
                         emptyState
                     }
+                    let switches = AssistantRules.routeSwitches(messages)
                     ForEach(messages) { message in
+                        if let route = switches[message.id] { switchLine(route) }
                         if message.hasBubble { bubble(message) }
                         if let action = message.action {
                             AssistantActionCard(message: message, action: action) { leave { app.open(.task(taskID: action.taskID, projectID: action.projectID)) } }
@@ -358,6 +363,8 @@ private struct AssistantConversationView: View {
                         if message.id == open?.id { notice(message) }
                     }
                     if let outgoing = assistant.outgoing { outgoingRow(outgoing) }
+                    if let block = status.sendBlock { AssistantBlockBox(block: block) }
+                    if assistant.routeFailed { Text("assistant.route.failed").font(.footnote).foregroundStyle(Color.dueOverdue) }
                     if assistant.actionFailed { Text("assistant.actionFailed").font(.footnote).foregroundStyle(Color.dueOverdue) }
                     Color.clear.frame(height: 1).id("end")
                 }
@@ -406,12 +413,13 @@ private struct AssistantConversationView: View {
     private func bubble(_ message: AssistantMessage) -> some View {
         let mine = message.role == .user
         return VStack(alignment: .leading, spacing: Space.xs) {
-            Text(mine ? "assistant.me" : "assistant.title").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
+            if mine { Text("assistant.me").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary) }
+            else { AssistantSender(route: message.route ?? .runner) }
             if mine { ChatRefText(raw: message.text) } else { MarkdownBlocks(source: message.text).textSelection(.enabled) }
             if !mine, let sources = message.sources, !sources.isEmpty { sourceRow(sources) }
         }
         .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-        .background(mine ? Color.brand.opacity(0.16) : Color.canvasRaised, in: RoundedRectangle(cornerRadius: Radius.l))
+        .background(mine ? Color.brand.opacity(0.16) : (message.route ?? .runner).color.opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.l))
         .frame(maxWidth: .infinity, alignment: mine ? .trailing : .leading)
         .padding(mine ? .leading : .trailing, Space.xl)
         .accessibilityElement(children: .contain)
@@ -453,8 +461,8 @@ private struct AssistantConversationView: View {
         switch message.notice {
         case .working(let progress):
             VStack(alignment: .leading, spacing: Space.s) {
-                Text("assistant.title").font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
-                Text(verbatim: progress ?? String(localized: "assistant.working")).font(.subheadline)
+                AssistantSender(route: message.route ?? status.chosenRoute)
+                Text(verbatim: progress ?? String(localized: (message.route ?? status.chosenRoute) == .api ? "assistant.working.api" : "assistant.working")).font(.subheadline)
                 ProgressView().progressViewStyle(.linear)
                 if message.canWithdraw { withdrawButton("assistant.cancel", message, id: "assistant.cancel") }
             }
@@ -467,6 +475,11 @@ private struct AssistantConversationView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Space.s) { awayButtons(message) }
                     VStack(alignment: .leading, spacing: Space.s) { awayButtons(message) }
+                }
+                if status.supportsRoutes, status.apiBlock == nil {
+                    Button("assistant.api.askNow") { Task { await assistant.askViaAPI(message, context: context, app) } }
+                        .buttonStyle(AssistantButtonStyle()).tapTarget()
+                        .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.askViaAPI")
                 }
             }
             .modifier(AssistantBox(id: "assistant.runnerOffline", fill: Color.questionFill))
@@ -484,9 +497,43 @@ private struct AssistantConversationView: View {
                     .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.retry")
             }
             .modifier(AssistantBox(id: "assistant.failed", fill: Color.questionFill))
+        case .apiFailed(let failure):
+            VStack(alignment: .leading, spacing: Space.s) {
+                AssistantSender(route: .api)
+                Text(failureText(failure)).font(.subheadline)
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: Space.s) { apiFailedButtons(message) }
+                    VStack(alignment: .leading, spacing: Space.s) { apiFailedButtons(message) }
+                }
+            }
+            .modifier(AssistantBox(id: "assistant.failed", fill: Color.questionFill))
         case nil:
             EmptyView()
         }
+    }
+
+    private func failureText(_ failure: AssistantAPIFailure) -> LocalizedStringKey {
+        switch failure {
+        case .error: "assistant.failed.apiError"
+        case .limit: "assistant.failed.apiLimit"
+        case .unavailable: "assistant.failed.apiUnavailable"
+        }
+    }
+
+    @ViewBuilder private func apiFailedButtons(_ message: AssistantMessage) -> some View {
+        Button("assistant.retry") { Task { await assistant.retry(message, app) } }
+            .buttonStyle(AssistantButtonStyle()).tapTarget()
+            .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.retry")
+        if status.chosenRoute == .api {
+            Button("assistant.route.toRunner") { Task { await assistant.choose(.runner, app) } }
+                .buttonStyle(AssistantButtonStyle()).tapTarget().accessibilityIdentifier("assistant.toRunner")
+        }
+    }
+
+    private func switchLine(_ route: AssistantRoute) -> some View {
+        Text(route == .api ? "assistant.route.switchedAPI" : "assistant.route.switchedRunner")
+            .font(.caption).foregroundStyle(Color.textSecondary).multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity).padding(.vertical, Space.xs)
     }
 
     @ViewBuilder private func awayButtons(_ message: AssistantMessage) -> some View {
@@ -560,24 +607,46 @@ private struct AssistantConversationView: View {
         let isEmpty = assistant.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         return VStack(alignment: .leading, spacing: Space.xs) {
             ChatPickList(draft: $assistant.draft, picks: $assistant.draftRefs, cards: cards) { focused = true }
-            HStack(alignment: .bottom, spacing: Space.s) {
-                TextField(accessible: waitsForRunner ? "assistant.placeholderWaiting" : "assistant.placeholder", text: $assistant.draft, axis: .vertical)
-                    .font(.subheadline)   // the whole hint "… # verknüpft eine Karte" fits beside "Senden" on 390 pt
-                    .lineLimit(1...5).textFieldStyle(.roundedBorder).focused($focused)
-                    .accessibilityLabel(Text("assistant.fieldLabel"))
-                    .accessibilityIdentifier("assistant.field")
-                    #if os(macOS)
-                    .onSubmit { askDraft() }
-                    #endif
-                Button { askDraft() } label: { Text("assistant.send").font(.subheadline.weight(.semibold)) }
-                    .buttonStyle(AssistantButtonStyle()).tapTarget()
-                    .disabled(isEmpty || assistant.outgoing?.state == .sending)
-                    .accessibilityIdentifier("assistant.send")
-            }
+            inputBox(isEmpty: isEmpty)
             Text(hint).font(.caption).foregroundStyle(Color.textSecondary)
         }
         .padding(.horizontal, Space.m).padding(.vertical, Space.s)
         .background(.bar)
+    }
+
+    /// Picker, text and send button in one frame in the colour of the chosen way; stacked at accessibility sizes.
+    private func inputBox(isEmpty: Bool) -> some View {
+        @Bindable var assistant = app.assistant
+        let blocked = status.sendBlock != nil
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s))
+            : AnyLayout(HStackLayout(alignment: .bottom, spacing: Space.s))
+        return layout {
+            if status.supportsRoutes { AssistantRoutePicker(status: status) }
+            TextField(accessible: blocked ? "assistant.placeholderBlocked" : waitsForRunner ? "assistant.placeholderWaiting"
+                        : "assistant.placeholderShort", text: $assistant.draft, axis: .vertical)
+                .font(.subheadline)
+                .lineLimit(1...5).textFieldStyle(.plain).focused($focused)
+                .frame(maxWidth: .infinity, minHeight: TapTarget.minimum, alignment: .leading)
+                .accessibilityLabel(Text("assistant.fieldLabel"))
+                .accessibilityIdentifier("assistant.field")
+                #if os(macOS)
+                .onSubmit { askDraft() }
+                #endif
+            Button { askDraft() } label: {
+                Image(systemName: "paperplane.fill").foregroundStyle(Color.onBrand)
+                    .scaledSquare(TapTarget.minimum)
+                    .background(Color.brand, in: Circle())
+                    .opacity(isEmpty || blocked || assistant.outgoing?.state == .sending ? 0.4 : 1)
+            }
+            .buttonStyle(.plain)
+            .disabled(isEmpty || blocked || assistant.outgoing?.state == .sending)
+            .accessibilityLabel(Text("assistant.send"))
+            .accessibilityIdentifier("assistant.send")
+        }
+        .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
+        .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.xl))
+        .overlay(RoundedRectangle(cornerRadius: Radius.xl)
+            .strokeBorder(status.supportsRoutes ? status.chosenRoute.color : Color.hairline))
     }
 
     private var hint: LocalizedStringKey {
@@ -587,6 +656,7 @@ private struct AssistantConversationView: View {
         case .unpaired: "assistant.hint.unpaired"
         case .unfit: "assistant.hint.unfit"
         case .disabled: "assistant.hint.disabled"
+        case .api: "assistant.hint.api"
         }
     }
 
@@ -595,7 +665,8 @@ private struct AssistantConversationView: View {
     }
 
     private func ask(_ text: String, fromDraft: Bool = false) {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, assistant.outgoing?.state != .sending else { return }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, assistant.outgoing?.state != .sending,
+              status.sendBlock == nil else { return }
         if fromDraft { assistant.draft = ""; assistant.draftRefs = [:] }
         focused = false
         assistant.send(text, context: context, app)

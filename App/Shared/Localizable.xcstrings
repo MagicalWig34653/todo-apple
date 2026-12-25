@@ -20613,6 +20613,346 @@
           }
         }
       }
+    },
+    "assistant.route.question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer antwortet dir?"
+          }
+        }
+      }
+    },
+    "assistant.route.api": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API"
+          }
+        }
+      }
+    },
+    "assistant.route.runner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner"
+          }
+        }
+      }
+    },
+    "assistant.route.api.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geht auch ohne Mac, kostet Guthaben."
+          }
+        }
+      }
+    },
+    "assistant.route.runner.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über deinen Mac und dein Abo, ohne Zusatzkosten."
+          }
+        }
+      }
+    },
+    "assistant.route.label %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer antwortet: %@"
+          }
+        }
+      }
+    },
+    "assistant.route.sender %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistent · %@"
+          }
+        }
+      }
+    },
+    "assistant.route.failed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wahl konnte nicht gespeichert werden. Versuche es noch einmal."
+          }
+        }
+      }
+    },
+    "assistant.route.toRunner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf Runner wechseln"
+          }
+        }
+      }
+    },
+    "assistant.route.switchedAPI": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab hier über die API, weil du umgeschaltet hast."
+          }
+        }
+      }
+    },
+    "assistant.route.switchedRunner": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab hier über den Runner, weil du umgeschaltet hast."
+          }
+        }
+      }
+    },
+    "assistant.api.askNow": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetzt über API fragen"
+          }
+        }
+      }
+    },
+    "assistant.api.refused": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Über die API geht diese Frage gerade nicht."
+          }
+        }
+      }
+    },
+    "assistant.api.noRight.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Konto darf die API nicht nutzen."
+          }
+        }
+      }
+    },
+    "assistant.api.noRight.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Administrator kann das freigeben. Dein Text bleibt im Feld."
+          }
+        }
+      }
+    },
+    "assistant.api.noKey.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kein API-Schlüssel hinterlegt."
+          }
+        }
+      }
+    },
+    "assistant.api.noKey.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Administrator kann ihn eintragen. Dein Text bleibt im Feld."
+          }
+        }
+      }
+    },
+    "assistant.api.limit.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatslimit für die API erreicht."
+          }
+        }
+      }
+    },
+    "assistant.api.limit.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst auf Runner wechseln. Dein Text bleibt im Feld."
+          }
+        }
+      }
+    },
+    "assistant.api.project.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Projekt ist nicht für die API freigegeben."
+          }
+        }
+      }
+    },
+    "assistant.api.project.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts davon geht an die API."
+          }
+        }
+      }
+    },
+    "assistant.api.other.title": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die API geht gerade nicht."
+          }
+        }
+      }
+    },
+    "assistant.api.other.body": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst auf Runner wechseln. Dein Text bleibt im Feld."
+          }
+        }
+      }
+    },
+    "assistant.runner.offline": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac ist gerade aus."
+          }
+        }
+      }
+    },
+    "assistant.runner.unpaired": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch kein Mac verbunden."
+          }
+        }
+      }
+    },
+    "assistant.runner.unfit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dein Mac kann gerade nicht antworten."
+          }
+        }
+      }
+    },
+    "assistant.runner.disabled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Assistent ist auf deinem Mac ausgeschaltet."
+          }
+        }
+      }
+    },
+    "assistant.working.api": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die API antwortet …"
+          }
+        }
+      }
+    },
+    "assistant.failed.apiError": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die API hat einen Fehler gemeldet. Deine Frage ist gespeichert."
+          }
+        }
+      }
+    },
+    "assistant.failed.apiLimit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Anfrage-Grenze der API ist erreicht. Deine Frage ist gespeichert."
+          }
+        }
+      }
+    },
+    "assistant.failed.apiUnavailable": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die API ist gerade nicht erreichbar. Deine Frage ist gespeichert."
+          }
+        }
+      }
+    },
+    "assistant.hint.api": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die API antwortet, das kostet Guthaben."
+          }
+        }
+      }
+    },
+    "assistant.placeholderShort": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frag etwas …"
+          }
+        }
+      }
+    },
+    "assistant.placeholderBlocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API geht gerade nicht"
+          }
+        }
+      }
     }
   }
 }

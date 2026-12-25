@@ -19,6 +19,36 @@ public struct RunnerGap: Sendable, Equatable {
     }
 }
 
+/// Who answers: the Claude API (costs credit, works without a Mac) or the runner on the person's Mac (card 152C59C9).
+public enum AssistantRoute: String, Codable, Sendable, CaseIterable { case api, runner }
+
+/// Why the API cannot answer right now. An unknown reason of a newer server still blocks.
+public enum AssistantAPIBlock: Sendable, Equatable {
+    case noAccountRight, noKey, limitReached, projectNotReleased, other
+
+    public init?(reason: String?) {
+        switch reason {
+        case nil: return nil
+        case "no_account_right": self = .noAccountRight
+        case "no_key": self = .noKey
+        case "limit_reached": self = .limitReached
+        case "project_not_released": self = .projectNotReleased
+        default: self = .other
+        }
+    }
+
+    /// The 409 reason of a refused question: `api_<reason>`.
+    public init?(conflict: String?) {
+        guard let conflict, conflict.hasPrefix("api_") else { return nil }
+        self.init(reason: String(conflict.dropFirst(4)))
+    }
+}
+
+/// Why an answer of the API did not come (`error` of a failed question).
+public enum AssistantAPIFailure: String, Sendable, Equatable {
+    case error = "api_error", limit = "api_limit", unavailable = "api_unavailable"
+}
+
 public struct AssistantStatus: Decodable, Sendable, Equatable {
     public var available: Bool
     public var runner: String
@@ -31,14 +61,23 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
     public var notify: Bool
     /// Client side only: an own device is paired but cannot answer.
     public var gap: RunnerGap?
+    /// Stored choice; nil = a server without routes.
+    public var route: AssistantRoute?
+    public var apiBlock: AssistantAPIBlock?
+
+    public var supportsRoutes: Bool { route != nil }
+    public var chosenRoute: AssistantRoute { route ?? .runner }
+    /// Why nothing may be sent: only the chosen way counts, the app never switches by itself.
+    public var sendBlock: AssistantAPIBlock? { chosenRoute == .api ? apiBlock : nil }
 
     public init(available: Bool, runner: String = "offline", requested: Bool = false, canAskLino: Bool = false, declined: Bool = false,
-                paired: Bool = false, notify: Bool = false) {
+                paired: Bool = false, notify: Bool = false, route: AssistantRoute? = nil, apiBlock: AssistantAPIBlock? = nil) {
         self.available = available; self.runner = runner; self.requested = requested; self.canAskLino = canAskLino
-        self.declined = declined; self.paired = paired; self.notify = notify
+        self.declined = declined; self.paired = paired; self.notify = notify; self.route = route; self.apiBlock = apiBlock
     }
 
-    private enum CodingKeys: String, CodingKey { case available, runner, requested, canAskLino, declined, paired, notify }
+    private enum CodingKeys: String, CodingKey { case available, runner, requested, canAskLino, declined, paired, notify, route, api }
+    private struct API: Decodable { let reason: String? }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -47,11 +86,14 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
         runner = try c.decodeIfPresent(String.self, forKey: .runner) ?? "offline"
         requested = try flag(.requested); canAskLino = try flag(.canAskLino); declined = try flag(.declined)
         paired = try flag(.paired); notify = try flag(.notify)
+        route = try c.decodeIfPresent(String.self, forKey: .route).flatMap(AssistantRoute.init(rawValue:))
+        apiBlock = AssistantAPIBlock(reason: try c.decodeIfPresent(API.self, forKey: .api)?.reason)
     }
 
     /// The line under the field; `waiting` = the open question already waits for the runner.
-    public enum ComposerLine: Sendable, Equatable { case online, offline, unpaired, unfit, disabled }
+    public enum ComposerLine: Sendable, Equatable { case online, offline, unpaired, unfit, disabled, api }
     public func composerLine(waiting: Bool) -> ComposerLine {
+        guard chosenRoute == .runner else { return .api }
         guard waiting || runner == "offline" else { return .online }
         guard !paired else { return .offline }
         guard let gap else { return .unpaired }
@@ -156,15 +198,18 @@ public struct AssistantMessage: Decodable, Sendable, Equatable, Identifiable {
     public let error: String?
     public let sources: [AssistantSource]?
     public let action: AssistantAction?
+    /// The way of this question or answer; nil from a server without routes.
+    public let route: AssistantRoute?
 
     /// An answer that is only a proposal has no bubble of its own.
     public var hasBubble: Bool { !text.isEmpty || sources?.isEmpty == false }
 
     public init(id: UUID, conversationID: UUID, role: Role, text: String, createdAt: Date, state: State, waitReason: String?,
-                retryAt: Date?, progress: String?, error: String?, sources: [AssistantSource]?, action: AssistantAction? = nil) {
+                retryAt: Date?, progress: String?, error: String?, sources: [AssistantSource]?, action: AssistantAction? = nil,
+                route: AssistantRoute? = nil) {
         self.id = id; self.conversationID = conversationID; self.role = role; self.text = text; self.createdAt = createdAt
         self.state = state; self.waitReason = waitReason; self.retryAt = retryAt; self.progress = progress; self.error = error
-        self.sources = sources; self.action = action
+        self.sources = sources; self.action = action; self.route = route
     }
 
     /// The box under a question without an answer; nil for answers and answered questions.
@@ -173,6 +218,7 @@ public struct AssistantMessage: Decodable, Sendable, Equatable, Identifiable {
         case runnerOffline
         case limit(retryAt: Date?)
         case failed(byRunner: Bool)
+        case apiFailed(AssistantAPIFailure)
     }
     public var notice: Notice? {
         guard role == .user else { return nil }
@@ -181,7 +227,9 @@ public struct AssistantMessage: Decodable, Sendable, Equatable, Identifiable {
             let text = progress?.trimmingCharacters(in: .whitespacesAndNewlines)
             return .working(progress: text?.isEmpty == false ? text : nil)
         case .waiting: return waitReason == "limit" ? .limit(retryAt: retryAt) : .runnerOffline
-        case .failed: return .failed(byRunner: error == "runner_failed")
+        case .failed:
+            if let failure = error.flatMap(AssistantAPIFailure.init(rawValue:)) { return .apiFailed(failure) }
+            return .failed(byRunner: error == "runner_failed")
         case .answered, .cancelled: return nil
         }
     }
@@ -197,6 +245,15 @@ public enum AssistantRules {
     public static func pendingQuestion(_ messages: [AssistantMessage]) -> AssistantMessage? {
         guard let last = messages.last, last.role == .user, last.state != .answered else { return nil }
         return last
+    }
+
+    /// Questions that were the first one on another way than the message before: they get a line above them.
+    public static func routeSwitches(_ messages: [AssistantMessage]) -> [UUID: AssistantRoute] {
+        var switches: [UUID: AssistantRoute] = [:]
+        for (before, message) in zip(messages, messages.dropFirst()) where message.role == .user {
+            if let old = before.route, let new = message.route, old != new { switches[message.id] = new }
+        }
+        return switches
     }
 
     /// The answer comes later: the conversation is asked again every few seconds while a question is open.
@@ -251,8 +308,10 @@ public struct AssistantAsk: Encodable, Sendable, Equatable {
     /// Same value on every retry, so a lost answer never doubles the question.
     public let clientUUID: UUID
     public let context: Context?
+    /// The way the person saw when sending; nil for a server without routes.
+    public let route: AssistantRoute?
 
-    public init(text: String, conversationID: UUID?, clientUUID: UUID, context view: AssistantViewContext) {
+    public init(text: String, conversationID: UUID?, clientUUID: UUID, context view: AssistantViewContext, route: AssistantRoute? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         var context = Context()
         context.projectID = view.projectID
@@ -266,6 +325,7 @@ public struct AssistantAsk: Encodable, Sendable, Equatable {
         self.conversationID = conversationID
         self.clientUUID = clientUUID
         self.context = context == Context() ? nil : context
+        self.route = route
     }
 }
 
@@ -286,7 +346,16 @@ public struct AssistantAccessRequest: Decodable, Sendable, Equatable, Identifiab
 }
 
 extension APIClient {
-    public func assistantStatus() async throws -> AssistantStatus { try await send("GET", "v1/assistant/status") }
+    /// `projectID` lets the server check the release of that project for the API.
+    public func assistantStatus(projectID: UUID? = nil) async throws -> AssistantStatus {
+        let query = projectID.map { [URLQueryItem(name: "projectID", value: $0.uuidString)] } ?? []
+        return try await send("GET", "v1/assistant/status", query: query)
+    }
+
+    public func setAssistantRoute(_ route: AssistantRoute) async throws {
+        struct Body: Codable { let route: AssistantRoute }
+        let _: Body = try await send("PUT", "v1/assistant/route", body: Body(route: route))
+    }
 
     public func requestAssistantAccess() async throws {
         struct Reply: Decodable { let requested: Bool? }
