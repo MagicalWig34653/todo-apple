@@ -21,6 +21,7 @@ permissions:
   checks: read
 
 # Every merge keeps its own run on main: a later merge must not cancel the simulator jobs an earlier one still needs.
+# The Mac job has its own group below, so a superseded one is still cancelled.
 concurrency:
   group: app-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: true
@@ -62,6 +63,9 @@ jobs:
     name: TodoCore and Mac tests
     runs-on: xcode-27
     timeout-minutes: 45
+    concurrency:
+      group: app-mac-${{ github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
       - name: TodoCore tests

@@ -43,4 +43,7 @@ assert not areas.tested([])
 workflow = pathlib.Path(__file__).parents[1].joinpath(".github/workflows/app.yml").read_text()
 for part in areas.OVERVIEW_PARTS:
     assert f"- part: {part}\n" in workflow, part
+# A newer push to main cancels the superseded short Mac job, while every merge keeps its run for the simulator jobs.
+mac_job = workflow.split("\n  mac:\n")[1].split("\n  overview-filter:\n")[0]
+assert "group: app-mac-${{ github.ref }}\n      cancel-in-progress: true" in mac_job
 print("ok")
