@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
+
+- Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.
+- Belege hell und dunkel: `docs/screenshots/view-switchers-11F45981/` (vorhandene Bilder; dunkler Überblick Stand 15.12.). Nicht im Bild: Deploy-Blatt, „Aufgaben“-Segmente, Chat-Filter (nur im Code geprüft).
+- Offen: Die Projekt-Reiter sind eckiger als das System-Segment (Liste/Board, Überblick). Ob angeglichen wird, entscheidet Lino.
+
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 
 - `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs nur bei PRs (Entwurf: betroffen, fertig: alle).
