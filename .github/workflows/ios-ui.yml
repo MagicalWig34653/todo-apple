@@ -1,11 +1,17 @@
 name: iOS UI
 
-# iOS UI tests on a GitHub Mac, on demand only: push to a ci/ios-ui/** branch or start it by hand.
+# iPhone UI tests on GitHub Macs. The groups and their tests are listed in scripts/ci-areas.py.
+#   every night        all groups; a run that is not green opens an issue (closed by the next green run)
+#   pull request       only the groups of the changed areas, once it is ready for review
+#   by hand            all groups, or the ones named in `areas`; push to ci/ios-ui/**: the changed areas
 # The backend is built from the public server repository; all data is seeded and made up.
-# A push tests the areas changed since main (scripts/ci-areas.py); a manual run without `areas` tests everything.
-# No pull request and no merge starts this workflow: a green pull request says nothing about these tests.
-# A newer push to the same branch cancels the older run, and one run holds at most three Macs.
+# A newer run for the same branch cancels the older one (never a nightly run), and one run holds at most three Macs.
 on:
+  schedule:
+    - cron: '17 22 * * *'
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ['App/**', 'TodoCore/**', 'TodoRunner/**', 'project.yml', 'scripts/**', '.github/workflows/ios-ui.yml']
   push:
     branches: ['ci/ios-ui/**']
   workflow_dispatch:
@@ -13,17 +19,23 @@ on:
       areas:
         description: 'Space separated areas (empty: all), see scripts/ci-areas.py'
         required: false
+      report:
+        description: 'Report the result like a nightly run (issue when not green)'
+        type: boolean
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: ios-ui-${{ github.ref }}
-  cancel-in-progress: true
+  group: ios-ui-${{ github.event_name == 'schedule' && 'nightly' || github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   plan:
     name: Affected areas
+    # A draft cannot be merged, so it takes no Macs yet.
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -33,22 +45,27 @@ jobs:
         with:
           fetch-depth: 0
       - run: python3 scripts/ci-areas-test.py
+      - run: scripts/ci-nightly-report-test.sh
       - id: areas
         shell: bash
         env:
           EVENT: ${{ github.event_name }}
           AREAS: ${{ inputs.areas }}
+          BASE: ${{ github.base_ref }}
         run: |
-          if [[ "$EVENT" == push ]]; then args=(--base origin/main)
+          # On a pull request the overview filter is left to app.yml.
+          if [[ "$EVENT" == pull_request ]]; then args=(--base "origin/$BASE" --skip overview)
+          elif [[ "$EVENT" == push ]]; then args=(--base origin/main)
           elif [[ -n "$AREAS" ]]; then args=(--groups "$AREAS")
           else args=(--all); fi
           python3 -I scripts/ci-areas.py "${args[@]}" | tee -a "$GITHUB_OUTPUT"
 
   ui:
+    name: UI (${{ matrix.group }})
     needs: plan
     if: needs.plan.outputs.matrix != '[]'
     runs-on: xcode-27
-    timeout-minutes: 90
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -59,7 +76,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: MagicalWig34653/todo
-          ref: a1181bbdbb04343a4b2b564ff5f204ebbdc0cce7
           path: server
       - name: Newest Xcode
         run: |
@@ -70,10 +86,13 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: server/.build
-          key: server-${{ runner.os }}-a1181bbd
+          key: server-${{ runner.os }}-${{ hashFiles('server/Package.resolved') }}
       - name: Backend
         working-directory: server
         run: swift build --product App
+      - name: Runner for the assistant tests
+        if: matrix.runner == '1'
+        run: swift build --package-path TodoRunner --product todo-runner
       # The web app's phone view beside the iPhone pictures, from the same backend and data.
       - name: Web app
         if: matrix.web == '1' && hashFiles('scripts/pwa-foryou-shots.mjs') != ''
@@ -84,44 +103,43 @@ jobs:
           npx playwright install chromium
       - name: UI tests
         env:
-          GROUP: ${{ matrix.group }}
-          ONLY: ${{ matrix.only }}
-          # InstantUITests measure with a large account (30 projects, 600 cards) and are skipped without it.
-          TODO_UITEST_LOAD: ${{ matrix.load }}
+          RUNS: ${{ matrix.runs }}
           WEB: ${{ matrix.web }}
+          RUNNER_TESTS: ${{ matrix.runner }}
         run: |
           export TODO_BACKEND_BIN="$PWD/server/.build/debug/App"
           # The image ships several iOS runtimes; 27.2 is the newest one with an iPhone 18 Pro.
           export TODO_UITEST_RUNTIME=com.apple.CoreSimulator.SimRuntime.iOS-27-2 TODO_UITEST_TYPE="iPhone 18 Pro"
-          mkdir -p "$RUNNER_TEMP/out"
+          export OUT="$RUNNER_TEMP/out"
+          mkdir -p "$OUT"
+          if [[ "$RUNNER_TESTS" == 1 ]]; then export TODO_UITEST_RUNNER_BIN="$PWD/TodoRunner/.build/debug/todo-runner"; fi
           if [[ "$WEB" == 1 && -f scripts/pwa-foryou-shots.mjs ]]; then
-            export WEB_ROOT="$PWD/server/web/build" PLAYWRIGHT_DIR="$PWD/server/web" OUT="$RUNNER_TEMP/out"
+            export WEB_ROOT="$PWD/server/web/build" PLAYWRIGHT_DIR="$PWD/server/web"
             export TODO_UITEST_POST_CMD="node scripts/pwa-foryou-shots.mjs"
           fi
-          # A simulator that is still booting makes the test runner fail to initialize, so boot it first.
-          if [[ "$GROUP" != assignments && "$GROUP" != accounts ]]; then
-            export TODO_UITEST_DEVICE="$(xcrun simctl create ci "$TODO_UITEST_TYPE" "$TODO_UITEST_RUNTIME")"
-            xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
-          fi
-          if [[ "$GROUP" == assignments ]]; then
-            TODO_ASSIGN_OUT="$RUNNER_TEMP/out" scripts/ui-tests-assignments.sh
-          elif [[ "$GROUP" == accounts ]]; then
-            TODO_ACCOUNTS_OUT="$RUNNER_TEMP/out" TODO_ACCOUNTS_LOOKS=hell scripts/ui-tests-accounts.sh
-          elif [[ "$GROUP" == chat ]]; then
-            # Each of these tests reads or deletes the conversations, so each one gets its own seed.
-            status=0
-            for t in testLight testDark testLargeText testProjectGone; do
-              TODO_UITEST_SEEDS=FORYOU TODO_TOUR_OUT="$RUNNER_TEMP/out" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" \
-                scripts/ui-tests.sh "-only-testing:Todo-iOS-UITests/ChatForYouUITests/$t" || status=1
-            done
-            exit $status
-          else
-            args=(); for c in $ONLY; do args+=("-only-testing:Todo-iOS-UITests/$c"); done
-            TODO_UITEST_SEEDS="FEED STATE BOARD W3 CHAT" TODO_TOUR_OUT="$RUNNER_TEMP/out" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" scripts/ui-tests.sh "${args[@]}"
-          fi
+          scripts/ci-ui-run.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: ios-ui-${{ matrix.group }}
           path: ${{ runner.temp }}/out
           if-no-files-found: ignore
+
+  report:
+    name: Report the nightly result
+    needs: [plan, ui]
+    if: always() && (github.event_name == 'schedule' || inputs.report)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+          PLAN: ${{ needs.plan.result }}
+          UI: ${{ needs.ui.result }}
+        run: scripts/ci-nightly-report.sh "$PLAN" "$UI"

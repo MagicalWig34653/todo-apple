@@ -33,7 +33,7 @@ Vor Übergabe, Kontextwechsel oder Sessionende einen konsistenten Checkpoint sch
 
 ## Umsetzung und Abnahme
 
-**CI und macOS-Warteschlange:** Ein PR bleibt Entwurf, solange noch daran gebaut wird; dann belegt er nur Macs für die betroffenen Bereiche (`scripts/ci-areas.py`). Erst „Ready for review“ fährt beide Überblick-Filter-Jobs; gemergt wird erst, wenn sie grün sind (sonst laufen sie nach dem Merge auf main nach). Die übrige iOS-UI-Suite (`ios-ui.yml`) startet kein PR und kein Merge: nur Push auf `ci/ios-ui/**` (betroffene Bereiche) oder manuell (alles). Ein grüner PR sagt über sie nichts. Neue Feature-Dateien dürfen in `ci-areas.py` eine eigene Regel bekommen; ohne Regel läuft alles.
+**CI und macOS-Warteschlange:** iPhone-Oberflächentests (Lino 25.12.2026): jede Nacht alle Gruppen, vor dem Zusammenführen nur die der geänderten Bereiche (`ios-ui.yml`, `app.yml`; Bereiche und Gruppen in `scripts/ci-areas.py`). Ein PR bleibt Entwurf, solange noch daran gebaut wird; `iOS UI` startet erst bei „Ready for review“. Gemeinsame oder unbekannte Dateien fahren den Kern (`main`, Überblick-Filter). Ein nicht grüner Nachtlauf öffnet ein Issue. Jede neue Testklasse muss in eine Gruppe (oder mit Grund in `NOT_ON_CI`), sonst ist `ci-areas-test.py` rot. Von Hand: „Run workflow“ (alle oder `areas`) oder Push auf `ci/ios-ui/**`.
 
 Zuerst ausführbaren vertikalen Schnitt herstellen. Relevante Änderungen mit passenden Tests prüfen; unnötige Tests und unbelegte Erfolgsaussagen vermeiden. Bei Backendänderungen Linux/MariaDB und bei nativen Änderungen betroffene Apple-Targets berücksichtigen. Fehlende Geräte-/Infrastrukturprüfungen offen nennen.
 
