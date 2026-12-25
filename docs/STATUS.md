@@ -13,7 +13,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - **Nachteil des Fixes:** zwischen „lokaler Speicher gelesen“ und „erstes Bild“ vergehen nachher 2,7 s statt vorher 1,2–1,3 s (je 2 Neustarts, App-Protokoll, verschiedene CI-Rechner); erstes Bild ab Modellstart 3,7 s statt 2,5 s. Im Testlauf „measure“ ist der Abstand klein (0,03–0,3 s). Vermutung, nicht gemessen: das zusätzliche Lesen der Fälligkeiten/Unteraufgaben (`TaskMeta.refresh`) vor dem ersten Bild. Nächster Schritt: diese Teilschritte protokollieren und dann parallel lesen.
 - Der Start liegt **nicht nur am Debug-Build**: auch Release braucht Sekunden (Debug nachher noch nicht gelaufen).
 - Offen und rot (Lauf „Instant“, keine PR-Prüfung): „erstes Öffnen in 4,5 s“ nachher 12,0 s, vorher 8,5 s (Release) und 38 s (Debug). Bildzeiten aus CI sind unbrauchbar (das Scrollen im Test dauert dort über 60 s).
-- TestFlight: Nummer 105 reserviert. Offen bis zum Upload-Tor, siehe `docs/TESTFLIGHT.md`.
+- Nicht erledigt: Merge von PR #185 (CI-Läufe standen am 25.12. um 12:50 noch in der Warteschlange), TestFlight (Nummer 105 reserviert, siehe `docs/TESTFLIGHT.md`), Stand-Nachtrag im Server-Repo.
 
 ## 24.12.2026 – Ohne Laden und Springen, Rest nach der Rundengrenze (`C5E985D4`, f-2783f5bb, PR #185)
 
