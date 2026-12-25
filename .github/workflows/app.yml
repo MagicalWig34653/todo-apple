@@ -187,6 +187,9 @@ jobs:
           ipad="$(xcrun simctl create ci-ipad 'iPad Pro 11-inch (M5)' "$TODO_UITEST_RUNTIME")"
           xcrun simctl bootstatus "$ipad" -b
           phone="$TODO_UITEST_DEVICE"
+          # A new simulator fills its photo library on the first use; until then the photo picker can stay empty.
+          for device in "$phone" "$ipad"; do xcrun simctl launch "$device" com.apple.mobileslideshow; done
+          sleep 90
           status=0
           for run in "$phone light" "$phone dark" "$ipad light ipad" "$ipad dark ipad"; do
             read -r TODO_UITEST_DEVICE look pad <<<"$run"
