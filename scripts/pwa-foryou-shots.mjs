@@ -25,6 +25,13 @@ for (const colorScheme of ['light', 'dark']) {
     await page.setViewportSize({ width: 402, height: Math.min(height, 7000) });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/pwa-${colorScheme}-${segment}-full.png` });
+    if (segment === 'mine') {
+      // The second step of a deletion: the first tap only asks again, nothing is carried out.
+      await page.setViewportSize({ width: 402, height: 874 });
+      await page.getByRole('button', { name: 'Bestätigen', exact: true }).first().click();
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: `${out}/pwa-${colorScheme}-delete-step.png` });
+    }
     await page.close();
   }
   await context.close();

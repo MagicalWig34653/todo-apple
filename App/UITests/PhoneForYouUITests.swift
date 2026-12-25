@@ -118,6 +118,35 @@ final class PhoneForYouUITests: XCTestCase {
             .element(boundBy: 0).waitForNonExistence(timeout: 20), "the answered question leaves the list")
     }
 
+    /// "Nur an mich" with everything the person can be responsible for (seed MINE), and the second step of a deletion,
+    /// light and dark (acceptance finding B9).
+    func testOwnEntriesAndTheSecondDeleteStep() async throws {
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30), "segments")
+            try await Task.sleep(for: .seconds(3))
+            app.buttons["Nur an mich"].tap()
+            var missing = ["Codex", "Soll ich den großen Saal reservieren?", "Der Flyer ist fertig gesetzt.",
+                           "Newsletter verschicken", "Steuerunterlagen abgeben"]
+            for _ in 0..<16 where !missing.isEmpty {
+                missing.removeAll { app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch.exists }
+                if !missing.isEmpty { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertEqual(missing, [], "own entries under \"Nur an mich\"")
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
+            try await Task.sleep(for: .seconds(3))
+            let confirm = app.buttons.matching(identifier: "confirm.confirm").firstMatch
+            for _ in 0..<12 where !confirm.isHittable { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(confirm.isHittable, "deletion request")
+            confirm.tap()
+            XCTAssertTrue(app.buttons["confirm.run"].waitForExistence(timeout: 10), "second step")
+            shoot("app-\(look)-delete-step")
+        }
+        try await appearance("light")
+    }
+
     /// Loading, failed and empty, each told in the page's own words (finding B9). The answers come from the proxy.
     func testLoadingFailedAndEmptyStates() async throws {
         let env = ProcessInfo.processInfo.environment
@@ -139,6 +168,9 @@ final class PhoneForYouUITests: XCTestCase {
         let day = "2026-12-24T08:00:00Z"
         try await state("loading", "forMe.loading", ["feed": ["delay": 20], "for-me": ["delay": 20]])
         try await state("failed", "forMe.retry", ["feed": ["status": 500], "for-me": ["status": 500]])
+        // The web app says one thing, the reason in plain words, with the button next to it.
+        XCTAssertTrue(app.staticTexts["Etwas ist schiefgelaufen. Bitte versuche es erneut."].exists, "the reason the web app gives")
+        XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "no alert on top of the card")
         try await state("empty", "forMe.empty", [
             "feed": ["body": ["generatedAt": day, "mode": "all", "needsYou": [Any](), "needsYouTotal": 0, "posts": [Any]()]],
             "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],
