@@ -33,7 +33,7 @@ Vor Übergabe, Kontextwechsel oder Sessionende einen konsistenten Checkpoint sch
 
 ## Umsetzung und Abnahme
 
-**CI und macOS-Warteschlange:** Ein PR bleibt Entwurf, solange noch daran gebaut wird; dann belegt er nur Macs für die betroffenen Bereiche (`scripts/ci-areas.py`). Erst „Ready for review“ fährt alle Simulator-Jobs; davor wird nicht gemergt. Die iOS-UI-Suite läuft nur auf Wunsch: Push auf `ci/ios-ui/**` (betroffene Bereiche) oder manuell (alles). Neue Feature-Dateien dürfen in `ci-areas.py` eine eigene Regel bekommen; ohne Regel läuft alles.
+**CI und macOS-Warteschlange:** Ein PR bleibt Entwurf, solange noch daran gebaut wird; dann belegt er nur Macs für die betroffenen Bereiche (`scripts/ci-areas.py`). Erst „Ready for review“ fährt beide Überblick-Filter-Jobs; gemergt wird erst, wenn sie grün sind (sonst laufen sie nach dem Merge auf main nach). Die übrige iOS-UI-Suite (`ios-ui.yml`) startet kein PR und kein Merge: nur Push auf `ci/ios-ui/**` (betroffene Bereiche) oder manuell (alles). Ein grüner PR sagt über sie nichts. Neue Feature-Dateien dürfen in `ci-areas.py` eine eigene Regel bekommen; ohne Regel läuft alles.
 
 Zuerst ausführbaren vertikalen Schnitt herstellen. Relevante Änderungen mit passenden Tests prüfen; unnötige Tests und unbelegte Erfolgsaussagen vermeiden. Bei Backendänderungen Linux/MariaDB und bei nativen Änderungen betroffene Apple-Targets berücksichtigen. Fehlende Geräte-/Infrastrukturprüfungen offen nennen.
 

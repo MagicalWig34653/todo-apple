@@ -11,7 +11,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 
-- `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs nur bei PRs (Entwurf: betroffen, fertig: alle).
+- `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs bei PRs (Entwurf: betroffen, fertig: beide Überblick-Filter-Teile), auf main nur, wenn der gemergte Stand sie nicht grün hatte. Die iOS-UI-Suite (`ios-ui.yml`) startet kein PR.
+- Abnahme-Nacharbeit 25.12.: Regel für `ChatForYou` wirkt jetzt. Wartezeit ist kontoweit nicht gesunken (andere Repos belegen die 5 Mac-Plätze).
 - `iOS UI` auf main (bisher nur auf `ci/ios-ui/**`-Branches): Abbrechen veralteter Läufe, höchstens 3 Jobs gleichzeitig, Push testet nur betroffene Bereiche, manuell alles.
 - Offen: Branch `brain/iphone-for-you-59c7cac4` bringt eine eigene `ios-ui.yml` mit; beim Zusammenführen die Fassung von main nehmen (Gruppen stehen in `scripts/ci-areas.py`).
 
