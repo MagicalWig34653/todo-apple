@@ -543,6 +543,11 @@ final class SpyPushSystem: PushSystem {
     func register() { registered += 1 }
     func unregister() { unregistered += 1 }
     func removeAllNotifications() { removedAll += 1 }
+    var criticalGranted = false, criticalRequests = 0
+    /// What the prompt changes: the granted state after the request.
+    var criticalAnswer = false
+    func criticalAlertsGranted() async -> Bool { criticalGranted }
+    func requestCriticalAlerts() async { criticalRequests += 1; criticalGranted = criticalAnswer }
 }
 
 /// Two accounts behind a URLProtocol. `hold` keeps one request of one account open until the test releases it.

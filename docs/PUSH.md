@@ -51,6 +51,16 @@ Server-Teil: Karte 385ECBD5, Vertrag `contracts/calls.yaml` im Hauptrepo. Nur iP
 - **Nicht gebaut (offen für später):** Schwelle, Nachtruhe, eigene CallKit-Texte, Verhalten bei verpasstem Anruf.
 - **Tests:** `TodoCore/Tests/TodoCoreTests/CallTests.swift` (Registrierung, Zustände, Rückruf), live `LiveCallTests.swift` (`testLiveVoIPRegistrationAndCallOutcome`), UI `App/UITests/IncomingCallUITests.swift` (Simulator: `TODO_DEBUG_VOIP_PUSH` statt echtem Push). CallKit zeigt im Simulator keinen eingehenden Anruf und beendet ihn sofort; `TODO_DEBUG_VOIP_ACTION=answer|decline` umgeht dort CallKit und fährt dieselben Übergänge wie die Knöpfe des Systems; `siri` (mit `TODO_DEBUG_SIRI_NAME`) fährt Siris Weg durch `BrainCallIntentHandler`. Die UI-Tests holen Anrufe über `scripts/selection-proxy.py` (Regeln `calls-list`, `calls-get` mit `body`) und prüfen den gemeldeten Ausgang im Proxy-Protokoll (`calls-outcome`); `testRealCallShowsTheServersReason` nutzt einen echten Anruf des Backends (in der Nachtruhe 22 bis 7 Uhr übersprungen). Klingelbildschirm, Anrufliste der Telefon-App, Siris Sprache und Rückruf brauchen ein Gerät und den APNs-Schlüssel des Servers.
 
+## Critical alerts (security alarms, card 6B3F41C9)
+
+Prepared, switched off: Apple has not approved `com.apple.developer.usernotifications.critical-alerts` yet.
+
+**After Apple's approval, one line:** in `App/Config/Base.xcconfig` set `TODO_CRITICAL_ALERTS = YES`, commit, then archive as usual. That line picks `Todo-CriticalAlerts.entitlements` for Todo-iOS and sets `TodoCriticalAlerts` in its Info.plist, which shows the switch. The provisioning profile must carry the capability (automatic signing with `-allowProvisioningUpdates` renews it). `scripts/testflight-archive.sh` passes only the committed value to `xcodebuild`, so a local override cannot reach TestFlight. A new entitlement added to `Todo.entitlements` must also be added to `Todo-CriticalAlerts.entitlements`.
+
+Local simulator build with the switch: append `TODO_CRITICAL_ALERTS=YES CODE_SIGNING_ALLOWED=NO` to `xcodebuild`; `TODO_DEBUG_CRITICAL_ALERTS=granted|denied` stands in for Apple's prompt (debug builds only).
+
+Behaviour: one switch per device under "Benachrichtigungen" (iOS only). The registration sends `criticalAlerts: true` only with approval, switch on and `criticalAlertSetting == .enabled`; switching off or removing the permission in iOS registers again with `false`.
+
 ## Einstellungen
 
 Kategorien Erinnerungen, Rückfragen, Reviews, Zuweisungen (Standard aus, wie in der PWA; ausgelöst wird sie erst von einem Server mit Zuständigkeit, push.yaml 1.4.0), Kommentare, Bestätigungen, Tagesbericht, "Inhalt anzeigen" (Standard aus: generische Texte ohne Aufgabentitel), "Zähler am App-Symbol". Werte gelten pro Konto, nicht pro Gerät. Systemstatus mit Link in die Systemeinstellungen bei "Nicht erlaubt".

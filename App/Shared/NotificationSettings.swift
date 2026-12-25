@@ -12,6 +12,17 @@ struct NotificationSettingsSections: View {
         Group {
             if push.available {
                 statusSection
+                #if os(iOS)
+                // With notifications off altogether the status section already explains it and links to the settings.
+                if push.criticalAlertsApproved, push.serverSupport == .supported, push.authorization != .denied {
+                    CriticalAlertsSection(
+                        isOn: Binding(
+                            get: { push.criticalAlertsOn },
+                            set: { on in Task { await push.setCriticalAlerts(on, client: app.client, userID: app.user?.id) } }),
+                        refused: push.criticalAlertsRefused,
+                        openSettings: { push.openSystemSettings() })
+                }
+                #endif
                 if push.serverSupport == .supported, push.prefs != nil {
                     categoriesSection
                     contentSection
@@ -142,6 +153,40 @@ struct NotificationSettingsSections: View {
         } footer: { Text("push.showContent.footer") }
     }
 }
+
+#if os(iOS)
+/// The switch for security alarms despite mute and Focus; only in builds with Apple's approval (separate so previews can
+/// show both states).
+struct CriticalAlertsSection: View {
+    @Binding var isOn: Bool
+    let refused: Bool
+    let openSettings: () -> Void
+
+    var body: some View {
+        Section {
+            Toggle("push.critical", isOn: $isOn)
+                .accessibilityIdentifier("push.critical")
+            if refused {
+                Text("push.critical.refused").font(.footnote).foregroundStyle(Color.textSecondary)
+                    .accessibilityIdentifier("push.critical.refused")
+                Button("push.openSettings", action: openSettings).tapTarget()
+                    .accessibilityIdentifier("push.critical.openSettings")
+            }
+        } footer: { Text("push.critical.footer") }
+    }
+}
+
+#if DEBUG
+private struct CriticalAlertsPreview: View {
+    @State var isOn: Bool
+    var refused = false
+    var body: some View { Form { CriticalAlertsSection(isOn: $isOn, refused: refused, openSettings: {}) } }
+}
+#Preview("Critical alerts light") { CriticalAlertsPreview(isOn: true).preferredColorScheme(.light) }
+#Preview("Critical alerts dark, refused") { CriticalAlertsPreview(isOn: false, refused: true).preferredColorScheme(.dark) }
+#Preview("Critical alerts accessibility5") { CriticalAlertsPreview(isOn: false, refused: true).dynamicTypeSize(.accessibility5) }
+#endif
+#endif
 
 /// Explainer card, shown once in context (command center with open questions or reviews) before the system prompt.
 struct PushPrimerCard: View {

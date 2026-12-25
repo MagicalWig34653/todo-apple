@@ -16,11 +16,18 @@ import AppKit
     func unregister()
     /// Delivered and still scheduled local notifications ("Später").
     func removeAllNotifications()
+    /// Whether iOS currently lets this app sound critical alerts.
+    func criticalAlertsGranted() async -> Bool
+    /// Shows the system prompt for critical alerts (and notifications, if not decided yet).
+    func requestCriticalAlerts() async
 }
 
 struct SystemPush: PushSystem {
     func authorizationStatus() async -> UNAuthorizationStatus {
-        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        #if DEBUG
+        if DebugLaunch.criticalAlertsAnswer != nil { return .authorized }
+        #endif
+        return await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
     }
     func setBadge(_ count: Int) async { try? await UNUserNotificationCenter.current().setBadgeCount(count) }
     func register() {
@@ -41,6 +48,19 @@ struct SystemPush: PushSystem {
         let center = UNUserNotificationCenter.current()
         center.removeAllDeliveredNotifications()
         center.removeAllPendingNotificationRequests()
+    }
+    func criticalAlertsGranted() async -> Bool {
+        #if DEBUG
+        if let answer = DebugLaunch.criticalAlertsAnswer { return answer }
+        #endif
+        return await UNUserNotificationCenter.current().notificationSettings().criticalAlertSetting == .enabled
+    }
+    func requestCriticalAlerts() async {
+        #if DEBUG
+        // Simulator pictures: an unsigned build has no entitlement, only Apple's prompt is replaced.
+        if DebugLaunch.criticalAlertsAnswer != nil { return }
+        #endif
+        _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge, .criticalAlert])
     }
 }
 
@@ -71,6 +91,20 @@ final class PushCoordinator {
     var pendingLink: PushLink?
     /// Set by `AppModel.start()`; nil in a background launch without UI.
     weak var model: AppModel?
+
+    /// This build carries Apple's critical alert entitlement (Base.xcconfig, `TODO_CRITICAL_ALERTS`). Never true on macOS,
+    /// whose Info.plist has no such key. Variable for tests.
+    @ObservationIgnored var criticalAlertsApproved = Bundle.main.object(forInfoDictionaryKey: "TodoCriticalAlerts") as? String == "YES"
+    private static let criticalKey = "push.criticalAlerts"
+    /// The person's choice for this device.
+    private(set) var criticalAlertsOn = UserDefaults.standard.bool(forKey: criticalKey) {
+        didSet { UserDefaults.standard.set(criticalAlertsOn, forKey: Self.criticalKey) }
+    }
+    /// iOS said no (or took the permission back): the settings explain it and link to the system settings.
+    private(set) var criticalAlertsRefused = false
+
+    /// What the device registration reports.
+    private var reportsCriticalAlerts = false
 
     private static let primerKey = "push.primerDismissed"
     var primerDismissed: Bool {
@@ -112,6 +146,30 @@ final class PushCoordinator {
         case .authorized, .provisional, .ephemeral: authorization = .authorized
         @unknown default: authorization = .unknown
         }
+        await refreshCriticalAlerts()
+    }
+
+    // MARK: Critical alerts (security alarms despite mute and Focus)
+
+    private func refreshCriticalAlerts() async {
+        var granted = false
+        if criticalAlertsApproved, criticalAlertsOn {
+            granted = await system.criticalAlertsGranted()
+            if !granted { criticalAlertsOn = false; criticalAlertsRefused = true }
+        }
+        reportsCriticalAlerts = CriticalAlerts.registrationValue(
+            approvedBuild: criticalAlertsApproved, switchedOn: criticalAlertsOn, systemGranted: granted)
+    }
+
+    /// The switch in the settings. Switching on asks iOS; a refusal switches it off again.
+    func setCriticalAlerts(_ on: Bool, client: APIClient?, userID: UUID?) async {
+        guard criticalAlertsApproved else { return }
+        criticalAlertsRefused = false
+        if on { await system.requestCriticalAlerts() }
+        criticalAlertsOn = on
+        await refreshAuthorization()
+        if authorization == .authorized { registerWithSystem() }
+        await register(client: client, userID: userID)
     }
 
     /// Shows the system prompt. Only call from an explicit user action.
@@ -151,7 +209,8 @@ final class PushCoordinator {
         await refreshAuthorization()
         guard let client else { return }
         await loadServerState(client)
-        guard serverSupport == .supported, authorization == .authorized else { return }
+        // Without the notification permission only a device the server still holds as critical has to be corrected.
+        guard serverSupport == .supported, authorization == .authorized || Self.sentCritical(userID) else { return }
         registerWithSystem()
         await register(client: client, userID: userID)
     }
@@ -170,19 +229,22 @@ final class PushCoordinator {
     }
 
     func register(client: APIClient?, userID: UUID?) async {
-        guard let client, let userID, authorization == .authorized, serverSupport != .unavailable,
-              let key = registration.pending(userID: userID), let tokenHex = registration.tokenHex else { return }
+        guard let client, let userID, authorization == .authorized || Self.sentCritical(userID), serverSupport != .unavailable,
+              let key = registration.pending(userID: userID, criticalAlerts: reportsCriticalAlerts),
+              let tokenHex = registration.tokenHex else { return }
         let info = Bundle.main.infoDictionary
         let request = PushRegistration(
             token: tokenHex, platform: Self.platform, environment: Self.environment,
             bundleId: Bundle.main.bundleIdentifier ?? "de.linolaske.todo",
             appVersion: info?["CFBundleShortVersionString"] as? String,
-            locale: Locale.current.identifier(.bcp47))
+            locale: Locale.current.identifier(.bcp47),
+            criticalAlerts: reportsCriticalAlerts)
         do {
             let device = try await client.registerPushDevice(request)
             serverSupport = .supported
             let stale = registration.registered(key: key, device: device.id, previous: Self.deviceID(for: userID))
             Self.storeDeviceID(device.id, for: userID)
+            Self.storeSentCritical(request.criticalAlerts, for: userID)
             // A new token of this installation: the old device would get pushes until APNs answers 410 for it.
             if let stale { try? await client.revokePushDevice(stale) }
         } catch {
@@ -197,10 +259,11 @@ final class PushCoordinator {
         system.unregister()
         if !keepNotifications { forgetNotifications() }
         registration.reset(); prefsLoad.reset(); prefs = nil; prefsErrorKey = nil; serverPushEnabled = nil
-        serverSupport = .unknown
+        serverSupport = .unknown; criticalAlertsRefused = false
         if let client, let userID, let id = Self.deviceID(for: userID) {
             try? await client.revokePushDevice(id)
             Self.storeDeviceID(nil, for: userID)
+            Self.storeSentCritical(false, for: userID)
         }
         #if os(iOS)
         await CallCoordinator.shared.accountWillSignOut(client: client, userID: userID)
@@ -268,6 +331,15 @@ final class PushCoordinator {
 
     private static func storeDeviceID(_ id: UUID?, for user: UUID) {
         UserDefaults.standard.set(id?.uuidString, forKey: "push.deviceID.\(user.uuidString)")
+    }
+
+    /// The server last got `criticalAlerts: true` from this device for that account.
+    private static func sentCritical(_ user: UUID?) -> Bool {
+        user.map { UserDefaults.standard.bool(forKey: "push.criticalSent.\($0.uuidString)") } ?? false
+    }
+
+    private static func storeSentCritical(_ value: Bool, for user: UUID) {
+        UserDefaults.standard.set(value, forKey: "push.criticalSent.\(user.uuidString)")
     }
 
     // MARK: System settings link
