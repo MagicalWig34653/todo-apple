@@ -357,6 +357,8 @@ struct PhoneTabs: View {
         if #available(iOS 26, *) {
             accessorized
                 .tabBarMinimizeBehavior(.onScrollDown)
+                // Page text must not shine through the floating meter and talk key (card 17A4E197).
+                .scrollEdgeEffectStyle(.hard, for: .bottom)
                 .modifier(TalkSheets(brain: talk))
         } else {
             tabView
