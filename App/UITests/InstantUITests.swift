@@ -79,6 +79,38 @@ final class InstantUITests: XCTestCase {
         print(lines.joined(separator: "\n"))
     }
 
+    /// Card 59C7CAC4: how long "Für dich" itself takes, cold start and coming back to the tab. No limit: the numbers of a
+    /// run with and without a change are compared (same runner type, median of five).
+    func testForYouOpensAgain() throws {
+        var lines: [String] = []
+        for delay in [0.3, 2.0] {
+            try control([:])
+            launch()  // fills the remembered answers
+            XCTAssertTrue(containing("Braucht dich").waitForExistence(timeout: 60))
+            try control(["all": ["delay": delay]])
+            var cold: [Double] = [], again: [Double] = []
+            for _ in 0..<5 {
+                app.terminate()
+                var start = Date()
+                app.launch()
+                while !containing("Braucht dich").exists, Date().timeIntervalSince(start) < 60 {}
+                cold.append(Date().timeIntervalSince(start))
+                app.tabBars.buttons["Aufgaben"].tap()
+                XCTAssertTrue(containing("Braucht dich").waitForNonExistence(timeout: 10))
+                start = Date()
+                app.tabBars.buttons["Für dich"].tap()
+                while !containing("Braucht dich").exists, Date().timeIntervalSince(start) < 60 {}
+                again.append(Date().timeIntervalSince(start))
+                XCTAssertTrue(containing("Braucht dich").exists, "content")
+            }
+            lines.append(String(format: "delay %.1f s | Für dich | cold start %.1f s | back to the tab %.1f s (median of 5)",
+                                delay, cold.sorted()[2], again.sorted()[2]))
+            try record(lines, "timings-foryou.txt")
+            app.terminate()
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
     /// The large case (`TODO_SEED_BIG=1`): a card with 50 pictures and one with 200 attachments. Writes the timings.
     func testCardsWithManyAttachments() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["TODO_SEED_BIG"] != "1", "needs TODO_SEED_BIG=1")
