@@ -125,6 +125,17 @@ extension AppModel {
         let (today, upcoming, upNext) = await (t, u, n)
         guard generation == sessionGeneration else { return }
         if let today, let upcoming { self.today = today; self.upcoming = upcoming; self.upNext = upNext ?? []; agendaLoaded = true }
+        // Numbers at "Aufgaben" and the day meter need overdue cards and subtasks; without them they change after the start.
+        let meta = TaskMeta()
+        meta.overlay = outboxSnapshot
+        await meta.refresh(self, from: old)
+        guard generation == sessionGeneration else { return }
+        coldStart.meta = meta
+        #if os(iOS)
+        let account = try? await old.phoneAccount()
+        guard generation == sessionGeneration else { return }
+        phone.show(account)
+        #endif
         if let unread = await unread, generation == sessionGeneration { chatUnread = unread }
         if let center = await center, generation == sessionGeneration {
             commandSummary = center.summary
@@ -223,12 +234,14 @@ struct CountCap {
     var ids: Set<UUID>
 }
 
-/// At most `free` pieces of background work at once; the newest waiter goes first (it is what is on screen now).
+/// At most `free` pieces of background work at once. By default the newest waiter goes first (it is what is on screen
+/// now); `oldestFirst` keeps the order of asking, which for the rows of a list is top to bottom.
 @MainActor
 final class Slots {
     private var free: Int
     private var waiting: [CheckedContinuation<Void, Never>] = []
-    init(_ count: Int) { free = count }
+    private let oldestFirst: Bool
+    init(_ count: Int, oldestFirst: Bool = false) { free = count; self.oldestFirst = oldestFirst }
 
     func acquire() async {
         if free > 0 { free -= 1; return }
@@ -236,6 +249,7 @@ final class Slots {
     }
 
     func release() {
-        if let next = waiting.popLast() { next.resume() } else { free += 1 }
+        if waiting.isEmpty { free += 1; return }
+        (oldestFirst ? waiting.removeFirst() : waiting.removeLast()).resume()
     }
 }

@@ -318,8 +318,8 @@ extension AppModel {
     func warmThumbnails(_ files: [TaskAttachment], named: [UUID] = []) {
         // The rows the list shows first: the same content only once, a review's files ahead.
         let first = AttachmentGroups(files, named: named).valid.filter(\.isImage).prefix(12).filter { keptThumbnail($0.id) == nil }
-        // Waiting downloads are served newest first, so the top row goes last into the queue.
-        for file in first.reversed() { Task { _ = await thumbnail(file.id) } }
+        // Waiting downloads are served in the order they asked: from the top.
+        for file in first { Task { _ = await thumbnail(file.id) } }
     }
 
     /// JPEG with at most `side` pixels on the long edge, decoded off the main thread.

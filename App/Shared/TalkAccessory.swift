@@ -51,7 +51,7 @@ struct TalkAccessory: View {
         .padding(.leading, Space.l).padding(.trailing, Space.xs)
         // Bar chrome, capped like other bars (card 152847DF); VoiceOver and the large content viewer still read all of it.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .task { if app.phone.account == nil { await app.phone.load(app) } }
+        .task { await app.phone.load(app) }
     }
 }
 

@@ -117,6 +117,13 @@ struct TabBadgeColors: UIViewRepresentable {
     /// Changes whenever SwiftUI may have rebuilt the items.
     let refresh: String
 
+    /// Called at launch: items created later already have the colour, so no badge is red for the first frames.
+    static func primeAppearance() {
+        let item = UITabBarItem.appearance()
+        item.badgeColor = UIColor(Color.signal)
+        for state: UIControl.State in [.normal, .selected] { item.setBadgeTextAttributes([.foregroundColor: UIColor(Color.signalInk)], for: state) }
+    }
+
     func makeUIView(context: Context) -> Probe { Probe() }
     func updateUIView(_ view: Probe, context: Context) {
         view.colors = colors.mapValues { UIColor($0) }

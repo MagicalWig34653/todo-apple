@@ -84,7 +84,7 @@ final class AppModel {
     var countCaps: [CountedKind: CountCap] = [:]
     @ObservationIgnored var prefetched: Set<UUID> = []
     @ObservationIgnored let prefetchSlots = Slots(1)
-    @ObservationIgnored let thumbnailSlots = Slots(4)
+    @ObservationIgnored let thumbnailSlots = Slots(6, oldestFirst: true)
     /// Started picture downloads by attachment: rows asking again join them.
     @ObservationIgnored var thumbnailDownloads: [UUID: Task<Data?, Never>] = [:]
     /// The command-center screens of this session, already decoded.
