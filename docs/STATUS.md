@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 25.12.2026 – Ohne Laden und Springen, Neustart-Rest (`C5E985D4`, f-2db08930, PR #185)
+
+- Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand, die Abzeichenfarbe wird vor dem ersten Bild gesetzt. Vorschaubilder werden von oben nach unten geladen.
+- Kein Ladekreis mehr in den ersten 2 s des Starts, danach weiterhin (Entscheidung in `docs/entscheidungen.md`).
+- CI (Stand `33c1989`): TodoCore- und Mac-Tests grün, darunter neu `ColdStartTests` (2/2).
+- Release-Build in CI, 2 s, 1500 Karten (Lauf 51705528174, „reopen (Release)“): Zähler unverändert, Seite ruhig, zweites Öffnen ohne Platzhalter. Start laut App-Protokoll: lokaler Speicher nach 0,9–1,0 s, erstes Bild nach 3,7 s ab Modellstart; davon 2,7 s zwischen Speicher und erstem Bild (gemerkter Stand). Im Video dieses Laufs (3-s-Raster) ist der Ladekreis noch zu sehen. Es liegt also **nicht nur am Debug-Build**: auch Release braucht diese Zeit, sie wächst mit dem Bestand (leer 16 ms).
+- Offen und rot: derselbe Lauf scheitert an „erstes Öffnen in 4,5 s“ (12,0 s). Laut Proxy gingen Kartenanfragen sofort los, Bilder 3,8 s später; Ursache der Differenz ungeklärt.
+- Offen: Vorher-Werte aus CI, Debug-Vergleich, Ursache der 2,7 s, Video ohne Home-Bildschirm, Merge, TestFlight (Nummer 105 reserviert, noch kein Archiv).
+
 ## 24.12.2026 – Ohne Laden und Springen, Rest nach der Rundengrenze (`C5E985D4`, f-2783f5bb, PR #185)
 
 - Vorschaubilder laden die kleine Fassung des Servers (`preview?size=small`); das Original nur in der Großansicht.
