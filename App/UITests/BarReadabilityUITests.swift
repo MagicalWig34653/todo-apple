@@ -11,7 +11,7 @@ final class BarReadabilityUITests: XCTestCase {
         continueAfterFailure = true
     }
 
-    func testSettingsStayReadableAndReachableAboveTheTalkKey() async throws {
+    private func launch() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
             throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
@@ -24,7 +24,24 @@ final class BarReadabilityUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_PHONE_ACCOUNT"] = #"{"allowed":true,"routeConfigured":true,"brainReachable":true}"#
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-appearance.colorScheme", "system"]
         app.launch()
+    }
 
+    func testTasksAtTheLargestTextStayAboveTheTalkKey() async throws {
+        try await launch()
+        app.tabBars.buttons["Aufgaben"].tap()
+        do {
+            try await helper("/size/accessibility-extra-extra-extra-large")
+            try await attach("53-tasks-largest-top")
+            for _ in 0..<12 { app.swipeUp() }
+            try await attach("54-tasks-largest-end")
+        } catch {
+            XCTFail("\(error)")
+        }
+        try await helper("/size/large")
+    }
+
+    func testSettingsStayReadableAndReachableAboveTheTalkKey() async throws {
+        try await launch()
         app.tabBars.buttons["Projekte"].tap()
         let avatar = app.buttons["accountMenu"]
         XCTAssertTrue(avatar.waitForExistence(timeout: 30), "account menu")
