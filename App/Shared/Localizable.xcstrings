@@ -6938,6 +6938,22 @@
         }
       }
     },
+    "question.alarm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheitsalarm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security alarm"
+          }
+        }
+      }
+    },
     "push.critical": {
       "localizations": {
         "de": {

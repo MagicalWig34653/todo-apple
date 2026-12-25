@@ -460,16 +460,16 @@ private struct NeedsYouCard: View {
 
     private var symbol: String {
         switch item.kind {
-        case "question": "questionmark.bubble.fill"
+        case "question": item.alarm == true ? "exclamationmark.triangle.fill" : "questionmark.bubble.fill"
         case "review": "checkmark.seal.fill"
         case "blocked": "exclamationmark.octagon.fill"
         default: "clock.badge.exclamationmark.fill"
         }
     }
-    private var tint: Color { item.kind == "overdue" || item.kind == "blocked" ? .dueOverdue : item.kind == "due" ? .dueToday : .priority(2) }
+    private var tint: Color { item.alarm == true || item.kind == "overdue" || item.kind == "blocked" ? .dueOverdue : item.kind == "due" ? .dueToday : .priority(2) }
     private var kindLabel: LocalizedStringKey {
         switch item.kind {
-        case "question": "feed.kind.question"
+        case "question": item.alarm == true ? "question.alarm" : "feed.kind.question"
         case "review": "feed.kind.review"
         case "blocked": "feed.kind.blocked"
         case "overdue": "feed.kind.overdue"

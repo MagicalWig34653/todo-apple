@@ -460,6 +460,9 @@ struct ChatQuestionRow: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(verbatim: ChatWording.questionIsForMe(addressedToMe: thread.openQuestionForMe, canAnswer: canAnswer) ? String(localized: "chat.question.me \(name)") : String(localized: "chat.question.other \(name)"))
                 .font(.caption.weight(.semibold)).foregroundStyle(Color.questionText)
+            if question.alarm == true {
+                Label("question.alarm", systemImage: "exclamationmark.triangle.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue)
+            }
             Text(verbatim: question.prompt).font(.subheadline)
             if !canAnswer {
                 Text(verbatim: ChatWording.questionNeedsRole).font(.caption).foregroundStyle(Color.textSecondary)

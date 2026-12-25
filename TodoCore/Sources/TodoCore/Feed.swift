@@ -75,6 +75,8 @@ public struct FeedNeedsYou: Codable, Sendable, Equatable, Hashable, Identifiable
     public let detail: String?
     public let options: [String]
     public let blocking: Bool
+    /// Security alarm (feed.yaml 1.5.0); true or absent.
+    public let alarm: Bool?
     public let questionID: UUID?
     public let reviewID: UUID?
     public let dueAt: Date?

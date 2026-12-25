@@ -339,14 +339,16 @@ struct QuestionAnswerView: View {
     var talkFocus: PhoneFocus?
     /// What was typed before a send that failed; the field starts with it again.
     var draft = ""
+    var alarm = false
     let onAnswer: (String) -> Void
     @State private var text = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                Image(systemName: "questionmark.bubble.fill").foregroundStyle(Color.priority(2)).accessibilityHidden(true)
+                Image(systemName: alarm ? "exclamationmark.triangle.fill" : "questionmark.bubble.fill").foregroundStyle(alarm ? Color.dueOverdue : Color.priority(2)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
+                    if alarm { Text("question.alarm").font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue) }
                     if let taskTitle { Text(verbatim: taskTitle).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1) }
                     MarkdownText(prompt).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     // Wraps as a whole: side by side the texts were squeezed into columns and broke inside words.
@@ -385,7 +387,7 @@ struct QuestionAnswerView: View {
         }
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.priority(2).opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        .background((alarm ? Color.dueOverdue : Color.priority(2)).opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
         .onAppear { if text.isEmpty, options.isEmpty { text = draft } }
     }
@@ -570,7 +572,7 @@ struct CommandCardView: View {
             if let update = card.latestUpdate { latest(update) }
             ForEach(card.questions.filter { !app.isSettled($0.id) }) { q in
                 QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askedByLabel, blocking: q.blocking, askedAt: q.createdAt,
-                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
+                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "", alarm: q.alarm == true) { answer in
                     Task { await cc.answer(questionID: q.id, with: answer, app) }
                 }
             }
