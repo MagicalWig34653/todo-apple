@@ -74,8 +74,6 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 -I scripts/check-previews.py
       - run: scripts/ci-nightly-report-test.sh
-      - run: scripts/build-number-selftest.sh
-      - run: scripts/ui-tests-selftest.sh
 
   # TodoCore and the Mac tests share one job and one place in the queue.
   mac:
@@ -109,6 +107,12 @@ jobs:
           name: mac-pictures
           path: ${{ runner.temp }}/shots
           if-no-files-found: warn
+      # These two shell tests need the Mac's tools (BSD sed, lsof).
+      - name: Shell script self-tests
+        if: needs.level.outputs.level == 'full'
+        run: |
+          scripts/build-number-selftest.sh
+          scripts/ui-tests-selftest.sh
 
   # The live tests against a backend and the real WhisperKit model run only with their environment variables.
   runner:
