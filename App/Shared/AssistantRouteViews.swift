@@ -214,15 +214,16 @@ struct AssistantBlockBox: View {
 
     @ViewBuilder private var buttons: some View {
         Button { Task { await app.assistant.choose(.runner, app) } } label: {
-            Text("assistant.route.toRunner").font(.subheadline.weight(.semibold))
+            Text("assistant.route.toRunner").font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
         }
-        .buttonStyle(.bordered).tint(.primary).tapTarget()
+        // Gray fill: a white one on the amber box leaves the label below 4.5:1 in dark mode.
+        .buttonStyle(.bordered).tint(.gray).tapTarget()
         .accessibilityIdentifier("assistant.toRunner")
         if let settingsTitle, let server = app.client?.baseURL {
             Button { openURL(server.appending(path: "settings/admin-claude-api")) } label: {
-                Text(settingsTitle).font(.subheadline.weight(.semibold))
+                Text(settingsTitle).font(.subheadline.weight(.semibold)).foregroundStyle(Color.primary)
             }
-            .buttonStyle(.bordered).tapTarget()
+            .buttonStyle(.bordered).tint(.gray).tapTarget()
             .accessibilityIdentifier("assistant.apiSettings")
         }
     }
