@@ -655,9 +655,20 @@ struct TaskDetailView: View {
             }
             ToolbarItem(placement: isPhone ? Self.leadingPlacement : .principal) {
                 // On the iPhone the project is moved under "Weitere Felder"; the bar only names it, like the web app.
-                if isPhone { projectName.accessibilityIdentifier("card.project") } else { breadcrumb }
+                if isPhone { projectName.fixedSize().accessibilityIdentifier("card.project") } else { breadcrumb }
             }
-            if app.detailAsSheet { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
+            if app.detailAsSheet {
+                ToolbarItem(placement: .primaryAction) {
+                    if isPhone {
+                        // The web app's sparkles: the word would squeeze the project name to one letter.
+                        Button { app.toggleAssistant() } label: { Image(systemName: "sparkles") }
+                            .accessibilityLabel(Text("assistant.title"))
+                            .accessibilityIdentifier("assistant.open")
+                    } else {
+                        AssistantButton()
+                    }
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { Task { await model.setStatus(model.task.isDone ? .open : .done, app) } } label: {

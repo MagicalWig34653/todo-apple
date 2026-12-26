@@ -29,7 +29,7 @@ for (const [look, colorScheme, scale] of [['light', 'light', 1], ['dark', 'dark'
     await page.setViewportSize({ width: 402, height: Math.min(height, 6000) });
     await page.waitForTimeout(1500);
     await page.screenshot({ path: `${out}/pwa-${look}-${name}-full.png` });
-    if (name === 'rich' && look === 'light') {
+    if (name === 'rich') {
       await page.getByTestId('side-more').click();
       await page.waitForTimeout(1500);
       const more = await page.getByTestId('card-scroll').evaluate((e) => e.scrollHeight + 120);

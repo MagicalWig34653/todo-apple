@@ -34,6 +34,7 @@ extension TaskDetailView {
             .foregroundStyle(PWA.text)
             .font(PWA.font(14, relativeTo: .subheadline))
             .environment(\.pwaLook, true)
+            .environment(\.plainHandover, true)
             // Links and menu labels in the text colour like the web app, not in the accent colour.
             .tint(PWA.text)
         }
