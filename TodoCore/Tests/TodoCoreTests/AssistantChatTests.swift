@@ -197,3 +197,94 @@ final class AssistantChatTests: XCTestCase {
         XCTAssertEqual(sent?["assistant"], false)
     }
 }
+
+/// Card 152C59C9: switch between the API and the runner.
+final class AssistantRouteTests: XCTestCase {
+    private func status(_ json: String) throws -> AssistantStatus {
+        try APIClient.decoder.decode(AssistantStatus.self, from: Data(json.utf8))
+    }
+
+    private func message(_ role: AssistantMessage.Role, route: AssistantRoute?, state: AssistantMessage.State = .answered,
+                         error: String? = nil) -> AssistantMessage {
+        AssistantMessage(id: UUID(), conversationID: UUID(), role: role, text: "t", createdAt: Date(), state: state,
+                         waitReason: nil, retryAt: nil, progress: nil, error: error, sources: nil, route: route)
+    }
+
+    func testStatusOfAnOldServerHasNoRoutes() throws {
+        let old = try status(#"{"available":true,"runner":"online"}"#)
+        XCTAssertFalse(old.supportsRoutes)
+        XCTAssertEqual(old.chosenRoute, .runner)
+        XCTAssertNil(old.apiBlock)
+        XCTAssertNil(old.sendBlock)
+    }
+
+    func testStatusCarriesChoiceAndReason() throws {
+        let s = try status(#"{"available":true,"route":"api","api":{"reason":"limit_reached"}}"#)
+        XCTAssertTrue(s.supportsRoutes)
+        XCTAssertEqual(s.chosenRoute, .api)
+        XCTAssertEqual(s.sendBlock, .limitReached)
+        XCTAssertEqual(s.composerLine(waiting: false), .api)
+        let usable = try status(#"{"available":true,"route":"api","api":{"reason":null}}"#)
+        XCTAssertNil(usable.sendBlock)
+    }
+
+    func testStatusCarriesSpendAndLimit() throws {
+        let s = try status(#"{"available":true,"route":"api","api":{"reason":null,"spentUSD":0.034,"limitUSD":200}}"#)
+        XCTAssertEqual(s.budget, AssistantBudget(spentUSD: 0.034, limitUSD: 200))
+        XCTAssertEqual(s.budget?.spentText, "0,03")
+        XCTAssertNil(try status(#"{"available":true,"route":"api","api":{"reason":"no_key"}}"#).budget)
+    }
+
+    func testTheLimitEndsWithTheNextMonthInUTC() throws {
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-31T23:30:00Z"))
+        XCTAssertEqual(AssistantBudget.resetDay(after: now), "1. Januar")
+    }
+
+    func testAnUnusableAPIDoesNotBlockTheRunner() throws {
+        let s = try status(#"{"available":true,"route":"runner","api":{"reason":"no_key"}}"#)
+        XCTAssertEqual(s.apiBlock, .noKey)
+        XCTAssertNil(s.sendBlock)
+    }
+
+    func testEveryReason() {
+        XCTAssertEqual(AssistantAPIBlock(reason: "no_account_right"), .noAccountRight)
+        XCTAssertEqual(AssistantAPIBlock(reason: "no_key"), .noKey)
+        XCTAssertEqual(AssistantAPIBlock(reason: "limit_reached"), .limitReached)
+        XCTAssertEqual(AssistantAPIBlock(reason: "project_not_released"), .projectNotReleased)
+        XCTAssertEqual(AssistantAPIBlock(reason: "something_new"), .other, "an unknown reason still blocks")
+        XCTAssertNil(AssistantAPIBlock(reason: nil))
+        XCTAssertEqual(AssistantAPIBlock(conflict: "api_no_key"), .noKey)
+        XCTAssertNil(AssistantAPIBlock(conflict: "role_already_granted"))
+    }
+
+    func testAPIFailuresAreNamed() {
+        for (error, failure) in [("api_error", AssistantAPIFailure.error), ("api_limit", .limit), ("api_unavailable", .unavailable)] {
+            XCTAssertEqual(message(.user, route: .api, state: .failed, error: error).notice, .apiFailed(failure))
+        }
+    }
+
+    func testAskSendsTheRouteTheOneSees() throws {
+        func body(_ route: AssistantRoute?) throws -> [String: Any]? {
+            let ask = AssistantAsk(text: "Hallo", conversationID: nil, clientUUID: UUID(), context: .none, route: route)
+            return try JSONSerialization.jsonObject(with: JSONEncoder().encode(ask)) as? [String: Any]
+        }
+        XCTAssertEqual(try body(.api)?["route"] as? String, "api")
+        XCTAssertNil(try body(nil)?["route"], "an old server gets no new field")
+    }
+
+    func testMessageRouteDecodesAndDefaultsToNil() throws {
+        func decode(_ extra: String) throws -> AssistantMessage {
+            let json = #"{"id":"\#(UUID())","conversationID":"\#(UUID())","role":"assistant","text":"x","createdAt":"2026-12-25T10:00:00Z","state":"answered"\#(extra)}"#
+            return try APIClient.decoder.decode(AssistantMessage.self, from: Data(json.utf8))
+        }
+        XCTAssertEqual(try decode(#","route":"api""#).route, .api)
+        XCTAssertNil(try decode("").route)
+    }
+
+    func testRouteSwitchesAreMarkedAtTheFirstQuestionAfterThem() {
+        let first = message(.user, route: .api), answer = message(.assistant, route: .api)
+        let second = message(.user, route: .runner), reply = message(.assistant, route: .runner)
+        XCTAssertEqual(AssistantRules.routeSwitches([first, answer, second, reply]), [second.id: .runner])
+        XCTAssertEqual(AssistantRules.routeSwitches([message(.user, route: nil), message(.user, route: nil)]), [:])
+    }
+}
