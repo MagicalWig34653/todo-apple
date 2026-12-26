@@ -74,21 +74,28 @@ final class PhoneForYouUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Jetzt"].waitForExistence(timeout: 15) || app.staticTexts["Jetzt"].exists)
     }
 
-    /// Nothing on the page is wider than the screen with the largest accessibility text (acceptance finding B1).
+    /// Nothing on the page is wider than the screen with the largest accessibility text (acceptance finding B1), in both
+    /// parts of the page, light and dark.
     func testLargestTextStaysOnScreen() async throws {
-        try await appearance("light")
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
-        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
-        XCTAssertTrue(app.buttons["Ganzes Team"].waitForExistence(timeout: 30), "segments")
-        app.buttons["Ganzes Team"].tap()
-        try await Task.sleep(for: .seconds(3))
-        for page in 1...6 {
-            try assertNothingOffTheSides("page \(page)")
-            shoot("app-large-\(page)")
-            app.swipeUp(velocity: .slow)
-            try await Task.sleep(for: .seconds(1))
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            for (segment, name) in [("Ganzes Team", "all"), ("Nur an mich", "mine")] {
+                app.terminate(); app.launch()
+                XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
+                XCTAssertTrue(app.buttons[segment].waitForExistence(timeout: 30), "segments")
+                try await Task.sleep(for: .seconds(3))
+                app.buttons[segment].tap()
+                try await Task.sleep(for: .seconds(1))
+                for page in 1...6 {
+                    try assertNothingOffTheSides("\(look) \(name) page \(page)")
+                    shoot("app-large-\(look)-\(name)-\(page)")
+                    app.swipeUp(velocity: .slow)
+                    try await Task.sleep(for: .seconds(1))
+                }
+            }
         }
+        try await appearance("light")
     }
 
     /// "Ganzes Team": a question with options also takes an own answer, short options stand side by side, and a review
