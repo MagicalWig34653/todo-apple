@@ -273,6 +273,7 @@ struct AssistantSampleScreen: View {
         model.assistant.status?.budget = AssistantBudget(spentUSD: 12, limitUSD: 200)
         if state == "limit" { model.assistant.status?.route = .api; model.assistant.status?.apiBlock = .limitReached }
         model.assistant.messages = state == "limit" ? [] : messages
+        model.user = User(id: UUID(), displayName: "Lina", isAdmin: true, username: nil)
         model.assistant.started = true
         if blocked { model.assistant.draft = "Und wann ist der Export fertig?" }
         _model = State(initialValue: model)
