@@ -269,6 +269,10 @@ struct DisplayOptions: View {
 private enum Metrics {
     /// Base side of the folder tile in sub-project rows (scales with Dynamic Type inside `IconTile`).
     static let folderTile: CGFloat = 26
+    /// Measures of the system segmented control (32 pt high in all).
+    static let segmentHeight: CGFloat = 28
+    static let segmentInset: CGFloat = 2
+    static let thumbRadius: CGFloat = 7
 }
 
 /// List layout: sorted/grouped sections plus sub-projects and a "completed" section.
@@ -434,26 +438,28 @@ enum ProjectTab: Hashable {
     }
 }
 
-/// Segmented bar of the project areas, built like the PWA's: the active area raised, "n neu" as a brand capsule at Chat.
+/// Segmented bar of the project areas, drawn like the system segmented control used by the other view switchers (same track,
+/// thumb, corners and type). Built by hand because a system segment cannot hold the "n neu" capsule at Chat.
 struct ProjectTabBar: View {
     let tabs: [ProjectTab]
     let selected: ProjectTab
     let unread: Int
     let pick: (ProjectTab) -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .footnote) private var segmentHeight = Metrics.segmentHeight
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.xs))
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
         layout {
             ForEach(tabs, id: \.self) { tab in
                 Button { pick(tab) } label: {
                     HStack(spacing: Space.xs) {
-                        Text(tab.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(tab.title).font(.footnote.weight(tab == selected ? .semibold : .medium)).lineLimit(1)
                         if tab == .chat, let n = ChatWording.newLabel(unread) { NewPill(text: n) }
                     }
-                    .frame(maxWidth: .infinity).tapTarget()
-                    .foregroundStyle(tab == selected ? Color.primary : Color.textSecondary)
-                    .background(tab == selected ? Color.canvasRaised : Color.clear, in: RoundedRectangle(cornerRadius: Radius.m))
+                    .frame(maxWidth: .infinity, minHeight: segmentHeight)
+                    .foregroundStyle(Color.primary)
+                    .background(tab == selected ? Color.segmentThumb : Color.clear, in: thumbShape)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -462,10 +468,28 @@ struct ProjectTabBar: View {
                 .accessibilityIdentifier(tab.identifier)
             }
         }
-        .padding(Space.xs)
-        .background(Color.hairline.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.m + Space.xs))
+        .padding(Metrics.segmentInset)
+        .background(Color.segmentTrack, in: trackShape)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(Text("project.tabs"))
         .accessibilityIdentifier("project.tabs")
     }
+
+    // The system control is a capsule from iOS 26 on and a rounded rectangle before. Stacked rows stay rectangles.
+    private var thumbShape: AnyShape { shape(radius: Metrics.thumbRadius) }
+    private var trackShape: AnyShape { shape(radius: Metrics.thumbRadius + Metrics.segmentInset) }
+    private func shape(radius: CGFloat) -> AnyShape {
+        if #available(iOS 26, macOS 26, *), !typeSize.isAccessibilitySize { return AnyShape(Capsule()) }
+        return AnyShape(RoundedRectangle(cornerRadius: radius))
+    }
+}
+
+private extension Color {
+    #if os(iOS)
+    static let segmentTrack = Color(uiColor: .tertiarySystemFill)
+    static let segmentThumb = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? .systemGray2.resolvedColor(with: $0) : .white })
+    #else
+    static let segmentTrack = Color.hairline.opacity(0.5)
+    static let segmentThumb = Color.canvasRaised
+    #endif
 }
