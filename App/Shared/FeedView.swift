@@ -80,6 +80,7 @@ struct FeedView: View {
         .navigationTitle("view.feed")
         .refreshable { await reload(clearResults: true) }
         .waitingDeploySheet($openedDeploy)
+        .onAppear { model.seed(app); forMe.seed(app); roleAsks.seed(app) }
         .task {
             #if os(iOS)
             model.failureShownOnPage = phoneLook
@@ -115,7 +116,9 @@ struct FeedView: View {
             if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
             WaitingDeploysSection(items: deploys, opened: $openedDeploy)
             // "Nothing waits for you" would contradict open confirmations or new messages right below it.
-            if !Self.debugPostsOnly, forMe.shownPhase(app) != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
+            if !Self.debugPostsOnly, ForMe.showsSection(isEmpty: forMe.shownPhase(app) == .empty, hasRequests: !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty,
+                                                          feedLoaded: model.state.loaded || model.failed || model.unsupported,
+                                                          hasOtherWaiting: !model.decisionCards.isEmpty || hasMessagesForYou || !deploys.isEmpty) {
                 ForMeSection(model: forMe, roleAsks: roleAsks) { await reload() }
             }
             if showsAgentOverview { AgentOverviewCard() }
@@ -607,6 +610,7 @@ private struct PostCard: View {
         case (.agentRun, "failed"): "feed.post.runFailed"
         case (.agentRun, "stopped"): "feed.post.runStopped"
         case (.agentRun, _): "feed.post.runFinished"
+        case (.plan, _): LocalizedStringKey(post.planTitleKey)
         default: "feed.post.other"
         }
     }
@@ -647,7 +651,7 @@ private struct PostCard: View {
                     HStack(spacing: Space.s) {
                         ForEach(post.images) { image in
                             Button { showImage(image) } label: {
-                                RemoteImage(attachmentID: image.attachmentID)
+                                RemoteImage(attachmentID: image.attachmentID, small: true)
                                     .aspectRatio(Self.imageAspect, contentMode: .fit)
                                     .frame(width: post.images.count == 1 ? singleWidth : multiWidth)
                                     .clipShape(RoundedRectangle(cornerRadius: Radius.m, style: .continuous))

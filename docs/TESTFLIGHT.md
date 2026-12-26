@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 105 iOS – Neustart-Rest (`C5E985D4`, f-2db08930), nicht hochgeladen
+
+- Nummer 105 reserviert, **kein gültiges Archiv und kein Upload**: der E2E-Test des Neustarts ist in CI rot („erstes Öffnen in 4,5 s“), die Abzeichen sind nach dem Start noch kurz rot, PR #185 ist noch nicht in `main`.
+- Entwurf „Was testen“ und Belege: `orchestrator/runtime/nachweise/f-2db08930/`.
+
 ## Build 102 iOS und macOS – gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab), hochgeladen 24.12.
 
 - 0.1.1 (102) aus `62afe75` (PR #174) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Enthält auch den Stand von Build 101.

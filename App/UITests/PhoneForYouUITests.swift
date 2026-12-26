@@ -74,21 +74,28 @@ final class PhoneForYouUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Jetzt"].waitForExistence(timeout: 15) || app.staticTexts["Jetzt"].exists)
     }
 
-    /// Nothing on the page is wider than the screen with the largest accessibility text (acceptance finding B1).
+    /// Nothing on the page is wider than the screen with the largest accessibility text (acceptance finding B1), in both
+    /// parts of the page, light and dark.
     func testLargestTextStaysOnScreen() async throws {
-        try await appearance("light")
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
-        app.launch()
-        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
-        XCTAssertTrue(app.buttons["Ganzes Team"].waitForExistence(timeout: 30), "segments")
-        app.buttons["Ganzes Team"].tap()
-        try await Task.sleep(for: .seconds(3))
-        for page in 1...6 {
-            try assertNothingOffTheSides("page \(page)")
-            shoot("app-large-\(page)")
-            app.swipeUp(velocity: .slow)
-            try await Task.sleep(for: .seconds(1))
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            for (segment, name) in [("Ganzes Team", "all"), ("Nur an mich", "mine")] {
+                app.terminate(); app.launch()
+                XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
+                XCTAssertTrue(app.buttons[segment].waitForExistence(timeout: 30), "segments")
+                try await Task.sleep(for: .seconds(3))
+                app.buttons[segment].tap()
+                try await Task.sleep(for: .seconds(1))
+                for page in 1...6 {
+                    try assertNothingOffTheSides("\(look) \(name) page \(page)")
+                    shoot("app-large-\(look)-\(name)-\(page)")
+                    app.swipeUp(velocity: .slow)
+                    try await Task.sleep(for: .seconds(1))
+                }
+            }
         }
+        try await appearance("light")
     }
 
     /// "Ganzes Team": a question with options also takes an own answer, short options stand side by side, and a review
@@ -106,8 +113,11 @@ final class PhoneForYouUITests: XCTestCase {
         XCTAssertEqual(options[0].frame.midY, options[1].frame.midY, accuracy: 2, "side by side")
         shoot("app-light-question")
         let send = app.buttons["review.changes"].firstMatch
-        for _ in 0..<12 where !send.isHittable { app.swipeUp(velocity: .slow) }
+        // A key behind the talk bar counts as hittable, but the tap lands on the bar: bring it above the bar first.
+        let bar = app.descendants(matching: .any)["phone.entry"].firstMatch
+        for _ in 0..<12 where !send.isHittable || (bar.exists && send.frame.maxY > bar.frame.minY) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(send.isHittable && send.isEnabled, "send key of the review is live")
+        shoot("app-light-review-before-send")
         send.tap()
         XCTAssertTrue(app.staticTexts["review.noteRequired"].waitForExistence(timeout: 5), "says what is missing")
         for _ in 0..<12 where !field.isHittable { app.swipeDown(velocity: .slow) }
@@ -134,6 +144,13 @@ final class PhoneForYouUITests: XCTestCase {
                 if !missing.isEmpty { app.swipeUp(velocity: .slow) }
             }
             XCTAssertEqual(missing, [], "own entries under \"Nur an mich\"")
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
+            try await Task.sleep(for: .seconds(3))
+            app.buttons["Nur an mich"].tap()
+            let rights = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "mit deiner Rolle (Verwalten)")).firstMatch
+            for _ in 0..<8 where !rights.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(rights.exists, "the access request names the role in words")
             app.terminate(); app.launch()
             XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
             try await Task.sleep(for: .seconds(3))
@@ -167,10 +184,18 @@ final class PhoneForYouUITests: XCTestCase {
         }
         let day = "2026-12-24T08:00:00Z"
         try await state("loading", "forMe.loading", ["feed": ["delay": 20], "for-me": ["delay": 20]])
+        // The placeholder goes away once the answers are there.
+        XCTAssertTrue(app.descendants(matching: .any)["forMe.loading"].firstMatch.waitForNonExistence(timeout: 60), "loading ends")
+        shoot("app-state-loading-after")
         try await state("failed", "forMe.retry", ["feed": ["status": 500], "for-me": ["status": 500]])
         // The web app says one thing, the reason in plain words, with the button next to it.
         XCTAssertTrue(app.staticTexts["Etwas ist schiefgelaufen. Bitte versuche es erneut."].exists, "the reason the web app gives")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "no alert on top of the card")
+        // "Try again" with a working server: the card goes away and the page is back.
+        try await rules([:])
+        app.buttons["forMe.retry"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["forMe.retry"].firstMatch.waitForNonExistence(timeout: 30), "the error card goes away")
+        shoot("app-state-failed-after")
         try await state("empty", "forMe.empty", [
             "feed": ["body": ["generatedAt": day, "mode": "all", "needsYou": [Any](), "needsYouTotal": 0, "posts": [Any]()]],
             "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],

@@ -119,6 +119,8 @@ struct CheckKeyFace: View {
 /// something to say (no right, limit reached, Mac offline).
 struct DayMeter: View {
     let progress: DayProgress
+    /// The tasks are still on their way: an empty day is not yet "nothing due".
+    var loading = false
     var note: LocalizedStringKey?
     var ticks = 30
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -153,7 +155,7 @@ struct DayMeter: View {
         .accessibilityIdentifier("day.meter")
     }
 
-    private var countText: Text { progress.total == 0 ? Text("day.nothingDue") : Text("day.progress \(progress.done) \(progress.total)") }
+    private var countText: Text { progress.total == 0 ? (loading ? Text(verbatim: "") : Text("day.nothingDue")) : Text("day.progress \(progress.done) \(progress.total)") }
     private var count: some View { countText.foregroundStyle(Color.primary) }
 }
 

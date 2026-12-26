@@ -18,6 +18,10 @@ final class RoleAskModel {
 
     var pending: [RoleAsk] { rows.filter { results[$0.id] == nil } }
 
+    func seed(_ app: AppModel) {
+        if rows.isEmpty { rows = app.coldStart.roleAsks.filter { !app.isSettled($0.requestID) } }
+    }
+
     /// False if the list could not be fetched; what is shown then stays. A load overtaken by a newer one (pull to
     /// refresh, live update) answers with the newer result, so a tapped notification is not lost to a parallel reload.
     @discardableResult

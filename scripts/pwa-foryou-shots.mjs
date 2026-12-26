@@ -32,6 +32,16 @@ for (const colorScheme of ['light', 'dark']) {
       await page.waitForTimeout(1000);
       await page.screenshot({ path: `${out}/pwa-${colorScheme}-delete-step.png` });
     }
+    // The same page with the text at twice its size, beside the iPhone's largest accessibility text.
+    await page.setViewportSize({ width: 402, height: 874 });
+    await page.reload();
+    await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+    await page.getByText(label, { exact: true }).first().click();
+    await page.waitForTimeout(3000);
+    const large = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: 402, height: Math.min(large, 9000) });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: `${out}/pwa-${colorScheme}-${segment}-large.png` });
     await page.close();
   }
   await context.close();

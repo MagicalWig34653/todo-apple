@@ -151,7 +151,9 @@ struct SidebarList: View {
         if !model.tree.isEmpty {
             RootDropZone()
         }
-        if model.tree.isEmpty {
+        if model.tree.isEmpty, !model.initialDataLoaded {
+            SkeletonRows(count: 3)  // still on the way: not "none"
+        } else if model.tree.isEmpty {
             Text("projects.none").font(.subheadline).foregroundStyle(Color.textSecondary)
         }
     }
