@@ -623,6 +623,7 @@ private struct PostCard: View {
         case .question: "bubble.left.and.bubble.right.fill"
         case .comment: "text.bubble.fill"
         case .agentRun: "terminal.fill"
+        case .plan: "list.bullet.clipboard.fill"
         case nil: "circle.fill"
         }
     }
