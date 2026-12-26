@@ -474,7 +474,7 @@ private struct PhoneCardFooter: View {
 }
 
 /// The options of a question as keys next to each other, the first one dark.
-private struct PhoneOptions: View {
+struct PhoneOptions: View {
     let options: [(id: String, label: String)]
     var primaryFirst = true
     let busy: Bool
@@ -495,7 +495,7 @@ private struct PhoneOptions: View {
 }
 
 /// Note field with "request changes" as its send key, and "Freigeben" below; with text in the field nothing accepts.
-private struct PhoneReviewControls: View {
+struct PhoneReviewControls: View {
     var variants: [ReviewVariant] = []
     /// False while the choice between variants is made on the card: only the note remains here.
     var withAccept = true
@@ -516,7 +516,7 @@ private struct PhoneReviewControls: View {
                     decide(.accept, nil, id)
                 }
             }
-            PWAField(placeholder: "pwa.notePlaceholder", text: $note, busy: busy, sendLabel: "cc.review.requestChanges",
+            PhoneField(placeholder: "pwa.notePlaceholder", text: $note, busy: busy, sendLabel: "cc.review.requestChanges",
                      fieldID: "review.note", sendID: "review.changes", emptyAllowed: true) {
                 guard !busy else { return }
                 noteMissing = !ReviewNote.allows(.requestChanges, draft: note)

@@ -568,6 +568,10 @@ extension APIClient {
         return try await send("GET", "v1/questions", query: query)
     }
 
+    public func withdrawQuestion(_ id: UUID) async throws -> Question {
+        try await send("POST", "v1/questions/\(id.uuidString.lowercased())/withdraw")
+    }
+
     /// Answers a question. 400 `invalid_answer_option` if options exist and the text is not one (unless `freeText`: the
     /// person's own words); 409 `question_already_answered`.
     public func answerQuestion(_ id: UUID, answer: String, freeText: Bool = false) async throws -> Question {

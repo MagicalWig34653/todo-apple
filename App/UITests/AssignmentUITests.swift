@@ -68,8 +68,8 @@ final class AssignmentUITests: XCTestCase {
             for (key, text, decision) in cases {
                 let card = try item(key)
                 for onCard in [false, true] {
-                    // The iPhone page says "Freigeben" like the PWA, the card "Annehmen".
-                    let control = key == "review" && onCard ? "Annehmen" : decision
+                    // The iPhone page says "Freigeben" like the PWA, the wide card "Annehmen".
+                    let control = key == "review" && onCard && UIDevice.current.userInterfaceIdiom != .phone ? "Annehmen" : decision
                     let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
                     let box = element(app, onCard ? "card.\(key).\(id(key))" : "forMe.item.\(id(key))")
                     XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
@@ -121,7 +121,7 @@ final class AssignmentUITests: XCTestCase {
                     // On the iPhone page the answers follow the line directly (the conversation entry is below them), on a
                     // review the note field does.
                     let note = element(app, "review.note")
-                    let below = onCard ? (talk.exists ? talk.frame.minY - 4 - 1 / CGFloat(3) : button.minY)
+                    let below = onCard && !(key == "review" && UIDevice.current.userInterfaceIdiom == .phone) ? (talk.exists ? talk.frame.minY - 4 - 1 / CGFloat(3) : button.minY)
                         : key == "review" ? note.frame.minY - 4 : button.minY   // the field's capsule starts 4 pt above its text
                     let picture = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
                     let scale = CGFloat(picture.width) / app.windows.firstMatch.frame.width

@@ -34,7 +34,10 @@ extension TaskDetailView {
             .foregroundStyle(PWA.text)
             .font(PWA.font(14, relativeTo: .subheadline))
             .environment(\.pwaLook, true)
+            // Links and menu labels in the text colour like the web app, not in the accent colour.
+            .tint(PWA.text)
         }
+        .hardTopEdge()
         .scrollDismissesKeyboard(.interactively)
         .background(Self.phonePageColor)
     }
@@ -61,9 +64,9 @@ extension TaskDetailView {
                 phoneStatusPill
             }
             FlowLayout(spacing: 6) {
-                let ofTask = model.context?.namesTaskTimes == true
-                AuditTimeText(date: model.context?.task.createdAt ?? model.task.createdAt, label: ofTask ? "time.taskCreated" : "time.created", identifier: "audit.created")
-                AuditTimeText(date: model.context?.task.updatedAt ?? model.task.updatedAt, label: ofTask ? "time.taskUpdated" : "time.updated", identifier: "audit.updated")
+                AuditTimeText(date: model.context?.task.createdAt ?? model.task.createdAt, label: "time.created", identifier: "audit.created")
+                Text(verbatim: "·").accessibilityHidden(true)
+                AuditTimeText(date: model.context?.task.updatedAt ?? model.task.updatedAt, label: "time.updated", identifier: "audit.updated")
             }
             .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
             if let context = model.context { phoneProgress(context.progress.percent) }
@@ -129,22 +132,39 @@ extension TaskDetailView {
 
     // MARK: Questions
 
+    private var answeredInHistory: [Question] {
+        (model.context?.answeredQuestions ?? []).filter { $0.id != focused }
+    }
+
     @ViewBuilder private var phoneQuestions: some View {
         if let context = model.context {
             ForEach(context.questions.filter { $0.isOpen && !app.isSettled($0.id) }) { q in
                 phoneTarget(q.id, "question") {
-                    PhoneTaskQuestion(question: q, projectID: context.projectID, busy: model.agentBusy,
-                                      draft: app.sentAnswers[q.id] ?? "", onChanged: { await model.loadSubtasks(app) }) { answer in
-                        Task { await model.answer(q, with: answer, app) }
+                    PhoneTaskQuestion(question: q, busy: model.agentBusy, projectID: context.projectID,
+                                      draft: app.sentAnswers[q.id] ?? "", onChanged: { await model.loadSubtasks(app) }) { answer, own in
+                        Task { await model.answer(q, with: answer, freeText: own, app) }
                     }
                 }
-                ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
+                if q.agentQuestionID == nil, let me = app.user?.id,
+                   (q.askedByType == "Person" && q.askedByID == me) || q.assigneeID == me {
+                    Button("phone.task.withdraw") { Task { await model.withdraw(q, app) } }
+                        .font(PWA.font(14, .semibold, relativeTo: .subheadline)).buttonStyle(.plain)
+                        .frame(minHeight: 44).disabled(model.agentBusy)
+                        .accessibilityIdentifier("question.withdraw")
+                }
+                PhoneThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question", attached: attachmentList).id(q.id)
             }
-            let answered = context.answeredQuestions + context.questions.filter { $0.isOpen && app.isSettled($0.id) && app.sentAnswers[$0.id] != nil }
-            ForEach(answered) { q in
+            // The one just answered (and the one a push or "Für dich" opened) stays in place.
+            let kept = context.answeredQuestions.filter { $0.id == focused }
+                + context.questions.filter { $0.isOpen && app.isSettled($0.id) && app.sentAnswers[$0.id] != nil }
+            ForEach(kept) { q in
                 phoneTarget(q.id, "question") { phoneAnswered(q) }
             }
         }
+    }
+
+    private var attachmentList: Binding<[TaskAttachment]> {
+        Binding(get: { model.attachments }, set: { model.attachments = $0 })
     }
 
     private func phoneTarget<Content: View>(_ id: UUID, _ kind: String, @ViewBuilder _ content: () -> Content) -> some View {
@@ -189,11 +209,8 @@ extension TaskDetailView {
                 }
             }
             if app.directory.supported { phoneAssignee }
-            phoneSection("phone.task.date") {
-                dueRow
-                if pickingDate { datePickerRow }
-            }
-            phoneSection("task.priority") { priorityRow }
+            phoneDate
+            phonePriority
             if phoneMore {
                 phoneSection("task.labels") { labelsRow }
                 phoneSection("task.reminders") { reminderRow }
@@ -238,6 +255,88 @@ extension TaskDetailView {
         .overlay(alignment: .bottom) { if divider { Rectangle().fill(PWA.line).frame(height: 1) } }
     }
 
+    /// "Datum" with a plus like the web app; a set date is one line with a cross.
+    private var phoneDate: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                PWALabel(text: Text("phone.task.date"))
+                Spacer(minLength: 8)
+                Menu {
+                    ForEach(DuePreset.allCases) { preset in
+                        Button { setDue(preset.date) } label: { Label(preset.title, systemImage: preset.icon) }
+                    }
+                    Button { if model.planning.dueAt == nil { setDue(DueFormat.tomorrow()) }; withAnimation { pickingDate.toggle() } } label: { Label("due.pick", systemImage: "calendar") }
+                } label: {
+                    Image(systemName: "plus").foregroundStyle(PWA.text).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel(Text("due.pick"))
+                .accessibilityIdentifier("task.due.add")
+            }
+            if let due = model.planning.dueAt {
+                HStack {
+                    Button { withAnimation { pickingDate.toggle() } } label: {
+                        Text("phone.task.due \(DueFormat.text(due))").foregroundStyle(DueFormat.style(due).color)
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("task.due")
+                    Button { pickingDate = false; setDue(nil) } label: {
+                        Image(systemName: "xmark").foregroundStyle(PWA.muted).frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("due.none"))
+                }
+            }
+            if pickingDate { datePickerRow }
+        }
+        .padding(.vertical, 8)
+        .overlay(alignment: .bottom) { Rectangle().fill(PWA.line).frame(height: 1) }
+    }
+
+    private var phonePriority: some View {
+        let p = model.planning.priority
+        return phoneSection("task.priority") {
+            HStack(spacing: 10) {
+                Image(systemName: p == 0 ? "flag" : "flag.fill").foregroundStyle(p == 0 ? PWA.muted : Color.priority(p)).accessibilityHidden(true)
+                Menu {
+                    ForEach([3, 2, 1, 0], id: \.self) { v in
+                        Button { setPriority(v) } label: { checkedPriority(v, p == v) }
+                    }
+                } label: {
+                    phoneKey(priorityName(p))
+                }
+                .accessibilityIdentifier("task.priority.menu")
+            }
+        }
+    }
+
+    private func priorityName(_ p: Int) -> Text {
+        switch p {
+        case 3: Text("phone.task.priority.3")
+        case 2: Text("phone.task.priority.2")
+        case 1: Text("phone.task.priority.1")
+        default: Text("phone.task.priority.0")
+        }
+    }
+
+    @ViewBuilder private func checkedPriority(_ v: Int, _ on: Bool) -> some View {
+        Label { priorityName(v) } icon: { Image(systemName: on ? "checkmark" : "flag") }
+    }
+
+    /// The raised select key of the web app.
+    private func phoneKey(_ title: Text) -> some View {
+        HStack {
+            title.multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.down").font(.caption)
+        }
+        .font(PWA.font(16, relativeTo: .body)).foregroundStyle(PWA.text)
+        .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44)
+        .background(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 12))
+        .background(PWA.keyRim, in: RoundedRectangle(cornerRadius: 12).offset(y: 3))
+        .padding(.bottom, 3)
+    }
+
     private var phoneAssignee: some View {
         let current = model.responsible
         let projectID = model.task.projectID
@@ -254,16 +353,7 @@ extension TaskDetailView {
                         }
                     }
                 } label: {
-                    HStack {
-                        Text(verbatim: name).multilineTextAlignment(.leading)
-                        Spacer(minLength: 8)
-                        Image(systemName: "chevron.down").font(.caption)
-                    }
-                    .font(PWA.font(16, relativeTo: .body)).foregroundStyle(PWA.text)
-                    .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44)
-                    .background(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 12))
-                    .background(PWA.keyRim, in: RoundedRectangle(cornerRadius: 12).offset(y: 3))
-                    .padding(.bottom, 3)
+                    phoneKey(Text(verbatim: name))
                 }
                 .disabled(model.assigning)
                 .accessibilityIdentifier("assign.field")
@@ -298,13 +388,13 @@ extension TaskDetailView {
     @ViewBuilder private var phoneOverview: some View {
         if let context = model.context, let review = context.review {
             phoneTarget(review.id, "review") { phoneReview(review, context: context) }
-            ThreadConversation(taskID: context.task.id, thread: .review(review.id), title: "chat.title.review").id(review.id)
+            PhoneThreadConversation(taskID: context.task.id, thread: .review(review.id), title: "chat.title.review", attached: attachmentList).id(review.id)
         }
         phoneDescription
         if let builds = model.context?.builds, !builds.isEmpty { BuildStrip(builds: builds, total: builds.count) }
         phoneSubtasks
         if model.loaded, management || !model.criteria.isEmpty {
-            CriteriaCard(criteria: model.criteria, busy: model.criteriaBusy,
+            PhoneCriteria(criteria: model.criteria, busy: model.criteriaBusy,
                          onAdd: { text in Task { await model.addCriterion(text, app) } },
                          onToggle: { c in Task { await model.updateCriterion(c, completed: !c.completed, app) } },
                          onEdit: { c, text in Task { await model.updateCriterion(c, text: text, app) } },
@@ -315,13 +405,10 @@ extension TaskDetailView {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .cardSurface()
             phoneLatestNote
-            VStack(alignment: .leading, spacing: 12) {
-                ConversationView(model: model.chat, title: "chat.title.task")
-                ChatComposer(model: model.chat, inline: true)
-            }
-            .padding(16)
-            .cardSurface()
-            .id(Self.chatAnchor)
+            PhoneConversation(model: model.chat, attached: attachmentList)
+                .padding(16)
+                .pwaModule()
+                .id(Self.chatAnchor)
         } else {
             SkeletonRows(count: 3).padding(16).pwaModule().accessibilityIdentifier("card.loading")
         }
@@ -329,16 +416,29 @@ extension TaskDetailView {
 
     @ViewBuilder private func phoneReview(_ review: Review, context: TaskContext) -> some View {
         if review.isPending, !app.isSettled(review.id) {
-            ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
-                               variants: review.variants,
-                               mayDecide: app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID),
-                               responsibility: ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID,
-                                                                  assigneeID: review.reviewerID, assigneeName: review.assigneeName,
-                                                                  runner: review.agentJobID != nil, onChanged: { await model.loadSubtasks(app) }),
-                               busy: model.agentBusy,
-                               onDecision: { d, note in Task { await model.decide(d, note: note, app) } },
-                               onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } })
-                .pwaModule()
+            VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
+                    PWAStatus(state: .waiting, title: Text("feed.kind.review")).padding(.bottom, 4)
+                    if let by = review.requestedByLabel {
+                        Text("pwa.requestedBy \(by)").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+                    }
+                    AuditTimeText(date: review.createdAt, label: "time.requested", identifier: "audit.requested")
+                        .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+                    if !review.variants.isEmpty { ChoiceNeededBadge() }
+                    MarkdownText(review.summary).fixedSize(horizontal: false, vertical: true)
+                }
+                ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID, assigneeID: review.reviewerID,
+                                   assigneeName: review.assigneeName, runner: review.agentJobID != nil,
+                                   onChanged: { await model.loadSubtasks(app) })
+                if app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID) {
+                    PhoneReviewControls(variants: review.variants, busy: model.agentBusy) { decision, note, variantID in
+                        Task { await model.decide(decision, note: note, variantID: variantID, app) }
+                    }
+                    .environment(\.variantTaskID, context.task.id)
+                }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .pwaModule()
         } else {
             let accepted = app.isSettled(review.id) && review.isPending
                 ? app.sentDecisions[review.id] != .requestChanges : review.state == "accepted"
@@ -450,6 +550,7 @@ extension TaskDetailView {
                     }
                 }
             }
+            ForEach(answeredInHistory) { q in phoneAnswered(q) }
             PWALabel(text: Text("task.activity"))
             if model.activity.isEmpty {
                 Text("phone.task.noActivity").foregroundStyle(PWA.muted)
@@ -472,43 +573,36 @@ extension TaskDetailView {
 /// The waiting question of the web app's card (`QuestionAnswer.svelte`): signal frame, keys for the options, own answer.
 private struct PhoneTaskQuestion: View {
     let question: Question
-    let projectID: UUID?
     let busy: Bool
+    let projectID: UUID?
     let draft: String
     let onChanged: () async -> Void
-    let answer: (String) -> Void
+    /// The answer and whether it is the person's own text (not one of the options).
+    let answer: (String, Bool) -> Void
     @State private var text = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Label("phone.task.question", systemImage: "questionmark.circle")
-                .font(PWA.font(12.5, .semibold, relativeTo: .caption)).foregroundStyle(PWA.signalInk)
-                .padding(.horizontal, 10).padding(.vertical, 4)
-                .background(PWA.signal, in: Capsule())
-            FlowLayout(spacing: 6) {
-                if let who = question.askerDisplay { Text(verbatim: who) }
-                if question.blocking { Text("cc.question.blocking") }
-                AuditTimeText(date: question.createdAt, label: "time.asked", identifier: "audit.asked")
+            PWAStatus(state: .waiting, title: Text("phone.task.question"))
+            if let asker = question.askerDisplay {
+                Text(question.blocking ? "pwa.askedBy.blocking \(asker)" : "pwa.askedBy \(asker)")
+                    .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
             }
-            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            AuditTimeText(date: question.createdAt, label: "time.asked", identifier: "audit.asked")
+                .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
             MarkdownText(question.prompt).font(PWA.font(15, .semibold))
             ResponsibilityLine(kind: .question, itemID: question.id, projectID: projectID,
                                assigneeID: question.assigneeID, assigneeName: question.assigneeName,
                                runner: question.agentQuestionID != nil, onChanged: onChanged)
             PhoneEntryButton(look: .card, focus: .question(question.id))
             if !question.options.isEmpty {
-                PWAKeyRow(basis: 128) {
-                    ForEach(Array(question.options.enumerated()), id: \.offset) { index, option in
-                        Button { answer(option) } label: { Text(verbatim: option) }
-                            .buttonStyle(PWAKey(primary: index == 0))
-                            .disabled(busy)
-                    }
-                }
+                PhoneOptions(options: question.options.uniquelyKeyed { $0 }.map { ($0.id, $0.item) }, busy: busy) { answer($1, false) }
             }
-            PWAField(placeholder: "cc.question.placeholder", text: $text, busy: busy, sendLabel: "cc.question.send") {
+            PhoneField(placeholder: question.options.isEmpty ? "pwa.answerPlaceholder" : "pwa.ownAnswer", text: $text, busy: busy,
+                       sendLabel: "cc.question.send", fieldID: "question.answer", sendID: "question.send") {
                 let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                guard !value.isEmpty else { return }
-                answer(value)
+                guard !value.isEmpty, !busy else { return }
+                answer(value, !question.options.isEmpty)
                 text = ""
             }
         }
@@ -516,6 +610,13 @@ private struct PhoneTaskQuestion: View {
         .pwaModule()
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(PWA.signal, lineWidth: 2).allowsHitTesting(false))
         .onAppear { if text.isEmpty { text = draft } }
+    }
+}
+
+private extension View {
+    /// Content must not stay readable under the floating toolbar buttons.
+    @ViewBuilder func hardTopEdge() -> some View {
+        if #available(iOS 26.0, *) { scrollEdgeEffectStyle(.hard, for: .top) } else { self }
     }
 }
 #endif

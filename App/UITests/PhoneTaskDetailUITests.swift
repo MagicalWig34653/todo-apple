@@ -69,6 +69,17 @@ final class PhoneTaskDetailUITests: XCTestCase {
         XCTAssertTrue(app.buttons["A5"].exists, "the waiting question is answered right there")
         XCTAssertTrue(app.buttons["card.moreFields"].exists, "further fields wait behind one key")
         XCTAssertFalse(app.descendants(matching: .any)["task.repeat.menu"].exists, "repeat only behind \"Weitere Felder\"")
+        XCTAssertTrue(app.buttons["question.withdraw"].exists, "a waiting question can be withdrawn")
+        // What VoiceOver would not be able to name is listed in the log.
+        try app.performAccessibilityAudit(for: .sufficientElementDescription) { issue in
+            print("AUDIT \(issue.compactDescription): \(issue.element?.debugDescription.prefix(200) ?? "?")")
+            return true
+        }
+        app.buttons["Mehr"].firstMatch.tap()
+        try await Task.sleep(for: .seconds(1))
+        shoot("app-light-menu")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)).tap()
+        try await Task.sleep(for: .seconds(1))
         try await pages("app-light-rich", 5)
         for _ in 0..<8 where !app.buttons["card.moreFields"].isHittable { app.swipeDown() }
         app.buttons["card.moreFields"].tap()
@@ -78,6 +89,8 @@ final class PhoneTaskDetailUITests: XCTestCase {
         for _ in 0..<8 where !history.isHittable { app.swipeDown() }
         history.tap()
         XCTAssertTrue(history.isSelected)
+        let raw = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(task|question|review|progress|criterion|agent|comment)\\.[a-z_]+"))
+        XCTAssertEqual(raw.count, 0, "the history says what happened in words")
         try await pages("app-light-rich-history", 2)
     }
 
@@ -90,6 +103,18 @@ final class PhoneTaskDetailUITests: XCTestCase {
         open("Getränke")
         try await Task.sleep(for: .seconds(3))
         try await pages("app-dark-review", 3)
+        app.terminate()
+        open("Zelt")
+        try await Task.sleep(for: .seconds(2))
+        shoot("app-dark-bare-1")
+        app.terminate()
+        open("Einladungen")
+        app.buttons["card.moreFields"].tap()
+        try await pages("app-dark-rich-more", 3)
+        let history = app.buttons["Verlauf"]
+        for _ in 0..<8 where !history.isHittable { app.swipeDown() }
+        history.tap()
+        try await pages("app-dark-rich-history", 2)
         app.terminate()
         try await appearance("light")
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
@@ -104,6 +129,47 @@ final class PhoneTaskDetailUITests: XCTestCase {
             app.swipeUp(velocity: .slow)
             try await Task.sleep(for: .seconds(1))
         }
+        app.terminate()
+        open("Getränke")
+        try await Task.sleep(for: .seconds(3))
+        try await pages("app-large-review", 4)
+    }
+
+    /// Loading, a failing server and no connection, forced by the test proxy (scripts/selection-proxy.py).
+    func testLoadingErrorAndOffline() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let proxy = try XCTUnwrap(env["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
+        func rules(_ json: String) async throws {
+            var request = URLRequest(url: try XCTUnwrap(URL(string: "\(proxy)/__control")))
+            request.httpMethod = "POST"
+            request.httpBody = Data(json.utf8)
+            _ = try await URLSession.shared.data(for: request)
+        }
+        try await appearance("light")
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        for (name, card, rule) in [("loading", "Einladungen", #"{"all": {"delay": 15}}"#),
+                                   ("error", "Getränke", #"{"all": {"status": 500, "body": {}}}"#),
+                                   ("offline", "Zelt", #"{"all": {"drop": true}}"#)] {
+            try await rules("{}")
+            app.launch()
+            app.tabBars.buttons["Suche"].tap()
+            let field = app.searchFields.firstMatch
+            XCTAssertTrue(field.waitForExistence(timeout: 15))
+            field.tap()
+            field.typeText(card + "\n")
+            let row = app.descendants(matching: .any).matching(NSPredicate(format: "(elementType == %d OR elementType == %d) AND label CONTAINS %@",
+                XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue, card)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 20), "search result")
+            try await rules(rule)
+            row.tap()
+            try await Task.sleep(for: .seconds(4))
+            shoot("app-light-state-\(name)-1")
+            app.swipeUp()
+            try await Task.sleep(for: .seconds(1))
+            shoot("app-light-state-\(name)-2")
+            app.terminate()
+        }
+        try await rules("{}")
     }
 
     func testBareAndReviewCardInLight() async throws {

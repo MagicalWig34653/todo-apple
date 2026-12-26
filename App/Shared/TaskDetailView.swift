@@ -238,12 +238,21 @@ final class TaskDetailModel {
         await app.refreshCommandSummary()
     }
 
-    func answer(_ question: Question, with text: String, _ app: AppModel) async {
+    func withdraw(_ question: Question, _ app: AppModel) async {
+        guard let client = app.client, !agentBusy else { return }
+        agentBusy = true; defer { agentBusy = false }
+        do { _ = try await client.withdrawQuestion(question.id); Haptics.success() }
+        catch { await app.handle(error) }
+        await loadSubtasks(app)
+        await app.refreshCommandSummary()
+    }
+
+    func answer(_ question: Question, with text: String, freeText: Bool = false, _ app: AppModel) async {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
         app.sentAnswers[question.id] = text
         app.settle(question.id, as: .question)
-        do { _ = try await client.answerQuestion(question.id, answer: text); Haptics.success() }
+        do { _ = try await client.answerQuestion(question.id, answer: text, freeText: freeText); Haptics.success() }
         // Somebody else was faster: it stays gone.
         catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
         catch { app.unsettle(question.id); await app.handle(error) }
@@ -644,16 +653,13 @@ struct TaskDetailView: View {
                     Button("done") { saveText(); app.path = []; dismiss() }.fontWeight(.semibold)
                 }
             }
-            ToolbarItem(placement: isPhone ? Self.leadingPlacement : .principal) { breadcrumb }
+            ToolbarItem(placement: isPhone ? Self.leadingPlacement : .principal) {
+                // On the iPhone the project is moved under "Weitere Felder"; the bar only names it, like the web app.
+                if isPhone { projectName.accessibilityIdentifier("card.project") } else { breadcrumb }
+            }
             if app.detailAsSheet { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
-                    if isPhone {
-                        Picker("task.status", selection: statusBinding) {
-                            ForEach(TaskStatus.allCases, id: \.self) { statusLabel($0).tag($0) }
-                        }
-                        .pickerStyle(.menu)
-                    }
                     Button { Task { await model.setStatus(model.task.isDone ? .open : .done, app) } } label: {
                         Label(model.task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle")
                     }
@@ -780,13 +786,19 @@ struct TaskDetailView: View {
             }
         } label: {
             HStack(spacing: Space.xs) {
-                ProjectDot(id: model.task.projectID, size: 8)
-                Text(verbatim: project?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+                projectName
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
             }
-            .foregroundStyle(Color.primary)
             .tapTarget()
         }
+    }
+
+    private var projectName: some View {
+        HStack(spacing: Space.xs) {
+            ProjectDot(id: model.task.projectID, size: 8)
+            Text(verbatim: project?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+        }
+        .foregroundStyle(Color.primary)
     }
 
     // MARK: header (checkbox, title, description)
@@ -1252,7 +1264,7 @@ struct TaskDetailView: View {
     func saveText() { Task { await model.saveText(title: title, description: text, app) } }
 }
 
-/// Literal keys so the string catalog resolves them; unknown kinds from newer servers show the raw kind.
+/// Literal keys so the string catalog resolves them; kinds of newer servers read as a plain change.
 @ViewBuilder func activityText(_ kind: String) -> some View {
     switch kind {
     case "task.created": Text("activity.task_created")
@@ -1274,7 +1286,36 @@ struct TaskDetailView: View {
     case "plan.changes_requested": Text("activity.plan_changes_requested")
     case "pipeline.step": Text("activity.pipeline_step")
     case "pipeline.execution": Text("activity.pipeline_execution")
-    default: Text(verbatim: kind)
+    case "task.scheduled": Text("activity.task_scheduled")
+    case "agent.question": Text("activity.agent_question")
+    case "agent.resume": Text("activity.agent_resume")
+    case "agent.submit": Text("activity.agent_submit")
+    case "agent.stop": Text("activity.agent_stop")
+    case "agent.fail": Text("activity.agent_fail")
+    case "agent.accept": Text("activity.agent_accept")
+    case "agent.request_changes": Text("activity.agent_request_changes")
+    case "task.claimed": Text("activity.task_claimed")
+    case "task.assigned": Text("activity.task_assigned")
+    case "question.assigned": Text("activity.question_assigned")
+    case "review.assigned": Text("activity.review_assigned")
+    case "task.released": Text("activity.task_released")
+    case "task.blocked": Text("activity.task_blocked")
+    case "task.unblocked": Text("activity.task_unblocked")
+    case "task.dependency_added": Text("activity.task_dependency_added")
+    case "task.dependency_removed": Text("activity.task_dependency_removed")
+    case "build.status_changed": Text("activity.build_status_changed")
+    case "build.added": Text("activity.build_added")
+    case "attachment.deleted": Text("activity.attachment_deleted")
+    case "progress.posted": Text("activity.progress_posted")
+    case "question.asked": Text("activity.question_asked")
+    case "question.answered": Text("activity.question_answered")
+    case "question.withdrawn": Text("activity.question_withdrawn")
+    case "review.requested": Text("activity.review_requested")
+    case "review.accepted": Text("activity.review_accepted")
+    case "review.changes_requested": Text("activity.review_changes_requested")
+    case "review.undone": Text("activity.review_undone")
+    case "review.withdrawn": Text("activity.review_withdrawn")
+    default: Text("activity.other")
     }
 }
 
