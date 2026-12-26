@@ -47,14 +47,14 @@ final class PushSpeedUITests: XCTestCase {
     func testTapToReadableQuestion() throws {
         let env = ProcessInfo.processInfo.environment
         var lines: [String] = []
-        for delay in [0.3, 2.0] {
+        for delay in env["TODO_SPEED_DELAY"].flatMap(Double.init).map({ [$0] }) ?? [0.3, 2.0] {
             for scenario in Scenario.allCases {
                 let seconds = try measure(scenario, delay: delay)
                 let shown = seconds.map { String(format: "%.2f s", $0) } ?? "nicht sichtbar"
                 lines.append(String(format: "Verzögerung %.1f s | %@ | %@", delay, scenario.rawValue, shown))
                 print(lines.last!)
                 if let out = env["TODO_TOUR_OUT"], !out.isEmpty {
-                    try lines.joined(separator: "\n").write(toFile: out + "/timings-push.txt", atomically: true, encoding: .utf8)
+                    try lines.filter { $0.contains(String(format: "%.1f s |", delay)) }.joined(separator: "\n").write(toFile: out + "/timings-push-\(delay).txt", atomically: true, encoding: .utf8)
                 }
                 if env["TODO_SPEED_LIMITS"] != "0" {
                     let value = try XCTUnwrap(seconds, "\(scenario.rawValue): question on screen")
