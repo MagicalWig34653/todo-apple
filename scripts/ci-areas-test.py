@@ -19,10 +19,10 @@ assert areas.affected(["TodoRunner/Sources/todo-runner/Main.swift"]) == {"assist
 assert areas.affected(["App/UITests/InstantUITests.swift"]) == {"speed"}
 assert areas.affected(["App/UITests/OverviewFilterUITests.swift"]) == {"overview"}
 assert areas.affected(["App/UITests/PushDeepLinkUITests.swift"]) == {"push"}
-assert areas.affected(["App/Icon/AppIcon.png", ".github/workflows/runner.yml", "scripts/testflight-archive.sh"]) == set()
+assert areas.affected(["App/Icon/AppIcon.png", "scripts/testflight-archive.sh"]) == set()
 # Shared or unknown files take the core areas before a merge; the nightly run covers the rest.
 for path in ["App/Shared/Theme.swift", "App/Shared/SomethingNew.swift", "TodoCore/Sources/TodoCore/Models.swift",
-             "project.yml", "scripts/ui-tests.sh", ".github/workflows/app.yml", "App/UITests/InkGaps.swift"]:
+             "project.yml", "scripts/ui-tests.sh", ".github/workflows/tests.yml", "App/UITests/InkGaps.swift"]:
     assert areas.affected([path]) == areas.CORE == {"main", "overview"}, path
 
 # No UI test class is left out: each one is in a nightly group or listed with the reason why GitHub cannot run it.
@@ -39,32 +39,10 @@ assert names == ["main", "speed"], names
 # A nightly run takes every group.
 assert [g["group"] for g in areas.matrix(areas.ALL, classes)] == [g["group"] for g in areas.GROUPS if g["group"] != "pairs"]
 
-# After a merge the simulator jobs run again unless every part already passed on the merged pull request head.
-def run(part, conclusion):
-    return {"name": f"Overview filter on the iPhone simulator ({part})", "conclusion": conclusion}
-
-
-passed = [run(part, "success") for part in areas.OVERVIEW_PARTS]
-assert areas.tested(passed)
-# "Ready for review" repeats a run; a cancelled repeat next to the green one does not undo it.
-assert areas.tested(passed + [run("states", "cancelled")])
-assert not areas.tested(passed[:1])
-assert not areas.tested(passed[:1] + [run("states", None)])
-assert not areas.tested(passed[:1] + [run("states", "failure")])
-assert not areas.tested([run("${{ matrix.part }}", "skipped")])
-assert not areas.tested([])
-# The part names are the ones app.yml gives its jobs.
-workflow = pathlib.Path(__file__).parents[1].joinpath(".github/workflows/app.yml").read_text()
-for part in areas.OVERVIEW_PARTS:
-    assert f"- part: {part}\n" in workflow, part
-# Before a merge only the changed areas run; every area runs each night.
-assert "--all" not in workflow
-nightly = pathlib.Path(__file__).parents[1].joinpath(".github/workflows/ios-ui.yml").read_text()
-for needed in ["schedule:", "- cron:", "pull_request:", "--skip overview", "scripts/ci-nightly-report.sh", "scripts/ci-ui-run.py"]:
-    assert needed in nightly, needed
-# A newer push to main cancels the superseded short Mac job, while every merge keeps its run for the simulator jobs.
-mac_job = workflow.split("\n  mac:\n")[1].split("\n  overview-filter:\n")[0]
-assert "group: app-mac-${{ github.ref }}\n      cancel-in-progress: true" in mac_job
+# The overview job takes its two parts from the test class the matrix leaves out.
+workflow = pathlib.Path(__file__).parents[1].joinpath(".github/workflows/tests.yml").read_text()
+for needed in ["- part: filtering and saving\n", "- part: states\n", "scripts/ci-ui-run.py"]:
+    assert needed in workflow, needed
 # The runner: one call per test method where each one needs a fresh backend.
 spec = importlib.util.spec_from_file_location("ci_ui_run", pathlib.Path(__file__).with_name("ci-ui-run.py"))
 runner = importlib.util.module_from_spec(spec)

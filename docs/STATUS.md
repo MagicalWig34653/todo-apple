@@ -15,6 +15,12 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - **Kein Archiv 104:** die Build-Warteschlange (`sparsam`) war dreimal länger als 20 Minuten belegt (zuletzt 21:25 bis 21:46). CI auf `06ea44d` (Lauf 51648753815) stand um 22:19 noch in der GitHub-Warteschlange. `f-d1478a72/upload-befehl.sh` baut es nach, prüft das Tor und lädt hoch.
 - Nächster Schritt: Brain sichtet die Bilder, PR #181 zusammenführen, dann `upload-befehl.sh`. iOS-Build 103 ist durch 104 ersetzt und wird nicht mehr hochgeladen.
 
+## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
+
+- `tests.yml` + `scripts/test_level.py` (Test: `scripts/test_level_test.py`), Sammel-Job `test-scope (docs|small|full)`, `nightly.yml`, `pictures.yml`, `cache.yml`. Baut auf PR #192 (enthält #191) auf, beide sind damit abgelöst.
+- Bekannt rot: iPhone-Gruppe `main` (`TodoUITests`, schon auf PR #192, Lauf 51776686458). Sie läuft vor dem Merge bei gemeinsamen oder unbekannten Dateien und jede Nacht.
+- Offen: iPhone-Gruppen dauern über 10 Minuten; eine kleine Änderung an einem Bereich mit Oberflächentest verfehlt das Ziel.
+
 ## 25.12.2026 – iPhone-Oberflächentests nachts alle, im PR nur geänderte Bereiche (`582B1D5A`, f-539bbed2)
 
 - `ios-ui.yml`: Zeitplan 22:17 UTC + von Hand (alle Gruppen), PR „Ready for review“ (betroffene Bereiche), Meldung roter Nachtläufe als Issue. Gruppen und Aufrufe: `scripts/ci-areas.py`, `scripts/ci-ui-run.py`, `scripts/ci-nightly-report.sh`.

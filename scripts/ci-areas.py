@@ -1,24 +1,11 @@
 #!/usr/bin/env python3
-"""Which iOS UI areas a change touches, so CI only takes Macs for those.
+"""Which iOS UI areas a change touches, so CI only takes Macs for those (used by test_level.py).
 
-    ci-areas.py --base <ref>        areas changed since the merge base with <ref> (before a merge)
-    ci-areas.py --all               every area (the nightly run)
-    ci-areas.py --groups "a b"      exactly these areas
-    ci-areas.py --base <ref> --merged-checks
-                                    after a merge: check runs of the merged head on stdin (GitHub API JSON);
-                                    `overview=true` only when that area changed and did not pass there
-    --skip "a b"                    leave these areas out of the matrix (another workflow runs them)
-
-Prints `overview=true|false` and `matrix=<json>` in the format of $GITHUB_OUTPUT. A file that no rule names
-selects the core areas; every area runs each night, and every UI test class has to be in a group or in NOT_ON_CI
-(ci-areas-test.py).
+Before a merge the changed areas run, every night all of them. A file that no rule names selects the core areas, and
+every UI test class has to be in a group or in NOT_ON_CI (ci-areas-test.py).
 """
-import argparse
 import json
-import pathlib
 import re
-import subprocess
-import sys
 
 # The iOS UI jobs. Each run is one call of a test script (ci-ui-run.py): `tests` are the classes, `each` starts every
 # test method on a fresh backend, `env` is what those tests need, `only_env` names the script's variable for the classes.
@@ -105,8 +92,6 @@ def classes_of(run):
     return [name.split("/")[0] for name in run["tests"].split()]
 
 
-# The `part` names of the overview filter jobs in app.yml.
-OVERVIEW_PARTS = ["filtering and saving", "states"]
 
 # Files no iOS UI test sees.
 IGNORED = (r"(docs|design|App/Tests|App/Watch|App/Icon|TodoCore/Tests)/|[^/]*\.md$|\.gitignore$|ExportOptions\.plist$"
@@ -149,11 +134,6 @@ def affected(paths):
     return found
 
 
-def tested(check_runs):
-    passed = {run["name"] for run in check_runs if run["conclusion"] == "success"}
-    return all(f"Overview filter on the iPhone simulator ({part})" in passed for part in OVERVIEW_PARTS)
-
-
 def matrix(names, classes):
     """The jobs for these areas, without test classes the checkout does not have."""
     jobs = []
@@ -169,39 +149,3 @@ def matrix(names, classes):
             # `runs` as a string: a matrix value the job passes on to ci-ui-run.py.
             jobs.append({**group, "runs": json.dumps(runs, separators=(",", ":"))})
     return jobs
-
-
-def changed(base):
-    return subprocess.run(["git", "diff", "--name-only", "--no-renames", f"{base}...HEAD"],
-                          check=True, capture_output=True, text=True).stdout.splitlines()
-
-
-def main():
-    parser = argparse.ArgumentParser()
-    choice = parser.add_mutually_exclusive_group(required=True)
-    choice.add_argument("--base")
-    choice.add_argument("--all", action="store_true")
-    choice.add_argument("--groups")
-    parser.add_argument("--merged-checks", action="store_true")
-    parser.add_argument("--skip", default="")
-    args = parser.parse_args()
-    if args.all:
-        names = ALL
-    elif args.groups is not None:
-        names = set(args.groups.split())
-        if names - ALL:
-            parser.error(f"unknown areas: {' '.join(sorted(names - ALL))}")
-    else:
-        names = affected(changed(args.base))
-    if args.merged_checks:
-        passed = tested(json.load(sys.stdin)["check_runs"])
-        print(f"overview={'true' if 'overview' in names and not passed else 'false'}")
-        return
-    names = names - set(args.skip.split())
-    classes = {f.stem for f in pathlib.Path("App/UITests").glob("*.swift")}
-    print(f"overview={'true' if 'overview' in names else 'false'}")
-    print(f"matrix={json.dumps(matrix(names, classes), separators=(',', ':'))}")
-
-
-if __name__ == "__main__":
-    main()
