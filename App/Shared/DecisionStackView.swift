@@ -148,7 +148,7 @@ struct DecisionStackView: View {
                 Text(verbatim: word).font(PWA.font(18, .semibold))
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .background(PWA.text, in: RoundedRectangle(cornerRadius: 12))
-                    .foregroundStyle(PWA.module)
+                    .foregroundStyle(PWA.moduleTop)
                     .padding(16)
                     .accessibilityHidden(true)
             }
@@ -158,8 +158,8 @@ struct DecisionStackView: View {
         .background(alignment: .bottom) {
             // Up to two edges of the cards behind.
             ZStack(alignment: .bottom) {
-                if behind > 1 { RoundedRectangle(cornerRadius: 16).fill(PWA.module).opacity(0.5).padding(.horizontal, 24).offset(y: 14).frame(height: 40) }
-                if behind > 0 { RoundedRectangle(cornerRadius: 16).fill(PWA.module).opacity(0.8).padding(.horizontal, 12).offset(y: 7).frame(height: 40) }
+                if behind > 1 { RoundedRectangle(cornerRadius: 16).fill(PWA.moduleTop).opacity(0.5).padding(.horizontal, 24).offset(y: 14).frame(height: 40) }
+                if behind > 0 { RoundedRectangle(cornerRadius: 16).fill(PWA.moduleTop).opacity(0.8).padding(.horizontal, 12).offset(y: 7).frame(height: 40) }
             }
             .accessibilityHidden(true)
         }
