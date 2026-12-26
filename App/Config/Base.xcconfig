@@ -9,9 +9,4 @@ CURRENT_PROJECT_VERSION = 104
 // APNs: Debug (Xcode run) = development/sandbox, Release (TestFlight/App Store) = production. See docs/PUSH.md.
 APS_ENVIRONMENT = development
 APS_ENVIRONMENT[config=Release] = production
-// Critical alerts (security alarms despite mute and Focus). Set to YES only after Apple approved the entitlement for the
-// app ID; with NO the iOS entitlements are unchanged and the app shows no switch. See docs/PUSH.md, "Critical alerts".
-TODO_CRITICAL_ALERTS = NO
-TODO_IOS_ENTITLEMENTS_NO = App/Config/Todo.entitlements
-TODO_IOS_ENTITLEMENTS_YES = App/Config/Todo-CriticalAlerts.entitlements
 #include? "Signing.local.xcconfig"

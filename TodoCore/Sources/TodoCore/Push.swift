@@ -24,12 +24,8 @@ public struct PushRegistration: Codable, Sendable, Equatable {
     public var bundleId: String
     public var appVersion: String?
     public var locale: String?
-    /// Sound security alarms as critical alerts on this device (see `CriticalAlerts.registrationValue`).
-    public var criticalAlerts: Bool
 
-    public init(token: String, platform: PushPlatform, environment: PushEnvironment, bundleId: String, appVersion: String? = nil, locale: String? = nil,
-                criticalAlerts: Bool = false) {
-        self.criticalAlerts = criticalAlerts
+    public init(token: String, platform: PushPlatform, environment: PushEnvironment, bundleId: String, appVersion: String? = nil, locale: String? = nil) {
         self.token = token; self.platform = platform; self.environment = environment
         self.bundleId = bundleId; self.appVersion = appVersion; self.locale = locale
     }
@@ -43,17 +39,8 @@ public struct PushDevice: Codable, Sendable, Equatable, Identifiable {
     public let bundleId: String
     public let appVersion: String?
     public let locale: String?
-    /// nil from servers that do not know critical alerts.
-    public let criticalAlerts: Bool?
     public let createdAt: Date?
     public let lastSeenAt: Date
-}
-
-/// Critical alerts need Apple's approval for the build, the person's switch and the permission in iOS.
-public enum CriticalAlerts {
-    public static func registrationValue(approvedBuild: Bool, switchedOn: Bool, systemGranted: Bool) -> Bool {
-        approvedBuild && switchedOn && systemGranted
-    }
 }
 
 /// Notification categories the server knows (`categories` keys of the preferences).

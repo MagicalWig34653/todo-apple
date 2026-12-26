@@ -6954,54 +6954,6 @@
         }
       }
     },
-    "push.critical": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sicherheitsalarme auch bei Stumm und Fokus"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Security alarms despite Silent and Focus"
-          }
-        }
-      }
-    },
-    "push.critical.footer": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gilt nur für Sicherheitsalarme, nie für normale Rückfragen oder Abnahmen. Ein solcher Alarm klingt laut, auch wenn das iPhone stumm ist."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Applies only to security alarms, never to normal questions or reviews. Such an alarm sounds loudly even when the iPhone is silenced."
-          }
-        }
-      }
-    },
-    "push.critical.refused": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS erlaubt Todolino keine kritischen Hinweise. Du kannst sie in den Einstellungen einschalten."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "iOS does not allow critical alerts for Todolino. You can turn them on in Settings."
-          }
-        }
-      }
-    },
     "push.denied.hint": {
       "localizations": {
         "de": {

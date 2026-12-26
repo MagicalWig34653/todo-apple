@@ -29,12 +29,6 @@ args=(-project Todo.xcodeproj -scheme Todo-iOS -configuration Release
       -derivedDataPath "$OUT/DerivedData")
 [[ -n "${TODO_BUNDLE_PREFIX:-}" ]] && args+=("TODO_BUNDLE_ID_PREFIX=$TODO_BUNDLE_PREFIX")
 [[ -n "${TODO_VERSION:-}" ]] && args+=("MARKETING_VERSION=$TODO_VERSION")
-# Critical alerts need Apple's approval: only the committed value counts, never a local override (Signing.local.xcconfig,
-# environment, XCODE_XCCONFIG_FILE).
-unset XCODE_XCCONFIG_FILE
-critical="$(git show HEAD:App/Config/Base.xcconfig | sed -n 's/^TODO_CRITICAL_ALERTS = //p')"
-[[ "$critical" == YES ]] || critical=NO
-args+=("TODO_CRITICAL_ALERTS=$critical")
 # The app icon lives in the asset catalog (one drawing per size).
 if compgen -G "App/Icon/Assets.xcassets/AppIcon.appiconset" >/dev/null; then
   args+=("ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon")

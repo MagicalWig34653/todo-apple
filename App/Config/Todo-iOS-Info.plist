@@ -2,9 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- "YES" only in a build with Apple's critical alert approval (Base.xcconfig, TODO_CRITICAL_ALERTS). -->
-	<key>TodoCriticalAlerts</key>
-	<string>$(TODO_CRITICAL_ALERTS)</string>
 	<!-- Keys the generated Info.plist cannot express; merged with GENERATE_INFOPLIST_FILE (card 20B90D05). -->
 	<!-- VoIP pushes (PushKit) for brain calls through CallKit. -->
 	<key>UIBackgroundModes</key>

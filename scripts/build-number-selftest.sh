@@ -79,18 +79,6 @@ sed -i '' 's/^CURRENT_PROJECT_VERSION = .*/CURRENT_PROJECT_VERSION = $(OTHER)/' 
 run TODO_UPLOAD=1 "$repo/scripts/testflight-archive.sh"
 check "counter that is no number: refused" '[[ $code -ne 0 && ! -s "$STUB_LOG" ]]'
 
-# Critical alerts (card 6B3F41C9): the iOS archive takes the flag from the committed config only.
-git -C "$repo" checkout -q HEAD~1 -- App/Config/Base.xcconfig; git -C "$repo" commit -qm restore
-flag() { grep -q "^xcodebuild archive .*TODO_CRITICAL_ALERTS=$1\( \|$\)" "$STUB_LOG"; }
-run "$repo/scripts/testflight-archive.sh"
-check "critical alerts: off without a committed line" 'flag NO'
-echo "TODO_CRITICAL_ALERTS = YES" >>"$config"
-run TODO_CRITICAL_ALERTS=YES "$repo/scripts/testflight-archive.sh"
-check "critical alerts: an uncommitted or environment value is ignored" 'flag NO'
-git -C "$repo" commit -qam approved
-run "$repo/scripts/testflight-archive.sh"
-check "critical alerts: the committed line turns it on" 'flag YES'
-
 run grep -rnE 'date \+%' "$src/scripts" --include='testflight*' --include=build-number.sh
 check "no date build number in the scripts" '[[ $code -eq 1 ]]'
 check "repository counter is a short running number" '[[ "$(sed -n "s/^CURRENT_PROJECT_VERSION = //p" "$src/App/Config/Base.xcconfig")" -ge 23 ]] && [[ "$(sed -n "s/^CURRENT_PROJECT_VERSION = //p" "$src/App/Config/Base.xcconfig")" -lt 100000 ]]'

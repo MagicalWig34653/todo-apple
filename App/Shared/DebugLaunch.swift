@@ -19,9 +19,6 @@ enum DebugLaunch {
 
     private static var env: [String: String] { ProcessInfo.processInfo.environment }
 
-    /// `TODO_DEBUG_CRITICAL_ALERTS=granted|denied`: what iOS answers to the critical alert request.
-    static var criticalAlertsAnswer: Bool? { env["TODO_DEBUG_CRITICAL_ALERTS"].map { $0 == "granted" } }
-
     static func seedSession(model: AppModel) {
         guard let server = env["TODO_DEBUG_SERVER"], env["TODO_DEBUG_TOKEN"] != nil else { return }
         model.serverURL = server

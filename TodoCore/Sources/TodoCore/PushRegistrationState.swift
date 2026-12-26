@@ -37,9 +37,9 @@ public struct PushRegistrationState: Equatable, Sendable {
     public mutating func systemFailed() { problem = .system }
 
     /// What still has to be sent for this account (nil: nothing).
-    public func pending(userID: UUID, criticalAlerts: Bool = false) -> String? {
+    public func pending(userID: UUID) -> String? {
         guard let tokenHex else { return nil }
-        let key = "\(userID.uuidString)|\(tokenHex)" + (criticalAlerts ? "|critical" : "")
+        let key = "\(userID.uuidString)|\(tokenHex)"
         return key == registeredKey ? nil : key
     }
 
