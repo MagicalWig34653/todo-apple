@@ -22,6 +22,9 @@ extension Color {
     /// AA-contrast text colors for tinted chips (light, dark and increased contrast variants in the asset catalog).
     static let chipPurple = Color("Purple")
     static let chipTeal = Color("Teal")
+    /// The two ways of the assistant (card 152C59C9): violet = Claude API, teal = runner on the Mac. Text and tile.
+    static let routeAPI = chipPurple
+    static let routeRunner = chipTeal
 
     /// Ring color of the checkbox for the stored priority (0 none ... 3 highest): P4 gray, P3 blue, P2 orange, P1 red.
     static func priority(_ value: Int) -> Color {
