@@ -92,6 +92,8 @@ public struct QuestionBrief: Codable, Sendable, Equatable, Identifiable, Hashabl
     public let prompt: String
     public let options: [String]
     public let blocking: Bool
+    /// Security alarm (command-center 1.22.0); nil on older servers.
+    public let alarm: Bool?
     public let askedByType: String
     public let askedByLabel: String?
     public let createdAt: Date?
@@ -375,6 +377,8 @@ public struct Question: Codable, Sendable, Equatable, Identifiable, Hashable {
     public let prompt: String
     public let options: [String]
     public let blocking: Bool
+    /// Security alarm (command-center 1.22.0); nil on older servers.
+    public let alarm: Bool?
     /// `open`, `answered` or `withdrawn`.
     public let state: String
     public let answer: String?
