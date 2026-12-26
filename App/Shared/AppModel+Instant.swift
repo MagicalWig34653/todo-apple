@@ -211,7 +211,8 @@ extension AppModel {
         guard !prefetched.contains(taskID), (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
         await prefetchSlots.acquire()
         defer { prefetchSlots.release() }
-        guard !Task.isCancelled, let client, !prefetched.contains(taskID) else { return }
+        // The open card reads itself: the row behind it (a tapped notification switches the list) must not read it twice.
+        guard !Task.isCancelled, let client, !prefetched.contains(taskID), path.last?.id != taskID else { return }
         // Its own task: opening the card ends the row, not the fetch.
         await Task { await fetchAhead(taskID, client) }.value
     }

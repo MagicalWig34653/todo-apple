@@ -112,4 +112,11 @@ final class CardOpenSpeedTests: XCTestCase {
         while !model.ready, Date().timeIntervalSince(start) < 6 { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertEqual(SlowProtocol.requested.filter { $0 == contextPath }.count, 1)
     }
+
+    /// The tap switches to the project list, whose row for this card would fetch it ahead a second time.
+    func testTheRowOfTheOpenCardDoesNotReadItAgain() async throws {
+        app.path = [task]
+        await app.prefetch(task.id)
+        XCTAssertEqual(SlowProtocol.requested.filter { $0 == contextPath }, [])
+    }
 }
