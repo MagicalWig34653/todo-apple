@@ -55,11 +55,16 @@ final class PhonePagesUITests: XCTestCase {
         XCTAssertTrue(deployTab.waitForExistence(timeout: 20), "tab Deploy")
         start = Date()
         deployTab.tap()
-        XCTAssertTrue(app.buttons["deploy.start"].waitForExistence(timeout: 40), "the target is ready to compare")
-        tempo("deploy", start)
+        XCTAssertTrue(app.buttons["deploy.target"].firstMatch.waitForExistence(timeout: 40), "the targets")
+        tempo("deploy-first-content", start)
+        let compare = app.buttons["deploy.start"]
+        _ = compare.waitForExistence(timeout: 10)
         try await shot("\(look)-deploy")
-        XCTAssertTrue(app.buttons["Webseite Live · Produktion"].exists, "the other target in the picker")
-        app.buttons["deploy.close"].tap()
+        // With large text the compare button stands below the fold, and a list only holds what is on screen.
+        for _ in 0..<5 where !compare.waitForExistence(timeout: 3) { app.swipeUp() }
+        XCTAssertTrue(compare.exists, "the target is ready to compare")
+        XCTAssertTrue(app.buttons["Webseite Live · Prod"].exists, "the other target in the picker")
+        app.navigationBars.buttons["Fertig"].tap()
 
         // Settings: the list of pages, then the page with the colour scheme.
         app.tabBars.buttons["Projekte"].tap()

@@ -24,21 +24,26 @@ struct PhoneDeployPicker: View {
         return target.name == stage ? target.name : "\(target.name) · \(stage)"
     }
 
+    private var keys: some View {
+        ForEach(targets) { target in
+            Button { choose(target.id) } label: {
+                Text(verbatim: label(target)).font(PWA.font(13, .semibold, relativeTo: .footnote))
+            }
+            .buttonStyle(Choice(on: target.id == chosen))
+            .accessibilityAddTraits(target.id == chosen ? .isSelected : [])
+            .accessibilityIdentifier("deploy.target")
+        }
+    }
+
     var body: some View {
         Group {
             if targets.count > 1 {
-                VStack(spacing: 2) {
-                    ForEach(targets) { target in
-                        Button { choose(target.id) } label: {
-                            Text(verbatim: label(target)).font(PWA.font(13, .semibold, relativeTo: .footnote))
-                        }
-                        .buttonStyle(Choice(on: target.id == chosen))
-                        .accessibilityAddTraits(target.id == chosen ? .isSelected : [])
-                        .accessibilityIdentifier("deploy.target")
-                    }
+                // Side by side as in the web app; large text or long names stack them.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 2) { keys }.fixedSize(horizontal: true, vertical: false).padding(6).pwaWell(RoundedRectangle(cornerRadius: 16, style: .continuous)).accessibilityElement(children: .contain)
+                    VStack(spacing: 2) { keys }.padding(6).pwaWell(RoundedRectangle(cornerRadius: 16, style: .continuous)).accessibilityElement(children: .contain)
                 }
-                .padding(6).pwaWell(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                .accessibilityElement(children: .contain)
+                .frame(maxWidth: .infinity, alignment: .leading)
             } else if let target = targets.first {
                 Text(verbatim: label(target)).font(PWA.font(14, .semibold, relativeTo: .subheadline)).frame(maxWidth: .infinity, alignment: .leading)
             }
