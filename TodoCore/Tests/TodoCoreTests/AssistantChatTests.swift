@@ -228,6 +228,18 @@ final class AssistantRouteTests: XCTestCase {
         XCTAssertNil(usable.sendBlock)
     }
 
+    func testStatusCarriesSpendAndLimit() throws {
+        let s = try status(#"{"available":true,"route":"api","api":{"reason":null,"spentUSD":0.034,"limitUSD":200}}"#)
+        XCTAssertEqual(s.budget, AssistantBudget(spentUSD: 0.034, limitUSD: 200))
+        XCTAssertEqual(s.budget?.spentText, "0,03")
+        XCTAssertNil(try status(#"{"available":true,"route":"api","api":{"reason":"no_key"}}"#).budget)
+    }
+
+    func testTheLimitEndsWithTheNextMonthInUTC() throws {
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-31T23:30:00Z"))
+        XCTAssertEqual(AssistantBudget.resetDay(after: now), "1. Januar")
+    }
+
     func testAnUnusableAPIDoesNotBlockTheRunner() throws {
         let s = try status(#"{"available":true,"route":"runner","api":{"reason":"no_key"}}"#)
         XCTAssertEqual(s.apiBlock, .noKey)

@@ -49,6 +49,25 @@ public enum AssistantAPIFailure: String, Sendable, Equatable {
     case error = "api_error", limit = "api_limit", unavailable = "api_unavailable"
 }
 
+public struct AssistantBudget: Sendable, Equatable {
+    public let spentUSD: Double
+    public let limitUSD: Int
+    public init(spentUSD: Double, limitUSD: Int) { self.spentUSD = spentUSD; self.limitUSD = limitUSD }
+
+    /// German number with up to two decimals, as the PWA shows it.
+    public var spentText: String { spentUSD.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "de_DE"))) }
+
+    /// The limit is counted per calendar month in UTC: the first day of the next one, "1. Januar".
+    public static func resetDay(after now: Date) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        let month = calendar.dateInterval(of: .month, for: now)!
+        var style = Date.FormatStyle.dateTime.day().month(.wide).locale(Locale(identifier: "de_DE"))
+        style.timeZone = calendar.timeZone
+        return month.end.formatted(style)
+    }
+}
+
 public struct AssistantStatus: Decodable, Sendable, Equatable {
     public var available: Bool
     public var runner: String
@@ -64,6 +83,8 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
     /// Stored choice; nil = a server without routes.
     public var route: AssistantRoute?
     public var apiBlock: AssistantAPIBlock?
+    /// What the API has cost this month and the limit; nil when the server does not tell (no right, no key, older server).
+    public var budget: AssistantBudget?
 
     public var supportsRoutes: Bool { route != nil }
     public var chosenRoute: AssistantRoute { route ?? .runner }
@@ -77,7 +98,7 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
     }
 
     private enum CodingKeys: String, CodingKey { case available, runner, requested, canAskLino, declined, paired, notify, route, api }
-    private struct API: Decodable { let reason: String? }
+    private struct API: Decodable { let reason: String?; let spentUSD: Double?; let limitUSD: Int? }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -87,7 +108,9 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
         requested = try flag(.requested); canAskLino = try flag(.canAskLino); declined = try flag(.declined)
         paired = try flag(.paired); notify = try flag(.notify)
         route = try c.decodeIfPresent(String.self, forKey: .route).flatMap(AssistantRoute.init(rawValue:))
-        apiBlock = AssistantAPIBlock(reason: try c.decodeIfPresent(API.self, forKey: .api)?.reason)
+        let api = try c.decodeIfPresent(API.self, forKey: .api)
+        apiBlock = AssistantAPIBlock(reason: api?.reason)
+        if let spent = api?.spentUSD, let limit = api?.limitUSD { budget = AssistantBudget(spentUSD: spent, limitUSD: limit) }
     }
 
     /// The line under the field; `waiting` = the open question already waits for the runner.

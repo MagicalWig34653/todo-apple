@@ -107,6 +107,11 @@ struct AssistantRouteMenu: View {
                     Text(verbatim: route.name).font(.subheadline.weight(.bold))
                     Text(route == .api ? "assistant.route.api.hint" : "assistant.route.runner.hint")
                         .font(.footnote).foregroundStyle(Color.textSecondary)
+                    if route == .api, let budget = status.budget, status.apiBlock != .limitReached {
+                        Text("assistant.api.usage \(budget.spentText) \(String(budget.limitUSD))")
+                            .font(.footnote).foregroundStyle(Color.textSecondary)
+                            .accessibilityIdentifier("assistant.route.usage")
+                    }
                     if let reason {
                         Text(verbatim: reason).font(.footnote.weight(.semibold)).foregroundStyle(Color.questionText)
                             .padding(.horizontal, Space.s).padding(.vertical, Space.xxs)
@@ -130,7 +135,11 @@ struct AssistantRouteMenu: View {
 
     private func reason(_ route: AssistantRoute) -> String? {
         switch route {
-        case .api: return status.apiBlock.map { String(localized: $0.title) }
+        case .api:
+            if status.apiBlock == .limitReached, let budget = status.budget {
+                return String(localized: "assistant.api.limit.reached \(budget.spentText) \(String(budget.limitUSD))")
+            }
+            return status.apiBlock.map { String(localized: $0.title) }
         case .runner:
             guard status.runner == "offline" else { return nil }
             if status.paired { return String(localized: "assistant.runner.offline") }
@@ -155,7 +164,7 @@ private extension AssistantAPIBlock {
         switch self {
         case .noAccountRight: "assistant.api.noRight.body"
         case .noKey: "assistant.api.noKey.body"
-        case .limitReached: "assistant.api.limit.body"
+        case .limitReached: "assistant.api.limit.title"
         case .projectNotReleased: "assistant.api.project.body"
         case .other: "assistant.api.other.body"
         }
@@ -165,23 +174,56 @@ private extension AssistantAPIBlock {
 /// The chosen way is the API and it cannot answer: why, and the one tap to the other way.
 struct AssistantBlockBox: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
     let block: AssistantAPIBlock
+
+    private var isAdmin: Bool { app.user?.isAdmin == true }
+
+    private var explanation: String {
+        guard block == .limitReached else { return String(localized: block.explanation) }
+        let day = AssistantBudget.resetDay(after: Date())
+        return isAdmin ? String(localized: "assistant.api.limit.until.admin \(day)") : String(localized: "assistant.api.limit.until \(day)")
+    }
+
+    /// The Claude API settings exist once, in the web app; only administrators can change something there.
+    private var settingsTitle: LocalizedStringKey? {
+        guard isAdmin else { return nil }
+        switch block {
+        case .limitReached: return "assistant.api.changeLimit"
+        case .projectNotReleased: return "assistant.api.openRelease"
+        default: return nil
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Text(verbatim: String(localized: block.title)).font(.subheadline.weight(.bold))
-            Text(verbatim: String(localized: block.explanation)).font(.subheadline)
-            Button { Task { await app.assistant.choose(.runner, app) } } label: {
-                Text("assistant.route.toRunner").font(.subheadline.weight(.semibold))
+            Text(verbatim: explanation).font(.subheadline)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Space.s) { buttons }
+                VStack(alignment: .leading, spacing: Space.s) { buttons }
             }
-            .buttonStyle(.bordered).tint(.routeRunner).tapTarget()
-            .accessibilityIdentifier("assistant.toRunner")
         }
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.questionFill, in: RoundedRectangle(cornerRadius: Radius.l))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("assistant.apiBlocked")
+    }
+
+    @ViewBuilder private var buttons: some View {
+        Button { Task { await app.assistant.choose(.runner, app) } } label: {
+            Text("assistant.route.toRunner").font(.subheadline.weight(.semibold))
+        }
+        .buttonStyle(.bordered).tint(.routeRunner).tapTarget()
+        .accessibilityIdentifier("assistant.toRunner")
+        if let settingsTitle, let server = app.client?.baseURL {
+            Button { openURL(server.appending(path: "settings/admin-claude-api")) } label: {
+                Text(settingsTitle).font(.subheadline.weight(.semibold))
+            }
+            .buttonStyle(.bordered).tapTarget()
+            .accessibilityIdentifier("assistant.apiSettings")
+        }
     }
 }
 
@@ -198,7 +240,7 @@ struct AssistantBlockBox: View {
 
 #if DEBUG
 extension DebugLaunch {
-    /// `TODO_DEBUG_ASSISTANT=answers|picker|blocked|failed`: the real assistant views with sample data, no server.
+    /// `TODO_DEBUG_ASSISTANT=answers|picker|blocked|limit|failed`: the real assistant views with sample data, no server.
     static var assistantSample: String? { ProcessInfo.processInfo.environment["TODO_DEBUG_ASSISTANT"] }
     static var assistantPickerOpen: Bool { assistantSample == "picker" }
 }
@@ -228,8 +270,9 @@ struct AssistantSampleScreen: View {
         let blocked = state == "blocked"
         model.assistant.status = AssistantStatus(available: true, runner: blocked ? "online" : "offline", paired: true,
                                                  route: blocked ? .api : .runner, apiBlock: blocked ? .projectNotReleased : nil)
-        if state == "picker" { model.assistant.status?.apiBlock = .noKey }
-        model.assistant.messages = messages
+        model.assistant.status?.budget = AssistantBudget(spentUSD: 12, limitUSD: 200)
+        if state == "limit" { model.assistant.status?.route = .api; model.assistant.status?.apiBlock = .limitReached }
+        model.assistant.messages = state == "limit" ? [] : messages
         model.assistant.started = true
         if blocked { model.assistant.draft = "Und wann ist der Export fertig?" }
         _model = State(initialValue: model)

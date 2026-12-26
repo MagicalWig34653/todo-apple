@@ -148,12 +148,11 @@ final class AssistantModel {
         }
     }
 
-    /// "Jetzt über API fragen": the waiting question is withdrawn and asked again, both by this one tap.
+    /// "Jetzt über API fragen": the waiting question is withdrawn and asked over the API, this once; the stored choice stays.
     func askViaAPI(_ message: AssistantMessage, context: AssistantViewContext, _ app: AppModel) async {
-        guard await choose(.api, app), status?.sendBlock == nil else { return }
         await withdraw(message, app)
         guard !actionFailed else { return }
-        send(message.text, context: context, app)
+        send(message.text, context: context, route: .api, app)
     }
 
     func loadConversations(_ app: AppModel) async {
@@ -206,11 +205,11 @@ final class AssistantModel {
 
     // MARK: Asking
 
-    func send(_ text: String, context: AssistantViewContext, _ app: AppModel) {
+    func send(_ text: String, context: AssistantViewContext, route: AssistantRoute? = nil, _ app: AppModel) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, outgoing?.state != .sending else { return }
         let ask = AssistantAsk(text: trimmed, conversationID: conversationID, clientUUID: UUID(), context: context,
-                               route: status?.supportsRoutes == true ? status?.chosenRoute : nil)
+                               route: status?.supportsRoutes == true ? route ?? status?.chosenRoute : nil)
         if trimmed.count > AssistantRules.maxText {
             outgoing = Outgoing(ask: ask, state: .rejected(String(localized: "assistant.tooLong")))
             return

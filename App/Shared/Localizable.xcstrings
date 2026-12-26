@@ -20794,12 +20794,62 @@
         }
       }
     },
-    "assistant.api.limit.body": {
+    "assistant.api.usage %@ %@": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Du kannst auf Runner wechseln. Dein Text bleibt im Feld."
+            "value": "Diesen Monat %1$@ $ von %2$@ $."
+          }
+        }
+      }
+    },
+    "assistant.api.limit.reached %@ %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Monatslimit erreicht (%1$@ $ von %2$@ $)."
+          }
+        }
+      }
+    },
+    "assistant.api.limit.until %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab %@ geht es wieder. Du kannst auf Runner wechseln."
+          }
+        }
+      }
+    },
+    "assistant.api.limit.until.admin %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab %@ geht es wieder. Du kannst auf Runner wechseln oder das Limit ändern."
+          }
+        }
+      }
+    },
+    "assistant.api.changeLimit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Limit ändern"
+          }
+        }
+      }
+    },
+    "assistant.api.openRelease": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Freigabe öffnen"
           }
         }
       }
