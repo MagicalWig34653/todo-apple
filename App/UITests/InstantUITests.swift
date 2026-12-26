@@ -79,6 +79,38 @@ final class InstantUITests: XCTestCase {
         print(lines.joined(separator: "\n"))
     }
 
+    /// Card 59C7CAC4: how long "Für dich" itself takes, cold start and coming back to the tab. No limit: the numbers of a
+    /// run with and without a change are compared (same runner type, median of five).
+    func testForYouOpensAgain() throws {
+        var lines: [String] = []
+        for delay in [0.3, 2.0] {
+            try control([:])
+            launch()  // fills the remembered answers
+            XCTAssertTrue(containing("Braucht dich").waitForExistence(timeout: 60))
+            try control(["all": ["delay": delay]])
+            var cold: [Double] = [], again: [Double] = []
+            for _ in 0..<5 {
+                app.terminate()
+                var start = Date()
+                app.launch()
+                while !containing("Braucht dich").exists, Date().timeIntervalSince(start) < 60 {}
+                cold.append(Date().timeIntervalSince(start))
+                app.tabBars.buttons["Aufgaben"].tap()
+                XCTAssertTrue(containing("Braucht dich").waitForNonExistence(timeout: 10))
+                start = Date()
+                app.tabBars.buttons["Für dich"].tap()
+                while !containing("Braucht dich").exists, Date().timeIntervalSince(start) < 60 {}
+                again.append(Date().timeIntervalSince(start))
+                XCTAssertTrue(containing("Braucht dich").exists, "content")
+            }
+            lines.append(String(format: "delay %.1f s | Für dich | cold start %.1f s | back to the tab %.1f s (median of 5)",
+                                delay, cold.sorted()[2], again.sorted()[2]))
+            try record(lines, "timings-foryou.txt")
+            app.terminate()
+        }
+        print(lines.joined(separator: "\n"))
+    }
+
     /// The large case (`TODO_SEED_BIG=1`): a card with 50 pictures and one with 200 attachments. Writes the timings.
     func testCardsWithManyAttachments() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["TODO_SEED_BIG"] != "1", "needs TODO_SEED_BIG=1")
@@ -201,7 +233,7 @@ final class InstantUITests: XCTestCase {
         let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Lastprojekt 01")).firstMatch
         let card = containing("Lastkarte 001")
         let now = app.buttons["moreViews.now"]
-        let overview = app.buttons["forYou.commandCenter"]
+        let overview = app.buttons["moreViews.overview"]
         return [
             Page(name: "Projekt", approach: { tab("Projekte"); self.reveal(project) }, open: { project.tap() },
                  marker: card, leave: { self.back(); tab("Für dich") }),
@@ -249,7 +281,9 @@ final class InstantUITests: XCTestCase {
 
     /// The prompt of the first question with "Variante A" under "Braucht dich", scrolled into view.
     private func firstQuestion() -> XCUIElement {
-        XCTAssertTrue(app.buttons["forYou.commandCenter"].waitForExistence(timeout: 60), "Für dich")
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 60), "Für dich")
+        // iPhone page (card 59C7CAC4): the team's questions are under "Ganzes Team".
+        if app.buttons["Ganzes Team"].waitForExistence(timeout: 20) { app.buttons["Ganzes Team"].tap() }
         let option = app.buttons["Variante A"].firstMatch
         _ = option.waitForExistence(timeout: 30)
         reveal(option)

@@ -57,7 +57,7 @@ for look in ${TODO_ASSIGN_LOOKS:-hell dunkel}; do
   python3 -I scripts/selection-proxy.py "$proxy_port" "$port" >"$out/tests/proxy-$look.log" 2>&1 & proxy_pid=$!
   sleep 1
   kill -0 "$proxy_pid" 2>/dev/null || die "proxy exited"
-  sim="$(xcrun simctl create "todo-assign-$$-$look" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
+  sim="$(xcrun simctl create "todo-assign-$$-$look" "iPhone 18 Pro" "${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}")"
   xcrun simctl boot "$sim" >/dev/null 2>&1 || true
   xcrun simctl ui "$sim" appearance "$([[ $look == dunkel ]] && echo dark || echo light)"
   set +e
@@ -65,7 +65,7 @@ for look in ${TODO_ASSIGN_LOOKS:-hell dunkel}; do
     TEST_RUNNER_TODO_ASSIGN_JSON="$(cat "$scratch/seed-$look.json")" TEST_RUNNER_TODO_TOUR_OUT="$(cd "$out/bilder" && pwd)" \
     TEST_RUNNER_TODO_PROOF_LOOK="$look" \
     xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -derivedDataPath "${TODO_ASSIGN_DD:-$scratch/dd}" \
-    -collect-test-diagnostics never "${only[@]}" "$@" \
+    -collect-test-diagnostics never -testLanguage de -testRegion DE "${only[@]}" "$@" \
     >"$out/tests/ui-assign-$look.log" 2>&1
   code=$?
   set -e

@@ -236,8 +236,20 @@ public struct CommandSummary: Codable, Sendable, Equatable {
     public let activeAgents: Int
     /// Open role requests this account may answer (command-center 1.17.0); nil on older servers.
     public var pendingRoleRequests: Int? = nil
-    /// What the mark on "Für dich" counts, like the web app.
+    public var pendingConfirmations: Int? = nil
+    public var pendingAccessRequests: Int? = nil
+    public var pendingAssistantRequests: Int? = nil
+    public var plansWaiting: Int? = nil
+    public var concerningQuestions: Int? = nil
+    public var concerningReviews: Int? = nil
+    public var concerningPlans: Int? = nil
+    /// What the mark on "Für dich" counts on iPad and Mac.
     public var waitingForMe: Int { openQuestions + pendingReviews + (pendingRoleRequests ?? 0) }
+    /// `attentionCount` of the web app without the deploys, for the iPhone mark.
+    public var waitingForMeAsWeb: Int {
+        (concerningQuestions ?? openQuestions) + (concerningReviews ?? pendingReviews) + (concerningPlans ?? plansWaiting ?? 0)
+            + (pendingConfirmations ?? 0) + (pendingAccessRequests ?? 0) + (pendingRoleRequests ?? 0) + (pendingAssistantRequests ?? 0)
+    }
     /// Questions and reviews that concern the account, per project (command-center 1.13.0); nil on older servers.
     public let concerningByProject: [ProjectAttention]?
     /// Deploys waiting for approval (command-center 1.20.0); nil on older servers. Read through `waiting(at:)`.
@@ -535,7 +547,7 @@ public enum QuestionState: String, Sendable { case open, answered, all }
 public enum ReviewState: String, Sendable { case pending, accepted, changesRequested = "changes_requested", withdrawn, all }
 public enum ReviewDecision: String, Sendable { case accept, requestChanges = "request_changes" }
 
-struct AnswerBody: Encodable { let answer: String }
+struct AnswerBody: Encodable { let answer: String; var freeText: Bool? }
 struct ReviewDecisionBody: Encodable { let decision: String; let note: String?; let variantID: String? }
 struct AgentBriefBody: Encodable { let text: String; let version: Int }
 
@@ -556,9 +568,10 @@ extension APIClient {
         return try await send("GET", "v1/questions", query: query)
     }
 
-    /// Answers a question. 400 `invalid_answer_option` if options exist and the text is not one; 409 `question_already_answered`.
-    public func answerQuestion(_ id: UUID, answer: String) async throws -> Question {
-        try await send("POST", "v1/questions/\(id.uuidString.lowercased())/answer", body: AnswerBody(answer: answer))
+    /// Answers a question. 400 `invalid_answer_option` if options exist and the text is not one (unless `freeText`: the
+    /// person's own words); 409 `question_already_answered`.
+    public func answerQuestion(_ id: UUID, answer: String, freeText: Bool = false) async throws -> Question {
+        try await send("POST", "v1/questions/\(id.uuidString.lowercased())/answer", body: AnswerBody(answer: answer, freeText: freeText ? true : nil))
     }
 
     public func reviews(projectID: UUID? = nil, state: ReviewState = .pending, includeSubprojects: Bool = true, limit: Int? = nil) async throws -> [Review] {

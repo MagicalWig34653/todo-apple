@@ -46,8 +46,8 @@ final class TabSwitchUITests: XCTestCase {
 
         // The Steuerzentrale, pushed from "Für dich", the same way.
         try control(["command-center": ["delay": 8]])
-        let overview = app.buttons["forYou.commandCenter"]
-        XCTAssertTrue(overview.waitForExistence(timeout: 20), "agent overview")
+        let overview = app.buttons["moreViews.overview"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 20), "Für dich loaded")
         shot(app, "4-zentrale-vorher-\(look)")
         overview.tap()
         Thread.sleep(forTimeInterval: 2)
@@ -70,7 +70,7 @@ final class TabSwitchUITests: XCTestCase {
         let app = launch(look: "hell")
         Thread.sleep(forTimeInterval: 5)  // the screens are fetched ahead after the start
         try control(["command-center": ["delay": 3, "status": 500]])
-        app.buttons["forYou.commandCenter"].tap()
+        app.buttons["moreViews.overview"].tap()
         XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 5), "content at once")
         XCTAssertEqual(app.activityIndicators.count, 0, "no spinner over known content")
         shot(app, "7-fehler-waehrend-hell")
@@ -89,8 +89,11 @@ final class TabSwitchUITests: XCTestCase {
                                "-appearance.colorScheme", look == "dunkel" ? "dark" : "light"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Für dich"].waitForExistence(timeout: 30), "signed in, tab bar")
+        // "today" is applied after the first reload; a tap made before that would be undone.
+        let applied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: app.tabBars.buttons["Aufgaben"])
+        XCTAssertEqual(XCTWaiter.wait(for: [applied], timeout: 30), .completed, "start view applied")
         app.tabBars.buttons["Für dich"].tap()
-        XCTAssertTrue(app.buttons["forYou.commandCenter"].waitForExistence(timeout: 30), "agent overview")
+        XCTAssertTrue(app.buttons["moreViews.overview"].waitForExistence(timeout: 30), "Für dich loaded")
         return app
     }
 

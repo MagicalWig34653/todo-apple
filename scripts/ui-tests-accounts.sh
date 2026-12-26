@@ -64,7 +64,7 @@ for look in ${TODO_ACCOUNTS_LOOKS:-hell dunkel}; do
   sleep 1
   kill -0 "$proxy_pid" 2>/dev/null || die "proxy exited"
   # A fresh simulator per look: the notification permission and the keychain are part of what is tested.
-  sim="$(xcrun simctl create "todo-accounts-$$-$look" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
+  sim="$(xcrun simctl create "todo-accounts-$$-$look" "iPhone 18 Pro" "${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}")"
   # The look is the system appearance of the simulator (the app follows it, also after its own reset on sign-out).
   xcrun simctl boot "$sim" >/dev/null 2>&1 || true
   xcrun simctl ui "$sim" appearance "$([[ $look == dunkel ]] && echo dark || echo light)"
@@ -73,7 +73,7 @@ for look in ${TODO_ACCOUNTS_LOOKS:-hell dunkel}; do
     TEST_RUNNER_TODO_ACCOUNTS_SECOND="$second" TEST_RUNNER_TODO_ACCOUNTS_JSON="$(cat "$scratch/accounts-$look.json")" \
     TEST_RUNNER_TODO_TOUR_OUT="$(cd "$out/bilder" && pwd)" TEST_RUNNER_TODO_PROOF_LOOK="$look" \
     xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -derivedDataPath "${TODO_ACCOUNTS_DD:-$scratch/dd}" \
-    -collect-test-diagnostics never CODE_SIGN_IDENTITY=- -only-testing:Todo-iOS-UITests/AccountSwitchUITests "$@" \
+    -collect-test-diagnostics never -testLanguage de -testRegion DE CODE_SIGN_IDENTITY=- -only-testing:Todo-iOS-UITests/AccountSwitchUITests "$@" \
     >"$out/tests/ui-accounts-$look.log" 2>&1
   code=$?
   set -e

@@ -15,6 +15,19 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - **Kein Archiv 104:** die Build-Warteschlange (`sparsam`) war dreimal länger als 20 Minuten belegt (zuletzt 21:25 bis 21:46). CI auf `06ea44d` (Lauf 51648753815) stand um 22:19 noch in der GitHub-Warteschlange. `f-d1478a72/upload-befehl.sh` baut es nach, prüft das Tor und lädt hoch.
 - Nächster Schritt: Brain sichtet die Bilder, PR #181 zusammenführen, dann `upload-befehl.sh`. iOS-Build 103 ist durch 104 ersetzt und wird nicht mehr hochgeladen.
 
+## 24.12.2026 – „Für dich“ am iPhone wie die PWA (`59C7CAC4`, Teil 1, f-91d1a1ea)
+
+- Vorlage: `todo` origin/main `a1181bbdbb04343a4b2b564ff5f204ebbdc0cce7`. Neu: `App/Shared/PhoneForYou.swift`, `PWALook.swift`, Geist-Schriften (`scripts/build-text-fonts.py`), Logo `PWALogo`.
+- Daten, Sync und Aktionen unverändert. iPad/Mac unverändert. Start/„Übersicht“ und die übrigen Reiter sind Teil 2.
+- Abnahme-Befunde bearbeitet (Stand 24.12. abends): große Schrift, eigene Antwort und Anordnung der Antworten, zweiter Bestätigungsschritt, Zugriffsanfrage, eigene Pläne, Zähler am iPhone wie die Web-App, Chat-Karte, orange „Jemand anderem geben“ im Dunkeln. Bildpaare der ganzen Seite aus demselben Datenstand, Abweichungen, Inventar: `docs/screenshots/iphone-for-you/`.
+- GitHub-Workflow „iOS UI“ (`.github/workflows/ios-ui.yml`, Image `xcode-27`, Start per Push auf `ci/ios-ui/**`).
+- Vergleichslauf ohne die Änderung (51565797968): dort scheitern schon neun `TodoUITests` (Konto-Menü, Detail, Projekte, Schnellerfassung), `ChatForYouUITests` hell/dunkel, `TabSwitchUITests`, `test6PushTap…` und `testVisitedPagesShowContentAtOnce` (Grenze 1,8 s auf den GitHub-Macs nie eingehalten).
+- Stand 25.12. (GitHub): „iOS UI“ 51663227568 (`2d3ef38`): for-you und pairs grün, chat mit denselben zwei Fehlern wie ohne die Änderung. 51715667709 (`43e8068`): `TodoUITests` komplett grün (auch die neun, die ohne die Änderung scheitern: Die Debug-Startansicht warf frühe Tipps zurück), Zuständigkeit bis auf `test6PushTap…` (scheitert auch ohne die Änderung) grün. Konten-Gruppe (`AccountSwitchUITests`) seit 05:16 ohne Mac in der Warteschlange; im Lauf davor verschluckter Tipp auf „Aufgaben“.
+- Tempo (`InstantUITests`, Median „erneut öffnen“): ohne Änderung 2,5 s und 3,25 s, mit 3,6 s und 3,5 s; erster Aufruf 3,35/6,3 s gegen 4,8/5,0 s. Die Streuung zwischen zwei Läufen desselben Stands ist größer als der Abstand; „nicht langsamer“ ist damit nicht belegt. Die besuchten Seiten (Projekt, Karte, Steuerzentrale, Jetzt) ändert dieser Zweig nicht.
+- 25.12. abends (zweite Abnahme): Ladefehler am iPhone in den Worten der Web-App ohne Hinweisfenster; Testdaten und Test für eigene Einträge und zweiten Löschschritt. Lokal nur Syntaxprüfung (Mac-Last bis 460, Simulator durch eine Nachtaufzeichnung belegt), Tests auf den GitHub-Macs ausstehend.
+- GitHub (25.12. 17:30, noch in der Warteschlange): „iOS UI“ auf diesem Zweig (for-you, pairs, speed, main, assignments, accounts), rot mit altem Code auf `test-red/59c7cac4` (51814588057, for-you), Tempo ohne die Änderung auf `test-base/59c7cac4` (51814664695, nur die neue Messung `testForYouOpensAgain`). Beide Hilfszweige nach der Auswertung löschen.
+- Offen: Ergebnisse der GitHub-Prüfung ansehen (neue Tests, Bilder, Tempo; „Für dich“ selbst hat noch keinen Messwert), dann PR #188 mergen, sobald die PR-Prüfung zum Zusammenführungsstand grün ist; TestFlight-Build 105 nach dem Upload-Tor (`orchestrator/runtime/nachweise/todolino-apple-105.json`, `f-91d1a1ea/upload-befehl.sh`).
+
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 
 - `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs nur bei PRs (Entwurf: betroffen, fertig: alle).

@@ -144,18 +144,21 @@ final class GeruestUITests: XCTestCase {
     /// B2: one destination, one name.
     func testForYouUsesTheNamesOfThePWA() throws {
         openArea("Für dich", "sidebar.forYou")
+        guard isPad else {
+            // The iPhone page is the phone view of the web app (card 59C7CAC4): its words, no overview or today block.
+            XCTAssertTrue(app.staticTexts["Braucht dich"].waitForExistence(timeout: 15))
+            XCTAssertFalse(app.buttons["forYou.commandCenter"].exists)
+            return
+        }
         let overview = app.buttons["forYou.commandCenter"]
         XCTAssertTrue(overview.waitForExistence(timeout: 15))
         XCTAssertEqual(overview.label, "Überblick")
-        let all = app.buttons["forYou.today.all"]
-        if isPad == false {
-            for _ in 0..<8 where !all.exists { app.swipeUp() }
-            XCTAssertEqual(all.label, "Alle in Aufgaben")
-        }
     }
 
-    /// B3: "Weitere Ansichten" is announced at the top of "Für dich"; every one of them is two taps away.
+    /// B3 (iPad): "Weitere Ansichten" is announced at the top of "Für dich"; every one of them is two taps away. The iPhone
+    /// page keeps the PWA's order instead (card 59C7CAC4): the list sits above the news, without a jump line.
     func testMoreViewsAreAnnouncedAtTheTop() throws {
+        try XCTSkipIf(!isPad, "the iPhone page follows the PWA")
         for (row, title) in [("moreViews.now", "Jetzt"), ("moreViews.overview", "Überblick"),
                              ("moreViews.activity", "Aktivität"), ("moreViews.brain", "Brain")] {
             home()
@@ -264,7 +267,8 @@ final class GeruestUITests: XCTestCase {
             app.navigationBars.buttons["BackButton"].tap(); guardCount += 1
         }
         // The tab bar shrinks while the list is scrolled down (iOS 26); scrolling back is not a tap.
-        for _ in 0..<8 where !isPad && !app.tabBars.buttons["Für dich"].exists { app.swipeDown(velocity: .fast) }
+        // The shrunk bar still shows the selected tab, so another one tells whether it is whole.
+        for _ in 0..<8 where !isPad && !app.tabBars.buttons["Aufgaben"].exists { app.swipeDown(velocity: .fast) }
     }
 
     /// Scrolling is not a tap: bring the row on screen, then tap it once.

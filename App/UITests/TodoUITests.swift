@@ -21,6 +21,11 @@ final class TodoUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_NOW"] = env["TODO_UITEST_NOW"] ?? "12:00"
         app.launch()
         XCTAssertTrue(app.buttons["quickAddButton"].waitForExistence(timeout: 20))
+        // The debug start view is applied after the first reload and would undo an earlier tap on a tab.
+        if !isPad() {
+            let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tab("Aufgaben"))
+            XCTAssertEqual(XCTWaiter.wait(for: [selected], timeout: 30), .completed, "start view")
+        }
     }
 
     func testCreateCompleteAndOpenDetail() throws {
@@ -532,12 +537,15 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(tab("Aufgaben").isSelected)
     }
 
-    /// "Für dich" shows the agent overview; the Steuerzentrale is one tap away.
+    /// The Steuerzentrale is one tap away from "Für dich" (on the iPhone under "Weitere Ansichten", card 59C7CAC4).
     func testForYouOpensCommandCenterInOneTap() throws {
         try XCTSkipIf(isPad(), "iPhone tab bar")
+        // "today" is applied after the first reload; a tap made before that would be undone.
+        let applied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: tab("Aufgaben"))
+        XCTAssertEqual(XCTWaiter.wait(for: [applied], timeout: 30), .completed, "start view applied")
         tab("Für dich").tap()
-        let overview = app.buttons["forYou.commandCenter"]
-        XCTAssertTrue(overview.waitForExistence(timeout: 10), "agent overview")
+        let overview = app.buttons["moreViews.overview"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 10), "Überblick under Weitere Ansichten")
         overview.tap()
         XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "command center opened")
         // Back to the start tab root.
