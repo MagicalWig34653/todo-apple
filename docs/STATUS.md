@@ -20,6 +20,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `tests.yml` + `scripts/test_level.py` (Test: `scripts/test_level_test.py`), Sammel-Job `test-scope (docs|small|full)`, `nightly.yml`, `pictures.yml`, `cache.yml`. Baut auf PR #192 (enthält #191) auf, beide sind damit abgelöst.
 - Bekannt rot: iPhone-Gruppe `main` (`TodoUITests`, schon auf PR #192, Lauf 51776686458). Sie läuft vor dem Merge bei gemeinsamen oder unbekannten Dateien und jede Nacht.
 - 26.12. (f-db7492eb): `main` mit #188 eingearbeitet (`ios-ui.yml` bleibt gelöscht, Seed `MINE` steht jetzt in `scripts/ci-areas.py`), Mac-Tests laufen auf Deutsch.
+- Stand 26.12. 18:05 (f-db7492eb): #198 (`944162a`) ist konfliktfrei, aber nicht gemergt: Lauf 51950820685 wartet seit 13:56 auf einen GitHub-Mac. #199 ohne Merge geschlossen (nur Beleg der Stufe klein, Lauf 51922974311). Nächster Schritt: Lauf abwarten; bei `test-scope (full)` grün #198 mergen, dann #200 auf `main` umstellen und mergen. Bis dahin nichts auf den Zweig pushen (sonst neuer Platz am Ende der Schlange).
+- Nebenfund: Auf englischem System zeigt die Mac-App rohe Textschlüssel (z. B. `office.state.stuck`), weil nur wenige Texte in `Localizable.xcstrings` einen `en`-Eintrag haben.
 - Offen: iPhone-Gruppen dauern über 10 Minuten; eine kleine Änderung an einem Bereich mit Oberflächentest verfehlt das Ziel.
 
 ## 25.12.2026 – iPhone-Oberflächentests nachts alle, im PR nur geänderte Bereiche (`582B1D5A`, f-539bbed2)
