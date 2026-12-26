@@ -113,8 +113,11 @@ final class PhoneForYouUITests: XCTestCase {
         XCTAssertEqual(options[0].frame.midY, options[1].frame.midY, accuracy: 2, "side by side")
         shoot("app-light-question")
         let send = app.buttons["review.changes"].firstMatch
-        for _ in 0..<12 where !send.isHittable { app.swipeUp(velocity: .slow) }
+        // A key behind the talk bar counts as hittable, but the tap lands on the bar: bring it above the bar first.
+        let bar = app.descendants(matching: .any)["phone.entry"].firstMatch
+        for _ in 0..<12 where !send.isHittable || (bar.exists && send.frame.maxY > bar.frame.minY) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(send.isHittable && send.isEnabled, "send key of the review is live")
+        shoot("app-light-review-before-send")
         send.tap()
         XCTAssertTrue(app.staticTexts["review.noteRequired"].waitForExistence(timeout: 5), "says what is missing")
         for _ in 0..<12 where !field.isHittable { app.swipeDown(velocity: .slow) }
@@ -141,6 +144,13 @@ final class PhoneForYouUITests: XCTestCase {
                 if !missing.isEmpty { app.swipeUp(velocity: .slow) }
             }
             XCTAssertEqual(missing, [], "own entries under \"Nur an mich\"")
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
+            try await Task.sleep(for: .seconds(3))
+            app.buttons["Nur an mich"].tap()
+            let rights = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "mit deiner Rolle (Verwalten)")).firstMatch
+            for _ in 0..<8 where !rights.exists { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(rights.exists, "the access request names the role in words")
             app.terminate(); app.launch()
             XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
             try await Task.sleep(for: .seconds(3))

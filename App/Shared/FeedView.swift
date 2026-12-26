@@ -610,6 +610,7 @@ private struct PostCard: View {
         case (.agentRun, "failed"): "feed.post.runFailed"
         case (.agentRun, "stopped"): "feed.post.runStopped"
         case (.agentRun, _): "feed.post.runFinished"
+        case (.plan, _): LocalizedStringKey(post.planTitleKey)
         default: "feed.post.other"
         }
     }
