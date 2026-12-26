@@ -19,6 +19,8 @@ struct AgentContextCard: View {
     var focused: UUID?
     /// Named inside the outlined block: the card is scrolled there, so the task's title is out of view.
     var taskTitle = ""
+    /// The focused question or review is laid out (it is then scrolled to).
+    var onFocusShown: (UUID) -> Void = { _ in }
     /// After "Weitergeben".
     var onHandOver: () async -> Void = {}
 
@@ -43,7 +45,12 @@ struct AgentContextCard: View {
                     .font(.subheadline).foregroundStyle(Color.dueOverdue)
             }
             if context.progress.source != "none" { progress }
-            ForEach(openQuestions) { q in
+            // The asked question or review stands first: chats of the others load later and would push it down.
+            if let review = context.review, focused == review.id { reviewBlock(review) }
+            ForEach(context.answeredQuestions + justAnswered) { q in
+                if focused == q.id { answeredBlock(q) }
+            }
+            ForEach(openQuestions.filter { $0.id == focused } + openQuestions.filter { $0.id != focused }) { q in
                 focusTarget(q.id, "question") {
                     QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
                                        responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID,
@@ -54,26 +61,9 @@ struct AgentContextCard: View {
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
             ForEach(context.answeredQuestions + justAnswered) { q in
-                focusTarget(q.id, "question") { answeredQuestion(q).padding(focused == q.id ? Space.s : 0) } // room for the outline
+                if focused != q.id { answeredBlock(q) }
             }
-            if let review = context.review {
-                focusTarget(review.id, "review") {
-                    if review.isPending, app.isSettled(review.id) {
-                        sentDecision(review)
-                    } else if review.isPending {
-                        ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
-                                           variants: review.variants,
-                                           mayDecide: app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID),
-                                           responsibility: ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID,
-                                                                              assigneeID: review.reviewerID, assigneeName: review.assigneeName,
-                                                                              runner: review.agentJobID != nil, onChanged: onHandOver),
-                                           busy: busy, onDecision: onDecide, onChoose: onChoose)
-                    } else {
-                        reviewResult(review)
-                    }
-                }
-                ThreadConversation(taskID: context.task.id, thread: .review(review.id), title: "chat.title.review").id(review.id)
-            }
+            if let review = context.review, focused != review.id { reviewBlock(review) }
             if !context.builds.isEmpty { BuildStrip(builds: context.builds, total: context.builds.count) }
         }
         .padding(Space.m)
@@ -81,6 +71,29 @@ struct AgentContextCard: View {
         .cardSurface()
         .accessibilityElement(children: .contain)
         .environment(\.variantTaskID, context.task.id)
+    }
+
+    private func answeredBlock(_ q: Question) -> some View {
+        focusTarget(q.id, "question") { answeredQuestion(q).padding(focused == q.id ? Space.s : 0) } // room for the outline
+    }
+
+    @ViewBuilder private func reviewBlock(_ review: Review) -> some View {
+        focusTarget(review.id, "review") {
+            if review.isPending, app.isSettled(review.id) {
+                sentDecision(review)
+            } else if review.isPending {
+                ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
+                                   variants: review.variants,
+                                   mayDecide: app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID),
+                                   responsibility: ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID,
+                                                                      assigneeID: review.reviewerID, assigneeName: review.assigneeName,
+                                                                      runner: review.agentJobID != nil, onChanged: onHandOver),
+                                   busy: busy, onDecision: onDecide, onChoose: onChoose)
+            } else {
+                reviewResult(review)
+            }
+        }
+        ThreadConversation(taskID: context.task.id, thread: .review(review.id), title: "chat.title.review").id(review.id)
     }
 
     private func focusTarget<Content: View>(_ id: UUID, _ kind: String, @ViewBuilder _ content: () -> Content) -> some View {
@@ -95,6 +108,7 @@ struct AgentContextCard: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(focused == id ? "card.focus.\(kind)" : "card.\(kind).\(id.uuidString)")
             .id(Self.anchor(id))
+            .task(id: focused == id) { if focused == id { onFocusShown(id) } }
     }
 
     /// Answered question: what was asked and when, then the answer and when it came (like the PWA's answered card).

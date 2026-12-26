@@ -218,7 +218,7 @@ extension AppModel {
 
     /// Everything a card shows above its chat; the answers land in the account's cache. Never more than three requests at
     /// once: a connection over HTTP/1.1 has six, and the tap that follows must not wait behind this.
-    private func fetchAhead(_ taskID: UUID, _ client: APIClient) async {
+    func fetchAhead(_ taskID: UUID, _ client: APIClient) async {
         prefetched.insert(taskID)
         // What would move the card when it arrives late comes first.
         async let context = try? client.taskContext(taskID)
