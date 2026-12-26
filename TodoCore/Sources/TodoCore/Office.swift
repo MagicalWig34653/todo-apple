@@ -196,8 +196,12 @@ public struct Office: Equatable, Sendable {
         // FNV-1a: `Hasher` is seeded per launch.
         let key = text(s.job) ?? s.taskID?.uuidString ?? s.id
         let look = key.utf8.reduce(UInt32(2_166_136_261)) { ($0 ^ UInt32($1)) &* 16_777_619 }
+        let doing = running ? text(s.activity) ?? text(s.job) : nil
+        // "Wartet auf …" already names what it waits for; the verdict's short word would only repeat it.
+        let saysWaiting = doing?.lowercased().split { !$0.isLetter }.contains("wartet") == true
         let reason: String? = switch state {
-        case .waiting: text(s.waitingFor?.text) ?? text(s.verdict?.text) ?? text(s.waitingFor?.person)
+        case .waiting: text(s.waitingFor?.text).flatMap { $0 == doing ? nil : $0 }
+            ?? (saysWaiting ? nil : text(s.verdict?.text) ?? text(s.waitingFor?.person))
         case .stuck: text(s.verdict?.text)
         default: nil
         }
@@ -215,7 +219,7 @@ public struct Office: Equatable, Sendable {
         return (kind, Figure(
             id: idPrefix + s.id, name: name, agent: agent, state: state, project: project, projectID: s.projectID,
             title: running ? card ?? (s.taskID == nil ? text(s.job) : nil) : nil, taskID: running ? s.taskID : nil,
-            doing: running ? text(s.activity) ?? text(s.job) : nil, reason: reason,
+            doing: doing, reason: reason,
             blockReason: state == .blocked ? text(s.blockReason) : nil,
             blockCategory: state == .blocked ? s.blockCategory ?? blockCategory(of: text(s.blockReason)) : nil,
             since: since, lastSign: s.lastSign, deadline: running ? s.deadline : nil, look: Int(look)))
