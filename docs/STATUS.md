@@ -63,6 +63,12 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
 - Alarm erkennbar in Karte, „Für dich“, „Jetzt“ und Karten-Chat.
 - Geprüft: `SecurityAlarmUITests` auf einem iPhone-Simulator (iOS 27.3), hell und dunkel, gegen ein Wegwerf-Backend: bestanden. Die Nutzlasten aus `PushMessage.payload()` kommen per `simctl push` an; iOS zeigt beim Alarm „DRINGLICH“ (zeitkritisch), bei der normalen Rückfrage nicht (dafür `TEST_RUNNER_TODO_UITEST_PUSH_DIR`, signierter Simulator-Build). In CI prüft der Test nur die Ankunft. Kontrast des Kennzeichens im dunklen Karten-Chat 5,50 : 1. Zustellung über APNs und das Durchbrechen eines Fokus sind nicht auf einem Gerät geprüft.
+## 25.12.2026 – Agenten-Büro: drei Kleinigkeiten (`C8F91EFD`, f-24638f9f)
+
+- „Grund“ bei „wartet“ nur noch, wenn er mehr sagt als „Gerade“ (`Office.swift`).
+- Räume in gleich breiten Spalten über das ganze Fenster; Angaben gegenüber der angeklickten Figur (`OfficeView.swift`).
+- „Kein Zugriff“ sagt, wer das ändern kann. Der Server antwortet auf `GET /v1/seats` derzeit nie mit 403 (gesperrtes Konto: 401).
+- Tests: `OfficeTests`, `AgentOfficeMacTests` (Breite, verdeckte Figur, Hinweistext); Bilder aus dem Workflow `Office`.
 
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
