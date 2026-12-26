@@ -69,6 +69,7 @@ final class PushSpeedUITests: XCTestCase {
         let timing = NSTemporaryDirectory() + "timing-\(UUID().uuidString).txt"
         let payload = try questionPayload()
         let slow: [String: Any] = ["all": ["delay": delay]]
+        let name = "tap-\(scenario)-\(delay)s"
         switch scenario {
         case .openAfterBanner, .openUnknown:
             var extra = ["TODO_DEBUG_DELIVER_DELAY": "14"]
@@ -76,7 +77,7 @@ final class PushSpeedUITests: XCTestCase {
             let app = launch(payload, timing: timing, extra: extra)
             Thread.sleep(forTimeInterval: 9)  // signed in, first sync and fetching ahead are through
             try control(slow)
-            return read(timing, app: app)
+            return read(timing, app: app, name: name)
         case .background:
             let app = launch(payload, timing: timing, extra: ["TODO_DEBUG_DELIVER_DELAY": "20"])
             let launched = Date()
@@ -85,7 +86,7 @@ final class PushSpeedUITests: XCTestCase {
             XCUIDevice.shared.press(.home)
             Thread.sleep(forTimeInterval: max(0, 19 - Date().timeIntervalSince(launched)))
             app.activate()
-            return read(timing, app: app)
+            return read(timing, app: app, name: name)
         case .quitKnown, .quitUnknown:
             if scenario == .quitKnown {
                 let first = launch(payload, timing: timing, extra: ["TODO_DEBUG_DELIVER_DELAY": "4", "TODO_DEBUG_DELIVER_ONLY": "willPresent"])
@@ -95,7 +96,7 @@ final class PushSpeedUITests: XCTestCase {
             try control(slow)
             var extra = ["TODO_DEBUG_DELIVER_DELAY": "0"]
             if scenario == .quitKnown { extra["TODO_DEBUG_KEEP_CACHE"] = "1" }
-            return read(timing, app: launch(payload, timing: timing, extra: extra))
+            return read(timing, app: launch(payload, timing: timing, extra: extra), name: name)
         }
     }
 
@@ -113,11 +114,16 @@ final class PushSpeedUITests: XCTestCase {
     }
 
     /// The time the app wrote, or nil if the question did not come on screen within a minute. A picture shows what stood.
-    private func read(_ file: String, app: XCUIApplication) -> Double? {
+    private func read(_ file: String, app: XCUIApplication, name: String) -> Double? {
         defer { app.terminate() }
         let start = Date()
         while Date().timeIntervalSince(start) < 60 {
             if let text = try? String(contentsOfFile: file, encoding: .utf8), let value = Double(text.split(separator: "\n").first ?? "") {
+                // What the person sees a second later, for the card.
+                if let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"], !out.isEmpty {
+                    Thread.sleep(forTimeInterval: 1)
+                    try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: out + "/\(name).png"))
+                }
                 return value
             }
             Thread.sleep(forTimeInterval: 0.2)
