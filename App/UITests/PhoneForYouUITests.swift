@@ -174,10 +174,18 @@ final class PhoneForYouUITests: XCTestCase {
         }
         let day = "2026-12-24T08:00:00Z"
         try await state("loading", "forMe.loading", ["feed": ["delay": 20], "for-me": ["delay": 20]])
+        // The placeholder goes away once the answers are there.
+        XCTAssertTrue(app.descendants(matching: .any)["forMe.loading"].firstMatch.waitForNonExistence(timeout: 60), "loading ends")
+        shoot("app-state-loading-after")
         try await state("failed", "forMe.retry", ["feed": ["status": 500], "for-me": ["status": 500]])
         // The web app says one thing, the reason in plain words, with the button next to it.
         XCTAssertTrue(app.staticTexts["Etwas ist schiefgelaufen. Bitte versuche es erneut."].exists, "the reason the web app gives")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "no alert on top of the card")
+        // "Try again" with a working server: the card goes away and the page is back.
+        try await rules([:])
+        app.buttons["forMe.retry"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["forMe.retry"].firstMatch.waitForNonExistence(timeout: 30), "the error card goes away")
+        shoot("app-state-failed-after")
         try await state("empty", "forMe.empty", [
             "feed": ["body": ["generatedAt": day, "mode": "all", "needsYou": [Any](), "needsYouTotal": 0, "posts": [Any]()]],
             "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],
