@@ -100,7 +100,7 @@ jobs:
           args=()
           if [[ "$CLASSES" != all ]]; then for c in $CLASSES; do args+=("-only-testing:Todo-macOS-Tests/$c"); done; fi
           TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots" xcodebuild test -project Todo.xcodeproj -scheme Todo-macOS \
-            -destination 'platform=macOS' -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO ${args[@]+"${args[@]}"}
+            -destination 'platform=macOS' -testLanguage de -testRegion DE -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO ${args[@]+"${args[@]}"}
       - uses: actions/upload-artifact@v4
         if: always() && needs.level.outputs.mac != ''
         with:

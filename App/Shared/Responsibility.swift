@@ -93,6 +93,23 @@ struct ResponsibilityLine: View {
     var runner = false
     let onChanged: () async -> Void
     @State private var busy = false
+    @Environment(\.pwaLook) private var pwa
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var handoverColor: Color {
+#if os(iOS)
+        if pwa { return PWA.handover }
+#endif
+        return Color.brandText
+    }
+
+    /// iPhone page only: moves the line up so that the visible gaps above and below it are equal (card 8D1C2B07). These are
+    /// measures of the font and of the tap target around the words, checked by `test1cHandoverHasTheSameGapAboveAndBelow`.
+    private var raise: CGFloat {
+        guard pwa else { return 0 }
+        if typeSize.isAccessibilitySize { return 15 }
+        return kind == .question ? 2.3 : -1.9
+    }
 
     var body: some View {
         let directory = app.directory
@@ -114,7 +131,7 @@ struct ResponsibilityLine: View {
                         Button { handOver(person.userID) } label: { Text(verbatim: person.displayName) }
                     }
                 } label: {
-                    Text("assign.handover").fontWeight(.semibold).foregroundStyle(Color.brandText).tapTarget()
+                    Text(pwa ? "pwa.handover" : "assign.handover").fontWeight(.semibold).foregroundStyle(handoverColor).tapTarget()
                 }
                 .buttonStyle(.plain)
                 .disabled(busy)
@@ -123,6 +140,7 @@ struct ResponsibilityLine: View {
             if busy { ProgressView().controlSize(.small).tapTarget() }
         }
         .font(.footnote)
+        .padding(.top, -raise).padding(.bottom, raise)
         .task(id: projectID) { await directory.load(projectID, app) }
     }
 

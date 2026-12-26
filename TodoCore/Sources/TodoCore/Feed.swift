@@ -49,6 +49,7 @@ public struct FeedActionBody: Codable, Sendable, Equatable, Hashable {
     public var note: String?
     public var status: String?
     public var version: Int?
+    public var comment: String?
 }
 
 public struct FeedAction: Codable, Sendable, Equatable, Hashable, Identifiable {
@@ -87,6 +88,17 @@ public struct FeedNeedsYou: Codable, Sendable, Equatable, Hashable, Identifiable
     public var assigneeName: String?
 }
 
+/// A connection wanted a project (ADR 0028); the card allows or ignores it.
+public struct FeedAccessRequest: Codable, Sendable, Equatable, Identifiable {
+    public let id: UUID
+    public let connectionName: String
+    public let projectName: String
+    /// The connection is capped by this role of its owner.
+    public let role: String
+    public let count: Int
+    public let lastAt: Date
+}
+
 public struct FeedPage: Codable, Sendable, Equatable {
     public let generatedAt: Date
     public let mode: String
@@ -99,6 +111,8 @@ public struct FeedPage: Codable, Sendable, Equatable {
     public let confirmationBundles: [ConfirmationBundle]
     public let posts: [FeedPost]
     public let nextCursor: String?
+    /// Empty on older servers.
+    public private(set) var accessRequests: [FeedAccessRequest] = []
 
     public init(generatedAt: Date, mode: String, projectID: UUID?, needsYou: [FeedNeedsYou], needsYouTotal: Int,
                 confirmations: [FeedConfirmation] = [], confirmationBundles: [ConfirmationBundle] = [], posts: [FeedPost], nextCursor: String?) {
@@ -106,7 +120,7 @@ public struct FeedPage: Codable, Sendable, Equatable {
         self.needsYouTotal = needsYouTotal; self.confirmations = confirmations; self.confirmationBundles = confirmationBundles; self.posts = posts; self.nextCursor = nextCursor
     }
 
-    private enum CodingKeys: String, CodingKey { case generatedAt, mode, projectID, needsYou, needsYouTotal, confirmations, confirmationBundles, posts, nextCursor }
+    private enum CodingKeys: String, CodingKey { case generatedAt, mode, projectID, needsYou, needsYouTotal, confirmations, confirmationBundles, posts, nextCursor, accessRequests }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         generatedAt = try c.decode(Date.self, forKey: .generatedAt)
@@ -118,6 +132,7 @@ public struct FeedPage: Codable, Sendable, Equatable {
         confirmationBundles = try c.decodeIfPresent([ConfirmationBundle].self, forKey: .confirmationBundles) ?? []
         posts = try c.decode([FeedPost].self, forKey: .posts)
         nextCursor = try c.decodeIfPresent(String.self, forKey: .nextCursor)
+        accessRequests = try c.decodeIfPresent([FeedAccessRequest].self, forKey: .accessRequests) ?? []
     }
 }
 
@@ -168,6 +183,7 @@ public struct FeedState: Sendable, Equatable {
     public private(set) var confirmationBundles: [ConfirmationBundle] = []
     public private(set) var posts: [FeedPost] = []
     public private(set) var nextCursor: String?
+    public private(set) var accessRequests: [FeedAccessRequest] = []
     public private(set) var loaded = false
 
     public init() {}
@@ -175,6 +191,7 @@ public struct FeedState: Sendable, Equatable {
     public mutating func replace(with page: FeedPage) {
         needsYou = page.needsYou; needsYouTotal = page.needsYouTotal; confirmations = page.confirmations; posts = page.posts; nextCursor = page.nextCursor; loaded = true
         confirmationBundles = page.confirmationBundles
+        accessRequests = page.accessRequests
         dropDecidedBundleItems()
     }
 
@@ -188,6 +205,10 @@ public struct FeedState: Sendable, Equatable {
     public mutating func remove(needsYouID id: String) {
         needsYou.removeAll { $0.id == id }
         needsYouTotal = max(0, needsYouTotal - 1)
+    }
+
+    public mutating func remove(accessRequestID id: UUID) {
+        accessRequests.removeAll { $0.id == id }
     }
 
     /// Drops a decided confirmation immediately.
@@ -295,11 +316,19 @@ extension APIClient {
             switch action.inputField {
             case "answer": guard !text.isEmpty else { throw APIError.invalidInput(reason: "answer_required") }; body.answer = text
             case "note": body.note = text.isEmpty ? nil : text
+            case "comment": guard !text.isEmpty else { throw APIError.invalidInput(reason: "comment_required") }; body.comment = text
             default: break
             }
         }
         let path = action.path.hasPrefix("/") ? String(action.path.dropFirst()) : action.path
         let _: EmptyReply = try await send(action.method, path, body: body)
+    }
+}
+
+extension APIClient {
+    /// Allows (adds the project to the connection) or ignores an access request.
+    public func decideAccessRequest(_ id: UUID, allow: Bool) async throws {
+        let _: EmptyReply = try await send("POST", "v1/connection-access-requests/\(id.uuidString.lowercased())/\(allow ? "allow" : "ignore")", body: FeedActionBody())
     }
 }
 

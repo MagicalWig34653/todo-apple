@@ -72,8 +72,14 @@ extension AppModel {
     /// The numbers to put on screen.
     func shown(_ summary: CommandSummary) -> CommandSummary {
         var result = summary
-        if let cap = countCaps[.question], cap.until > Date() { result.openQuestions = min(result.openQuestions, cap.limit) }
-        if let cap = countCaps[.review], cap.until > Date() { result.pendingReviews = min(result.pendingReviews, cap.limit) }
+        if let cap = countCaps[.question], cap.until > Date() {
+            result.openQuestions = min(result.openQuestions, cap.limit)
+            result.concerningQuestions = result.concerningQuestions.map { min($0, cap.limit) }
+        }
+        if let cap = countCaps[.review], cap.until > Date() {
+            result.pendingReviews = min(result.pendingReviews, cap.limit)
+            result.concerningReviews = result.concerningReviews.map { min($0, cap.limit) }
+        }
         return result
     }
 

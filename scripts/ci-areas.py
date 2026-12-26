@@ -19,6 +19,8 @@ def seeded(names, seed, **options):
 
 DECIDE = {"TEST_RUNNER_TODO_UITEST_DECIDE": "1", "TODO_UITEST_CONFIRMATIONS": "1"}
 DEMO = "FEED STATE BOARD W3 CHAT"
+# The iPhone For-you page adds own entries for "Nur an mich".
+FOR_YOU = DEMO + " MINE"
 ASSIGN = {"script": "scripts/ui-tests-assignments.sh", "only_env": "TODO_ASSIGN_ONLY"}
 
 
@@ -28,9 +30,9 @@ def own_seed(name, seed_test):
 
 GROUPS = [
     {"group": "pairs", "web": "1",
-     "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", DEMO)]},
+     "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", FOR_YOU)]},
     {"group": "for-you", "runs": [
-        seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", DEMO),
+        seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
         seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
