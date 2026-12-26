@@ -32,6 +32,7 @@ final class BarReadabilityUITests: XCTestCase {
         do {
             try await helper("/size/accessibility-extra-extra-extra-large")
             try await attach("53-tasks-largest-top")
+            try assertNothingShinesThroughTheBars()
             for _ in 0..<12 { app.swipeUp() }
             try await attach("54-tasks-largest-end")
         } catch {
@@ -69,6 +70,27 @@ final class BarReadabilityUITests: XCTestCase {
         }
         try await helper("/size/large")
         try await helper("/appearance/light")
+    }
+
+    /// Under the bars only their ground may be seen: two bands where the list runs on behind them have one single colour,
+    /// below the tab bar (beside the home indicator) and just above the accessory with the talk key.
+    private func assertNothingShinesThroughTheBars() throws {
+        let talk = app.buttons["phone.entry"]
+        XCTAssertTrue(talk.waitForExistence(timeout: 10), "talk key")
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        let screen = app.frame.size
+        let scale = CGFloat(image.width) / screen.width
+        for (name, band) in [("below the tab bar", CGRect(x: 24, y: screen.height - 16, width: 100, height: 14)),
+                             ("above the talk key", CGRect(x: 24, y: talk.frame.minY - 9, width: 180, height: 5))] {
+            let pixels = CGRect(x: band.minX * scale, y: band.minY * scale, width: band.width * scale, height: band.height * scale).integral
+            let part = try XCTUnwrap(image.cropping(to: pixels))
+            var bytes = [UInt8](repeating: 0, count: part.width * part.height)
+            let context = try XCTUnwrap(CGContext(data: &bytes, width: part.width, height: part.height, bitsPerComponent: 8, bytesPerRow: part.width,
+                                                  space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            context.draw(part, in: CGRect(x: 0, y: 0, width: part.width, height: part.height))
+            let spread = Int(bytes.max() ?? 0) - Int(bytes.min() ?? 0)
+            XCTAssertLessThanOrEqual(spread, 6, "page content shines through \(name)")
+        }
     }
 
     private func attach(_ name: String) async throws {
