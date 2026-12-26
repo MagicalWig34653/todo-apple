@@ -1,5 +1,6 @@
 import CryptoKit
 import XCTest
+import notify
 
 /// Card 8D7100AF: the decision stack on the iPhone. Runs against the local backend of `scripts/ui-tests.sh` (needs a
 /// backend with `GET /v1/decision-stack`); the test seeds its own invented entries. Pictures go to `TODO_TOUR_OUT`.
