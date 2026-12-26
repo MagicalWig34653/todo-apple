@@ -21,6 +21,14 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Bekannt rot: iPhone-Gruppe `main` (`TodoUITests`, schon auf PR #192, Lauf 51776686458). Sie läuft vor dem Merge bei gemeinsamen oder unbekannten Dateien und jede Nacht.
 - Offen: iPhone-Gruppen dauern über 10 Minuten; eine kleine Änderung an einem Bereich mit Oberflächentest verfehlt das Ziel.
 
+Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #200 Doku; #199 und #200 bauen auf #198 auf):
+
+- Doku-Stufe belegt: Lauf 51922980924 grün, `test-scope (docs)`, längster Job 15 s.
+- Klein: Lauf 51922974311 wartet auf einen Mac (Job „Mac runner“).
+- Voll: Lauf 51922893347 (#198); Linux-Jobs grün, sieben Mac-Jobs warten (davor kontoweit 36).
+- Nicht zusammengeführt. Nachtlauf von Hand geht erst, wenn `nightly.yml` auf `main` liegt.
+- Nächster Schritt (ab 15:00): Läufe lesen; bei Rot nur in `UI (main)` Linos Antwort abwarten, anderes Rot beheben; nach dem Merge #200 auf `main` umhängen, #199 schließen, `gh workflow run nightly.yml`, #192 und #191 schließen.
+
 ## 25.12.2026 – iPhone-Oberflächentests nachts alle, im PR nur geänderte Bereiche (`582B1D5A`, f-539bbed2)
 
 - `ios-ui.yml`: Zeitplan 22:17 UTC + von Hand (alle Gruppen), PR „Ready for review“ (betroffene Bereiche), Meldung roter Nachtläufe als Issue. Gruppen und Aufrufe: `scripts/ci-areas.py`, `scripts/ci-ui-run.py`, `scripts/ci-nightly-report.sh`.
