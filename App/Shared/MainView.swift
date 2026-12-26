@@ -319,6 +319,8 @@ struct PhoneTabs: View {
     @Environment(AppModel.self) private var model
     @Environment(TaskMeta.self) private var meta
     @State private var tab: PhoneTab = .forYou
+    /// Counts tab changes: a decision stack seen again starts with the newest (card 8D7100AF).
+    @State private var stackVisit = 0
     @State private var paths: [PhoneTab: [SidebarItem]] = [:]
     /// Voice messages recorded with the talk key in the bar.
     @State private var talk = BrainModel()
@@ -338,6 +340,8 @@ struct PhoneTabs: View {
 
     var body: some View {
         barred
+        .environment(\.decisionStackVisit, stackVisit)
+        .onChange(of: tab) { _, _ in stackVisit += 1 }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             SyncStatusBar()
         }

@@ -16,6 +16,7 @@ struct FeedView: View {
     @State private var model = FeedModel()
     @State private var forMe = ForMeModel()
     @State private var roleAsks = RoleAskModel()
+    @State private var stack = DecisionStackModel()
     @State private var shown: FeedImage?
     @State private var openedDeploy: WaitingDeploy?
 
@@ -54,7 +55,7 @@ struct FeedView: View {
         ScrollView {
             #if os(iOS)
             if phoneLook {
-                PhoneForYouPage(model: model, forMe: forMe, roleAsks: roleAsks, deploys: deploys, openedDeploy: $openedDeploy,
+                PhoneForYouPage(model: model, forMe: forMe, roleAsks: roleAsks, stack: stack, deploys: deploys, openedDeploy: $openedDeploy,
                                 decision: { decisionCard($0) }, showImage: { shown = $0 }, openTask: openTask, reload: { await reload() })
             } else {
                 cards(proxy, deploys: deploys, today: today)
@@ -151,6 +152,7 @@ struct FeedView: View {
         if let card = model.pendingCardID(containing: id) {
             app.confirmationFocus = nil
             model.highlightedConfirmation = id
+            stack.pin("confirmation:\(card)")
             Task {
                 try? await Task.sleep(for: .milliseconds(150)) // the card is laid out after the feed state changed
                 withAnimation { proxy.scrollTo(card, anchor: .top) }
@@ -170,6 +172,7 @@ struct FeedView: View {
             return
         }
         roleAsks.highlighted = ask.id
+        stack.pin("roles")
         try? await Task.sleep(for: .milliseconds(400)) // the card is laid out, and "Für mich" above has its height
         withAnimation { proxy.scrollTo(ask.id, anchor: .center) }
     }
@@ -178,11 +181,13 @@ struct FeedView: View {
         async let roles = roleAsks.load(app, clearResults: clearResults)
         async let mine: Void = forMe.load(app)
         async let assistant: Void = app.assistant.loadRequests(app)
-        guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant, roles); return }
+        // iPhone only: the stack is what is on that page (card 8D7100AF).
+        async let decisions: Void = phoneLook ? stack.load(app, projectID: nil) : ()
+        guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant, roles, decisions); return }
         async let feed: Void = model.load(app)
         async let summary: Void = app.refreshCommandSummary()
         async let agenda: Void = app.reloadAgenda()
-        _ = await (mine, assistant, feed, summary, agenda)
+        _ = await (mine, assistant, feed, summary, agenda, decisions)
     }
 
     private func todaySection(_ tasks: [TodoTask]) -> some View {

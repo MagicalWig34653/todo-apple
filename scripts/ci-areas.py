@@ -18,7 +18,7 @@ import subprocess
 GROUPS = [
     {"group": "pairs", "only": "PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", "web": "1"},
     {"group": "for-you",
-     "only": "PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests"},
+     "only": "PhoneForYouUITests DecisionStackUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests"},
     {"group": "chat", "only": ""},
     {"group": "main", "only": "TodoUITests"},
     {"group": "speed", "only": "InstantUITests", "load": "1"},
@@ -32,6 +32,7 @@ IGNORED = r"(docs|design|App/Tests|App/Watch|TodoRunner|TodoCore/Tests)/|[^/]*\.
 # First match wins. Only files that clearly belong to one feature; everything else is shared.
 RULES = [
     (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
+    (r"App/Shared/DecisionStack", {"for-you", "pairs", "main"}),
     (r"App/Shared/(ForMe|ChatForYou)", {"for-you", "pairs", "chat", "main"}),
     (r"App/Shared/(Phone|Call|Voice|Push)", {"for-you", "main"}),
     (r"App/Shared/(OverviewFilter|CommandCenter)", {"overview", "main"}),

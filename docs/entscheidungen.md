@@ -230,3 +230,13 @@
 - Rot ist geteilt: Text `DueOverdue` `#8c0f20` / `#ff7a80` (sRGB), gefüllte Flächen und Punkte `StatusAlarm` `#a30f22` / `#d4213a`. Zeichen auf Alarmrot sind in beiden Modi weiß (`OnStatus`).
 - Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
 - Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).
+
+## Entscheidungsstapel in der iPhone-App (26.12.2026, Karte 082982D7, zu 8D7100AF)
+
+- Lino 26.12.: neueste oben; in „Für dich“ alles, im Projekt-Überblick nur dieses Projekt; er ersetzt die heutigen Listen. „Später“ stellt die Karte nur in der laufenden Ansicht hinten an; „Rückgängig“ (Taste und Schütteln) holt sie zurück.
+- Server-Vertrag `GET /v1/decision-stack` und die Regeln (8 Sekunden Haltezeit, `tapOnly`, Ja/Nein, Wischen) wie in der Web-App, keine zweite Lösung.
+- Ein Baustein `DecisionStackView(model:projectID:…)`; das Paket Projekte und Überblick (FB8F2DDA) nutzt ihn mit `projectID`.
+- Server ohne den Endpunkt (noch nicht ausgerollt): die iPhone-App zeigt die bisherigen Listen. Grund: Die App kann vor dem Server bei Lino ankommen und darf dann nicht leer sein.
+- „Neu geöffnet“ heißt in der App: nach einem Wechsel des Reiters. Details öffnen und zurück behält die Reihenfolge.
+- Schütteln läuft über das System-Rückgängig (`UndoManager`), damit gilt die iOS-Einstellung „Zum Widerrufen schütteln“.
+- Der Umschalter „Nur an mich / Ganzes Team“ entfällt mit dem Stapel (wie in der Web-App). Blockierte, fällige und zugewiesene Karten stehen darunter. iPad und Mac bleiben unverändert.
