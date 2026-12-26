@@ -8,6 +8,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Nicht dabei: #163 (Teilen-Menü: App-Gruppe fehlt im Apple-Konto, Abnahme offen), #186 (Profilbild: Simulator-Job rot, Abnahme offen).
 - Behoben aus dem Bildvergleich: Zugriffsanfrage zeigte den Schlüssel `pwa.role.manage`; Beiträge über Pläne hießen nur „Aktivität“.
 - Tempo „Für dich“ (lokal, gleicher Mac, abwechselnd ohne/mit Änderung, je 2 Läufe, Median aus 5): zurück zum Reiter 2,1–2,2 s gegen 2,1–2,2 s; Kaltstart 3,2–3,7 s gegen 3,0–3,3 s (0,3 s Verzögerung), 8,0–8,2 s gegen 4,2 s (2 s).
+- Nach der Abnahme f-ffda7c3b (26.12. nachmittags): eigene Abnahme zeigt „Zum Ansehen“, Dateiname, Größe, Zeit, „Ansehen“/„Herunterladen“; „Aufgabe in Projekt“, „Jemand anderem geben“ und „MCP“ in den Farben der Web-App; zweiter Löschschritt ohne gefüllten roten Knopf. Seitenanfang bleibt (Entscheidung offen).
 - Vorlage für die Bilder: Web-App `todo` `2ac9e797c`. Die CI (`ios-ui.yml`) baut den Server weiter aus `a1181bbd`.
 - TestFlight: Nummer 106 (105 wurde nie hochgeladen und bleibt ungenutzt).
 

@@ -87,7 +87,8 @@ final class PhoneForYouUITests: XCTestCase {
                 try await Task.sleep(for: .seconds(3))
                 app.buttons[segment].tap()
                 try await Task.sleep(for: .seconds(1))
-                for page in 1...6 {
+                // "Nur an mich" goes on to the own question, review and card.
+                for page in 1...(name == "mine" ? 22 : 6) {
                     try assertNothingOffTheSides("\(look) \(name) page \(page)")
                     shoot("app-large-\(look)-\(name)-\(page)")
                     app.swipeUp(velocity: .slow)
@@ -144,6 +145,11 @@ final class PhoneForYouUITests: XCTestCase {
                 if !missing.isEmpty { app.swipeUp(velocity: .slow) }
             }
             XCTAssertEqual(missing, [], "own entries under \"Nur an mich\"")
+            // The file of an own review is named and can be opened and saved, like in the web app.
+            let view = app.buttons["review.file.view"].firstMatch
+            for _ in 0..<10 where !view.exists { app.swipeDown(velocity: .slow) }
+            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "flyer.png")).firstMatch.exists, "file name")
+            XCTAssertTrue(view.exists && app.buttons["review.file.download"].firstMatch.exists, "view and download")
             app.terminate(); app.launch()
             XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
             try await Task.sleep(for: .seconds(3))
@@ -169,7 +175,7 @@ final class PhoneForYouUITests: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         let proxy = try XCTUnwrap(env["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
-        try await appearance("light")
+        var look = "light"
         func rules(_ rules: [String: Any]) async throws {
             var request = URLRequest(url: try XCTUnwrap(URL(string: "\(proxy)/__control")))
             request.httpMethod = "POST"
@@ -180,13 +186,18 @@ final class PhoneForYouUITests: XCTestCase {
             try await rules(set)
             app.terminate(); app.launch()
             XCTAssertTrue(app.descendants(matching: .any)[marker].firstMatch.waitForExistence(timeout: 30), name)
-            shoot("app-state-\(name)")
+            shoot("app-state-\(name)\(look == "dark" ? "-dark" : "")")
         }
         let day = "2026-12-24T08:00:00Z"
+        for current in ["light", "dark"] {
+        look = current
+        let suffix = look == "dark" ? "-dark" : ""
+        try await appearance(look)
+        try await rules([:])
         try await state("loading", "forMe.loading", ["feed": ["delay": 20], "for-me": ["delay": 20]])
         // The placeholder goes away once the answers are there.
         XCTAssertTrue(app.descendants(matching: .any)["forMe.loading"].firstMatch.waitForNonExistence(timeout: 60), "loading ends")
-        shoot("app-state-loading-after")
+        shoot("app-state-loading-after\(suffix)")
         try await state("failed", "forMe.retry", ["feed": ["status": 500], "for-me": ["status": 500]])
         // The web app says one thing, the reason in plain words, with the button next to it.
         XCTAssertTrue(app.staticTexts["Etwas ist schiefgelaufen. Bitte versuche es erneut."].exists, "the reason the web app gives")
@@ -195,13 +206,15 @@ final class PhoneForYouUITests: XCTestCase {
         try await rules([:])
         app.buttons["forMe.retry"].firstMatch.tap()
         XCTAssertTrue(app.buttons["forMe.retry"].firstMatch.waitForNonExistence(timeout: 30), "the error card goes away")
-        shoot("app-state-failed-after")
+        shoot("app-state-failed-after\(suffix)")
         try await state("empty", "forMe.empty", [
             "feed": ["body": ["generatedAt": day, "mode": "all", "needsYou": [Any](), "needsYouTotal": 0, "posts": [Any]()]],
             "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],
             "chat-unread": ["body": ["total": 0, "projects": [Any](), "forYou": [Any]()]],
         ])
+        }
         try await rules([:])
+        try await appearance("light")
     }
 
     private func assertNothingOffTheSides(_ where_: String) throws {

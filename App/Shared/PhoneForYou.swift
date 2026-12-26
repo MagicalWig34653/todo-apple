@@ -1,4 +1,5 @@
 #if os(iOS)
+import QuickLook
 import SwiftUI
 import TodoCore
 
@@ -358,7 +359,7 @@ private struct PhoneAccessCard: View {
         VStack(alignment: .leading, spacing: 8) {
             FlowLayout(spacing: 6) {
                 PWAStatus(state: .waiting, title: Text("pwa.access.kind"))
-                PWABadge(title: Text(verbatim: "MCP"))
+                PWABadge(title: Text(verbatim: "MCP"), neutral: true)
             }
             Text("pwa.access.title \(request.connectionName) \(request.projectName)").font(PWA.font(16, .semibold))
                 .fixedSize(horizontal: false, vertical: true)
@@ -446,7 +447,7 @@ private struct PhoneTalkButton: View {
 
 /// "Task in Projekt" above a question or review.
 private func context(_ task: String?, _ project: String?) -> some View {
-    Text(verbatim: [project, task].compactMap { $0 }.joined(separator: " · "))
+    Text(verbatim: task.flatMap { task in project.map { String(localized: "cc.question.in \(task) \($0)") } } ?? task ?? project ?? "")
         .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
 }
 
@@ -570,16 +571,7 @@ private struct PhoneReviewCard: View {
                 if !r.variants.isEmpty { ChoiceNeededBadge() }
                 MarkdownText(r.summary).font(PWA.font(14, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(r.attachmentIDs, id: \.self) { file in
-                Button(action: open) {
-                    RemoteImage(attachmentID: file, contentMode: .fit)
-                        .frame(maxWidth: .infinity).frame(height: 192)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text("pwa.reviewFile"))
-                .accessibilityIdentifier("review.file")
-            }
+            if !r.attachmentIDs.isEmpty { PhoneReviewFiles(taskID: r.taskID, ids: r.attachmentIDs) }
             ResponsibilityLine(kind: .review, itemID: r.id, projectID: r.projectID, assigneeID: r.reviewerID,
                                assigneeName: r.assigneeName, runner: r.agentJobID != nil, onChanged: changed)
             if app.mayDecideReview(reviewerID: r.reviewerID, projectID: r.projectID) {
@@ -594,6 +586,81 @@ private struct PhoneReviewCard: View {
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(8) } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("forMe.item.\(r.id.uuidString)")
+    }
+}
+
+/// The files a review names, like `ReviewFiles` of the web app: the picture, its name, size and time, "Ansehen" and "Herunterladen".
+private struct PhoneReviewFiles: View {
+    @Environment(AppModel.self) private var app
+    let taskID: UUID
+    let ids: [UUID]
+    @State private var files: [TaskAttachment] = []
+    @State private var model = AttachmentsModel()
+    @State private var saving: URL?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("cc.review.files.title \(ids.count)").font(PWA.font(14, .semibold, relativeTo: .subheadline))
+            ForEach(ids, id: \.self) { id in
+                let file = files.first { $0.id == id }
+                VStack(alignment: .leading, spacing: 4) {
+                    if file?.isImage != false {
+                        Button { view(file) } label: {
+                            RemoteImage(attachmentID: id, contentMode: .fit).frame(maxWidth: .infinity).frame(height: 192)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("pwa.reviewFile"))
+                        .accessibilityIdentifier("review.file")
+                    }
+                    if let file {
+                        Text(verbatim: details(file)).font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+                            .padding(.horizontal, 10)
+                        FlowLayout(spacing: 8) {
+                            Button { view(file) } label: { Text("files.view") }
+                                .buttonStyle(PWAKey(height: 36, radius: 10, fontSize: 13, fill: false))
+                                .accessibilityIdentifier("review.file.view")
+                            Button { download(file) } label: { Text("attachments.download") }
+                                .buttonStyle(.borderless).font(PWA.font(13, .semibold, relativeTo: .subheadline)).foregroundStyle(PWA.text)
+                                .frame(minHeight: 40).padding(.horizontal, 8)
+                                .accessibilityIdentifier("review.file.download")
+                        }
+                        .padding(.horizontal, 10).padding(.bottom, 4)
+                        .disabled(model.openingID != nil)
+                    }
+                }
+                .background(PWA.raised, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            if let key = model.errorKey { Text(LocalizedStringKey(key)).font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.bad) }
+        }
+        .task(id: ids) {
+            guard let client = app.client else { return }
+            files = (try? await client.attachments(taskID: taskID)) ?? files
+        }
+        .quickLookPreview($model.previewURL)
+        .fullScreenCover(item: $model.picture) { ImageViewer(picture: $0) }
+        .fileMover(isPresented: Binding(get: { saving != nil }, set: { if !$0 { saving = nil } }), file: saving) { _ in saving = nil }
+    }
+
+    private func details(_ file: TaskAttachment) -> String {
+        var parts = [file.filename, Int64(file.size).formatted(.byteCount(style: .file))]
+        if let created = file.createdAt {
+            parts.append(String(localized: "attachments.uploadedAt \(created.formatted(date: .numeric, time: .shortened))"))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    private func view(_ file: TaskAttachment?) {
+        guard let file else { return }
+        Task { await model.open(file, app) }
+    }
+
+    private func download(_ file: TaskAttachment) {
+        guard let client = app.client else { return }
+        Task {
+            do { saving = try await client.downloadAttachmentFile(file, into: FileManager.default.temporaryDirectory.appending(path: "attachment-preview")) }
+            catch { model.errorKey = "attachment.error.failed" }
+        }
     }
 }
 
