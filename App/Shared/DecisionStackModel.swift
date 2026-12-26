@@ -72,6 +72,11 @@ final class DecisionStackModel {
         }
     }
 
+    #if DEBUG
+    /// Previews have no server.
+    func preview(_ page: DecisionStackPage) { apply(page) }
+    #endif
+
     private func apply(_ page: DecisionStackPage) {
         if items != page.items { items = page.items }
         total = page.total

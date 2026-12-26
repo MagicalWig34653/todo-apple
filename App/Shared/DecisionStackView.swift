@@ -579,4 +579,36 @@ private struct ShakeUndo: UIViewRepresentable {
         }
     }
 }
+
+#if DEBUG
+/// Invented data only.
+private struct DecisionStackPreview: View {
+    @State private var model = DecisionStackModel()
+    private static let page = """
+    {"total": 2, "items": [
+      {"id": "question:1", "kind": "question", "projectID": "00000000-0000-0000-0000-000000000001", "projectName": "Gartenfest",
+       "taskID": "00000000-0000-0000-0000-000000000002", "taskTitle": "Einladung drucken", "title": "Welche Farbe bekommt die Einladung?",
+       "options": ["Gelb", "Grau"], "recommendation": "Gelb", "blocking": true, "waitingAgents": 1, "actor": {"type": "Integration", "id": "00000000-0000-0000-0000-000000000003", "name": "Claude"}},
+      {"id": "question:2", "kind": "question", "projectID": "00000000-0000-0000-0000-000000000001", "projectName": "Gartenfest",
+       "taskID": "00000000-0000-0000-0000-000000000002", "taskTitle": "Einladung drucken", "title": "Laden wir die Nachbarn ein?",
+       "options": ["Ja", "Nein"], "tapOnly": false, "actor": {"type": "Integration", "id": "00000000-0000-0000-0000-000000000003", "name": "Claude"}}
+    ]}
+    """
+
+    var body: some View {
+        ScrollView {
+            DecisionStackView(model: model, openTask: { _, _, _ in }).padding(16)
+        }
+        .background(PWA.sunken)
+        .environment(AppModel())
+        .task {
+            if let page = try? JSONDecoder().decode(DecisionStackPage.self, from: Data(Self.page.utf8)) { model.preview(page) }
+        }
+    }
+}
+
+#Preview("Decision stack light") { DecisionStackPreview().preferredColorScheme(.light) }
+#Preview("Decision stack dark") { DecisionStackPreview().preferredColorScheme(.dark) }
+#Preview("Decision stack accessibility5") { DecisionStackPreview().dynamicTypeSize(.accessibility5) }
+#endif
 #endif

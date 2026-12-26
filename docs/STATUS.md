@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – Entscheidungsstapel am iPhone (`082982D7`, f-985da7bb)
+
+- Gebaut auf `brain/iphone-decision-stack-8d7100af`: Baustein `DecisionStackView` (alles oder ein Projekt) mit `DecisionStackModel`; in „Für dich“ ersetzt er die alten Listen.
+- Server: `GET /v1/decision-stack` aus dem Web-Stand. Ohne diesen Endpunkt zeigt die App weiter die alten Listen.
+- Regeln: neueste oben; „Später“ nur in der laufenden Ansicht; Rückgängig per Taste und Schütteln; Senden nach 8 s.
+- iPad und Mac unverändert. Entscheidungen: `docs/entscheidungen.md`.
+
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
 - Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.
