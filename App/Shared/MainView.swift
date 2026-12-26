@@ -403,21 +403,27 @@ struct PhoneTabs: View {
     @available(iOS 18, macOS 15, *)
     private func spokenTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some TabContent<PhoneTab> {
         // The search tab stands apart at the end of the bar (from iOS 26 as its own round key).
-        Tab(title, image: symbol, value: t, role: t == .search ? .search : nil) { grounded(screen(t)) }
+        Tab(title, image: symbol, value: t, role: t == .search ? .search : nil) { grounded(screen(t), t) }
             .badge(badge(t))
             .accessibilityValue(Text(verbatim: spoken(t) ?? ""), isEnabled: spoken(t) != nil)
     }
 
     private func itemTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some View {
-        grounded(screen(t)).tabItem { Label(title, image: symbol) }.tag(t).badge(badge(t))
+        grounded(screen(t), t).tabItem { Label(title, image: symbol) }.tag(t).badge(badge(t))
     }
 
     /// Solid ground behind the tab bar, the day meter and the talk key: their glass lets page text shine through, and the
     /// scroll edge effects only dim it (card 17A4E197). The inset keeps a gap above the meter, its fill reaches down to the
     /// screen edge.
-    private func grounded(_ page: some View) -> some View {
-        page.safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: Space.s).background(Color.canvas)
+    private func grounded(_ page: some View, _ t: PhoneTab) -> some View {
+        #if os(iOS)
+        // "Für dich" on the iPhone stands on the web app's device surface instead of the canvas (card 59C7CAC4).
+        let ground = t == .forYou && phoneLook ? PWA.deviceBottom : Color.canvas
+        #else
+        let ground = Color.canvas
+        #endif
+        return page.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: Space.s).background(ground)
         }
         .scrollEdgeEffectHiddenIfAvailable()
     }

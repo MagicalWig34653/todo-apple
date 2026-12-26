@@ -26,6 +26,14 @@ final class BarReadabilityUITests: XCTestCase {
         app.launch()
     }
 
+    /// "Für dich" stands on its own ground (the web app's device surface); the bars need the same solid ground there.
+    func testForYouDoesNotShineThroughTheBars() async throws {
+        try await launch()
+        XCTAssertTrue(app.tabBars.buttons["Aufgaben"].waitForExistence(timeout: 30), "tab bar")
+        try await attach("55-foryou-top")
+        try assertNothingShinesThroughTheBars()
+    }
+
     func testTasksAtTheLargestTextStayAboveTheTalkKey() async throws {
         try await launch()
         app.tabBars.buttons["Aufgaben"].tap()
