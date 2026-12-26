@@ -7,6 +7,30 @@ import TodoCore
 /// With `TODO_TOUR_OUT=<dir>` the pictures are written there; they are attached either way.
 @MainActor
 final class AssistantRouteMacTests: XCTestCase {
+    func testTheNoRightTextSpeaksToTheReader() {
+        let block = AssistantAPIBlock.noAccountRight
+        XCTAssertNotEqual(String(localized: block.explanation(isAdmin: true)), String(localized: block.explanation(isAdmin: false)))
+    }
+
+    /// The server answers late (here: never). The question sent in between takes the tapped way, not the old one.
+    func testAQuestionSentBeforeTheChoiceIsStoredTakesTheTappedWay() async {
+        let config = URLSessionConfiguration.ephemeral
+        config.protocolClasses = [SilentAppProtocol.self]
+        let app = AppModel(session: URLSession(configuration: config), tokenStoreForServer: { _ in InMemoryTokenStore() })
+        app.serverURL = "https://slow.invalid"
+        app.assistant.status = AssistantStatus(available: true, paired: true, route: .runner)
+        let arrived = expectation(description: "the choice is on the way")
+        arrived.assertForOverFulfill = false
+        SilentAppProtocol.started = { arrived.fulfill() }
+        defer { SilentAppProtocol.started = nil }
+        let storing = Task { await app.assistant.choose(.api, app) }
+        await fulfillment(of: [arrived], timeout: 5)
+        app.assistant.send("Schaffen wir Freitag?", context: app.assistantViewContext, app)
+        for _ in 0..<100 where app.assistant.outgoing == nil { try? await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(app.assistant.outgoing?.ask.route, .api)
+        storing.cancel()
+    }
+
     func testPictures() async throws {
         for dark in [false, true] {
             for (state, check) in [

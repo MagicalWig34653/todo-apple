@@ -149,7 +149,7 @@ struct AssistantRouteMenu: View {
     }
 }
 
-private extension AssistantAPIBlock {
+extension AssistantAPIBlock {
     var title: String.LocalizationValue {
         switch self {
         case .noAccountRight: "assistant.api.noRight.title"
@@ -160,9 +160,10 @@ private extension AssistantAPIBlock {
         }
     }
 
-    var explanation: String.LocalizationValue {
+    /// Only administrators release accounts, so the text speaks to the one reading it (as the web app does).
+    func explanation(isAdmin: Bool) -> String.LocalizationValue {
         switch self {
-        case .noAccountRight: "assistant.api.noRight.body"
+        case .noAccountRight: isAdmin ? "assistant.api.noRight.bodyAdmin" : "assistant.api.noRight.body"
         case .noKey: "assistant.api.noKey.body"
         case .limitReached: "assistant.api.limit.title"
         case .projectNotReleased: "assistant.api.project.body"
@@ -180,7 +181,7 @@ struct AssistantBlockBox: View {
     private var isAdmin: Bool { app.user?.isAdmin == true }
 
     private var explanation: String {
-        guard block == .limitReached else { return String(localized: block.explanation) }
+        guard block == .limitReached else { return String(localized: block.explanation(isAdmin: isAdmin)) }
         let day = AssistantBudget.resetDay(after: Date())
         return isAdmin ? String(localized: "assistant.api.limit.until.admin \(day)") : String(localized: "assistant.api.limit.until \(day)")
     }
@@ -272,7 +273,7 @@ struct AssistantSampleScreen: View {
         if state == "failed" { messages.append(message(.user, "Schaffen wir Freitag?", .api, state: .failed, error: "api_unavailable")) }
         let blocked = state == "blocked"
         model.assistant.status = AssistantStatus(available: true, runner: blocked ? "online" : "offline", paired: true,
-                                                 route: blocked ? .api : .runner, apiBlock: blocked ? .projectNotReleased : nil)
+                                                 route: ["blocked", "writing", "failed"].contains(state) ? .api : .runner, apiBlock: blocked ? .projectNotReleased : nil)
         model.assistant.status?.budget = AssistantBudget(spentUSD: 12, limitUSD: 200)
         if state == "limit" { model.assistant.status?.route = .api; model.assistant.status?.apiBlock = .limitReached }
         model.assistant.messages = ["limit", "empty"].contains(state) ? [] : messages
