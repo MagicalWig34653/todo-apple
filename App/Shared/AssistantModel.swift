@@ -112,6 +112,7 @@ final class AssistantModel {
             var new = try await client.assistantStatus(projectID: contextProjectID(app))
             // No runner answers: say whether one is paired but unfit. Without the list the plain text stays.
             if new.available && !new.paired { new.gap = RunnerGap(devices: (try? await client.agentDevices()) ?? []) }
+            if let pendingRoute { new.route = pendingRoute }
             if new != status { status = new }
             statusFailed = false
         } catch is CancellationError {
@@ -129,20 +130,28 @@ final class AssistantModel {
     // MARK: Who answers (card 152C59C9)
 
     var routeFailed = false
+    /// The way being stored; a status read in between must not bring the old one back.
+    private var pendingRoute: AssistantRoute?
 
-    /// Saved on the server first: the picker never shows a choice that is not stored.
+    /// Shown and used from the tap on; taken back when the server does not store it.
     @discardableResult
     func choose(_ route: AssistantRoute, _ app: AppModel) async -> Bool {
         guard let client = app.client else { return false }
         routeFailed = false
+        let previous = status?.route
+        status?.route = route
+        pendingRoute = route
+        defer { pendingRoute = nil }
         do {
             try await client.setAssistantRoute(route)
-            status?.route = route
+            pendingRoute = nil
             await loadStatus(app)
             return true
         } catch is CancellationError {
+            status?.route = previous
             return false
         } catch {
+            status?.route = previous
             routeFailed = true
             return false
         }
