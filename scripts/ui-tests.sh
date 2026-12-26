@@ -30,6 +30,7 @@
 #   TODO_UITEST_RUNNER_BIN  todo-runner binary; starts scripts/assistant-runner-control.py (port TODO_UITEST_RUNNER_PORT,
 #                      default 28097) for AssistantUITests, with the stand-in scripts/assistant-fake-claude.py as claude
 #                      (TODO_UITEST_CLAUDE replaces it; TODO_UITEST_REAL_CLAUDE=1 tells the test the real CLI answers)
+#   TODO_UITEST_TASK_DETAIL=1  also seed the cards of PhoneTaskDetailUITests (scripts/seed-task-detail.py)
 #   TODO_UITEST_PHONE=1  the backend talks to scripts/telefon-openai-standin.py instead of OpenAI (port TODO_UITEST_AI_PORT, default
 #                      28098), for IncomingCallUITests' answered-call conversation
 #   TODO_UITEST_POST_CMD  shell command run after xcodebuild against the same backend (env TODO_UITEST_SERVER/TOKEN); its exit code is reported, not returned
@@ -104,6 +105,12 @@ else token="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))
 if [[ "${TODO_UITEST_LOAD:-0}" == "1" ]]; then
   python3 -I scripts/seed-load.py "$base" "$token" >"$scratch/load.log" 2>&1 || { tail -20 "$scratch/load.log" >&2; die "load seed failed"; }
   export TEST_RUNNER_TODO_SEED_BIG="${TODO_SEED_BIG:-0}" TEST_RUNNER_TODO_UITEST_LOAD=1 TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}" TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}"
+fi
+
+# The invented cards of PhoneTaskDetailUITests (card 5A6D2F68).
+if [[ "${TODO_UITEST_TASK_DETAIL:-0}" == "1" ]]; then
+  cards="$(python3 -I scripts/seed-task-detail.py "$base" "$token")" || die "task detail seed failed"
+  export TEST_RUNNER_TODO_UITEST_CARDS="$cards" TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}"
 fi
 
 sim="${TODO_UITEST_DEVICE:-}"

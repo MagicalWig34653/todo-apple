@@ -53,6 +53,15 @@ final class DisclosureStateUITests: XCTestCase {
         let finished = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
         XCTAssertTrue(finished.waitForExistence(timeout: 10), "finished task listed")
         finished.tap()
+        // iPhone like the web app: the activity is the tab "Verlauf" of the card (card 5A6D2F68), the tab says whether it is chosen.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            let history = app.buttons["Verlauf"]
+            for _ in 0..<12 where !(history.exists && history.isHittable) { app.swipeUp(velocity: .slow) }
+            XCTAssertFalse(history.isSelected)
+            history.tap()
+            XCTAssertTrue(history.isSelected, "Verlauf")
+            return
+        }
         let activity = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Aktivität'")).firstMatch
         for _ in 0..<12 where !(activity.exists && activity.isHittable && activity.frame.maxY < app.frame.height * 0.7) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(activity.exists, "Aktivität")

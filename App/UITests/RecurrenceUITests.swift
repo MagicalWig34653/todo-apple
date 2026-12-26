@@ -93,6 +93,12 @@ final class RecurrenceUITests: XCTestCase {
         }
         row.tap()
         if !app.buttons["Fertig"].waitForExistence(timeout: 3) { row.tap() }
+        // iPhone like the web app: repeat waits behind "Weitere Felder" (card 5A6D2F68).
+        let more = app.buttons["card.moreFields"]
+        if UIDevice.current.userInterfaceIdiom == .phone, more.waitForExistence(timeout: 15) {
+            for _ in 0..<8 where !more.isHittable { app.swipeUp(velocity: .slow) }
+            more.tap()
+        }
         XCTAssertTrue(element("task.repeat.menu").waitForExistence(timeout: 15), "detail with the repeat row")
     }
 

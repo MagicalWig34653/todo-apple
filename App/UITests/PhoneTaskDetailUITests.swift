@@ -1,0 +1,118 @@
+import XCTest
+
+/// Card 5A6D2F68: on the iPhone a task looks and reads like the card of the web app's phone view.
+/// Runs through `scripts/ui-tests.sh` with `TODO_UITEST_TASK_DETAIL=1` (cards of `scripts/seed-task-detail.py`).
+/// Pictures go to `TODO_TOUR_OUT`.
+@MainActor
+final class PhoneTaskDetailUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var cards: [String: String] = [:]
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "iPhone only")
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"], let json = env["TODO_UITEST_CARDS"] else {
+            throw XCTSkip("needs TODO_UITEST_TASK_DETAIL=1 (scripts/ui-tests.sh)")
+        }
+        cards = try JSONDecoder().decode([String: String].self, from: Data(json.utf8))
+        app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+    }
+
+    private var title: XCUIElement { app.descendants(matching: .any)["task.title"].firstMatch }
+
+    /// Opens a card by tapping it, the way a person does.
+    private func open(_ name: String) {
+        app.launch()
+        let search = app.tabBars.buttons["Suche"]
+        XCTAssertTrue(search.waitForExistence(timeout: 30), "signed in")
+        search.tap()
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        field.tap()
+        field.typeText(name)
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "search result")
+        row.tap()
+        XCTAssertTrue(title.waitForExistence(timeout: 20), "the card")
+    }
+
+    private func shoot(_ name: String) {
+        guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"], !out.isEmpty else { return }
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: out).appendingPathComponent("\(name).png"))
+    }
+
+    private func pages(_ name: String, _ count: Int) async throws {
+        for page in 1...count {
+            shoot("\(name)-\(page)")
+            app.swipeUp(velocity: .slow)
+            try await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    private func appearance(_ look: String) async throws {
+        let helper = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_HELPER"], "run through scripts/ui-tests.sh")
+        let (_, response) = try await URLSession.shared.data(from: try XCTUnwrap(URL(string: "\(helper)/appearance/\(look)")))
+        XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
+    }
+
+    func testTappingATaskShowsTheCardOfTheWebApp() async throws {
+        try await appearance("light")
+        open("Einladungen")
+        try await Task.sleep(for: .seconds(3))
+        XCTAssertTrue(app.buttons["task.id"].exists, "card id under the title")
+        XCTAssertTrue(app.buttons["A5"].exists, "the waiting question is answered right there")
+        XCTAssertTrue(app.buttons["card.moreFields"].exists, "further fields wait behind one key")
+        XCTAssertFalse(app.descendants(matching: .any)["task.repeat.menu"].exists, "repeat only behind \"Weitere Felder\"")
+        try await pages("app-light-rich", 5)
+        for _ in 0..<8 where !app.buttons["card.moreFields"].isHittable { app.swipeDown() }
+        app.buttons["card.moreFields"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["task.repeat.menu"].waitForExistence(timeout: 10))
+        try await pages("app-light-rich-more", 3)
+        let history = app.buttons["Verlauf"]
+        for _ in 0..<8 where !history.isHittable { app.swipeDown() }
+        history.tap()
+        XCTAssertTrue(history.isSelected)
+        try await pages("app-light-rich-history", 2)
+    }
+
+    func testDarkAndLargestText() async throws {
+        try await appearance("dark")
+        open("Einladungen")
+        try await Task.sleep(for: .seconds(3))
+        try await pages("app-dark-rich", 5)
+        app.terminate()
+        open("Getränke")
+        try await Task.sleep(for: .seconds(3))
+        try await pages("app-dark-review", 3)
+        app.terminate()
+        try await appearance("light")
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        open("Einladungen")
+        try await Task.sleep(for: .seconds(3))
+        let width = app.windows.firstMatch.frame.width
+        for page in 1...5 {
+            for button in app.buttons.allElementsBoundByIndex where button.exists && button.isHittable {
+                XCTAssertLessThanOrEqual(button.frame.maxX, width + 1, "\(button.label) off the screen")
+            }
+            shoot("app-large-rich-\(page)")
+            app.swipeUp(velocity: .slow)
+            try await Task.sleep(for: .seconds(1))
+        }
+    }
+
+    func testBareAndReviewCardInLight() async throws {
+        try await appearance("light")
+        open("Zelt")
+        try await Task.sleep(for: .seconds(2))
+        XCTAssertFalse(app.buttons["Freigeben"].exists)
+        shoot("app-light-bare-1")
+        app.terminate()
+        open("Getränke")
+        try await Task.sleep(for: .seconds(3))
+        try await pages("app-light-review", 3)
+    }
+}
