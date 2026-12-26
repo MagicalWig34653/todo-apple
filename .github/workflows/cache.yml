@@ -1,0 +1,42 @@
+name: Backend cache
+
+# Pull requests can only read caches saved on main, and the test jobs do not run there.
+on:
+  push:
+    branches: [main]
+    paths: ['App/**', 'TodoCore/**', 'project.yml', '.github/workflows/cache.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-cache
+  cancel-in-progress: true
+
+env:
+  DEVELOPER_DIR: /Applications/Xcode_27.3.app
+
+jobs:
+  cache:
+    name: Build the backend for the pull request cache
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MagicalWig34653/todo
+          path: backend
+      - uses: actions/cache/restore@v4
+        id: backend-cached
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
+          lookup-only: true
+      - name: Build the backend for the pull request cache
+        if: steps.backend-cached.outputs.cache-hit != 'true'
+        run: swift build --package-path backend --product App
+      - uses: actions/cache/save@v4
+        if: steps.backend-cached.outputs.cache-hit != 'true'
+        with:
+          path: backend/.build
+          key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}

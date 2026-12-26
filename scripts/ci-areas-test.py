@@ -12,16 +12,45 @@ assert areas.affected(["docs/STATUS.md", "App/Tests/ForMeTests.swift", "README.m
 assert areas.affected(["App/Shared/ChatMessageContent.swift"]) == {"chat", "main"}
 assert areas.affected(["App/Shared/OverviewFilterBar.swift"]) == {"overview", "main"}
 assert areas.affected(["App/Shared/ForMeSection.swift"]) == {"for-you", "pairs", "chat", "main"}
-assert areas.affected(["App/Shared/BrainView.swift"]) == {"main"}
+assert areas.affected(["App/Shared/ChatForYouSection.swift"]) == {"for-you", "pairs", "chat", "main"}
+assert areas.affected(["App/Shared/BrainView.swift"]) == {"system", "main"}
+assert areas.affected(["App/Shared/AssistantView.swift"]) == {"assistant", "main"}
+assert areas.affected(["TodoRunner/Sources/todo-runner/Main.swift"]) == {"assistant"}
 assert areas.affected(["App/UITests/InstantUITests.swift"]) == {"speed"}
 assert areas.affected(["App/UITests/OverviewFilterUITests.swift"]) == {"overview"}
-# Anything shared or unknown runs everything.
+assert areas.affected(["App/UITests/PushDeepLinkUITests.swift"]) == {"push"}
+assert areas.affected(["App/Icon/AppIcon.png", "scripts/testflight-archive.sh"]) == set()
+# Shared or unknown files take the core areas before a merge; the nightly run covers the rest.
 for path in ["App/Shared/Theme.swift", "App/Shared/SomethingNew.swift", "TodoCore/Sources/TodoCore/Models.swift",
-             "project.yml", "scripts/ui-tests.sh", ".github/workflows/app.yml", "App/UITests/InkGaps.swift"]:
-    assert areas.affected([path]) == every, path
+             "project.yml", "scripts/ui-tests.sh", ".github/workflows/tests.yml", "App/UITests/InkGaps.swift"]:
+    assert areas.affected([path]) == areas.CORE == {"main", "overview"}, path
 
-# Groups whose test classes are not in the checkout are left out; an explicit list wins over the changed files.
-names = [g["group"] for g in areas.matrix(every, classes={"TodoUITests", "InstantUITests"})]
-assert names == ["chat", "main", "speed", "assignments", "accounts"], names
-assert [g["group"] for g in areas.matrix({"speed", "overview"}, classes={"InstantUITests"})] == ["speed"]
+# No UI test class is left out: each one is in a nightly group or listed with the reason why GitHub cannot run it.
+ui = pathlib.Path(__file__).parents[1] / "App/UITests"
+classes = {f.stem for f in ui.glob("*.swift") if "func test" in f.read_text()}
+grouped = {name for g in areas.GROUPS for run in g["runs"] for name in areas.classes_of(run)}
+missing = classes - grouped - set(areas.NOT_ON_CI)
+assert not missing, f"no CI group: {sorted(missing)}"
+assert not grouped & set(areas.NOT_ON_CI)
+assert not set(areas.NOT_ON_CI) - classes, "stale NOT_ON_CI entry"
+# Groups whose test classes are not in the checkout are left out.
+names = [g["group"] for g in areas.matrix(areas.ALL, classes={"TodoUITests", "InstantUITests"})]
+assert names == ["main", "speed"], names
+# A nightly run takes every group.
+assert [g["group"] for g in areas.matrix(areas.ALL, classes)] == [g["group"] for g in areas.GROUPS if g["group"] != "pairs"]
+
+# The overview job takes its two parts from the test class the matrix leaves out.
+workflow = pathlib.Path(__file__).parents[1].joinpath(".github/workflows/tests.yml").read_text()
+for needed in ["- part: filtering and saving\n", "- part: states\n", "scripts/ci-ui-run.py"]:
+    assert needed in workflow, needed
+# The runner: one call per test method where each one needs a fresh backend.
+spec = importlib.util.spec_from_file_location("ci_ui_run", pathlib.Path(__file__).with_name("ci-ui-run.py"))
+runner = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(runner)
+calls = runner.calls({"tests": "ChatForYouUITests", "each": True, "env": {"TODO_UITEST_SEEDS": "FORYOU"}}, ui)
+assert len(calls) == 4, calls
+assert calls[0][0] == ["scripts/ui-tests.sh", "-only-testing:Todo-iOS-UITests/ChatForYouUITests/testLight"], calls[0]
+assert calls[0][1] == {"TODO_UITEST_SEEDS": "FORYOU"}
+assert runner.calls({"script": "scripts/ui-tests-accounts.sh", "tests": "AccountSwitchUITests"}, ui)[0][0] == ["scripts/ui-tests-accounts.sh"]
+assert runner.calls({"script": "scripts/ui-tests-assignments.sh", "tests": "AssignmentUITests", "only_env": "TODO_ASSIGN_ONLY"}, ui)[0][1] == {"TODO_ASSIGN_ONLY": "AssignmentUITests"}
 print("ok")
