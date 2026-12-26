@@ -45,6 +45,17 @@ final class RoleAskTests: XCTestCase {
         XCTAssertNil(asks.first?.requestID)
     }
 
+    /// Phone mark: every part of `attentionCount` of the web app (deploys are added by the app).
+    func testWebCountIncludesEveryWaitingKind() throws {
+        let base = "\"running\":0,\"question\":0,\"review\":0,\"ready\":0,\"blocked\":0,\"done\":0,\"backlog\":0,\"openQuestions\":5,\"pendingReviews\":4,\"features\":0,\"activeAgents\":0"
+        func count(_ extra: String) throws -> Int {
+            try JSONDecoder().decode(CommandSummary.self, from: Data("{\(base)\(extra)}".utf8)).waitingForMeAsWeb
+        }
+        XCTAssertEqual(try count(""), 9, "older server")
+        XCTAssertEqual(try count(",\"concerningQuestions\":1,\"concerningReviews\":2,\"plansWaiting\":7,\"concerningPlans\":3"), 6)
+        XCTAssertEqual(try count(",\"plansWaiting\":1,\"pendingConfirmations\":2,\"pendingAccessRequests\":3,\"pendingRoleRequests\":4,\"pendingAssistantRequests\":5"), 24)
+    }
+
     /// The mark on "Für dich" counts them like the web app (`summary.pendingRoleRequests`, command-center 1.17.0).
     func testSummaryCountsOpenRoleRequests() throws {
         let base = #""running":0,"question":0,"review":0,"ready":0,"blocked":0,"done":0,"backlog":0,"openQuestions":2,"pendingReviews":1,"features":0,"activeAgents":0"#

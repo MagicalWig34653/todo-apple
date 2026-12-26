@@ -401,28 +401,34 @@ struct PhoneTabs: View {
     @available(iOS 18, macOS 15, *)
     private func spokenTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some TabContent<PhoneTab> {
         // The search tab stands apart at the end of the bar (from iOS 26 as its own round key).
-        Tab(title, image: symbol, value: t, role: t == .search ? .search : nil) { grounded(screen(t)) }
+        Tab(title, image: symbol, value: t, role: t == .search ? .search : nil) { grounded(screen(t), t) }
             .badge(badge(t))
             .accessibilityValue(Text(verbatim: spoken(t) ?? ""), isEnabled: spoken(t) != nil)
     }
 
     private func itemTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some View {
-        grounded(screen(t)).tabItem { Label(title, image: symbol) }.tag(t).badge(badge(t))
+        grounded(screen(t), t).tabItem { Label(title, image: symbol) }.tag(t).badge(badge(t))
     }
 
     /// Solid ground behind the tab bar, the day meter and the talk key: their glass lets page text shine through, and the
     /// scroll edge effects only dim it (card 17A4E197). The inset keeps a gap above the meter, its fill reaches down to the
     /// screen edge.
-    private func grounded(_ page: some View) -> some View {
-        page.safeAreaInset(edge: .bottom, spacing: 0) {
-            Color.clear.frame(height: Space.s).background(Color.canvas)
+    private func grounded(_ page: some View, _ t: PhoneTab) -> some View {
+        #if os(iOS)
+        // "Für dich" on the iPhone stands on the web app's device surface instead of the canvas (card 59C7CAC4).
+        let ground = t == .forYou && phoneLook ? PWA.deviceBottom : Color.canvas
+        #else
+        let ground = Color.canvas
+        #endif
+        return page.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: Space.s).background(ground)
         }
         .scrollEdgeEffectHiddenIfAvailable()
     }
 
     @ViewBuilder private func screen(_ t: PhoneTab) -> some View {
         switch t {
-        case .forYou: stack(t) { FeedView(showsAgentOverview: true, showsSystemStatus: true) }
+        case .forYou: stack(t, bar: !phoneLook) { FeedView(showsAgentOverview: true, showsSystemStatus: true, phoneLook: phoneLook) }
         case .tasks: stack(t) { PlanView() }
         case .projects: stack(t) { ProjectsHome() }
         case .search: stack(t) { SearchView() }
@@ -432,7 +438,8 @@ struct PhoneTabs: View {
     private func badge(_ t: PhoneTab) -> Text? {
         let number: String? = switch t {
         case .forYou: model.attentionMark.tabBadge
-        case .tasks: model.today.count + meta.overdue.count > 0 ? (model.today.count + meta.overdue.count).formatted() : nil
+        // Card 59C7CAC4: the iPhone counts like the web app, which has no number at "Aufgaben" (the day meter has it).
+        case .tasks: !phoneLook && model.today.count + meta.overdue.count > 0 ? (model.today.count + meta.overdue.count).formatted() : nil
         case .projects: model.chatUnread?.tabBadge
         case .search: nil
         }
@@ -448,7 +455,17 @@ struct PhoneTabs: View {
         }
     }
 
-    private func stack<Root: View>(_ t: PhoneTab, @ViewBuilder root: () -> Root) -> some View {
+    /// Card 59C7CAC4: only the iPhone takes the web app's look; an iPad in a narrow window keeps its own.
+    private var phoneLook: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
+    /// `bar`: the page below brings its own head with the same keys.
+    private func stack<Root: View>(_ t: PhoneTab, bar: Bool = true, @ViewBuilder root: () -> Root) -> some View {
         NavigationStack(path: pathBinding(t)) {
             root()
                 #if os(iOS)
@@ -456,7 +473,7 @@ struct PhoneTabs: View {
                 .modifier(PhoneEntryBar())
                 #endif
                 // Tab roots only: pushed screens keep their own toolbar (project actions, command-center mode).
-                .accountMenu()
+                .modifier(RootKeys(shown: bar))
                 .navigationDestination(for: SidebarItem.self) { SidebarScreen(item: $0) }
         }
     }
@@ -645,6 +662,14 @@ private struct PlanPreview: View {
 #Preview("Plan Eingang dark") { PlanPreview(.inbox).preferredColorScheme(.dark) }
 #Preview("Plan Kalender light") { PlanPreview(.today, .calendar).preferredColorScheme(.light) }
 #endif
+
+/// The keys of a tab root's navigation bar, unless the page has its own head.
+private struct RootKeys: ViewModifier {
+    let shown: Bool
+    @ViewBuilder func body(content: Content) -> some View {
+        if shown { content.accountMenu() } else { content }
+    }
+}
 
 private extension View {
     @ViewBuilder func scrollEdgeEffectHiddenIfAvailable() -> some View {
