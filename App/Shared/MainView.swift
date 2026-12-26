@@ -401,13 +401,23 @@ struct PhoneTabs: View {
     @available(iOS 18, macOS 15, *)
     private func spokenTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some TabContent<PhoneTab> {
         // The search tab stands apart at the end of the bar (from iOS 26 as its own round key).
-        Tab(title, image: symbol, value: t, role: t == .search ? .search : nil) { screen(t) }
+        Tab(title, image: symbol, value: t, role: t == .search ? .search : nil) { grounded(screen(t)) }
             .badge(badge(t))
             .accessibilityValue(Text(verbatim: spoken(t) ?? ""), isEnabled: spoken(t) != nil)
     }
 
     private func itemTab(_ t: PhoneTab, _ title: LocalizedStringKey, _ symbol: String) -> some View {
-        screen(t).tabItem { Label(title, image: symbol) }.tag(t).badge(badge(t))
+        grounded(screen(t)).tabItem { Label(title, image: symbol) }.tag(t).badge(badge(t))
+    }
+
+    /// Solid ground behind the tab bar, the day meter and the talk key: their glass lets page text shine through, and the
+    /// scroll edge effects only dim it (card 17A4E197). The inset keeps a gap above the meter, its fill reaches down to the
+    /// screen edge.
+    private func grounded(_ page: some View) -> some View {
+        page.safeAreaInset(edge: .bottom, spacing: 0) {
+            Color.clear.frame(height: Space.s).background(Color.canvas)
+        }
+        .scrollEdgeEffectHiddenIfAvailable()
     }
 
     @ViewBuilder private func screen(_ t: PhoneTab) -> some View {
@@ -635,3 +645,9 @@ private struct PlanPreview: View {
 #Preview("Plan Eingang dark") { PlanPreview(.inbox).preferredColorScheme(.dark) }
 #Preview("Plan Kalender light") { PlanPreview(.today, .calendar).preferredColorScheme(.light) }
 #endif
+
+private extension View {
+    @ViewBuilder func scrollEdgeEffectHiddenIfAvailable() -> some View {
+        if #available(iOS 26, macOS 26, *) { scrollEdgeEffectHidden(true, for: .bottom) } else { self }
+    }
+}
