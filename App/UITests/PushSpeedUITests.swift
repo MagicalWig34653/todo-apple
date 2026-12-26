@@ -66,6 +66,30 @@ final class PushSpeedUITests: XCTestCase {
         }
     }
 
+    /// Pictures before the tap, while the rest of the card is still on the way and after, light and dark.
+    func testPicturesOfATappedQuestionWhileItLoads() throws {
+        let out = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_TOUR_OUT"])
+        for dark in [false, true] {
+            try control([:])
+            let timing = NSTemporaryDirectory() + "timing-\(UUID().uuidString).txt"
+            let app = launch(try questionPayload(), timing: timing, extra: ["TODO_DEBUG_DELIVER_DELAY": "12"],
+                             arguments: ["-appearance.colorScheme", dark ? "dark" : "light"])
+            func shoot(_ state: String) throws {
+                try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/state-\(state)-\(dark ? "dark" : "light").png"))
+            }
+            Thread.sleep(forTimeInterval: 9)
+            try shoot("before")
+            try control(["all": ["delay": 4.0]])
+            let start = Date()
+            while !FileManager.default.fileExists(atPath: timing), Date().timeIntervalSince(start) < 30 { Thread.sleep(forTimeInterval: 0.2) }
+            Thread.sleep(forTimeInterval: 1)
+            try shoot("during")
+            Thread.sleep(forTimeInterval: 12)
+            try shoot("after")
+            app.terminate()
+        }
+    }
+
     private func measure(_ scenario: Scenario, delay: Double) throws -> Double? {
         try control([:])
         let timing = NSTemporaryDirectory() + "timing-\(UUID().uuidString).txt"
@@ -102,9 +126,9 @@ final class PushSpeedUITests: XCTestCase {
         }
     }
 
-    private func launch(_ payload: String, timing: String, extra: [String: String]) -> XCUIApplication {
+    private func launch(_ payload: String, timing: String, extra: [String: String], arguments: [String] = []) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-push.primerDismissed", "1"]
+        app.launchArguments += ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-push.primerDismissed", "1"] + arguments
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = payload
