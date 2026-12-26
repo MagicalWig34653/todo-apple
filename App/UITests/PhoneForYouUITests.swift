@@ -155,12 +155,14 @@ final class PhoneForYouUITests: XCTestCase {
             shoot("app-state-\(name)")
         }
         let day = "2026-12-24T08:00:00Z"
-        try await state("loading", "forMe.loading", ["feed": ["delay": 20], "for-me": ["delay": 20]])
+        try await state("loading", "stack.loading", ["decision-stack": ["delay": 20]])
+        try await state("stack-failed", "stack.retry", ["decision-stack": ["status": 500]])
         try await state("failed", "forMe.retry", ["feed": ["status": 500], "for-me": ["status": 500]])
         // The web app says one thing, the reason in plain words, with the button next to it.
         XCTAssertTrue(app.staticTexts["Etwas ist schiefgelaufen. Bitte versuche es erneut."].exists, "the reason the web app gives")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "no alert on top of the card")
         try await state("empty", "forMe.empty", [
+            "decision-stack": ["body": ["generatedAt": day, "total": 0, "items": [Any]()]],
             "feed": ["body": ["generatedAt": day, "mode": "all", "needsYou": [Any](), "needsYouTotal": 0, "posts": [Any]()]],
             "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],
             "chat-unread": ["body": ["total": 0, "projects": [Any](), "forYou": [Any]()]],
