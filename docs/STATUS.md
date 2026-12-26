@@ -58,6 +58,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - GitHub-Lauf 51665921924 (Stand 7d52c74): „reopen“ grün; „measure“ rot nur bei den Zeitgrenzen für erneute Seitenbesuche (auch bei 0,3 s, langsamer Rechner).
 - Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb (etwa 0,2 s). Ohne eingerichtete Telefonie erscheint die Hinweiszeile der Leiste „Heute“ etwa 0,5 s nach dem Start.
 - Kein TestFlight-Build: das Archiv bekam keinen Bauplatz, und der Stand ist wegen der offenen Punkte nicht fertig getestet.
+## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
+
+- Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
+- Alarm erkennbar in Karte, „Für dich“, „Jetzt“ und Karten-Chat.
+- Geprüft: `SecurityAlarmUITests` auf einem iPhone-Simulator (iOS 27.3), hell und dunkel, gegen ein Wegwerf-Backend: bestanden. Die Nutzlasten aus `PushMessage.payload()` kommen per `simctl push` an; iOS zeigt beim Alarm „DRINGLICH“ (zeitkritisch), bei der normalen Rückfrage nicht (dafür `TEST_RUNNER_TODO_UITEST_PUSH_DIR`, signierter Simulator-Build). In CI prüft der Test nur die Ankunft. Kontrast des Kennzeichens im dunklen Karten-Chat 5,50 : 1. Zustellung über APNs und das Durchbrechen eines Fokus sind nicht auf einem Gerät geprüft.
 
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 

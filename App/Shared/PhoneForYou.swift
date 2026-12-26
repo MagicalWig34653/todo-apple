@@ -400,7 +400,8 @@ private struct PhoneQuestionCard: View {
         let q = question
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                PWAStatus(state: .waiting, title: Text("feed.kind.question")).padding(.bottom, 4)
+                PWAStatus(state: q.alarm == true ? .late : .waiting, title: Text(q.alarm == true ? "question.alarm" : "feed.kind.question")).padding(.bottom, 4)
+                    .accessibilityIdentifier("forMe.kind")
                 context(q.taskTitle, q.projectName)
                 if let asker = q.askerDisplay {
                     Text(q.blocking ? "pwa.askedBy.blocking \(asker)" : "pwa.askedBy \(asker)")
@@ -667,7 +668,8 @@ private struct PhoneNeedCard: View {
     private var mayDecide: Bool { item.kind != "review" || app.mayDecideReview(reviewerID: item.assigneeID, projectID: item.projectID) }
 
     private var state: PWAStatus.State {
-        switch item.kind {
+        if item.alarm == true { return .late }
+        return switch item.kind {
         case "question", "review", "plan": .waiting
         case "blocked", "overdue": .late
         default: .open
@@ -675,7 +677,8 @@ private struct PhoneNeedCard: View {
     }
 
     private var kindKey: LocalizedStringKey {
-        switch item.kind {
+        if item.alarm == true { return "question.alarm" }
+        return switch item.kind {
         case "question": "feed.kind.question"
         case "review": "feed.kind.review"
         case "plan": "pwa.kind.plan"
