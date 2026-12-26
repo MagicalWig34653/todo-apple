@@ -94,6 +94,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         let payload = PushPayload(userInfo: content.userInfo)
         let action = PushResponseAction.resolve(actionIdentifier: response.actionIdentifier, payload: payload)
         Task { @MainActor in
+            #if DEBUG
+            PushTiming.tapped()
+            #endif
             await Self.handle(action, payload: payload, content: content)
             completionHandler()
         }

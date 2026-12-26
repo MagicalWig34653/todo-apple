@@ -108,6 +108,7 @@ struct AgentContextCard: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier(focused == id ? "card.focus.\(kind)" : "card.\(kind).\(id.uuidString)")
             .id(Self.anchor(id))
+            .reportsPushReadable(focused == id)
             .task(id: focused == id) { if focused == id { onFocusShown(id) } }
     }
 
