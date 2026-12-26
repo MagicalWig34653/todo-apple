@@ -202,6 +202,8 @@ struct RemoteImage: View {
     @Environment(AppModel.self) private var app
     let attachmentID: UUID
     var contentMode: ContentMode = .fill
+    /// Thumbnails take the server's small copy; large views keep the original.
+    var small = false
     /// Called when the preview could not be loaded or decoded (the caller may show its own fallback).
     var onFailure: (() -> Void)?
     @State private var image: PlatformImage?
@@ -234,11 +236,11 @@ struct RemoteImage: View {
             }
         }
         .task(id: attachmentID) {
-            let key = attachmentID.uuidString as NSString
+            let key = (attachmentID.uuidString + (small ? "-small" : "")) as NSString
             if let cached = ImageCache.cache.object(forKey: key) { image = cached; return }
             guard let client = app.client else { return }
             do {
-                let data = try await client.previewAttachment(attachmentID)
+                let data = try await client.previewAttachment(attachmentID, small: small)
                 if let decoded = PlatformImage(data: data) {
                     ImageCache.cache.setObject(decoded, forKey: key)
                     image = decoded
@@ -263,7 +265,7 @@ struct BuildStrip: View {
                 ForEach(builds) { b in
                     Button { shown = b } label: {
                         VStack(alignment: .leading, spacing: Space.xs) {
-                            RemoteImage(attachmentID: b.attachmentID)
+                            RemoteImage(attachmentID: b.attachmentID, small: true)
                                 .aspectRatio(Self.thumbAspect, contentMode: .fit)
                                 .frame(width: thumbWidth)
                                 .clipShape(RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
@@ -339,14 +341,16 @@ struct QuestionAnswerView: View {
     var talkFocus: PhoneFocus?
     /// What was typed before a send that failed; the field starts with it again.
     var draft = ""
+    var alarm = false
     let onAnswer: (String) -> Void
     @State private var text = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                Image(systemName: "questionmark.bubble.fill").foregroundStyle(Color.priority(2)).accessibilityHidden(true)
+                Image(systemName: alarm ? "exclamationmark.triangle.fill" : "questionmark.bubble.fill").foregroundStyle(alarm ? Color.dueOverdue : Color.priority(2)).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: Space.xxs) {
+                    if alarm { Text("question.alarm").font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue) }
                     if let taskTitle { Text(verbatim: taskTitle).font(.caption).foregroundStyle(Color.textSecondary).lineLimit(1) }
                     MarkdownText(prompt).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     // Wraps as a whole: side by side the texts were squeezed into columns and broke inside words.
@@ -385,7 +389,7 @@ struct QuestionAnswerView: View {
         }
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.priority(2).opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        .background((alarm ? Color.dueOverdue : Color.priority(2)).opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
         .onAppear { if text.isEmpty, options.isEmpty { text = draft } }
     }
@@ -570,7 +574,7 @@ struct CommandCardView: View {
             if let update = card.latestUpdate { latest(update) }
             ForEach(card.questions.filter { !app.isSettled($0.id) }) { q in
                 QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askedByLabel, blocking: q.blocking, askedAt: q.createdAt,
-                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
+                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "", alarm: q.alarm == true) { answer in
                     Task { await cc.answer(questionID: q.id, with: answer, app) }
                 }
             }

@@ -3,6 +3,7 @@ name: iOS UI
 # iOS UI tests on a GitHub Mac, on demand only: push to a ci/ios-ui/** branch or start it by hand.
 # The backend is built from the public server repository; all data is seeded and made up.
 # A push tests the areas changed since main (scripts/ci-areas.py); a manual run without `areas` tests everything.
+# No pull request and no merge starts this workflow: a green pull request says nothing about these tests.
 # A newer push to the same branch cancels the older run, and one run holds at most three Macs.
 on:
   push:

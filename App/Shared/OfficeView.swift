@@ -92,6 +92,10 @@ struct OfficeView: View {
     let reload: () async -> Void
     let open: (PushLink) -> Void
 
+    static let floorSpace = "office.floor"
+    @State private var detailLeading = false
+    @State private var floorWidth: CGFloat = 0
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -247,7 +251,7 @@ struct OfficeView: View {
                         .background(Color.canvas, in: RoundedRectangle(cornerRadius: Radius.s))
                         .accessibilityIdentifier("office.hidden")
                 }
-                FlowLayout(spacing: Space.m) {
+                RoomColumns(minWidth: 3 * (OfficeFigureButton.width + Space.xs) - Space.xs + Space.s * 2, spacing: Space.m) {
                     ForEach(office.rooms) { room in roomView(room) }
                 }
                 .grayscale(office.stale || model.failure != nil ? 1 : 0)
@@ -257,7 +261,9 @@ struct OfficeView: View {
             .padding(Space.l)
         }
         .background(OfficeFloor())
-        .overlay(alignment: .topTrailing) {
+        .coordinateSpace(.named(Self.floorSpace))
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { floorWidth = $0 }
+        .overlay(alignment: detailLeading ? .topLeading : .topTrailing) {
             if let figure = office.figures.first(where: { $0.id == model.selected }) {
                 OfficeDetail(figure: figure, now: model.now, open: open, close: { model.selected = nil })
                     .padding(Space.l)
@@ -266,26 +272,21 @@ struct OfficeView: View {
     }
 
     private func roomView(_ room: Office.Room) -> some View {
-        let columns = min(4, room.figures.count)
-        let rows = stride(from: 0, to: room.figures.count, by: 4).map { Array(room.figures[$0..<min($0 + 4, room.figures.count)]) }
-        return VStack(alignment: .leading, spacing: Space.s) {
+        VStack(alignment: .leading, spacing: Space.s) {
             Text(verbatim: Self.title(room.kind)).font(.headline).lineLimit(1)
                 .accessibilityAddTraits(.isHeader)
-            VStack(alignment: .leading, spacing: Space.s) {
-                ForEach(rows.indices, id: \.self) { index in
-                    HStack(alignment: .top, spacing: Space.xs) {
-                        ForEach(rows[index]) { figure in
-                            OfficeFigureButton(figure: figure, now: model.now, selected: model.selected == figure.id) {
-                                model.selected = model.selected == figure.id ? nil : figure.id
-                            }
-                        }
+            FlowLayout(spacing: Space.xs) {
+                ForEach(room.figures) { figure in
+                    OfficeFigureButton(figure: figure, now: model.now, selected: model.selected == figure.id) {
+                        model.selected = model.selected == figure.id ? nil : figure.id
+                    } position: { midX in
+                        if model.selected == figure.id { detailLeading = midX > floorWidth / 2 }
                     }
                 }
             }
         }
         .padding(Space.s)
-        // A room with one desk still has room for its project name.
-        .frame(width: max(2, CGFloat(columns)) * (OfficeFigureButton.width + Space.xs) - Space.xs + Space.s * 2, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(Color.officeRoom, in: RoundedRectangle(cornerRadius: Radius.xs))
         .overlay(RoundedRectangle(cornerRadius: Radius.xs).strokeBorder(Color.officeWall, lineWidth: 4))
         .accessibilityElement(children: .contain)
@@ -390,15 +391,21 @@ enum OfficeWords {
 }
 
 private struct OfficeFigureButton: View {
-    static let width: CGFloat = 132
+    static let width: CGFloat = 124
 
     let figure: Office.Figure
     let now: Date
     let selected: Bool
     let action: () -> Void
+    /// Horizontal middle on the floor, reported while the facts need to know it.
+    let position: (CGFloat) -> Void
+    @State private var midX: CGFloat = 0
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            action()
+            position(midX)
+        } label: {
             VStack(spacing: Space.xxs) {
                 OfficeScene(figure: figure)
                 Text(verbatim: figure.name).font(.callout.weight(.semibold)).multilineTextAlignment(.center)
@@ -423,11 +430,46 @@ private struct OfficeFigureButton: View {
         }
         .buttonStyle(.plain)
         .foregroundStyle(Color.primary)
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .named(OfficeView.floorSpace)).midX } action: {
+            midX = $0
+            position($0)
+        }
         .accessibilityLabel(Text(verbatim: [figure.name, figure.agent, figure.project, OfficeWords.subtitle(figure),
                                             OfficeWords.stateLine(figure, now: now),
                                             figure.isOverdue(now) ? String(localized: "office.overdue") : nil]
             .compactMap { $0 }.joined(separator: ", ")))
         .accessibilityIdentifier("office.figure.\(figure.name)")
+    }
+}
+
+/// Rooms in equal columns that fill the window; each room goes into the currently shortest column.
+private struct RoomColumns: Layout {
+    let minWidth: CGFloat
+    let spacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? minWidth
+        return CGSize(width: width, height: arrange(width, subviews).map(\.maxY).max() ?? 0)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (view, frame) in zip(subviews, arrange(bounds.width, subviews)) {
+            view.place(at: CGPoint(x: bounds.minX + frame.minX, y: bounds.minY + frame.minY),
+                       proposal: ProposedViewSize(frame.size))
+        }
+    }
+
+    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> [CGRect] {
+        let count = max(1, min(subviews.count, Int((width + spacing) / (minWidth + spacing))))
+        let column = (width - CGFloat(count - 1) * spacing) / CGFloat(count)
+        var bottoms = Array(repeating: CGFloat.zero, count: count)
+        return subviews.map { view in
+            let height = view.sizeThatFits(ProposedViewSize(width: column, height: nil)).height
+            let index = bottoms.indices.min { bottoms[$0] < bottoms[$1] }!
+            let y = bottoms[index]
+            bottoms[index] += height + spacing
+            return CGRect(x: CGFloat(index) * (column + spacing), y: y, width: column, height: height)
+        }
     }
 }
 

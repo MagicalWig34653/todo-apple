@@ -78,6 +78,10 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                 Task { try? await UNUserNotificationCenter.current().setBadgeCount(badge) }
             }
             if let model = PushCoordinator.shared.model, model.phase == .signedIn {
+                // The card of a question or review is on the device before the banner is tapped.
+                if case .card(let taskID, _, _)? = payload.link, let client = model.client {
+                    Task { await model.fetchAhead(taskID, client) }
+                }
                 Task { await model.syncNow(); await model.refreshCommandSummary() }
             }
             completionHandler([.banner, .list, .sound, .badge])
@@ -90,6 +94,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         let payload = PushPayload(userInfo: content.userInfo)
         let action = PushResponseAction.resolve(actionIdentifier: response.actionIdentifier, payload: payload)
         Task { @MainActor in
+            #if DEBUG
+            PushTiming.tapped()
+            #endif
             await Self.handle(action, payload: payload, content: content)
             completionHandler()
         }

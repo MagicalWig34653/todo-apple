@@ -7178,6 +7178,22 @@
         }
       }
     },
+    "question.alarm": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sicherheitsalarm"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security alarm"
+          }
+        }
+      }
+    },
     "push.denied.hint": {
       "localizations": {
         "de": {
@@ -7584,6 +7600,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das wurde bereits erledigt."
+          }
+        }
+      }
+    },
+    "feed.post.plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat den Plan geändert"
+          }
+        }
+      }
+    },
+    "feed.post.planApproved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat den Plan freigegeben"
+          }
+        }
+      }
+    },
+    "feed.post.planChanges": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat Änderungen am Plan angefragt"
+          }
+        }
+      }
+    },
+    "feed.post.planWritten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat einen Plan geschrieben"
           }
         }
       }
@@ -20659,7 +20715,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Konto darf die Plätze nicht lesen."
+            "value": "Dieses Konto darf die Plätze nicht lesen. Eine Administratorin oder ein Administrator deines Todolino-Servers kann den Zugriff ändern."
           }
         }
       }
@@ -20960,36 +21016,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ignorieren"
-          }
-        }
-      }
-    },
-    "pwa.role.view": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lesen"
-          }
-        }
-      }
-    },
-    "pwa.role.edit": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearbeiten"
-          }
-        }
-      }
-    },
-    "pwa.role.manage": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verwalten"
           }
         }
       }

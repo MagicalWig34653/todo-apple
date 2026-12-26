@@ -2,6 +2,74 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – Benachrichtigung antippen, Stufe 1 (`C7C51871`, f-f79db015)
+
+- Die angetippte Frage oder das Review steht, sobald die Karte gelesen ist. Chat, Aktivität und Anhänge laden einzeln nach. Die feste Wartezeit von 0,5 s und der Sprung danach sind weg.
+- Doppeltes Lesen weg: Karte und Antippen teilen sich eine Anfrage, und die Kartenzeile hinter der geöffneten Karte lädt nicht mehr vor (im Proxy-Protokoll gefunden).
+- Ein beim Öffnen der App angekommenes Banner lädt seine Karte vor.
+- Messung im Simulator (lokaler Server, je Anfrage +2,0 s / +0,3 s; vorher = Stand PR 201, je ein Durchlauf):
+
+| Antippen bis lesbar | vorher 2 s | nachher 2 s | vorher 0,3 s | nachher 0,3 s |
+|---|---|---|---|---|
+| App offen, Banner angetippt | 3,02 s | **0,63 s** | 1,17 s | 0,80 s |
+| App offen, Frage noch unbekannt | 2,88 s | 2,80 s | 1,07 s | 1,05 s |
+| App im Hintergrund, Frage noch unbekannt | 4,42 s | 2,83 s | 1,28 s | 1,09 s |
+| App beendet, Frage schon auf dem Gerät | 4,95 s | 3,33 s | 2,99 s | 2,76 s |
+| App beendet, Frage noch unbekannt | 4,49 s | 4,73 s | 2,67 s | 2,91 s |
+
+- „Frage noch unbekannt“ bei offener App streut zwischen 2,7 und 3,3 s (auch „beendet, unbekannt“ schwankt um 0,3 s): dort zählt fast nur die eine Anfrage, deshalb kaum Gewinn.
+- **Nicht erreicht:** 0,3 s bei offener App und 1 s aus beendeter App. Im Wert stecken die Aufklapp-Animation der Karte und bei beendeter App der Prozessstart des Simulators. Auf einem echten Gerät nicht gemessen.
+- **Offen:** Vorladen im Hintergrund/bei beendeter App braucht `content-available` in der Push-Nachricht (Server). Allgemeine Hänger (Start, Reiter, Scrollen) sind Stufe 2.
+- Tests: `CardOpenSpeedTests` (2 s je Anfrage), `PushSpeedUITests` (Messung, von Hand).
+
+## 26.12.2026 – „Für dich“ auf `main`, TestFlight-Stand (`59C7CAC4`, f-ffda7c3b, PR #201)
+
+- PR #188 ist gemergt (`ad926fb`). Branch `brain/tf-59c7cac4-1226` bringt #185 (`C5E985D4`) und #190 (`17A4E197`) dazu; beide stießen mit #188 zusammen (`FeedView.swift`, `MainView.swift`).
+- Nicht dabei: #163 (Teilen-Menü: App-Gruppe fehlt im Apple-Konto, Abnahme offen), #186 (Profilbild: Simulator-Job rot, Abnahme offen).
+- Behoben aus dem Bildvergleich: Zugriffsanfrage zeigte den Schlüssel `pwa.role.manage`; Beiträge über Pläne hießen nur „Aktivität“.
+- Tempo „Für dich“ (lokal, gleicher Mac, abwechselnd ohne/mit Änderung, je 2 Läufe, Median aus 5): zurück zum Reiter 2,1–2,2 s gegen 2,1–2,2 s; Kaltstart 3,2–3,7 s gegen 3,0–3,3 s (0,3 s Verzögerung), 8,0–8,2 s gegen 4,2 s (2 s).
+- Vorlage für die Bilder: Web-App `todo` `2ac9e797c`. Die CI (`ios-ui.yml`) baut den Server weiter aus `a1181bbd`.
+- TestFlight: Nummer 106 (105 wurde nie hochgeladen und bleibt ungenutzt).
+
+## 25.12.2026 – Ohne Laden und Springen, Neustart-Rest (`C5E985D4`, f-2db08930, PR #185)
+
+- Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand. Vorschaubilder werden von oben nach unten geladen.
+- Kein Ladekreis mehr in den ersten 2 s des Starts, danach weiterhin (Entscheidung in `docs/entscheidungen.md`).
+- Nach der Abnahme (f-2db08930), **ungeprüft** (kein Build, kein Lauf): Abzeichenfarbe wird zusätzlich sofort statt erst verzögert gesetzt; die Zähler-Antworten werden parallel zu den übrigen gelesen und jeder Startschritt protokolliert; die Wartefläche beim Start hat die Farbe des Startbildschirms (kein Wechsel Weiß → Grau).
+- **Weiter offen:** die Abzeichen an den Reitern sind nach dem Neustart rund 0,6 s rot und werden dann gelb (CI-Video Release, Stand `33c1989`). Der Versuch über `UITabBarItem.appearance()` wirkte nicht und ist entfernt.
+- Sichtbar ist beim Neustart in CI kein Unterschied in der Wartezeit: leerer Bildschirm (samt Ladekreis) vorher 9,0 und 11,4 s, nachher 10,2 und 9,8 s.
+- CI auf `33c1989`: alle PR-Prüfungen grün. `ColdStartTests` rot auf `7997dc8` (2/2), grün mit dem Fix.
+- Release-Build, 2 s, 1500 Karten (CI-Läufe 51703400111 vorher / 51705528174 nachher, „reopen (Release)“): Zähler blieben in beiden gleich (XCUITest liest erst nach dem ersten Bild; der frühere Wechsel ist nur im Video und im Unit-Test belegt). Zweites Öffnen ohne Platzhalter.
+- **Nachteil des Fixes:** zwischen „lokaler Speicher gelesen“ und „erstes Bild“ vergehen nachher 2,7 s statt vorher 1,2–1,3 s (je 2 Neustarts, App-Protokoll, verschiedene CI-Rechner); erstes Bild ab Modellstart 3,7 s statt 2,5 s. Im Testlauf „measure“ ist der Abstand klein (0,03–0,3 s). Vermutung, nicht gemessen: das zusätzliche Lesen der Fälligkeiten/Unteraufgaben (`TaskMeta.refresh`) vor dem ersten Bild. Nächster Schritt: diese Teilschritte protokollieren und dann parallel lesen.
+- Der Start liegt **nicht nur am Debug-Build**: auch Release braucht Sekunden (Debug nachher noch nicht gelaufen).
+- Offen und rot (Lauf „Instant“, keine PR-Prüfung): „erstes Öffnen in 4,5 s“ nachher 12,0 s, vorher 8,5 s (Release) und 38 s (Debug). Bildzeiten aus CI sind unbrauchbar (das Scrollen im Test dauert dort über 60 s).
+- Nicht erledigt: Merge von PR #185 (CI-Läufe standen am 25.12. um 12:50 noch in der Warteschlange), TestFlight (Nummer 105 reserviert, siehe `docs/TESTFLIGHT.md`), Stand-Nachtrag im Server-Repo.
+
+## 24.12.2026 – Ohne Laden und Springen, Rest nach der Rundengrenze (`C5E985D4`, f-2783f5bb, PR #185)
+
+- Vorschaubilder laden die kleine Fassung des Servers (`preview?size=small`); das Original nur in der Großansicht.
+- Schon besuchte Karte: ihr letzter Stand wird im Speicher gehalten und steht beim Wiederöffnen im ersten Bild. Vorher blieb die Stelle leer, bis der gemerkte Stand gelesen war (GitHub-Video 4–6 s). Ist der Stand noch nicht da (nach Neustart, nie geöffnet), steht dort ein Platzhalter statt einer leeren Stelle.
+- Start: vor dem ersten Bild werden der lokale Speicher und der gemerkte Stand nebeneinander gelesen; damit stehen auch die Fälligkeiten der Leiste „Heute“ sofort.
+- Nie geöffnete Karte: Ursache der langen Wartezeit war die Grenze von 6 Verbindungen je Server. Vorladen und Dauerabfrage belegten sie, die Anfragen der angetippten Karte gingen 3–4 s später los. Jetzt 16 Verbindungen; im Simulator bei 2 s Verzögerung 3,6 s statt 7,2 s vom Tipp bis zum Inhalt (je ein Lauf, Mac unter Last). Titel und Felder stehen sofort, darunter Platzhalterzeilen.
+- Gemessen auf 342628a im Simulator (Anhang-Karte mit 200 Dateien, Tipp bis Inhalt): 2 s Verzögerung erstes Öffnen 3,2 s, zweites 0,6 s; 0,3 s: 1,0 / 0,6 s. Alle sichtbaren Bilder mit Scrollen: 2 s 12,7 / 9,6 s. Neustart bis Inhalt 7,2 s (Testuhr ab App-Start, Debug-Build).
+- Während des ersten Ladens steht im Reiter Projekte und bei „Heute“ keine Aussage mehr („Kein Projekt ausgewählt“, „Nichts fällig“), sondern Platzhalter bzw. nichts.
+- Neustart: die App zeigt „Für dich“ aus dem lokalen Stand, ohne auf den Server zu warten; im Video davor einige Sekunden Ladekreis (Lesen auf dem Gerät, Debug-Build unter Last). Kein „Für mich“.
+- Erstes Anmelden mit großem Bestand: die App holt die Änderungen in Seiten zu 200 nacheinander (hier 13 Runden); bei 2 s Verzögerung steht so lange ein Platzhalter. Nicht geändert.
+- GitHub-Lauf 51665921924 (Stand 7d52c74): „reopen“ grün; „measure“ rot nur bei den Zeitgrenzen für erneute Seitenbesuche (auch bei 0,3 s, langsamer Rechner).
+- Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb (etwa 0,2 s). Ohne eingerichtete Telefonie erscheint die Hinweiszeile der Leiste „Heute“ etwa 0,5 s nach dem Start.
+- Kein TestFlight-Build: das Archiv bekam keinen Bauplatz, und der Stand ist wegen der offenen Punkte nicht fertig getestet.
+## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
+
+- Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
+- Alarm erkennbar in Karte, „Für dich“, „Jetzt“ und Karten-Chat.
+- Geprüft: `SecurityAlarmUITests` auf einem iPhone-Simulator (iOS 27.3), hell und dunkel, gegen ein Wegwerf-Backend: bestanden. Die Nutzlasten aus `PushMessage.payload()` kommen per `simctl push` an; iOS zeigt beim Alarm „DRINGLICH“ (zeitkritisch), bei der normalen Rückfrage nicht (dafür `TEST_RUNNER_TODO_UITEST_PUSH_DIR`, signierter Simulator-Build). In CI prüft der Test nur die Ankunft. Kontrast des Kennzeichens im dunklen Karten-Chat 5,50 : 1. Zustellung über APNs und das Durchbrechen eines Fokus sind nicht auf einem Gerät geprüft.
+## 25.12.2026 – Agenten-Büro: drei Kleinigkeiten (`C8F91EFD`, f-24638f9f)
+
+- „Grund“ bei „wartet“ nur noch, wenn er mehr sagt als „Gerade“ (`Office.swift`).
+- Räume in gleich breiten Spalten über das ganze Fenster; Angaben gegenüber der angeklickten Figur (`OfficeView.swift`).
+- „Kein Zugriff“ sagt, wer das ändern kann. Der Server antwortet auf `GET /v1/seats` derzeit nie mit 403 (gesperrtes Konto: 401).
+- Tests: `OfficeTests`, `AgentOfficeMacTests` (Breite, verdeckte Figur, Hinweistext); Bilder aus dem Workflow `Office`.
+
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
 - Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.
@@ -30,7 +98,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 
-- `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs nur bei PRs (Entwurf: betroffen, fertig: alle).
+- `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs bei PRs (Entwurf: betroffen, fertig: beide Überblick-Filter-Teile), auf main nur, wenn der gemergte Stand sie nicht grün hatte. Die iOS-UI-Suite (`ios-ui.yml`) startet kein PR.
+- Abnahme-Nacharbeit 25.12.: Regel für `ChatForYou` wirkt jetzt. Wartezeit ist kontoweit nicht gesunken (andere Repos belegen die 5 Mac-Plätze).
 - `iOS UI` auf main (bisher nur auf `ci/ios-ui/**`-Branches): Abbrechen veralteter Läufe, höchstens 3 Jobs gleichzeitig, Push testet nur betroffene Bereiche, manuell alles.
 - Offen: Branch `brain/iphone-for-you-59c7cac4` bringt eine eigene `ios-ui.yml` mit; beim Zusammenführen die Fassung von main nehmen (Gruppen stehen in `scripts/ci-areas.py`).
 

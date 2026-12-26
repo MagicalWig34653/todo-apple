@@ -80,6 +80,7 @@ struct FeedView: View {
         .navigationTitle("view.feed")
         .refreshable { await reload(clearResults: true) }
         .waitingDeploySheet($openedDeploy)
+        .onAppear { model.seed(app); forMe.seed(app); roleAsks.seed(app) }
         .task {
             #if os(iOS)
             model.failureShownOnPage = phoneLook
@@ -115,7 +116,9 @@ struct FeedView: View {
             if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
             WaitingDeploysSection(items: deploys, opened: $openedDeploy)
             // "Nothing waits for you" would contradict open confirmations or new messages right below it.
-            if !Self.debugPostsOnly, forMe.shownPhase(app) != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
+            if !Self.debugPostsOnly, ForMe.showsSection(isEmpty: forMe.shownPhase(app) == .empty, hasRequests: !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty,
+                                                          feedLoaded: model.state.loaded || model.failed || model.unsupported,
+                                                          hasOtherWaiting: !model.decisionCards.isEmpty || hasMessagesForYou || !deploys.isEmpty) {
                 ForMeSection(model: forMe, roleAsks: roleAsks) { await reload() }
             }
             if showsAgentOverview { AgentOverviewCard() }
@@ -481,16 +484,16 @@ private struct NeedsYouCard: View {
 
     private var symbol: String {
         switch item.kind {
-        case "question": "questionmark.bubble.fill"
+        case "question": item.alarm == true ? "exclamationmark.triangle.fill" : "questionmark.bubble.fill"
         case "review": "checkmark.seal.fill"
         case "blocked": "exclamationmark.octagon.fill"
         default: "clock.badge.exclamationmark.fill"
         }
     }
-    private var tint: Color { item.kind == "overdue" || item.kind == "blocked" ? .dueOverdue : item.kind == "due" ? .dueToday : .priority(2) }
+    private var tint: Color { item.alarm == true || item.kind == "overdue" || item.kind == "blocked" ? .dueOverdue : item.kind == "due" ? .dueToday : .priority(2) }
     private var kindLabel: LocalizedStringKey {
         switch item.kind {
-        case "question": "feed.kind.question"
+        case "question": item.alarm == true ? "question.alarm" : "feed.kind.question"
         case "review": "feed.kind.review"
         case "blocked": "feed.kind.blocked"
         case "overdue": "feed.kind.overdue"
@@ -607,6 +610,7 @@ private struct PostCard: View {
         case (.agentRun, "failed"): "feed.post.runFailed"
         case (.agentRun, "stopped"): "feed.post.runStopped"
         case (.agentRun, _): "feed.post.runFinished"
+        case (.plan, _): LocalizedStringKey(post.planTitleKey)
         default: "feed.post.other"
         }
     }
@@ -619,6 +623,7 @@ private struct PostCard: View {
         case .question: "bubble.left.and.bubble.right.fill"
         case .comment: "text.bubble.fill"
         case .agentRun: "terminal.fill"
+        case .plan: "list.bullet.clipboard.fill"
         case nil: "circle.fill"
         }
     }
@@ -647,7 +652,7 @@ private struct PostCard: View {
                     HStack(spacing: Space.s) {
                         ForEach(post.images) { image in
                             Button { showImage(image) } label: {
-                                RemoteImage(attachmentID: image.attachmentID)
+                                RemoteImage(attachmentID: image.attachmentID, small: true)
                                     .aspectRatio(Self.imageAspect, contentMode: .fit)
                                     .frame(width: post.images.count == 1 ? singleWidth : multiWidth)
                                     .clipShape(RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
@@ -676,16 +681,6 @@ private struct FeedGround: ViewModifier {
             content
                 .background(LinearGradient(colors: [PWA.deviceTop, PWA.deviceBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
                 .toolbar(.hidden, for: .navigationBar)
-                // Card text must not show through the talk bar and the tabs: the ground below the page is opaque there.
-                .overlay {
-                    GeometryReader { page in
-                        PWA.deviceBottom.frame(height: page.safeAreaInsets.bottom)
-                            .frame(maxHeight: .infinity, alignment: .bottom)
-                            .ignoresSafeArea(edges: .bottom)
-                    }
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-                }
                 // The head scrolls away with the page like in the web app; the status bar keeps its own ground.
                 .overlay(alignment: .top) { PWA.deviceTop.frame(height: 0).ignoresSafeArea(edges: .top) }
         } else {

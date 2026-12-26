@@ -91,7 +91,7 @@ final class TaskMeta {
     }
 
     /// Planning and labels as the sync feed delivers them (contract 1.4.0): no REST round trips per label needed.
-    func adoptFeed(_ app: AppModel) {
+    func adoptFeed(_ app: AppModel, persisting: Bool = true) {
         guard app.metaFromFeed else { return }
         restored = true
         confirmedPlanning = app.feedPlanning
@@ -99,15 +99,16 @@ final class TaskMeta {
         var map: [UUID: [TaskLabel]] = [:]
         for l in app.feedLabels { for t in l.taskIDs { map[t, default: []].append(l.asTaskLabel) } }
         confirmedLabels = map
-        persist(to: app.metaCacheURL)
+        if persisting { persist(to: app.metaCacheURL) }
     }
 
-    func refresh(_ app: AppModel) async {
+    /// `remembered`: fill from the last answers only (before the first screen); nothing is written then.
+    func refresh(_ app: AppModel, from remembered: APIClient? = nil) async {
         // The cache file of this session: after an account switch `app.metaCacheURL` names the next account's file.
         let generation = app.sessionGeneration, cache = app.metaCacheURL
         restore(from: cache)
-        adoptFeed(app)
-        guard let client = app.client else { return }
+        adoptFeed(app, persisting: remembered == nil)
+        guard let client = remembered ?? app.client else { return }
         let fromFeed = app.metaFromFeed
         var known: [UUID: PlanningData] = [:]
         for p in app.today + app.upcoming { known[p.id] = p.planning }
@@ -146,7 +147,7 @@ final class TaskMeta {
             confirmedAllLabels = labels
             if complete { confirmedLabels = map }
         }
-        guard generation == app.sessionGeneration else { return }
+        guard generation == app.sessionGeneration, remembered == nil else { return }
         persist(to: cache)
     }
 

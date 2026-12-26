@@ -181,9 +181,10 @@ extension APIClient {
         try await rawGet("v1/attachments/\(id.uuidString)/download")
     }
 
-    /// Original image bytes for inline display; PDFs answer 415 (mapped to `.server(status: 415)`).
-    public func previewAttachment(_ id: UUID) async throws -> Data {
-        try await rawGet("v1/attachments/\(id.uuidString)/preview")
+    /// Image bytes for inline display; PDFs answer 415 (mapped to `.server(status: 415)`). `small` asks for the server's
+    /// reduced JPEG (at most 480x960, contract attachments 1.4.0), for thumbnails; older servers answer the original.
+    public func previewAttachment(_ id: UUID, small: Bool = false) async throws -> Data {
+        try await rawGet("v1/attachments/\(id.uuidString)/preview", query: small ? [URLQueryItem(name: "size", value: "small")] : [])
     }
 
     /// Downloads, verifies size and SHA-256 against the metadata and writes the file (for QuickLook / share).
@@ -200,8 +201,8 @@ extension APIClient {
         return target
     }
 
-    private func rawGet(_ path: String) async throws -> Data {
-        var request = try makeRequest("GET", path, query: [], body: nil, auth: true)
+    private func rawGet(_ path: String, query: [URLQueryItem] = []) async throws -> Data {
+        var request = try makeRequest("GET", path, query: query, body: nil, auth: true)
         request.setValue("*/*", forHTTPHeaderField: "Accept")
         return try await performWithStatus(request).0
     }

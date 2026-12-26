@@ -27,6 +27,8 @@ Umgesetzt über `APS_ENVIRONMENT` in `App/Config/Base.xcconfig` (Debug `developm
 - Zähler: `aps.badge` vom Server (offene Fragen plus ausstehende Reviews); in der laufenden App hält `refreshCommandSummary` ihn aktuell, wenn "Zähler" aktiv ist.
 - Keine Notification Service Extension (`mutable-content` ist gesetzt, die Nachricht ist aber ohne Nachladen vollständig).
 
+**Sofort lesbar (Karte C7C51871).** Die Karte zeigt die Agentenarbeit, sobald `GET /v1/tasks/{id}/context` (oder der Geräte-Zwischenspeicher mit der gefragten Frage) da ist; Planung, Verknüpfungen und Pipeline folgen darunter, Anhänge, Chat und Aktivität einzeln. Die gefragte Frage bzw. das Review steht vor den anderen Blöcken. Kommt der Push bei offener App an (`willPresent`), holt die App die Karte vorab (`fetchAhead`). Messung im Debug-Build: `PushTiming` (`TODO_DEBUG_TIMING_FILE`), Test `App/UITests/PushSpeedUITests` und `App/Tests/CardOpenSpeedTests` (2 s künstliche Verzögerung). Grenze: ist die App im Hintergrund oder beendet, läuft beim Eintreffen nichts (der Server sendet kein `content-available`); eine neue Frage kostet dann eine Anfrage beim Antippen.
+
 ## Bündelung (Karte DF163B26)
 
 Benachrichtigungen eines Projekts stapeln sich als eine Gruppe, statt einzeln zu stehen.
@@ -50,6 +52,10 @@ Server-Teil: Karte 385ECBD5, Vertrag `contracts/calls.yaml` im Hauptrepo. Nur iP
 - **Gespräch:** Naht `CallConversationStarting` in `App/Shared/CallCoordinator.swift`. Solange das T2-U-Gespräch (48BD0E19) nicht auf main ist, gilt der Weg ohne Gespräch oben (`missed`, Karte mit Grund). Anschluss: `CallCoordinator.shared.conversation` setzen, Audio erst in `audioSessionDidActivate()` starten, Ende mit `conversationEnded(call:failed:)` melden.
 - **Nicht gebaut (offen für später):** Schwelle, Nachtruhe, eigene CallKit-Texte, Verhalten bei verpasstem Anruf.
 - **Tests:** `TodoCore/Tests/TodoCoreTests/CallTests.swift` (Registrierung, Zustände, Rückruf), live `LiveCallTests.swift` (`testLiveVoIPRegistrationAndCallOutcome`), UI `App/UITests/IncomingCallUITests.swift` (Simulator: `TODO_DEBUG_VOIP_PUSH` statt echtem Push). CallKit zeigt im Simulator keinen eingehenden Anruf und beendet ihn sofort; `TODO_DEBUG_VOIP_ACTION=answer|decline` umgeht dort CallKit und fährt dieselben Übergänge wie die Knöpfe des Systems; `siri` (mit `TODO_DEBUG_SIRI_NAME`) fährt Siris Weg durch `BrainCallIntentHandler`. Die UI-Tests holen Anrufe über `scripts/selection-proxy.py` (Regeln `calls-list`, `calls-get` mit `body`) und prüfen den gemeldeten Ausgang im Proxy-Protokoll (`calls-outcome`); `testRealCallShowsTheServersReason` nutzt einen echten Anruf des Backends (in der Nachtruhe 22 bis 7 Uhr übersprungen). Klingelbildschirm, Anrufliste der Telefon-App, Siris Sprache und Rückruf brauchen ein Gerät und den APNs-Schlüssel des Servers.
+
+## Security alarms (time-sensitive, card 6B3F41C9)
+
+The server marks the push of a security alarm with `interruption-level: time-sensitive` (same as the Showers app); iOS shows it despite a Focus, a muted phone stays silent. The app only needs `com.apple.developer.usernotifications.time-sensitive` in `App/Config/Todo.entitlements` (iOS; no approval by Apple, no switch in the app). Critical alerts are not used. UI test with pictures: `App/UITests/SecurityAlarmUITests.swift` (needs a server that knows `alarm`).
 
 ## Einstellungen
 

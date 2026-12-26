@@ -381,8 +381,13 @@ private struct OpenItemRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xs) {
-                (Text(isQuestion ? "now.question" : "now.review").fontWeight(.bold) + Text(verbatim: ": ") + Text(verbatim: item.text))
-                    .font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? nil : 4)
+                if item.alarm == true {
+                    Label("question.alarm", systemImage: "exclamationmark.triangle.fill").font(.subheadline.weight(.bold)).foregroundStyle(Color.dueOverdue)
+                    Text(verbatim: item.text).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? nil : 4)
+                } else {
+                    (Text(isQuestion ? "now.question" : "now.review").fontWeight(.bold) + Text(verbatim: ": ") + Text(verbatim: item.text))
+                        .font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? nil : 4)
+                }
                 HStack(spacing: Space.xs) {
                     if !item.taskTitle.isEmpty { Text(verbatim: item.taskTitle).lineLimit(2) }
                     if let at = item.createdAt { Text(verbatim: "· " + CommandFormat.relative(at, now: now)) }

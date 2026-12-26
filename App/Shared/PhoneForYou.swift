@@ -350,7 +350,8 @@ private struct PhoneAccessCard: View {
     let decide: (Bool) -> Void
 
     private var role: String {
-        String(localized: String.LocalizationValue("pwa.role.\(request.role)"))
+        // Concatenated, not interpolated: an interpolation would look up the key "role.%@".
+        String(localized: String.LocalizationValue("role." + request.role))
     }
 
     var body: some View {
@@ -399,7 +400,8 @@ private struct PhoneQuestionCard: View {
         let q = question
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                PWAStatus(state: .waiting, title: Text("feed.kind.question")).padding(.bottom, 4)
+                PWAStatus(state: q.alarm == true ? .late : .waiting, title: Text(q.alarm == true ? "question.alarm" : "feed.kind.question")).padding(.bottom, 4)
+                    .accessibilityIdentifier("forMe.kind")
                 context(q.taskTitle, q.projectName)
                 if let asker = q.askerDisplay {
                     Text(q.blocking ? "pwa.askedBy.blocking \(asker)" : "pwa.askedBy \(asker)")
@@ -666,7 +668,8 @@ private struct PhoneNeedCard: View {
     private var mayDecide: Bool { item.kind != "review" || app.mayDecideReview(reviewerID: item.assigneeID, projectID: item.projectID) }
 
     private var state: PWAStatus.State {
-        switch item.kind {
+        if item.alarm == true { return .late }
+        return switch item.kind {
         case "question", "review", "plan": .waiting
         case "blocked", "overdue": .late
         default: .open
@@ -674,7 +677,8 @@ private struct PhoneNeedCard: View {
     }
 
     private var kindKey: LocalizedStringKey {
-        switch item.kind {
+        if item.alarm == true { return "question.alarm" }
+        return switch item.kind {
         case "question": "feed.kind.question"
         case "review": "feed.kind.review"
         case "plan": "pwa.kind.plan"
@@ -861,6 +865,7 @@ private struct PhonePostCard: View {
         case (.agentRun, "failed"): "feed.post.runFailed"
         case (.agentRun, "stopped"): "feed.post.runStopped"
         case (.agentRun, _): "feed.post.runFinished"
+        case (.plan, _): LocalizedStringKey(post.planTitleKey)
         default: "feed.post.other"
         }
     }

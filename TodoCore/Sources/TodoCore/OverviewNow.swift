@@ -166,13 +166,15 @@ public struct OverviewOpenItem: Decodable, Sendable, Equatable, Identifiable {
     public let taskTitle: String
     public let text: String
     public let createdAt: Date?
+    /// Security alarm (session-status 1.8.0); true or absent.
+    public let alarm: Bool?
 
-    public init(id: UUID? = nil, taskID: UUID, taskTitle: String = "", text: String = "", createdAt: Date? = nil) {
-        self.id = id; self.taskID = taskID; self.taskTitle = taskTitle; self.text = text; self.createdAt = createdAt
+    public init(id: UUID? = nil, taskID: UUID, taskTitle: String = "", text: String = "", createdAt: Date? = nil, alarm: Bool? = nil) {
+        self.id = id; self.taskID = taskID; self.taskTitle = taskTitle; self.text = text; self.createdAt = createdAt; self.alarm = alarm
     }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: LooseKey.self)
-        self.init(id: c.loose("id"), taskID: try c.required("taskID"), taskTitle: c.loose("taskTitle") ?? "", text: c.loose("text") ?? "", createdAt: c.loose("createdAt"))
+        self.init(id: c.loose("id"), taskID: try c.required("taskID"), taskTitle: c.loose("taskTitle") ?? "", text: c.loose("text") ?? "", createdAt: c.loose("createdAt"), alarm: c.loose("alarm"))
     }
 
     /// Stable list identity even if the server sent no item id.
@@ -314,16 +316,18 @@ public struct NowWaiting: Decodable, Sendable, Equatable, Identifiable {
     public let taskTitle: String
     public let text: String
     public let createdAt: Date?
+    /// Security alarm (session-status 1.8.0); true or absent.
+    public let alarm: Bool?
     public var isQuestion: Bool { kind == .question }
 
-    public init(kind: Kind, id: UUID, projectID: UUID, projectName: String, taskID: UUID, taskTitle: String = "", text: String = "", createdAt: Date? = nil) {
+    public init(kind: Kind, id: UUID, projectID: UUID, projectName: String, taskID: UUID, taskTitle: String = "", text: String = "", createdAt: Date? = nil, alarm: Bool? = nil) {
         self.kind = kind; self.id = id; self.projectID = projectID; self.projectName = projectName; self.taskID = taskID
-        self.taskTitle = taskTitle; self.text = text; self.createdAt = createdAt
+        self.taskTitle = taskTitle; self.text = text; self.createdAt = createdAt; self.alarm = alarm
     }
     public init(from decoder: any Decoder) throws {
         let c = try decoder.container(keyedBy: LooseKey.self)
         self.init(kind: try c.required("kind"), id: try c.required("id"), projectID: try c.required("projectID"), projectName: try c.required("projectName"),
-                  taskID: try c.required("taskID"), taskTitle: c.loose("taskTitle") ?? "", text: c.loose("text") ?? "", createdAt: c.loose("createdAt"))
+                  taskID: try c.required("taskID"), taskTitle: c.loose("taskTitle") ?? "", text: c.loose("text") ?? "", createdAt: c.loose("createdAt"), alarm: c.loose("alarm"))
     }
 }
 

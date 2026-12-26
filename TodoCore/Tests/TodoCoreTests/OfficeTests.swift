@@ -159,6 +159,24 @@ final class OfficeTests: XCTestCase {
         XCTAssertEqual(office.hidden, 19)
     }
 
+    /// Card C8F91EFD: a waiting seat already says in "Gerade" what it waits for; the verdict's short word adds nothing.
+    func testAWaitingReasonThatOnlyRepeatsTheSentenceIsLeftOut() throws {
+        func reason(_ job: String, _ verdict: String, _ extra: [String: Any] = [:]) throws -> String? {
+            var all: [String: Any] = ["job": job, "card": "Sign up again", "verdict": ["kind": "waiting", "text": verdict]]
+            all.merge(extra) { _, new in new }
+            return Office(try response(seats: [seat("claude-1", "running", all)]), now: now).figures[0].reason
+        }
+        XCTAssertNil(try reason("Wartet auf ein Ergebnis", "Ergebnis eines Schritts"))
+        XCTAssertNil(try reason("Fertig, wartet auf die Prüfung", "Prüfung"))
+        XCTAssertNil(try reason("Wartet auf Linos Antwort", "Lino"))
+        XCTAssertEqual(try reason("Writes the tests", "Ergebnis eines Schritts"), "Ergebnis eines Schritts")
+        XCTAssertEqual(try reason("Prüft das erwartete Ergebnis", "CI-Lauf"), "CI-Lauf", "\"erwartete\" is not \"wartet\"")
+        let question: [String: Any] = ["waitingFor": ["person": "Lino", "text": "Which port?"]]
+        XCTAssertEqual(try reason("Wartet auf Linos Antwort", "Lino", question), "Which port?")
+        let repeated: [String: Any] = ["waitingFor": ["text": "Wartet auf Linos Antwort"]]
+        XCTAssertNil(try reason("Wartet auf Linos Antwort", "Lino", repeated))
+    }
+
     func testOfficeLinkOpensTheOffice() {
         XCTAssertTrue(OfficeLink.matches(URL(string: "todolino://office")!))
         XCTAssertFalse(OfficeLink.matches(URL(string: "todolino://frage/1")!))

@@ -128,13 +128,16 @@ struct TabBadgeColors: UIViewRepresentable {
         var colors: [Int: UIColor] = [:]
         var text = UIColor.white
         override func didMoveToWindow() { super.didMoveToWindow(); apply() }
+        /// Now, so that items that exist already never show a red frame, and once more after SwiftUI's own pass.
         func apply() {
-            DispatchQueue.main.async { [weak self] in
-                guard let self, let root = window?.rootViewController, let items = Self.tabs(in: root)?.tabBar.items else { return }
-                for (i, color) in colors where i < items.count {
-                    items[i].badgeColor = color
-                    for state: UIControl.State in [.normal, .selected] { items[i].setBadgeTextAttributes([.foregroundColor: text], for: state) }
-                }
+            colorItems()
+            DispatchQueue.main.async { [weak self] in self?.colorItems() }
+        }
+        private func colorItems() {
+            guard let root = window?.rootViewController, let items = Self.tabs(in: root)?.tabBar.items else { return }
+            for (i, color) in colors where i < items.count {
+                items[i].badgeColor = color
+                for state: UIControl.State in [.normal, .selected] { items[i].setBadgeTextAttributes([.foregroundColor: text], for: state) }
             }
         }
         private static func tabs(in c: UIViewController) -> UITabBarController? {
