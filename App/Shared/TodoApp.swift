@@ -123,7 +123,7 @@ struct RootView: View {
 
     @ViewBuilder private var realBody: some View {
         switch model.phase {
-        case .launching: ProgressView()
+        case .launching: LaunchingView()
         case .signedOut: LoginView()
         case .signedIn:
             MainView().onAppear { model.openPendingPushLink() }
@@ -132,6 +132,24 @@ struct RootView: View {
                     if phase == .active { model.openPendingPushLink(); Task { await model.pushSync() } }
                 }
         }
+    }
+}
+
+/// While the last state is read: only the page colour. A spinner appears when that takes unusually long, so a normal
+/// start shows no flash of one.
+private struct LaunchingView: View {
+    @State private var slow = false
+
+    var body: some View {
+        ZStack {
+            #if os(iOS)
+            Color(.systemBackground).ignoresSafeArea()  // same ground as the launch screen
+            #else
+            Color.canvas.ignoresSafeArea()
+            #endif
+            if slow { ProgressView() }
+        }
+        .task { if (try? await Task.sleep(for: .seconds(2))) != nil { slow = true } }
     }
 }
 

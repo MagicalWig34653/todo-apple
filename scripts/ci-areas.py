@@ -20,7 +20,7 @@ GROUPS = [
     {"group": "for-you",
      "only": "PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests"},
     {"group": "chat", "only": ""},
-    {"group": "main", "only": "TodoUITests"},
+    {"group": "main", "only": "TodoUITests BarReadabilityUITests"},
     {"group": "speed", "only": "InstantUITests", "load": "1"},
     {"group": "assignments", "only": ""},
     {"group": "accounts", "only": ""},

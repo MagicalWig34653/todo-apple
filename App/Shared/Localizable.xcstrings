@@ -7588,6 +7588,46 @@
         }
       }
     },
+    "feed.post.plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat den Plan geändert"
+          }
+        }
+      }
+    },
+    "feed.post.planApproved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat den Plan freigegeben"
+          }
+        }
+      }
+    },
+    "feed.post.planChanges": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat Änderungen am Plan angefragt"
+          }
+        }
+      }
+    },
+    "feed.post.planWritten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat einen Plan geschrieben"
+          }
+        }
+      }
+    },
     "feed.post.progress": {
       "localizations": {
         "de": {
@@ -20960,36 +21000,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ignorieren"
-          }
-        }
-      }
-    },
-    "pwa.role.view": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lesen"
-          }
-        }
-      }
-    },
-    "pwa.role.edit": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearbeiten"
-          }
-        }
-      }
-    },
-    "pwa.role.manage": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verwalten"
           }
         }
       }

@@ -350,7 +350,8 @@ private struct PhoneAccessCard: View {
     let decide: (Bool) -> Void
 
     private var role: String {
-        String(localized: String.LocalizationValue("pwa.role.\(request.role)"))
+        // Concatenated, not interpolated: an interpolation would look up the key "role.%@".
+        String(localized: String.LocalizationValue("role." + request.role))
     }
 
     var body: some View {
@@ -861,6 +862,7 @@ private struct PhonePostCard: View {
         case (.agentRun, "failed"): "feed.post.runFailed"
         case (.agentRun, "stopped"): "feed.post.runStopped"
         case (.agentRun, _): "feed.post.runFinished"
+        case (.plan, _): LocalizedStringKey(post.planTitleKey)
         default: "feed.post.other"
         }
     }

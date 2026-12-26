@@ -246,8 +246,8 @@ private struct FoldSection<Content: View>: View {
     }
 }
 
-/// Image attachments load their original through the authenticated preview route (AsyncImage cannot send the Bearer token);
-/// only a small copy is kept.
+/// Image attachments load the server's small preview through the authenticated route (AsyncImage cannot send the Bearer
+/// token); it is scaled down once more to thumbnail size and kept.
 private struct AttachmentThumbnail: View {
     @Environment(AppModel.self) private var app
     let attachment: TaskAttachment
@@ -305,7 +305,7 @@ extension AppModel {
         // Its own task: a row scrolling away does not throw away a started download.
         let download = Task<Data?, Never> {
             defer { thumbnailSlots.release(); thumbnailDownloads[id] = nil }
-            guard let original = try? await client.previewAttachment(id),
+            guard let original = try? await client.previewAttachment(id, small: true),
                   let small = await Self.downscaled(original) else { return nil }
             target?.store(small, for: "thumbnail:\(id.uuidString)")
             return small
@@ -318,8 +318,8 @@ extension AppModel {
     func warmThumbnails(_ files: [TaskAttachment], named: [UUID] = []) {
         // The rows the list shows first: the same content only once, a review's files ahead.
         let first = AttachmentGroups(files, named: named).valid.filter(\.isImage).prefix(12).filter { keptThumbnail($0.id) == nil }
-        // Waiting downloads are served newest first, so the top row goes last into the queue.
-        for file in first.reversed() { Task { _ = await thumbnail(file.id) } }
+        // Waiting downloads are served in the order they asked: from the top.
+        for file in first { Task { _ = await thumbnail(file.id) } }
     }
 
     /// JPEG with at most `side` pixels on the long edge, decoded off the main thread.
