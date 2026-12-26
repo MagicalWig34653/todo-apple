@@ -92,6 +92,8 @@ final class SecurityAlarmUITests: XCTestCase {
 
         launch(select: "task:\(cardTitle)")
         XCTAssertTrue(word.waitForExistence(timeout: 30), "card: the question says it is a security alarm")
+        reveal(word) // the card opens as a half sheet: bring the question into view
+        XCTAssertTrue(word.isHittable, "card: the alarm mark is on screen")
         shot("1-karte", "in der Karte steht „Sicherheitsalarm“ rot mit Warndreieck")
         app.terminate()
 
@@ -121,18 +123,25 @@ final class SecurityAlarmUITests: XCTestCase {
 
         // The same fields the server sends for an alarm (PushDelivery): the debug hook turns them into a local notification.
         let payload = #"{"aps":{"alert":{"title":"Sicherheitsalarm","body":"\#(alarm)"},"category":"TODO_QUESTION","sound":"default","interruption-level":"time-sensitive"},"kind":"question"}"#
-        launch(extra: ["TODO_DEBUG_LOCAL_PUSH": payload, "TODO_DEBUG_LOCAL_PUSH_DELAY": "12"])
+        launch(extra: ["TODO_DEBUG_LOCAL_PUSH": payload, "TODO_DEBUG_LOCAL_PUSH_DELAY": "15"])
         let allow = NSPredicate(format: "label IN %@", ["Erlauben", "Allow"])
         for _ in 0..<8 {
+            // Depending on the OS version the prompt lives in SpringBoard or in the app's own hierarchy.
             let button = springboard.buttons.matching(allow).firstMatch
             if button.exists { button.tap(); break }
+            if app.buttons.matching(allow).firstMatch.exists { app.buttons.matching(allow).firstMatch.tap(); break }
             sleep(1)
         }
         sleep(2)
         XCUIDevice.shared.press(.home)
         let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Sicherheitsalarm'")).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 30), "notification banner")
+        if !banner.waitForExistence(timeout: 30) {
+            // Some simulators present no banners (see `PushOpenUITests`): pull down the notification list instead.
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.001))
+                .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)))
+        }
+        XCTAssertTrue(banner.waitForExistence(timeout: 20), "the notification is shown")
         print("banner: \(banner.label)")
-        shot("5-mitteilung", "die Mitteilung heißt „Sicherheitsalarm“ und ist als zeitkritisch markiert")
+        shot("5-mitteilung", "die Mitteilung heißt „Sicherheitsalarm“ und nennt die Frage")
     }
 }
