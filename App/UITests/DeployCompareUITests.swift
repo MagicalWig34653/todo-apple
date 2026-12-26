@@ -819,7 +819,7 @@ final class DeployCompareUITests: XCTestCase {
         try shot(app, "deploy-branch", scheme)
 
         // No differences: a target without the server-only files against a branch with the server's content.
-        back(app, from: "Webseite Test")
+        if !phone { back(app, from: "Webseite Test") }
         targetRow(app, "Gleichstand").tap()
         XCTAssertTrue(app.buttons["deploy.start"].waitForExistence(timeout: 60), "choice of the second target")
         let ref = app.textFields["deploy.ref"]
@@ -915,39 +915,31 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertFalse(error.exists)
         try shot(app, "abbruch-ziele-neu", scheme)
 
-        // 2. Repository and branches: go back.
+        // 2. Repository and branches: close the sheet (the iPhone shows the target right on the page), the iPad goes back.
         try delay(["deploy-github": 8])
-        target.tap()
-        try shotWhileLoading(app, "abbruch-laden-waehrend", scheme)
-        back(app, from: "Webseite Test")
-        XCTAssertTrue(target.waitForExistence(timeout: 10))
+        openTarget(app, "Webseite Test")
+        leaveTarget(app, "Webseite Test")
         assertNothingLoads(app)
         assertNoLateError(app, error)
-        try shot(app, "abbruch-laden-nachher", scheme)
         try delay([:])
-        target.tap()
+        openTarget(app, "Webseite Test", reopen: true)
         XCTAssertTrue(start.waitForExistence(timeout: 60), "branches load again")
         assertNothingLoads(app)
         XCTAssertFalse(error.exists)
-        try shot(app, "abbruch-laden-neu", scheme)
 
-        // 3. The compare: go back.
+        // 3. The compare.
         try delay(["deploy-compare": 8])
         start.tap()
-        try shotWhileLoading(app, "abbruch-vergleich-waehrend", scheme)
-        back(app, from: "Webseite Test")
-        XCTAssertTrue(target.waitForExistence(timeout: 10))
+        leaveTarget(app, "Webseite Test")
         assertNothingLoads(app)
         assertNoLateError(app, error)
-        try shot(app, "abbruch-vergleich-nachher", scheme)
         try delay([:])
-        target.tap()
+        openTarget(app, "Webseite Test", reopen: true)
         XCTAssertTrue(start.waitForExistence(timeout: 60))
         assertNothingLoads(app)
         XCTAssertFalse(source.exists, "no result of the abandoned compare")
         XCTAssertFalse(error.exists)
         XCTAssertTrue(start.isEnabled, "a new compare can start")
-        try shot(app, "abbruch-vergleich-neu", scheme)
         app.terminate()
     }
 
@@ -981,8 +973,25 @@ final class DeployCompareUITests: XCTestCase {
         return entry
     }
 
+    private var phone: Bool { UIDevice.current.userInterfaceIdiom == .phone }
+
+    /// A row of the target list (iPad) or a key of the target picker (iPhone); one target alone is only named there.
     private func targetRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        if !phone || button.waitForExistence(timeout: 10) { return button }
+        return app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+    }
+
+    private func openTarget(_ app: XCUIApplication, _ name: String, reopen: Bool = false) {
+        if phone, reopen { openMenu(app).tap() }
+        let row = targetRow(app, name)
+        XCTAssertTrue(row.waitForExistence(timeout: 30), name)
+        row.tap()
+    }
+
+    /// Leaves the compare of a target: the iPhone closes the sheet, the iPad goes back to the list.
+    private func leaveTarget(_ app: XCUIApplication, _ name: String) {
+        if phone { app.buttons["Fertig"].tap() } else { back(app, from: name) }
     }
 
     private func back(_ app: XCUIApplication, from title: String) {

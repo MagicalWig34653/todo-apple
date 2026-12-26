@@ -14,8 +14,55 @@ struct DeployTargetsSheet: View {
     @State private var showPlan = false
     @State private var planErrorKey: String?
 
+    /// iPhone (card FC0F92F0): like the deploy tab of the web app, the chosen target is compared right on the page.
+    @State private var chosenTarget: UUID?
+
+    private var phoneTarget: DeployTargetInfo? {
+        guard PhoneLook.on, planID == nil else { return nil }
+        return targets?.first { $0.id == chosenTarget } ?? targets?.first
+    }
+
     var body: some View {
         NavigationStack {
+            content
+            .navigationTitle("deploy.title")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("deploy.close") { dismiss() } } }
+            .navigationDestination(isPresented: $showPlan) {
+                if let plan {
+                    DeployPlanView(plan: plan, canDecide: model.directory.role(project.id).map { $0 >= .edit } ?? false,
+                                   endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "",
+                                   projectName: project.name)
+                }
+            }
+            .task { if targets == nil { await load() } }
+            .task { if plan == nil { await loadPlan() } }
+        }
+        #if os(macOS)
+        .frame(minWidth: 760, minHeight: 560)
+        #endif
+        .modifier(DeploySheetSize())
+    }
+
+    @ViewBuilder private var content: some View {
+        #if os(iOS)
+        if let target = phoneTarget, let targets {
+            VStack(spacing: 0) {
+                PhoneDeployPicker(targets: targets, chosen: target.id) { chosenTarget = $0 }
+                DeployCompareView(target: target).id(target.id)
+            }
+            .background(PWA.ground)
+        } else {
+            list
+        }
+        #else
+        list
+        #endif
+    }
+
+    private var list: some View {
             List {
                 if let planErrorKey {
                     Section { DeployErrorRow(key: planErrorKey) { Task { await loadPlan() } } }
@@ -48,25 +95,6 @@ struct DeployTargetsSheet: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }
-            .navigationTitle("deploy.title")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("deploy.close") { dismiss() } } }
-            .navigationDestination(isPresented: $showPlan) {
-                if let plan {
-                    DeployPlanView(plan: plan, canDecide: model.directory.role(project.id).map { $0 >= .edit } ?? false,
-                                   endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "",
-                                   projectName: project.name)
-                }
-            }
-            .task { if targets == nil { await load() } }
-            .task { if plan == nil { await loadPlan() } }
-        }
-        #if os(macOS)
-        .frame(minWidth: 760, minHeight: 560)
-        #endif
-        .modifier(DeploySheetSize())
     }
 
     private func load() async {
@@ -198,6 +226,7 @@ struct DeployCompareView: View {
             actions
             if let result, result.ok { results(result) }
         }
+        .modifier(PhoneGround())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .navigationTitle(Text(verbatim: target.name))
         #if os(iOS)

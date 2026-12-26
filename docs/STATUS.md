@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – iPhone: Chat, Deploy, Einstellungen wie im Web (`FC0F92F0`, f-ee0e623e)
+
+- Neue Dateien `App/Shared/Phone{Chat,Deploy,Settings}.swift`; `PWALook.swift` unverändert. Entscheidungen in `docs/entscheidungen.md`.
+- Test: `PhonePagesUITests` (nur lokal über `TODO_DEPLOY_UI_CLASS=PhonePagesUITests scripts/deploy-ui-e2e.sh`).
+
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
 - Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.

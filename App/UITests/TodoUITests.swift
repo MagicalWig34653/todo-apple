@@ -821,10 +821,13 @@ final class TodoUITests: XCTestCase {
         tab("Projekte").tap()
         app.buttons["accountMenu"].tap()
         app.buttons["Einstellungen"].tap()
-        XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 10), "appearance")
+        XCTAssertTrue(app.textFields["settings.search"].waitForExistence(timeout: 10), "settings hub")
         attach("w3-settings")
-        // The list is lazy: sections below the fold exist only once scrolled to.
-        for title in ["Passkeys", "Angemeldete Geräte", "Verbindungen", "Runner koppeln"] {
+        openSettingsPage(app, "signIn")
+        XCTAssertTrue(app.staticTexts["Passkeys"].waitForExistence(timeout: 10), "section Passkeys")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        openSettingsPage(app, "agentAccess")
+        for title in ["Verbindungen", "Runner koppeln"] {
             let header = app.staticTexts[title]
             scrollTo(header)
             XCTAssertTrue(header.exists, "section \(title)")

@@ -214,10 +214,26 @@ final class SettingsHubModel {
     }
 }
 
+/// The parts of the settings, so a single page can show only its own.
+enum SettingsPart { case appearance, notifications, voice, passkeys, sessions, connections, runner, assistantAccounts, deployAllowList }
+
+struct SettingsErrorAlert: ViewModifier {
+    @Bindable var model: SettingsHubModel
+    let on: Bool
+    func body(content: Content) -> some View {
+        content.alert(LocalizedStringKey(model.errorKey ?? ""), isPresented: Binding(get: { on && model.errorKey != nil }, set: { if !$0 { model.errorKey = nil } })) {
+            Button("ok") {}
+        }
+    }
+}
+
 /// The hub's sections; the host wraps them in a `List` (iOS) or a grouped `Form` (macOS settings window).
 struct SettingsHubSections: View {
     @Environment(AppModel.self) private var app
     @Bindable var model: SettingsHubModel
+    /// nil: everything in one list. The iPhone shows one settings page at a time (card FC0F92F0).
+    var only: Set<SettingsPart>?
+    private func shows(_ part: SettingsPart) -> Bool { only?.contains(part) ?? true }
     @State private var newPasskeyName = ""
     @State private var askPasskeyName = false
     @State private var runnerLabel = ""
@@ -228,6 +244,7 @@ struct SettingsHubSections: View {
     }
 
     var body: some View {
+        if shows(.appearance) {
         Section {
             Picker("settings.appearance.scheme", selection: schemeBinding) {
                 Text("settings.appearance.system").tag(ColorSchemeChoice.system)
@@ -238,11 +255,13 @@ struct SettingsHubSections: View {
             .pickerStyle(.segmented)
             .accessibilityIdentifier("settings.scheme")
         } header: { Text("settings.appearance") } footer: { Text("settings.appearance.hint") }
+        }
 
-        NotificationSettingsSections()
+        if shows(.notifications) { NotificationSettingsSections() }
 
-        VoiceSettingsSection()
+        if shows(.voice) { VoiceSettingsSection() }
 
+        if shows(.passkeys) {
         Section {
             ForEach(model.passkeys) { k in
                 LabeledContent {
@@ -254,7 +273,14 @@ struct SettingsHubSections: View {
             Button { newPasskeyName = ""; askPasskeyName = true } label: { Label("settings.passkeys.add", systemImage: "plus") }
                 .disabled(model.busy)
         } header: { Text("settings.passkeys") } footer: { Text("settings.passkeys.hint") }
+        .alert("settings.passkeys.add", isPresented: $askPasskeyName) {
+            TextField(accessible: "settings.passkeys.name", text: $newPasskeyName)
+            Button("settings.passkeys.create") { Task { await model.addPasskey(name: newPasskeyName, app) } }
+            Button("cancel", role: .cancel) {}
+        }
+        }
 
+        if shows(.sessions) {
         Section {
             ForEach(model.sessions) { s in
                 HStack {
@@ -276,7 +302,9 @@ struct SettingsHubSections: View {
                     .disabled(model.busy)
             }
         } header: { Text("settings.sessions") }
+        }
 
+        if shows(.connections) {
         ProjectGroupsSettingsSections(model: model)
 
         Section {
@@ -304,7 +332,12 @@ struct SettingsHubSections: View {
                 .accessibilityAction(named: Text("settings.revoke")) { confirmRevoke = c }
             }
         } header: { Text("settings.connections") } footer: { Text("settings.connections.hint") }
+        .confirmationDialog("settings.connections.revokeTitle", isPresented: Binding(get: { confirmRevoke != nil }, set: { if !$0 { confirmRevoke = nil } }), titleVisibility: .visible) {
+            Button("settings.revoke", role: .destructive) { if let c = confirmRevoke { Task { await model.revokeConnection(c, app) } }; confirmRevoke = nil }
+        } message: { Text("settings.connections.revokeHint") }
+        }
 
+        if shows(.runner) {
         Section {
             if let p = model.pairing {
                 VStack(alignment: .leading, spacing: Space.xs) {
@@ -320,20 +353,11 @@ struct SettingsHubSections: View {
                 .accessibilityIdentifier("settings.runner.pair")
             Button { app.selection = .runner } label: { AgentsView.label }
         } header: { Text("settings.runner") } footer: { Text("settings.runner.hint") }
-        .alert("settings.passkeys.add", isPresented: $askPasskeyName) {
-            TextField(accessible: "settings.passkeys.name", text: $newPasskeyName)
-            Button("settings.passkeys.create") { Task { await model.addPasskey(name: newPasskeyName, app) } }
-            Button("cancel", role: .cancel) {}
-        }
-        .confirmationDialog("settings.connections.revokeTitle", isPresented: Binding(get: { confirmRevoke != nil }, set: { if !$0 { confirmRevoke = nil } }), titleVisibility: .visible) {
-            Button("settings.revoke", role: .destructive) { if let c = confirmRevoke { Task { await model.revokeConnection(c, app) } }; confirmRevoke = nil }
-        } message: { Text("settings.connections.revokeHint") }
-        .alert(LocalizedStringKey(model.errorKey ?? ""), isPresented: Binding(get: { model.errorKey != nil }, set: { if !$0 { model.errorKey = nil } })) {
-            Button("ok") {}
+        .modifier(SettingsErrorAlert(model: model, on: only == nil))
         }
 
-        if model.assistantAccounts != nil || model.assistantAccountsFailed || model.assistantAccountsLoading { AssistantAccountsSection(model: model) }
+        if shows(.assistantAccounts), model.assistantAccounts != nil || model.assistantAccountsFailed || model.assistantAccountsLoading { AssistantAccountsSection(model: model) }
 
-        if let list = model.deployAllowList { DeployAllowListSection(list: list) }
+        if shows(.deployAllowList), let list = model.deployAllowList { DeployAllowListSection(list: list) }
     }
 }

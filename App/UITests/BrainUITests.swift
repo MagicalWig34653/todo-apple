@@ -258,6 +258,7 @@ final class BrainUITests: XCTestCase {
     /// Settings: consent can be revoked; the next recording asks again.
     func test6_RevokeConsentInSettings() throws {
         launch(consent: "granted", select: "account")
+        openSettingsPage(app, "account")
         let state = el("voice.settings.state")
         for _ in 0..<12 where !state.exists || !state.isHittable { app.swipeUp() }
         XCTAssertTrue(state.waitForExistence(timeout: 10))
