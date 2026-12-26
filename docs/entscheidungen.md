@@ -2,6 +2,8 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 24.12.2026 | Rest C5E985D4 (f-2783f5bb): Vorschaubilder (Anhangzeilen, Build-Streifen, Feed, Lösch-Vorschau) holen `preview?size=small` (attachments 1.4.0); groß geöffnete Bilder und Varianten behalten das Original. „Für mich: Nichts wartet auf dich“ steht erst, wenn der Feed darunter bekannt ist und nichts wartet. `TODO_DEBUG_KEEP_CACHE` (nur Debug) prüft den Neustart mit dem gemerkten Stand; `TODO_DEBUG_TOKEN` allein beginnt wie eine Neuinstallation. | Die App lud Originale für 44-pt-Bilder; die Zeile erschien beim Start und verschwand wieder; die frühere „Neustart“-Aufnahme begann ohne gemerkten Stand. |
+
 | 25.12.2026 | Alte Reiterleisten (11F45981): Die App hat keine Reiterleiste mit Unterlinie oder beigen Zählern. Umschalter sind `ProjectTabBar` (Aufgaben, Überblick, Chat, Deploy) und sonst das System-Segment (Liste/Board, Überblick/Updates/Fragen, „Aufgaben“, Chat-Filter, Deploy). Am Code wird nichts geändert. Belegbilder: `docs/screenshots/view-switchers-11F45981/` (vorhandene Simulatorbilder vom 15., 23. und 25.12.; kein neuer Lauf, Simulator und GitHub-Macs waren belegt). Offen als Frage: `ProjectTabBar` ist eckiger als das System-Segment. | Linos Kritik 25.12. betrifft die Web-App (Karte 7A066404); beide App-Formen sind schon Schieber. |
 | 24.12.2026 | 59C7CAC4 nach Abnahme: am iPhone keine Zahl mehr am Reiter „Aufgaben“ (die Tagesanzeige zählt weiter; iPad unverändert). Zugriffsanfragen, eigene Pläne, „Zum Ansehen“ und das Feld für eine eigene Antwort sind auf der iPhone-Seite dabei. Seiten von „Für dich“ enden über der Sprechtaste an einer deckenden Kante. | Lino 24.12. 01:43: Zähler wie in der Web-App; 1:1. Kartentext schien durch die Leiste. |
 | 24.12.2026 | Für dich am iPhone wie die PWA (59C7CAC4, Teil 1): `PhoneForYou.swift` zeichnet die Seite nach der Handy-Ansicht von todo@a1181bbd (Reihenfolge, Farben aus `tokens.css`, Maße aus `layout.css`, Geist/Geist Mono/Doto). Laden, Push-Sprung, Blätter und Aktionen bleiben in `FeedView`. Nur das iPhone (`userInterfaceIdiom == .phone`); iPad und Mac unverändert. Apples Reiterleiste samt Sprechtaste bleibt, `PhoneDock` wird nicht nachgebaut. | Lino 24.12.: „1:1 in die Swift App“, „die native Tabbar unten bleibt“. Eine Stelle für Daten und Aktionen, nur eine zweite Darstellung. |
@@ -230,3 +232,11 @@
 - Rot ist geteilt: Text `DueOverdue` `#8c0f20` / `#ff7a80` (sRGB), gefüllte Flächen und Punkte `StatusAlarm` `#a30f22` / `#d4213a`. Zeichen auf Alarmrot sind in beiden Modi weiß (`OnStatus`).
 - Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
 - Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).
+
+## Start ohne Ladekreis und ohne springende Zähler (25.12.2026, Karte C5E985D4, f-2db08930)
+
+- Vor dem ersten Bild wird auch das gefüllt, woraus die Zähler entstehen (überfällige Karten, Unteraufgaben, Hinweis zur Telefonie), aus den gemerkten Antworten. Grund: sonst ändern sich Zahl und Text kurz nach dem Start.
+- Verworfen (25.12.2026): die Abzeichenfarbe beim Start über `UITabBarItem.appearance()` setzen. Grund: im CI-Video (Release) waren die Abzeichen trotzdem rund 0,6 s rot; der Code ist entfernt. Der Wechsel Rot → Gelb ist offen.
+- Beim Start erscheint erst nach 2 s ein Ladekreis. Grund: ein normaler Start soll keinen aufblitzen lassen.
+- Vorschaubilder: 6 gleichzeitig, in Listenreihenfolge (oberstes zuerst). Grund: die ersten Plätze gingen an die untersten, nicht sichtbaren Zeilen.
+- Messungen laufen auf den GitHub-Macs (`ci/instant/**`), Release mit den Debug-Helfern (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`). Grund: nur so lässt sich der optimierte Stand mit Testserver und Verzögerung messen.

@@ -2,6 +2,34 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 25.12.2026 – Ohne Laden und Springen, Neustart-Rest (`C5E985D4`, f-2db08930, PR #185)
+
+- Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand. Vorschaubilder werden von oben nach unten geladen.
+- Kein Ladekreis mehr in den ersten 2 s des Starts, danach weiterhin (Entscheidung in `docs/entscheidungen.md`).
+- Nach der Abnahme (f-2db08930), **ungeprüft** (kein Build, kein Lauf): Abzeichenfarbe wird zusätzlich sofort statt erst verzögert gesetzt; die Zähler-Antworten werden parallel zu den übrigen gelesen und jeder Startschritt protokolliert; die Wartefläche beim Start hat die Farbe des Startbildschirms (kein Wechsel Weiß → Grau).
+- **Weiter offen:** die Abzeichen an den Reitern sind nach dem Neustart rund 0,6 s rot und werden dann gelb (CI-Video Release, Stand `33c1989`). Der Versuch über `UITabBarItem.appearance()` wirkte nicht und ist entfernt.
+- Sichtbar ist beim Neustart in CI kein Unterschied in der Wartezeit: leerer Bildschirm (samt Ladekreis) vorher 9,0 und 11,4 s, nachher 10,2 und 9,8 s.
+- CI auf `33c1989`: alle PR-Prüfungen grün. `ColdStartTests` rot auf `7997dc8` (2/2), grün mit dem Fix.
+- Release-Build, 2 s, 1500 Karten (CI-Läufe 51703400111 vorher / 51705528174 nachher, „reopen (Release)“): Zähler blieben in beiden gleich (XCUITest liest erst nach dem ersten Bild; der frühere Wechsel ist nur im Video und im Unit-Test belegt). Zweites Öffnen ohne Platzhalter.
+- **Nachteil des Fixes:** zwischen „lokaler Speicher gelesen“ und „erstes Bild“ vergehen nachher 2,7 s statt vorher 1,2–1,3 s (je 2 Neustarts, App-Protokoll, verschiedene CI-Rechner); erstes Bild ab Modellstart 3,7 s statt 2,5 s. Im Testlauf „measure“ ist der Abstand klein (0,03–0,3 s). Vermutung, nicht gemessen: das zusätzliche Lesen der Fälligkeiten/Unteraufgaben (`TaskMeta.refresh`) vor dem ersten Bild. Nächster Schritt: diese Teilschritte protokollieren und dann parallel lesen.
+- Der Start liegt **nicht nur am Debug-Build**: auch Release braucht Sekunden (Debug nachher noch nicht gelaufen).
+- Offen und rot (Lauf „Instant“, keine PR-Prüfung): „erstes Öffnen in 4,5 s“ nachher 12,0 s, vorher 8,5 s (Release) und 38 s (Debug). Bildzeiten aus CI sind unbrauchbar (das Scrollen im Test dauert dort über 60 s).
+- Nicht erledigt: Merge von PR #185 (CI-Läufe standen am 25.12. um 12:50 noch in der Warteschlange), TestFlight (Nummer 105 reserviert, siehe `docs/TESTFLIGHT.md`), Stand-Nachtrag im Server-Repo.
+
+## 24.12.2026 – Ohne Laden und Springen, Rest nach der Rundengrenze (`C5E985D4`, f-2783f5bb, PR #185)
+
+- Vorschaubilder laden die kleine Fassung des Servers (`preview?size=small`); das Original nur in der Großansicht.
+- Schon besuchte Karte: ihr letzter Stand wird im Speicher gehalten und steht beim Wiederöffnen im ersten Bild. Vorher blieb die Stelle leer, bis der gemerkte Stand gelesen war (GitHub-Video 4–6 s). Ist der Stand noch nicht da (nach Neustart, nie geöffnet), steht dort ein Platzhalter statt einer leeren Stelle.
+- Start: vor dem ersten Bild werden der lokale Speicher und der gemerkte Stand nebeneinander gelesen; damit stehen auch die Fälligkeiten der Leiste „Heute“ sofort.
+- Nie geöffnete Karte: Ursache der langen Wartezeit war die Grenze von 6 Verbindungen je Server. Vorladen und Dauerabfrage belegten sie, die Anfragen der angetippten Karte gingen 3–4 s später los. Jetzt 16 Verbindungen; im Simulator bei 2 s Verzögerung 3,6 s statt 7,2 s vom Tipp bis zum Inhalt (je ein Lauf, Mac unter Last). Titel und Felder stehen sofort, darunter Platzhalterzeilen.
+- Gemessen auf 342628a im Simulator (Anhang-Karte mit 200 Dateien, Tipp bis Inhalt): 2 s Verzögerung erstes Öffnen 3,2 s, zweites 0,6 s; 0,3 s: 1,0 / 0,6 s. Alle sichtbaren Bilder mit Scrollen: 2 s 12,7 / 9,6 s. Neustart bis Inhalt 7,2 s (Testuhr ab App-Start, Debug-Build).
+- Während des ersten Ladens steht im Reiter Projekte und bei „Heute“ keine Aussage mehr („Kein Projekt ausgewählt“, „Nichts fällig“), sondern Platzhalter bzw. nichts.
+- Neustart: die App zeigt „Für dich“ aus dem lokalen Stand, ohne auf den Server zu warten; im Video davor einige Sekunden Ladekreis (Lesen auf dem Gerät, Debug-Build unter Last). Kein „Für mich“.
+- Erstes Anmelden mit großem Bestand: die App holt die Änderungen in Seiten zu 200 nacheinander (hier 13 Runden); bei 2 s Verzögerung steht so lange ein Platzhalter. Nicht geändert.
+- GitHub-Lauf 51665921924 (Stand 7d52c74): „reopen“ grün; „measure“ rot nur bei den Zeitgrenzen für erneute Seitenbesuche (auch bei 0,3 s, langsamer Rechner).
+- Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb (etwa 0,2 s). Ohne eingerichtete Telefonie erscheint die Hinweiszeile der Leiste „Heute“ etwa 0,5 s nach dem Start.
+- Kein TestFlight-Build: das Archiv bekam keinen Bauplatz, und der Stand ist wegen der offenen Punkte nicht fertig getestet.
+
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
 - Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.

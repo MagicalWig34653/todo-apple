@@ -90,3 +90,11 @@ extension APIClient {
         try await send("PUT", "v1/reviews/\(id.uuidString.lowercased())/assignee", body: AssigneeBody(assigneeID: assignee))
     }
 }
+
+extension ForMe {
+    /// Whether "Für mich" stands at the top of "Für dich". "Nothing waits for you" is only said once the page below is
+    /// known and really has nothing waiting; otherwise the section would appear and vanish again.
+    public static func showsSection(isEmpty: Bool, hasRequests: Bool, feedLoaded: Bool, hasOtherWaiting: Bool) -> Bool {
+        !isEmpty || hasRequests || (feedLoaded && !hasOtherWaiting)
+    }
+}

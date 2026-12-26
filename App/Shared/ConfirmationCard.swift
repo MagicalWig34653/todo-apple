@@ -431,11 +431,13 @@ private struct BundleThumb: View {
         .accessibilityIdentifier("bundle.preview")
         .task(id: item.id) {
             guard item.isImage, let id = item.attachmentID, let client = app?.client else { return }
-            data = try? await client.previewAttachment(id)
+            data = try? await client.previewAttachment(id, small: true)
         }
         .sheet(isPresented: $shown) {
             NavigationStack {
-                Group { if let image { image.resizable().scaledToFit().padding(Space.page) } }
+                Group {
+                    if let id = item.attachmentID { RemoteImage(attachmentID: id, contentMode: .fit).padding(Space.page) }
+                }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .navigationTitle(item.name)
                     .toolbar { ToolbarItem(placement: .confirmationAction) { Button("bundle.preview.close") { shown = false } } }

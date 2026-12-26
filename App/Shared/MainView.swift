@@ -20,7 +20,9 @@ struct MainView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var meta = TaskMeta()
+    @State private var ownMeta = TaskMeta()
+    /// Filled from the last run before the first screen, when there was one.
+    private var meta: TaskMeta { model.coldStart.meta ?? ownMeta }
     @State private var newProjectParent: UUID??  // .some(nil) = new root project
     @State private var newProjectName = ""
     @State private var shareProject: Project?

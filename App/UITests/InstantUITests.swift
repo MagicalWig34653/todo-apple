@@ -142,15 +142,16 @@ final class InstantUITests: XCTestCase {
                     XCTAssertTrue(file.exists && file.isHittable, "\(name): the first picture row")
                     app.swipeUp(velocity: .slow)  // a screen full of rows, not only the first one
                     // All pictures on screen: wait until no more magenta appears for longer than one more download takes.
-                    var most = 0, completeAfter = 0.0, lastRise = Date()
+                    var most = 0, completeAfter = 0.0, lastRise = Date(), firstAfter = -1.0
                     while Date().timeIntervalSince(lastRise) < 2 * delay + 2, Date().timeIntervalSince(start) < 90 {
                         let hits = magentaPixels()
                         if hits > most + 100 { most = hits; lastRise = Date(); completeAfter = lastRise.timeIntervalSince(start) }
+                        if firstAfter < 0, hits > 300 { firstAfter = Date().timeIntervalSince(start) }
                     }
                     XCTAssertGreaterThan(most, 300, "\(name): pictures")
                     shot("files-\(title)-\(visit)-\(Int(delay * 10))")
-                    lines.append(String(format: "delay %.1f s | %@ | %@ | tap to content %.1f s | tap to all pictures on screen %.1f s (with scrolling) | previews fetched %d",
-                                        delay, name, visit, opened, completeAfter, try previewsFetched()))
+                    lines.append(String(format: "delay %.1f s | %@ | %@ | tap to content %.1f s | tap to first picture %.1f s | tap to all pictures on screen %.1f s (with scrolling) | previews fetched %d",
+                                        delay, name, visit, opened, firstAfter, completeAfter, try previewsFetched()))
                     try record(lines, "timings-files.txt")
                     if visit == "first" { back() }
                 }
@@ -158,6 +159,96 @@ final class InstantUITests: XCTestCase {
             }
         }
         print(lines.joined(separator: "\n"))
+    }
+
+    /// A big card seen before stands complete at the next tap, and after a restart "Für dich" shows the last state without
+    /// anything appearing and vanishing again (`TODO_SEED_BIG=1`, confirmations seeded).
+    func testSecondOpeningAndRestartShowContentAtOnce() throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["TODO_SEED_BIG"] != "1", "needs TODO_SEED_BIG=1")
+        let skeleton = app.descendants(matching: .any)["card.loading"].firstMatch
+        var lines: [String] = []
+        launch()
+        try control(["all": ["delay": 2]])
+        openBigProject {
+            XCTAssertFalse(app.staticTexts["Kein Projekt ausgewählt"].exists, "projects still on the way are not “none”")
+        }
+        let card = containing("Anhangkarte")
+        let opened = Date()
+        card.tap()
+        // The check below only means something if the placeholder can be seen at all.
+        XCTAssertTrue(skeleton.waitForExistence(timeout: 5), "first opening: placeholder")
+        while skeleton.exists || !app.staticTexts["Anhänge"].firstMatch.exists, Date().timeIntervalSince(opened) < 90 {}
+        lines.append(String(format: "200 attachments, never opened, 2 s delay: tap to content %.1f s", Date().timeIntervalSince(opened)))
+        XCTAssertTrue(app.staticTexts["Anhänge"].firstMatch.exists, "first opening: content")
+        // One round trip of 2 s: the card's requests do not queue behind what the app fetches ahead.
+        XCTAssertLessThan(Date().timeIntervalSince(opened), 4.5, "first opening waits for one round trip only")
+        Thread.sleep(forTimeInterval: 6)  // the pictures on screen
+        back()
+        let start = Date()
+        card.tap()
+        // No placeholder is not enough: the attachments are there as soon as the sheet is, far sooner than any answer.
+        XCTAssertTrue(app.staticTexts["Anhänge"].firstMatch.exists, "second opening: attachments at once")
+        var seen: [String] = []
+        for _ in 0..<8 {
+            if skeleton.exists { seen.append(String(format: "%.1f s", Date().timeIntervalSince(start))) }
+            shot("second-\(Int(Date().timeIntervalSince(start) * 10))")
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        lines.append("200 attachments, second opening, placeholder seen at: \(seen.joined(separator: ", "))")
+        XCTAssertTrue(seen.isEmpty, "second opening: no placeholder, seen at \(seen)")
+        XCTAssertTrue(app.staticTexts["Anhänge"].firstMatch.exists, "second opening: content")
+        back()
+        app.terminate()
+
+        // Restart of the installed app: the remembered state, on the slow connection from the first moment.
+        try control(["all": ["delay": 2]])
+        let launched = Date()
+        launch(keepCache: true)
+        let title = app.staticTexts["forMe.title"].firstMatch
+        let overview = app.buttons["forYou.commandCenter"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 30))
+        // Includes the launch of the process itself and XCUITest's own waiting: an upper bound.
+        lines.append(String(format: "restart, 2 s delay: launch to content %.1f s", Date().timeIntervalSince(launched)))
+        let counters = { [app] in
+            [app.tabBars.buttons["Für dich"], app.tabBars.buttons["Aufgaben"], app.descendants(matching: .any)["day.meter"].firstMatch]
+                .map { "\($0.value as? String ?? "")" }.joined(separator: " | ")
+        }
+        let first = counters()
+        var changed: [String] = []
+        let top = overview.frame.minY
+        var moved: [String] = [], flashed = false
+        let restart = Date()
+        while Date().timeIntervalSince(restart) < 12 {
+            if title.exists { flashed = true }
+            if overview.exists, abs(overview.frame.minY - top) > 1 { moved.append(String(format: "%.0f at %.1f s", overview.frame.minY, Date().timeIntervalSince(restart))) }
+            if counters() != first { changed.append(counters()) }
+            shot("restart-\(Int(Date().timeIntervalSince(restart) * 10))")
+            Thread.sleep(forTimeInterval: 1)
+        }
+        lines.append("restart: Für mich shown \(flashed), overview moved: \(moved.joined(separator: ", "))")
+        lines.append("restart: counters \(first), changed: \(changed.first ?? "no")")
+        app.terminate()
+        try control(["all": ["delay": 0.3]])
+        let again = Date()
+        launch(keepCache: true)
+        XCTAssertTrue(app.buttons["forYou.commandCenter"].waitForExistence(timeout: 30))
+        lines.append(String(format: "restart, 0.3 s delay: launch to content %.1f s", Date().timeIntervalSince(again)))
+        try record(lines, "second-and-restart.txt")
+        XCTAssertTrue(changed.isEmpty, "counters keep their value after the restart: \(first) -> \(changed)")
+        XCTAssertFalse(flashed, "“Für mich” stays away while confirmations wait")
+        XCTAssertTrue(moved.isEmpty, "nothing moves after the restart: \(moved)")
+    }
+
+    private func openBigProject(beforeSearching: () -> Void = {}) {
+        let project = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Anhangprojekt")).firstMatch
+        for _ in 0..<12 where !app.tabBars.buttons["Projekte"].exists { app.swipeDown() }
+        app.tabBars.buttons["Projekte"].tap()
+        beforeSearching()
+        // On a slow machine the projects are still arriving.
+        let end = Date().addingTimeInterval(120)
+        repeat { reveal(project) } while !onScreen(project) && Date() < end
+        project.tap()
+        XCTAssertTrue(containing("Anhangkarte").waitForExistence(timeout: 60))
     }
 
     /// The seeded pictures are magenta noise: more of it than a few stray pixels means a thumbnail is on screen.
@@ -268,8 +359,9 @@ final class InstantUITests: XCTestCase {
 
     // MARK: Helpers
 
-    private func launch() {
+    private func launch(keepCache: Bool = false) {
         app = XCUIApplication()
+        if keepCache { app.launchEnvironment["TODO_DEBUG_KEEP_CACHE"] = "1" }
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE", "-push.primerDismissed", "YES",

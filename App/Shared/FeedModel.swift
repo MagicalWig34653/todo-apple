@@ -91,6 +91,13 @@ final class FeedModel {
         if confirm { await app.reload() }
     }
 
+    /// The last run's page, right away (before the first frame).
+    func seed(_ app: AppModel) {
+        guard !state.loaded, let page = app.coldStart.feed else { return }
+        state.replace(with: page)
+        choiceReviewIDs = app.coldStart.choiceReviewIDs
+    }
+
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in
