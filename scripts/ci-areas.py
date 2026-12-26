@@ -4,6 +4,8 @@
     ci-areas.py --base <ref>        areas changed since the merge base with <ref>
     ci-areas.py --all               every area (before a merge)
     ci-areas.py --groups "a b"      exactly these areas
+    ci-areas.py --merged-checks     after a merge: check runs of the merged head on stdin (GitHub API JSON);
+                                    `overview=false` only when every simulator part passed there
 
 Prints `overview=true|false` and `matrix=<json>` in the format of $GITHUB_OUTPUT. A file that no rule names
 selects everything, so a new file is never skipped by accident.
@@ -13,6 +15,7 @@ import json
 import pathlib
 import re
 import subprocess
+import sys
 
 # The iOS UI jobs: `only` is the space separated list of test classes (empty: the workflow knows what to run).
 GROUPS = [
@@ -27,12 +30,15 @@ GROUPS = [
 ]
 ALL = {g["group"] for g in GROUPS} | {"overview"}
 
+# The `part` names of the overview filter jobs in app.yml.
+OVERVIEW_PARTS = ["filtering and saving", "states"]
+
 # Files no iOS UI test sees.
 IGNORED = r"(docs|design|App/Tests|App/Watch|TodoRunner|TodoCore/Tests)/|[^/]*\.md$|\.gitignore$"
 # First match wins. Only files that clearly belong to one feature; everything else is shared.
 RULES = [
-    (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
     (r"App/Shared/(ForMe|ChatForYou)", {"for-you", "pairs", "chat", "main"}),
+    (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
     (r"App/Shared/(Phone|Call|Voice|Push)", {"for-you", "main"}),
     (r"App/Shared/(OverviewFilter|CommandCenter)", {"overview", "main"}),
     (r"App/Shared/(Responsibility|RoleAsk)", {"assignments", "main"}),
@@ -68,6 +74,11 @@ def affected(paths):
     return found
 
 
+def tested(check_runs):
+    passed = {run["name"] for run in check_runs if run["conclusion"] == "success"}
+    return all(f"Overview filter on the iPhone simulator ({part})" in passed for part in OVERVIEW_PARTS)
+
+
 def matrix(names, classes):
     """The jobs for these areas, without test classes the checkout does not have."""
     jobs = []
@@ -84,7 +95,11 @@ def main():
     choice.add_argument("--base")
     choice.add_argument("--all", action="store_true")
     choice.add_argument("--groups")
+    choice.add_argument("--merged-checks", action="store_true")
     args = parser.parse_args()
+    if args.merged_checks:
+        print(f"overview={'false' if tested(json.load(sys.stdin)['check_runs']) else 'true'}")
+        return
     if args.all:
         names = ALL
     elif args.groups is not None:
