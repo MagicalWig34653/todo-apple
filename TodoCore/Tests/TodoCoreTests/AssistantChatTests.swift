@@ -223,7 +223,7 @@ final class AssistantRouteTests: XCTestCase {
         XCTAssertTrue(s.supportsRoutes)
         XCTAssertEqual(s.chosenRoute, .api)
         XCTAssertEqual(s.sendBlock, .limitReached)
-        XCTAssertEqual(s.composerLine(waiting: false), .api)
+        XCTAssertEqual(s.composerLine(waiting: false), .apiBlocked)
         let usable = try status(#"{"available":true,"route":"api","api":{"reason":null}}"#)
         XCTAssertNil(usable.sendBlock)
     }
@@ -286,5 +286,12 @@ final class AssistantRouteTests: XCTestCase {
         let second = message(.user, route: .runner), reply = message(.assistant, route: .runner)
         XCTAssertEqual(AssistantRules.routeSwitches([first, answer, second, reply]), [second.id: .runner])
         XCTAssertEqual(AssistantRules.routeSwitches([message(.user, route: nil), message(.user, route: nil)]), [:])
+    }
+
+    func testTheLineUnderTheFieldDoesNotPromiseABlockedAPI() {
+        var status = AssistantStatus(available: true, route: .api)
+        XCTAssertEqual(status.composerLine(waiting: false), .api)
+        status.apiBlock = .limitReached
+        XCTAssertEqual(status.composerLine(waiting: false), .apiBlocked)
     }
 }

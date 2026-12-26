@@ -31,7 +31,7 @@ struct AssistantSender: View {
     var body: some View {
         HStack(spacing: Space.xs) {
             RouteTile(route: route, side: Space.l + Space.xs)
-            Text("assistant.route.sender \(route.name)").font(.caption.weight(.bold)).foregroundStyle(route.color)
+            Text("assistant.route.sender \(route.name)").font(.caption.weight(.bold)).foregroundStyle(.primary)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("assistant.sender.\(route.rawValue)")
@@ -53,7 +53,7 @@ struct AssistantRoutePicker: View {
                 Text(verbatim: route.name).font(.subheadline.weight(.semibold))
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold))
             }
-            .foregroundStyle(route.color)
+            .foregroundStyle(.primary)
             .padding(.horizontal, Space.s)
             .fixedSize()
             .frame(minHeight: TapTarget.minimum)
@@ -191,6 +191,7 @@ struct AssistantBlockBox: View {
         switch block {
         case .limitReached: return "assistant.api.changeLimit"
         case .projectNotReleased: return "assistant.api.openRelease"
+        case .noAccountRight: return "assistant.api.openAccounts"
         default: return nil
         }
     }
@@ -215,7 +216,7 @@ struct AssistantBlockBox: View {
         Button { Task { await app.assistant.choose(.runner, app) } } label: {
             Text("assistant.route.toRunner").font(.subheadline.weight(.semibold))
         }
-        .buttonStyle(.bordered).tint(.routeRunner).tapTarget()
+        .buttonStyle(.bordered).tint(.primary).tapTarget()
         .accessibilityIdentifier("assistant.toRunner")
         if let settingsTitle, let server = app.client?.baseURL {
             Button { openURL(server.appending(path: "settings/admin-claude-api")) } label: {
@@ -240,7 +241,7 @@ struct AssistantBlockBox: View {
 
 #if DEBUG
 extension DebugLaunch {
-    /// `TODO_DEBUG_ASSISTANT=answers|picker|blocked|limit|failed`: the real assistant views with sample data, no server.
+    /// `TODO_DEBUG_ASSISTANT=answers|picker|blocked|limit|failed|writing|loading|loadFailed|noRight|empty`: the real assistant views with sample data, no server.
     static var assistantSample: String? { ProcessInfo.processInfo.environment["TODO_DEBUG_ASSISTANT"] }
     static var assistantPickerOpen: Bool { assistantSample == "picker" }
 }
@@ -266,13 +267,20 @@ struct AssistantSampleScreen: View {
                         message(.assistant, "Eine Rückfrage und ein Review warten auf dich.", .api),
                         message(.user, "Was ist mit dem Export?", .runner),
                         message(.assistant, "Die PDF-Ansicht fehlt noch, sonst ist alles fertig.", .runner)]
+        if state == "writing" { messages.append(message(.user, "Schaffen wir Freitag?", .api, state: .answering)) }
         if state == "failed" { messages.append(message(.user, "Schaffen wir Freitag?", .api, state: .failed, error: "api_unavailable")) }
         let blocked = state == "blocked"
         model.assistant.status = AssistantStatus(available: true, runner: blocked ? "online" : "offline", paired: true,
                                                  route: blocked ? .api : .runner, apiBlock: blocked ? .projectNotReleased : nil)
         model.assistant.status?.budget = AssistantBudget(spentUSD: 12, limitUSD: 200)
         if state == "limit" { model.assistant.status?.route = .api; model.assistant.status?.apiBlock = .limitReached }
-        model.assistant.messages = state == "limit" ? [] : messages
+        model.assistant.messages = ["limit", "empty"].contains(state) ? [] : messages
+        if state == "loading" { model.assistant.messages = nil }
+        if state == "loadFailed" { model.assistant.messages = nil; model.assistant.loadFailed = true }
+        if state == "noRight" { model.assistant.status?.route = .api; model.assistant.status?.apiBlock = .noAccountRight }
+        let project = Project(id: UUID(), parentID: nil, name: "Umzug", version: 1)
+        model.projects = [project]
+        model.selection = .project(project.id)
         model.user = User(id: UUID(), displayName: "Lina", isAdmin: true, username: nil)
         model.assistant.started = true
         if blocked { model.assistant.draft = "Und wann ist der Export fertig?" }

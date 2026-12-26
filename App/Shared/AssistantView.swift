@@ -657,6 +657,7 @@ private struct AssistantConversationView: View {
         case .unfit: "assistant.hint.unfit"
         case .disabled: "assistant.hint.disabled"
         case .api: "assistant.hint.api"
+        case .apiBlocked: "assistant.hint.apiBlocked"
         }
     }
 

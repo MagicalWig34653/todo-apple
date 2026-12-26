@@ -114,9 +114,9 @@ public struct AssistantStatus: Decodable, Sendable, Equatable {
     }
 
     /// The line under the field; `waiting` = the open question already waits for the runner.
-    public enum ComposerLine: Sendable, Equatable { case online, offline, unpaired, unfit, disabled, api }
+    public enum ComposerLine: Sendable, Equatable { case online, offline, unpaired, unfit, disabled, api, apiBlocked }
     public func composerLine(waiting: Bool) -> ComposerLine {
-        guard chosenRoute == .runner else { return .api }
+        guard chosenRoute == .runner else { return sendBlock == nil ? .api : .apiBlocked }
         guard waiting || runner == "offline" else { return .online }
         guard !paired else { return .offline }
         guard let gap else { return .unpaired }

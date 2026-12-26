@@ -552,6 +552,36 @@ final class LiveEtappe2Tests: XCTestCase {
             _ = try await f.bob.addComment(taskID: poster.id, body: "Der Entwurf liegt im Ordner.")
             for key in [ChatThread.projectKey, ChatThread.cardKey(poster.id)] { try await a.markChatRead(projectID: fest.id, key: key) }
         }
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_MINE"] == "1" {
+            // Card 59C7CAC4: what "Nur an mich" lists for Alice: an own question, an own review with a file to look at,
+            // an own overdue card, a plan on an own card and a connection that asked for a project it may not write.
+            let me = f.adminUser.id
+            func own(_ title: String) async throws -> TodoTask {
+                let t = try await a.createTask(projectID: arbeit.id, title: title)
+                _ = try await a.setTaskAssignee(t.id, to: me)
+                return t
+            }
+            let room = try await a.createTask(projectID: arbeit.id, title: "Raum für das Sommerfest buchen")
+            let q = try await a.askQuestion(taskID: room.id, prompt: "Soll ich den großen Saal reservieren?", options: ["Ja", "Nein"], agentName: "Claude")
+            _ = try await a.setQuestionAssignee(q.id, to: me)
+            let flyer = try await a.createTask(projectID: arbeit.id, title: "Flyer fürs Sommerfest")
+            let shot = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")!
+            let file = try await a.uploadAttachment(taskID: flyer.id, filename: "flyer.png", role: .result, mediaType: "image/png", data: shot)
+            let writer = try await LiveMCPConnection.connect(a, name: "Claude Code", projects: [arbeit.id])
+            let asked = try await writer.call("request_review", ["taskID": flyer.id.uuidString, "summary": "Der Flyer ist fertig gesetzt.", "attachmentIDs": [file.id.uuidString]])
+            XCTAssertFalse(asked.isError, asked.text)
+            let pending = try await a.reviews(state: .pending, limit: 200)
+            let mineReview = try XCTUnwrap(pending.first { $0.taskID == flyer.id })
+            _ = try await a.setReviewAssignee(mineReview.id, to: me)
+            let tax = try await own("Steuerunterlagen abgeben")
+            _ = try await a.setPlanning(taskID: tax.id, PlanningData(dueAt: day(-1, 12), priority: 2))
+            let news = try await own("Newsletter verschicken")
+            let planned = try await writer.call("set_task_plan", ["taskID": news.id.uuidString, "plan": "1. Text kürzen\n2. Probeversand\n3. Versand am Freitag"])
+            XCTAssertFalse(planned.isError, planned.text)
+            let other = try await LiveMCPConnection.connect(a, name: "Codex", projects: [sport.id])
+            let denied = try await other.call("create_task", ["projectID": arbeit.id.uuidString, "title": "Protokoll"])
+            XCTAssertTrue(denied.isError, denied.text)
+        }
         if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_FORYOU"] == "1" {
             // Card 08ACA0F2: "Neue Nachrichten an dich" lists what concerns Alice: an answer at a card she wrote at and a
             // mention in the project chat (the newer one, so it comes first).
