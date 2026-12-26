@@ -9,4 +9,12 @@ final class SecurityAlarmDecodingTests: XCTestCase {
         XCTAssertEqual(try decode(#","alarm":true"#).alarm, true)
         XCTAssertNil(try decode("").alarm, "older servers send no mark")
     }
+
+    func testNowItemsKeepTheAlarmMark() throws {
+        let id = "00000000-0000-0000-0000-000000000001"
+        let waiting = #"{"kind":"question","id":"\#(id)","projectID":"\#(id)","projectName":"Home","taskID":"\#(id)","alarm":true}"#
+        XCTAssertEqual(try JSONDecoder().decode(NowWaiting.self, from: Data(waiting.utf8)).alarm, true)
+        let open = #"{"id":"\#(id)","taskID":"\#(id)","alarm":true}"#
+        XCTAssertEqual(try JSONDecoder().decode(OverviewOpenItem.self, from: Data(open.utf8)).alarm, true)
+    }
 }
