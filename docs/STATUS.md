@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – Aufgaben-Detail am iPhone wie die Handy-Web-App (`5A6D2F68`, f-52614ee2)
+
+- Neu `App/Shared/PhoneTaskDetail.swift`: Kopf, Rückfrage, Felder, Reiter Übersicht/Verlauf wie im Web. iPad und Mac unverändert (Mac nicht lokal gebaut).
+- Geprüft: `PhoneTaskDetailUITests` 3/3 grün; Bildvergleich in `docs/screenshots/iphone-task-detail-5A6D2F68/`.
+- Offen: Lauf von `RecurrenceUITests`/`DisclosureStateUITests` (angepasst), Tempomessung, TestFlight-Build samt Upload-Tor.
+- Fehlt gegenüber dem Web: „Frage zurückziehen“.
+- Nebenfund (schon vorher so): Die Aktivität zeigt teils Rohkürzel wie `task.assigned` und `progress.posted`.
+
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
 - Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.

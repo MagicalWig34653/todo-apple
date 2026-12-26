@@ -33,8 +33,10 @@ final class PhoneTaskDetailUITests: XCTestCase {
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 15))
         field.tap()
-        field.typeText(name)
-        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        field.typeText(name + "\n")
+        // The hit is a row button or a plain text, never the field that was just typed into.
+        let row = app.descendants(matching: .any).matching(NSPredicate(format: "(elementType == %d OR elementType == %d) AND label CONTAINS %@",
+            XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.staticText.rawValue, name)).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 20), "search result")
         row.tap()
         XCTAssertTrue(title.waitForExistence(timeout: 20), "the card")
