@@ -3,6 +3,7 @@
 
   seed-load.py <base url> <session token>
 
+With TODO_SEED_LONG=1 an extra project "Langliste" holds 1,500 open cards.
 With TODO_SEED_BIG=1 it becomes the large case: 1,500 cards (900 of them done) and, in the first project "Anhangprojekt",
 one card with 50 pictures of about 389 kB and one with 200 attachments.
 
@@ -60,6 +61,13 @@ if big:
         data = [picture(i, side) for i in range(count)]  # all different: equal content is listed once
         for i in range(count):
             attach(card["id"], f"Bild {i + 1:03d}.png", data[i])
+
+# Card C7C51871: one list with 1,500 open cards, the worst case for opening and scrolling it.
+if os.environ.get("TODO_SEED_LONG") == "1":
+    long_list = call("POST", "/v1/projects", {"name": "Langliste"})
+    for i in range(1500):
+        call("POST", "/v1/tasks", {"projectID": long_list["id"], "title": f"Posten {i + 1:04d}: Unterlagen prüfen",
+                                   "description": "Beschreibung mit etwas Inhalt."})
 
 projects = []
 for i in range(30):
