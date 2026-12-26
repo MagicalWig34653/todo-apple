@@ -32,6 +32,8 @@ def seeded(names, seed, **options):
 
 DECIDE = {"TEST_RUNNER_TODO_UITEST_DECIDE": "1", "TODO_UITEST_CONFIRMATIONS": "1"}
 DEMO = "FEED STATE BOARD W3 CHAT"
+# The iPhone For-you page adds own entries for "Nur an mich".
+FOR_YOU = DEMO + " MINE"
 ASSIGN = {"script": "scripts/ui-tests-assignments.sh", "only_env": "TODO_ASSIGN_ONLY"}
 
 
@@ -41,9 +43,9 @@ def own_seed(name, seed_test):
 
 GROUPS = [
     {"group": "pairs", "web": "1",
-     "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", DEMO)]},
+     "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", FOR_YOU)]},
     {"group": "for-you", "runs": [
-        seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", DEMO),
+        seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
         seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
@@ -72,6 +74,11 @@ GROUPS = [
         own_seed("ReviewVariantsServerE2E", "testSeedVariantReviews"),
         own_seed("AuditTimesServerE2E", "testSeedVariantReviews"),
         own_seed("ZeitanzeigeServerE2E", "testSeedZeitanzeige")]},
+    # Named "Tour" because they also write pictures, but they check behaviour.
+    {"group": "tours", "runs": [
+        own_seed("ProjectGroupsTour", "testSeedGroupsTour"),
+        own_seed("NewProjectAccessTour", "testSeedAccessTour"),
+        tests("CalendarPreviewTour")]},
     {"group": "overview", "runs": [tests("OverviewFilterUITests")]},
     {"group": "speed", "runs": [tests("InstantUITests", env={"TODO_UITEST_LOAD": "1"})]},
     {"group": "assignments", "runs": [
@@ -92,12 +99,9 @@ NOT_ON_CI = {
     "DeployCompareUITests": "needs SFTP servers in Docker; GitHub's Macs have no Docker",
     "CalendarLiveTour": "iPad only",
     "CalendarScenarioTour": "iPad only",
-    "CalendarPreviewTour": "picture tool",
-    "NewProjectAccessTour": "picture tool",
-    "ProjectGroupsTour": "picture tool",
-    "PushSettingsTour": "picture tool",
-    "ReviewVariantsTour": "picture tool",
-    "ScreenshotTour": "picture tool",
+    "PushSettingsTour": "writes pictures; the daily brief switch is checked by PushBriefPersistenceUITests",
+    "ReviewVariantsTour": "writes pictures; choosing a variant is checked by ReviewVariantsServerE2E",
+    "ScreenshotTour": "writes pictures, asserts nothing",
 }
 
 

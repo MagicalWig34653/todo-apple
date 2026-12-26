@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
+
+- Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.
+- Belege hell und dunkel: `docs/screenshots/view-switchers-11F45981/` (vorhandene Bilder; dunkler Überblick Stand 15.12.). Nicht im Bild: Deploy-Blatt, „Aufgaben“-Segmente, Chat-Filter (nur im Code geprüft).
+- Offen: Die Projekt-Reiter sind eckiger als das System-Segment (Liste/Board, Überblick). Ob angeglichen wird, entscheidet Lino.
+
 ## 24.12.2026 – Neues App-Symbol: Upload vorbereitet, wartet auf das Upload-Tor (`37259666`, f-d1478a72, PR #181)
 
 - `origin/main` eingemischt (`18468af`), Buildnummer 104 reserviert (`06ea44d`); App-Quellen gegenüber `cf13ef4` sonst unverändert.
@@ -13,7 +19,21 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `ios-ui.yml`: Zeitplan 22:17 UTC + von Hand (alle Gruppen), PR „Ready for review“ (betroffene Bereiche), Meldung roter Nachtläufe als Issue. Gruppen und Aufrufe: `scripts/ci-areas.py`, `scripts/ci-ui-run.py`, `scripts/ci-nightly-report.sh`.
 - Enthält PR #191. Der Zeitplan wirkt erst auf `main`.
+- 26.12. (f-0f417b45): `main` (PR #188, #194) und PR #191 eingearbeitet, Selbsttest läuft mit `PhoneForYouUITests`, Gruppe `tours` neu, Meldung roter Nachtläufe nur noch mit Testgruppen auf Deutsch. PR #198 (Teststufen) enthält PR #192 und ersetzt `ios-ui.yml`; nach dem Merge von #192 dort `main` einarbeiten.
 - Offen: erste Nachtläufe werden voraussichtlich rot (frühere Teil-Läufe waren es); Fehler einzeln nachziehen. `DeployCompareUITests` laufen nicht auf GitHub.
+
+## 24.12.2026 – „Für dich“ am iPhone wie die PWA (`59C7CAC4`, Teil 1, f-91d1a1ea)
+
+- Vorlage: `todo` origin/main `a1181bbdbb04343a4b2b564ff5f204ebbdc0cce7`. Neu: `App/Shared/PhoneForYou.swift`, `PWALook.swift`, Geist-Schriften (`scripts/build-text-fonts.py`), Logo `PWALogo`.
+- Daten, Sync und Aktionen unverändert. iPad/Mac unverändert. Start/„Übersicht“ und die übrigen Reiter sind Teil 2.
+- Abnahme-Befunde bearbeitet (Stand 24.12. abends): große Schrift, eigene Antwort und Anordnung der Antworten, zweiter Bestätigungsschritt, Zugriffsanfrage, eigene Pläne, Zähler am iPhone wie die Web-App, Chat-Karte, orange „Jemand anderem geben“ im Dunkeln. Bildpaare der ganzen Seite aus demselben Datenstand, Abweichungen, Inventar: `docs/screenshots/iphone-for-you/`.
+- GitHub-Workflow „iOS UI“ (`.github/workflows/ios-ui.yml`, Image `xcode-27`, Start per Push auf `ci/ios-ui/**`).
+- Vergleichslauf ohne die Änderung (51565797968): dort scheitern schon neun `TodoUITests` (Konto-Menü, Detail, Projekte, Schnellerfassung), `ChatForYouUITests` hell/dunkel, `TabSwitchUITests`, `test6PushTap…` und `testVisitedPagesShowContentAtOnce` (Grenze 1,8 s auf den GitHub-Macs nie eingehalten).
+- Stand 25.12. (GitHub): „iOS UI“ 51663227568 (`2d3ef38`): for-you und pairs grün, chat mit denselben zwei Fehlern wie ohne die Änderung. 51715667709 (`43e8068`): `TodoUITests` komplett grün (auch die neun, die ohne die Änderung scheitern: Die Debug-Startansicht warf frühe Tipps zurück), Zuständigkeit bis auf `test6PushTap…` (scheitert auch ohne die Änderung) grün. Konten-Gruppe (`AccountSwitchUITests`) seit 05:16 ohne Mac in der Warteschlange; im Lauf davor verschluckter Tipp auf „Aufgaben“.
+- Tempo (`InstantUITests`, Median „erneut öffnen“): ohne Änderung 2,5 s und 3,25 s, mit 3,6 s und 3,5 s; erster Aufruf 3,35/6,3 s gegen 4,8/5,0 s. Die Streuung zwischen zwei Läufen desselben Stands ist größer als der Abstand; „nicht langsamer“ ist damit nicht belegt. Die besuchten Seiten (Projekt, Karte, Steuerzentrale, Jetzt) ändert dieser Zweig nicht.
+- 25.12. abends (zweite Abnahme): Ladefehler am iPhone in den Worten der Web-App ohne Hinweisfenster; Testdaten und Test für eigene Einträge und zweiten Löschschritt. Lokal nur Syntaxprüfung (Mac-Last bis 460, Simulator durch eine Nachtaufzeichnung belegt), Tests auf den GitHub-Macs ausstehend.
+- GitHub (25.12. 17:30, noch in der Warteschlange): „iOS UI“ auf diesem Zweig (for-you, pairs, speed, main, assignments, accounts), rot mit altem Code auf `test-red/59c7cac4` (51814588057, for-you), Tempo ohne die Änderung auf `test-base/59c7cac4` (51814664695, nur die neue Messung `testForYouOpensAgain`). Beide Hilfszweige nach der Auswertung löschen.
+- Offen: Ergebnisse der GitHub-Prüfung ansehen (neue Tests, Bilder, Tempo; „Für dich“ selbst hat noch keinen Messwert), dann PR #188 mergen, sobald die PR-Prüfung zum Zusammenführungsstand grün ist; TestFlight-Build 105 nach dem Upload-Tor (`orchestrator/runtime/nachweise/todolino-apple-105.json`, `f-91d1a1ea/upload-befehl.sh`).
 
 ## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
 

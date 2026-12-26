@@ -9,7 +9,7 @@ cat >"$work/gh" <<'S'
 echo "$*" >>"$STUB_LOG"
 case "$1 $2" in
   "issue list") echo "${STUB_OPEN:-}" ;;
-  "api "*) echo "iOS UI (chat): failure" ;;
+  "api "*) echo '{"jobs":[{"name":"Affected areas","conclusion":"'"${STUB_PLAN:-success}"'"},{"name":"UI (chat)","conclusion":"'"${STUB_UI:-failure}"'"}]}' | jq -r "${@: -1}" ;;
 esac
 S
 chmod +x "$work/gh"
@@ -19,7 +19,8 @@ lacks() { ! grep -q -- "$1" "$work/log" || { echo "unexpected call: $1"; cat "$w
 
 report success failure; has "issue create"; has "--assignee o"
 STUB_OPEN=12 report success failure; has "issue comment 12"; lacks "issue create"
-report failure skipped; has "issue create"
+report success failure; has "- UI (chat): rot"; has "Welcher Test"; lacks "Affected areas"
+STUB_PLAN=failure STUB_UI=skipped report failure skipped; has "konnte nicht geplant"; lacks "Welcher Test"; lacks "Affected areas"
 report success cancelled; has "issue create"
 STUB_OPEN=12 report success success; has "issue close 12"
 report success success; lacks "issue create"; lacks "issue close"

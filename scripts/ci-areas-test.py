@@ -33,11 +33,16 @@ missing = classes - grouped - set(areas.NOT_ON_CI)
 assert not missing, f"no CI group: {sorted(missing)}"
 assert not grouped & set(areas.NOT_ON_CI)
 assert not set(areas.NOT_ON_CI) - classes, "stale NOT_ON_CI entry"
+# "Nur an mich" of the For-you pictures and tests needs own entries (seed MINE, card 59C7CAC4).
+for group in areas.GROUPS:
+    for run in group["runs"]:
+        if any(name.startswith("PhoneForYouUITests") for name in run["tests"].split()):
+            assert "MINE" in run["env"]["TODO_UITEST_SEEDS"].split(), group["group"]
 # Groups whose test classes are not in the checkout are left out.
 names = [g["group"] for g in areas.matrix(areas.ALL, classes={"TodoUITests", "InstantUITests"})]
 assert names == ["main", "speed"], names
 # A nightly run takes every group.
-assert [g["group"] for g in areas.matrix(areas.ALL, classes)] == [g["group"] for g in areas.GROUPS if g["group"] != "pairs"]
+assert [g["group"] for g in areas.matrix(areas.ALL, classes)] == [g["group"] for g in areas.GROUPS]
 
 # After a merge the simulator jobs run again unless every part already passed on the merged pull request head.
 def run(part, conclusion):

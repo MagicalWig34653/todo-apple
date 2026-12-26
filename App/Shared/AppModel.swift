@@ -966,7 +966,14 @@ final class AppModel {
     /// "Für dich" as a whole: everything that waits, with the blocking questions among it, and the conversations with news.
     var attentionMark: AttentionMark {
         let blocking = commandSummary?.attentionByProject.values.reduce(0) { $0 + $1.blocking } ?? 0
-        return .forYou(attention: attentionCount, blocking: blocking, unread: chatUnread)
+        var attention = attentionCount
+#if os(iOS)
+        // The iPhone page is the phone view of the web app, so its mark counts the same things.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            attention = (commandSummary.map(shown)?.waitingForMeAsWeb ?? 0) + waitingDeploys().count
+        }
+#endif
+        return .forYou(attention: attention, blocking: blocking, unread: chatUnread)
     }
 
     /// The last reload of `commandSummary` failed: the sidebar marks may be out of date.

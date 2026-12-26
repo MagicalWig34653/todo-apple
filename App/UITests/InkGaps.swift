@@ -38,7 +38,10 @@ func inkGaps(in image: CGImage, scale: CGFloat, columns: ClosedRange<CGFloat>, t
         let dense = (counts.max() ?? 0) / 4
         return end - (counts.firstIndex { $0 >= dense } ?? 0)
     }
-    let top = line(row.lowerBound), bottom = line(row.upperBound)
+    var top = line(row.lowerBound)
+    let bottom = line(row.upperBound)
+    // A tap-target frame can start inside the descenders of the text above; that ink belongs to the text, not to the row.
+    while top > 0, top < bottom, ink(top, textColumns) > 0, ink(top - 1, textColumns) > 0 { top += 1 }
     guard top < bottom,
           let first = (top...bottom).first(where: { ink($0, columns) > 0 }),
           let last = (top...bottom).reversed().first(where: { ink($0, columns) > 0 }),
