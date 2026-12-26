@@ -23,6 +23,12 @@
 	<array>
 		<string>TodolinoDoto-ExtraBold.ttf</string>
 		<string>TodolinoDoto-Black.ttf</string>
+		<string>TodolinoGeist-Regular.ttf</string>
+		<string>TodolinoGeist-Medium.ttf</string>
+		<string>TodolinoGeist-SemiBold.ttf</string>
+		<string>TodolinoGeist-Bold.ttf</string>
+		<string>TodolinoGeistMono-Regular.ttf</string>
+		<string>TodolinoGeistMono-Medium.ttf</string>
 	</array>
 	<key>NSSiriUsageDescription</key>
 	<string>Mit Siri rufst du das Brain zurück: Sag „Brain mit Todolino anrufen“.</string>

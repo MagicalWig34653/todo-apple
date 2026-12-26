@@ -37,15 +37,23 @@ final class AssignmentUITests: XCTestCase {
         shoot("02-fuer-mich-unten")
         XCTAssertFalse(element(app, "forMe.item.\(id("open"))").exists, "nothing unassigned")
         XCTAssertFalse(element(app, "forMe.item.\(id("annaReview"))").exists, "nothing of somebody else")
-        // The unassigned question stays below, and nothing is listed twice.
-        let unassigned = app.staticTexts["Soll der Teich tief werden?"].firstMatch
+        // The unassigned question is under "Ganzes Team" (card 59C7CAC4: the two segments of the PWA), not under "Nur an mich".
+        if app.buttons["Ganzes Team"].exists {
+            XCTAssertFalse(app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soll der Teich tief werden?'")).firstMatch.exists, "only own entries in this segment")
+            for _ in 0..<8 where !app.buttons["Ganzes Team"].isHittable { app.swipeDown() }
+            app.buttons["Ganzes Team"].tap()
+        }
+        // The text of a card is part of its button, not a text of its own.
+        let unassigned = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Soll der Teich tief werden?'")).firstMatch
         scroll(app, to: unassigned)
         // A "Braucht dich" card is one button with kind and text in its label.
         func cardsBelow(_ text: String) -> Int {
             app.buttons.matching(NSPredicate(format: "label CONTAINS 'Rückfrage' AND label CONTAINS %@", text)).count
         }
         XCTAssertGreaterThan(cardsBelow("Teich"), 0, "the unassigned question is a card below")
-        XCTAssertEqual(cardsBelow("Lavendel"), 0, "the assigned question is not repeated under 'Braucht dich'")
+        if !app.buttons["Ganzes Team"].exists {
+            XCTAssertEqual(cardsBelow("Lavendel"), 0, "the assigned question is not repeated under 'Braucht dich'")
+        }
         shoot("02b-braucht-dich")
     }
 
@@ -55,11 +63,13 @@ final class AssignmentUITests: XCTestCase {
     /// Reads only; pictures at the standard and a large text size.
     func test1bHandoverSitsBetweenTextAndAnswerControls() throws {
         continueAfterFailure = true
-        let cases = [("question", "Soll Lavendel ins Beet?", "Ja"), ("review", "Der Zaun ist gestrichen.", "Annehmen")]
+        let cases = [("question", "Soll Lavendel ins Beet?", "Ja"), ("review", "Der Zaun ist gestrichen.", "Freigeben")]
         for (size, large) in [("standard", false), ("gross", true)] {
-            for (key, text, control) in cases {
+            for (key, text, decision) in cases {
                 let card = try item(key)
                 for onCard in [false, true] {
+                    // The iPhone page says "Freigeben" like the PWA, the card "Annehmen".
+                    let control = key == "review" && onCard ? "Annehmen" : decision
                     let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
                     let box = element(app, onCard ? "card.\(key).\(id(key))" : "forMe.item.\(id(key))")
                     XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
@@ -89,7 +99,7 @@ final class AssignmentUITests: XCTestCase {
     func test1cHandoverHasTheSameGapAboveAndBelow() throws {
         continueAfterFailure = true
         for (size, large) in [("standard", false), ("gross", true)] {
-            for (key, control) in [("question", "Ja"), ("review", "Annehmen")] {
+            for (key, decision) in [("question", "Ja"), ("review", "Annehmen")] {
                 let card = try item(key)
                 for onCard in [false, true] {
                     let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
@@ -97,6 +107,9 @@ final class AssignmentUITests: XCTestCase {
                     XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
                     let handover = element(app, "assign.handover.\(id(key))")
                     bring(app, handover, below: large ? 0.55 : 0.5)
+                    Thread.sleep(forTimeInterval: 1.5)   // the frames and the picture must show the same scroll position
+                    // "Für mich" says "Freigeben" like the PWA (card 59C7CAC4).
+                    let control = key == "review" && !onCard ? "Freigeben" : decision
                     let place = onCard ? "karte" : "fuer-mich"
                     shoot("30-\(place)-\(key)-\(size)")
                     let line = element(app, "assign.line.\(id(key))").frame, button = box.buttons[control].firstMatch.frame
@@ -104,13 +117,18 @@ final class AssignmentUITests: XCTestCase {
                     // Card 18ADA170: a question offers a conversation between the line and its answers. That block starts
                     // with a hairline rule, `Space.xs` above the button, so the gap below the line ends at the rule.
                     let talk = box.buttons["phone.entry.question"]
-                    XCTAssertEqual(talk.exists, key == "question", "\(place) \(key) \(size): conversation entry on questions only")
+                    if onCard { XCTAssertEqual(talk.exists, key == "question", "\(place) \(key) \(size): conversation entry on questions only") }
+                    // On the iPhone page the answers follow the line directly (the conversation entry is below them), on a
+                    // review the note field does.
+                    let note = element(app, "review.note")
+                    let below = onCard ? (talk.exists ? talk.frame.minY - 4 - 1 / CGFloat(3) : button.minY)
+                        : key == "review" ? note.frame.minY - 4 : button.minY   // the field's capsule starts 4 pt above its text
                     let picture = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
                     let scale = CGFloat(picture.width) / app.windows.firstMatch.frame.width
                     let gaps = try XCTUnwrap(inkGaps(in: picture, scale: scale, columns: line.minX...menu.maxX,
                                                      textColumns: line.minX...(app.windows.firstMatch.frame.width - line.minX), background: line.minX - 6,
                                                      row: min(line.minY, menu.minY)...max(line.maxY, menu.maxY),
-                                                     controlTop: talk.exists ? talk.frame.minY - 4 - 1 / scale : button.minY),
+                                                     controlTop: below),
                                              "\(place) \(key) \(size): ink found")
                     print("GAP \(place) \(key) \(size): above \(gaps.above) below \(gaps.below)")
                     XCTAssertEqual(gaps.above, gaps.below, accuracy: 1.5, "\(place) \(key) \(size): gap above \(gaps.above), below \(gaps.below)")
@@ -228,7 +246,7 @@ final class AssignmentUITests: XCTestCase {
         XCTAssertTrue(question.waitForNonExistence(timeout: 20))
         let review = element(app, "forMe.item.\(id("review"))")
         scroll(app, to: review)
-        let accept = review.buttons["Annehmen"].firstMatch
+        let accept = review.buttons["Freigeben"].firstMatch
         scroll(app, to: accept)
         accept.tap()
         XCTAssertTrue(review.waitForNonExistence(timeout: 20))
@@ -245,7 +263,7 @@ final class AssignmentUITests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 30))
         scroll(app, to: line)
         shoot("09-entscheidet")
-        XCTAssertFalse(app.buttons["Annehmen"].exists)
+        XCTAssertFalse(app.buttons["Annehmen"].exists || app.buttons["Freigeben"].exists)
         XCTAssertFalse(element(app, "assign.handover.\(id("annaReview"))").exists, "only that person or the management hand it over")
     }
 
