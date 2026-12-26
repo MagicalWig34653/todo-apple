@@ -115,7 +115,7 @@ final class DecisionStackUITests: XCTestCase {
     // MARK: Helpers
 
     private func card(_ id: String) -> XCUIElement {
-        app.descendants(matching: .any).matching(identifier: "decision.card.\(id)").firstMatch
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier ==[c] %@", "decision.card.\(id)")).firstMatch
     }
 
     private func appearance(_ look: String) async throws {
