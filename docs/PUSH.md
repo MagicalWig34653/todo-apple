@@ -51,6 +51,10 @@ Server-Teil: Karte 385ECBD5, Vertrag `contracts/calls.yaml` im Hauptrepo. Nur iP
 - **Nicht gebaut (offen für später):** Schwelle, Nachtruhe, eigene CallKit-Texte, Verhalten bei verpasstem Anruf.
 - **Tests:** `TodoCore/Tests/TodoCoreTests/CallTests.swift` (Registrierung, Zustände, Rückruf), live `LiveCallTests.swift` (`testLiveVoIPRegistrationAndCallOutcome`), UI `App/UITests/IncomingCallUITests.swift` (Simulator: `TODO_DEBUG_VOIP_PUSH` statt echtem Push). CallKit zeigt im Simulator keinen eingehenden Anruf und beendet ihn sofort; `TODO_DEBUG_VOIP_ACTION=answer|decline` umgeht dort CallKit und fährt dieselben Übergänge wie die Knöpfe des Systems; `siri` (mit `TODO_DEBUG_SIRI_NAME`) fährt Siris Weg durch `BrainCallIntentHandler`. Die UI-Tests holen Anrufe über `scripts/selection-proxy.py` (Regeln `calls-list`, `calls-get` mit `body`) und prüfen den gemeldeten Ausgang im Proxy-Protokoll (`calls-outcome`); `testRealCallShowsTheServersReason` nutzt einen echten Anruf des Backends (in der Nachtruhe 22 bis 7 Uhr übersprungen). Klingelbildschirm, Anrufliste der Telefon-App, Siris Sprache und Rückruf brauchen ein Gerät und den APNs-Schlüssel des Servers.
 
+## Security alarms (time-sensitive, card 6B3F41C9)
+
+The server marks the push of a security alarm with `interruption-level: time-sensitive` (same as the Showers app); iOS shows it despite a Focus, a muted phone stays silent. The app only needs `com.apple.developer.usernotifications.time-sensitive` in `App/Config/Todo.entitlements` (iOS; no approval by Apple, no switch in the app). Critical alerts are not used. UI test with pictures: `App/UITests/SecurityAlarmUITests.swift` (needs a server that knows `alarm`).
+
 ## Einstellungen
 
 Kategorien Erinnerungen, Rückfragen, Reviews, Zuweisungen (Standard aus, wie in der PWA; ausgelöst wird sie erst von einem Server mit Zuständigkeit, push.yaml 1.4.0), Kommentare, Bestätigungen, Tagesbericht, "Inhalt anzeigen" (Standard aus: generische Texte ohne Aufgabentitel), "Zähler am App-Symbol". Werte gelten pro Konto, nicht pro Gerät. Systemstatus mit Link in die Systemeinstellungen bei "Nicht erlaubt".
