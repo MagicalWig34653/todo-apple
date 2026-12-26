@@ -63,7 +63,7 @@ final class SecurityAlarmUITests: XCTestCase {
     private func reveal(_ element: XCUIElement) {
         _ = element.waitForExistence(timeout: 15)
         for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp() }
-        XCTAssertTrue(element.exists, "not found: \(element)")
+        XCTAssertTrue(element.exists && element.isHittable, "not on screen: \(element)")
     }
 
     private func shot(_ name: String, _ caption: String) {
@@ -87,13 +87,12 @@ final class SecurityAlarmUITests: XCTestCase {
         try? picture.pngData()?.write(to: URL(fileURLWithPath: "\(out)/alarm-\(device.lowercased())-\(look)-\(name).png"))
     }
 
-    func testAlarmIsRecognisableAndItsNotificationIsTimeSensitive() async throws {
+    func testAlarmIsRecognisableAndArrivesAsNotification() async throws {
         try await seed()
 
         launch(select: "task:\(cardTitle)")
         XCTAssertTrue(word.waitForExistence(timeout: 30), "card: the question says it is a security alarm")
         reveal(word) // the card opens as a half sheet: bring the question into view
-        XCTAssertTrue(word.isHittable, "card: the alarm mark is on screen")
         shot("1-karte", "in der Karte steht „Sicherheitsalarm“ rot mit Warndreieck")
         app.terminate()
 
@@ -102,11 +101,29 @@ final class SecurityAlarmUITests: XCTestCase {
         XCTAssertTrue(forYou.waitForExistence(timeout: 30))
         forYou.tap()
         reveal(word)
+        // Bring the whole alarm card above the bars, not only its mark.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(word.isHittable, "For you: the alarm is still on screen")
         shot("2-fuer-dich", "in „Für dich“ ist nur der Alarm rot gekennzeichnet")
         let now = app.buttons["moreViews.now"]
         reveal(now)
-        now.tap()
-        reveal(word)
+        let screen = app.descendants(matching: .any)["now.screen"]
+        for _ in 0..<4 where !screen.exists {
+            if now.exists && now.isHittable { now.tap() }
+            if !screen.waitForExistence(timeout: 5) { app.swipeUp() }
+        }
+        XCTAssertTrue(screen.exists, "Now is open")
+        // No scrolling: the heading and the first alarm are both on the first screen.
+        // The For-you list stays in the hierarchy behind, so look for a match that can be tapped.
+        var alarmOnScreen = false
+        for _ in 0..<15 where !alarmOnScreen {
+            alarmOnScreen = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Sicherheitsalarm'"))
+                .allElementsBoundByIndex.contains { $0.isHittable }
+            if !alarmOnScreen { sleep(1) }
+        }
+        XCTAssertTrue(alarmOnScreen, "Now: the alarm is on screen")
+        XCTAssertTrue(app.staticTexts["Jetzt"].firstMatch.isHittable, "Now: the heading is on screen")
         shot("3-jetzt", "in „Jetzt“ steht beim Alarm „Sicherheitsalarm“")
         app.terminate()
 
@@ -121,9 +138,17 @@ final class SecurityAlarmUITests: XCTestCase {
         shot("4-karten-chat", "im Chat der Karte steht „Sicherheitsalarm“ über der Frage")
         app.terminate()
 
-        // The same fields the server sends for an alarm (PushDelivery): the debug hook turns them into a local notification.
+        try await notifications()
+    }
+
+    /// With `TODO_UITEST_PUSH_DIR` the host delivers the server's payloads with `simctl push` (needs a signed simulator build
+    /// for the time-sensitive entitlement): iOS itself then labels the alarm "DRINGLICH"
+    /// (its German word for time-sensitive) and the ordinary question not.
+    /// Without it (CI) the app schedules the alarm locally and only its arrival is checked.
+    private func notifications() async throws {
+        let dir = env["TODO_UITEST_PUSH_DIR"]
         let payload = #"{"aps":{"alert":{"title":"Sicherheitsalarm","body":"\#(alarm)"},"category":"TODO_QUESTION","sound":"default","interruption-level":"time-sensitive"},"kind":"question"}"#
-        launch(extra: ["TODO_DEBUG_LOCAL_PUSH": payload, "TODO_DEBUG_LOCAL_PUSH_DELAY": "15"])
+        launch(extra: ["TODO_DEBUG_LOCAL_PUSH": payload, "TODO_DEBUG_LOCAL_PUSH_DELAY": dir == nil ? "15" : "3600"])
         let allow = NSPredicate(format: "label IN %@", ["Erlauben", "Allow"])
         for _ in 0..<8 {
             // Depending on the OS version the prompt lives in SpringBoard or in the app's own hierarchy.
@@ -134,14 +159,36 @@ final class SecurityAlarmUITests: XCTestCase {
         }
         sleep(2)
         XCUIDevice.shared.press(.home)
-        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Sicherheitsalarm'")).firstMatch
-        if !banner.waitForExistence(timeout: 30) {
+        guard let dir else {
+            _ = notification(containing: "Sicherheitsalarm")
+            return
+        }
+        try Data().write(to: URL(fileURLWithPath: "\(dir)/push-normal"))
+        let ordinaryBanner = notification(containing: "Wochenbericht")
+        XCTAssertFalse(isTimeSensitive(ordinaryBanner), "an ordinary question is not time-sensitive: \(ordinaryBanner.label)")
+        shot("6-normale-frage", "die normale Rückfrage kommt ohne den Hinweis „Dringlich“")
+        XCTAssertTrue(ordinaryBanner.waitForNonExistence(timeout: 30))
+        try Data().write(to: URL(fileURLWithPath: "\(dir)/push-alarm"))
+        let banner = notification(containing: "Sicherheitsalarm")
+        XCTAssertTrue(isTimeSensitive(banner), "iOS treats the alarm as time-sensitive: \(banner.label)")
+        shot("5-mitteilung", "bei „Sicherheitsalarm“ steht „Dringlich“: iOS stuft die Mitteilung als zeitkritisch ein")
+    }
+
+    private func isTimeSensitive(_ banner: XCUIElement) -> Bool {
+        ["dringlich", "zeitkritisch", "time sensitive"].contains { banner.label.lowercased().contains($0) }
+    }
+
+    private func notification(containing text: String) -> XCUIElement {
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'NotificationShortLookView' AND label CONTAINS %@", text)).firstMatch
+        let any = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        if !any.waitForExistence(timeout: 40) {
             // Some simulators present no banners (see `PushOpenUITests`): pull down the notification list instead.
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.001))
                 .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)))
         }
-        XCTAssertTrue(banner.waitForExistence(timeout: 20), "the notification is shown")
-        print("banner: \(banner.label)")
-        shot("5-mitteilung", "die Mitteilung heißt „Sicherheitsalarm“ und nennt die Frage")
+        XCTAssertTrue(any.waitForExistence(timeout: 20), "the notification is shown: \(text)")
+        let found = banner.exists ? banner : any
+        print("notification: \(found.label)")
+        return found
     }
 }

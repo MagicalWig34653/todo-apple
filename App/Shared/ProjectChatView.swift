@@ -471,7 +471,8 @@ struct ChatQuestionRow: View {
             }
         }
         .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.questionFill, in: RoundedRectangle(cornerRadius: Radius.l))
+        // An alarm sits on a red tint like in Now: red text on the yellow question fill is below 4.5:1 in dark mode.
+        .background(question.alarm == true ? Color.dueOverdue.opacity(0.14) : Color.questionFill, in: RoundedRectangle(cornerRadius: Radius.l))
         .accessibilityIdentifier("chat.question")
     }
 }
