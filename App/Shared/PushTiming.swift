@@ -1,5 +1,6 @@
-#if DEBUG
 import SwiftUI
+
+#if DEBUG
 
 /// Measures "notification tapped" to "question or review on screen" (card C7C51871). With `TODO_DEBUG_TIMING_FILE` set,
 /// each tap appends the seconds to that host file.
