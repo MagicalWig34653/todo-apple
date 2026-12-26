@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – „Für dich“ auf `main`, TestFlight-Stand (`59C7CAC4`, f-ffda7c3b, PR #201)
+
+- PR #188 ist gemergt (`ad926fb`). Branch `brain/tf-59c7cac4-1226` bringt #185 (`C5E985D4`) und #190 (`17A4E197`) dazu; beide stießen mit #188 zusammen (`FeedView.swift`, `MainView.swift`).
+- Nicht dabei: #163 (Teilen-Menü: App-Gruppe fehlt im Apple-Konto, Abnahme offen), #186 (Profilbild: Simulator-Job rot, Abnahme offen).
+- Behoben aus dem Bildvergleich: Zugriffsanfrage zeigte den Schlüssel `pwa.role.manage`; Beiträge über Pläne hießen nur „Aktivität“.
+- Tempo „Für dich“ (lokal, gleicher Mac, abwechselnd ohne/mit Änderung, je 2 Läufe, Median aus 5): zurück zum Reiter 2,1–2,2 s gegen 2,1–2,2 s; Kaltstart 3,2–3,7 s gegen 3,0–3,3 s (0,3 s Verzögerung), 8,0–8,2 s gegen 4,2 s (2 s).
+- Vorlage für die Bilder: Web-App `todo` `2ac9e797c`. Die CI (`ios-ui.yml`) baut den Server weiter aus `a1181bbd`.
+- TestFlight: Nummer 106 (105 wurde nie hochgeladen und bleibt ungenutzt).
+
 ## 25.12.2026 – Ohne Laden und Springen, Neustart-Rest (`C5E985D4`, f-2db08930, PR #185)
 
 - Zähler unten und „Heute“ stehen nach dem Neustart im ersten Bild: Fälligkeiten/Unteraufgaben und Telefonie-Stand kommen aus dem gemerkten Stand. Vorschaubilder werden von oben nach unten geladen.
