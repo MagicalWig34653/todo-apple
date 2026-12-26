@@ -6,7 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
 - Nicht dabei: die App-Änderungen aus PR #203 (#201, #202, #196, #190, #189). Ihre neuen Testklassen (`BarReadabilityUITests`, `SecurityAlarmUITests`, `PushSpeedUITests`) und `instant.yml` kommen mit ihnen; jede neue Klasse braucht dann eine Gruppe in `scripts/ci-areas.py`, sonst ist `ci-areas-test.py` rot.
-- Bekannt rot aus #198: iPhone-Gruppe `main` (`TodoUITests`); sie läuft bei gemeinsamen oder unbekannten Dateien, also auch für diesen Stand.
+- Erster Volllauf 51996539777: alle iPhone-Gruppen grün (auch `main`, laut #198 rot; der alte Lauf war noch ohne deutsche Testsprache). Rot nur `DeployCompareMacTests.testCompare…`: die Dateizeile lag unterhalb des 760-pt-Testfensters, Fenster jetzt 1600 pt. Diese Klasse lief vorher nie bei GitHub.
 
 ## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
 
