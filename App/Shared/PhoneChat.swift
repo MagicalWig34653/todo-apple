@@ -98,7 +98,7 @@ struct PhoneChatThreadList: View {
     private func row(_ thread: ChatThread) -> some View {
         let title = thread.kind == .project ? String(localized: "chat.projectChat") : thread.title
         let last = ChatWording.lastLine(thread.lastMessage)
-        let time = thread.lastMessage.map { ChatWording.clock($0.createdAt) }
+        let time = thread.lastMessage.map { ChatWording.webTime($0.createdAt) }
         let new = ChatWording.newLabel(thread.unread)
         let question = ChatWording.questionLabel(thread.openQuestions)
         let readOnly = thread.canWrite ? nil : String(localized: "chat.readOnly")

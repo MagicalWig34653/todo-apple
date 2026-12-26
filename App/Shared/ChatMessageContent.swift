@@ -123,7 +123,22 @@ struct ChatRefText: View {
         .task(id: cardIDs) { for id in cardIDs { await app.checkCardAccess(id) } }
     }
 
-    private func chip(_ mark: String, _ title: String) -> some View {
+    @ViewBuilder private func chip(_ mark: String, _ title: String) -> some View {
+        #if os(iOS)
+        // The iPhone shows a card link as the web app does: grey, the mark right at the title.
+        if PhoneLook.on, mark == "#" {
+            Text(verbatim: "#\(title)").font(PWA.font(13, .semibold, relativeTo: .footnote)).foregroundStyle(PWA.text)
+                .padding(.horizontal, 6).padding(.vertical, 3).frame(minHeight: 26)
+                .background(PWA.muted.opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        } else {
+            markedChip(mark, title)
+        }
+        #else
+        markedChip(mark, title)
+        #endif
+    }
+
+    private func markedChip(_ mark: String, _ title: String) -> some View {
         Text(verbatim: "\(mark) \(title)").font(.footnote.weight(.semibold)).foregroundStyle(Color.brandText)
             .padding(.horizontal, Space.s).padding(.vertical, 3).frame(minHeight: 26)
             .background(Color.brand.opacity(0.10), in: Capsule())

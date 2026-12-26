@@ -399,6 +399,7 @@ struct ChatConversationView: View {
                 .padding(.horizontal, Space.l).padding(.vertical, Space.m)
             }
             .defaultScrollAnchor(.bottom)
+            .modifier(ShortChatOnTop())
             .onChange(of: lastID) { _, id in withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
         }
         .accessibilityIdentifier("chat.messages")
@@ -427,7 +428,7 @@ struct ChatMessageBubble: View {
         let mine = who == .me
         #if os(iOS)
         if PhoneLook.on {
-            PhoneChatBubble(mine: mine, sender: [name(who), message.createdAt.map { ChatWording.clock($0) }].compactMap { $0 }.joined(separator: " · ")) {
+            PhoneChatBubble(mine: mine, sender: [name(who), message.createdAt.map { ChatWording.webTime($0) }].compactMap { $0 }.joined(separator: " · ")) {
                 ChatMessageContent(text: message.body, files: message.files)
             }
             .accessibilityElement(children: .contain)
@@ -527,6 +528,7 @@ struct ChatQuestionRow: View {
 // MARK: Composer
 
 struct ChatMessageComposer: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var app
     let projectID: UUID
     let thread: ChatThread
@@ -561,7 +563,7 @@ struct ChatMessageComposer: View {
     private var phone: some View {
         VStack(alignment: .leading, spacing: 4) {
             ChatPickList(draft: $draft, picks: $picks, cards: knownCards, people: people) {}
-            PWAField(placeholder: thread.kind == .project ? "chat.placeholder.project" : "chat.placeholder.card", text: $draft, busy: false,
+            PWAField(placeholder: typeSize.isAccessibilitySize ? "pwa.chat.placeholder.short" : thread.kind == .project ? "chat.placeholder.project" : "chat.placeholder.card", text: $draft, busy: false,
                      sendLabel: "chat.send", fieldID: "chat.field", sendID: "chat.send", send: submit)
             Text(thread.kind == .project ? "chat.fieldHint.project" : "chat.fieldHint.card").font(PWA.font(12, relativeTo: .caption))
                 .foregroundStyle(PWA.muted).padding(.horizontal, 12)
@@ -654,5 +656,16 @@ struct ChatPickList: View {
             picked()
         } label: { label.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.m).tapTarget() }
         .buttonStyle(.plain).accessibilityIdentifier(id)
+    }
+}
+
+/// iPhone (card FC0F92F0): a conversation that fits on the screen starts at the top, as in the web app.
+private struct ShortChatOnTop: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), PhoneLook.on { content.defaultScrollAnchor(.top, for: .alignment) } else { content }
+        #else
+        content
+        #endif
     }
 }

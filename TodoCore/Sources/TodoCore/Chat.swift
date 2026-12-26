@@ -196,6 +196,16 @@ public enum ChatWording {
         return String(format: "%02d.%02d. ", c.day ?? 0, c.month ?? 0) + hm
     }
 
+    /// "Heute, 18:52", "Gestern, 16:05", "Mo., 30.11.": the web app's `chatTime`, shown on the iPhone.
+    public static func webTime(_ date: Date, now: Date = Date(), calendar: Calendar = .current) -> String {
+        let c = calendar.dateComponents([.day, .month, .hour, .minute, .weekday], from: date)
+        let hm = String(format: "%02d:%02d", c.hour ?? 0, c.minute ?? 0)
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: date), to: calendar.startOfDay(for: now)).day
+        if days == 0 { return "Heute, " + hm }
+        if days == 1 { return "Gestern, " + hm }
+        return "\(["So.", "Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa."][(c.weekday ?? 1) - 1]), \(c.day ?? 0).\(c.month ?? 0)."
+    }
+
     public static func sentHint(kind: ChatThread.Kind, time: String) -> String {
         kind == .card ? "Gesendet \(time) · Der Agent liest das bei seinem nächsten Schritt." : "Gesendet \(time)"
     }

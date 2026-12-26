@@ -282,4 +282,14 @@ final class ChatTests: XCTestCase {
         XCTAssertEqual(ChatWording.waiting, "Wartet auf Verbindung · wird von selbst gesendet")
         XCTAssertEqual(ChatWording.offline, "Keine Verbindung. Du kannst weiterschreiben. Nachrichten werden gesendet, sobald du wieder online bist.")
     }
+
+    /// The iPhone reads times like the web app (`chatTime` in chat.ts).
+    func testWebTimeReadsLikeTheWebApp() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Berlin")!
+        func date(_ day: Int, _ hour: Int, _ minute: Int) -> Date { cal.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))! }
+        let now = date(6, 20, 0)
+        XCTAssertEqual(ChatWording.webTime(date(6, 19, 42), now: now, calendar: cal), "Heute, 19:42")
+        XCTAssertEqual(ChatWording.webTime(date(5, 16, 5), now: now, calendar: cal), "Gestern, 16:05")
+        XCTAssertEqual(ChatWording.webTime(date(4, 9, 5), now: now, calendar: cal), "Fr., 4.12.")
+    }
 }
