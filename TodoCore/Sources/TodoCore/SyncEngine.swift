@@ -120,7 +120,8 @@ public actor SyncEngine {
                 // Stable first-seen order; alphabetical only as a tie-break for ranks that are missing.
                 let (ra, rb) = (state.ranks[a.id] ?? Int.max, state.ranks[b.id] ?? Int.max)
                 if ra != rb { return ra < rb }
-                return (a.title.lowercased(), a.id.uuidString) < (b.title.lowercased(), b.id.uuidString)
+                let (ta, tb) = (a.title.lowercased(), b.title.lowercased())
+                return ta != tb ? ta < tb : a.id.uuidString < b.id.uuidString
             },
             columns: columns.values.sorted { ($0.projectID.uuidString, $0.position, $0.id.uuidString) < ($1.projectID.uuidString, $1.position, $1.id.uuidString) },
             pending: state.queue.filter { $0.status == .pending }.count,
