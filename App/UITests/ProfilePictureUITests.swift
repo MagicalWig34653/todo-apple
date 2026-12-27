@@ -66,7 +66,7 @@ final class ProfilePictureUITests: XCTestCase {
         try shot("5-account-button-picture")
         // The iPhone "For you" page has its own account key.
         if !isPad {
-            app.tabBars.buttons["Für dich"].tap()
+            showForYouPage()
             let key = app.buttons["accountMenu"]
             XCTAssertTrue(key.waitForExistence(timeout: 10))
             XCTAssertEqual(key.value as? String, "Dein Profilbild", "the For-you key shows the picture")
@@ -93,7 +93,7 @@ final class ProfilePictureUITests: XCTestCase {
         leaveSettings()
         try shot("8-account-button-initials")
         if !isPad {
-            app.tabBars.buttons["Für dich"].tap()
+            showForYouPage()
             XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 10))
             XCTAssertNotEqual(app.buttons["accountMenu"].value as? String, "Dein Profilbild")
             try shot("8b-for-you-initials")
@@ -146,6 +146,13 @@ final class ProfilePictureUITests: XCTestCase {
     private func leaveSettings() {
         if !isPad { app.tabBars.buttons["Projekte"].tap() }
         XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 10))
+    }
+
+    @MainActor
+    private func showForYouPage() {
+        app.tabBars.buttons["Für dich"].tap()
+        // Settings were opened from this tab; a second tap goes back to its page.
+        if app.navigationBars["Einstellungen"].waitForExistence(timeout: 5) { app.tabBars.buttons["Für dich"].tap() }
     }
 
     private func rules(_ rules: [String: [String: Any]]) async throws {
