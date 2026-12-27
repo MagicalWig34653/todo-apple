@@ -49,6 +49,12 @@ final class PhonePagesUITests: XCTestCase {
         XCTAssertTrue(app.textFields["chat.field"].waitForExistence(timeout: 20) || app.textViews["chat.field"].exists, "the conversation has its field")
         try await shot("\(look)-thread")
         app.buttons["chat.back"].tap()
+        let card = app.buttons["chat.row.card"].firstMatch
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "conversation at a card")
+        card.tap()
+        XCTAssertTrue(app.buttons["chat.openCard"].waitForExistence(timeout: 20), "card conversation")
+        try await shot("\(look)-cardchat")
+        app.buttons["chat.back"].tap()
 
         // Deploy: the targets of the same project.
         let deployTab = app.buttons.matching(NSPredicate(format: "label == 'Deploy'")).firstMatch
@@ -57,13 +63,25 @@ final class PhonePagesUITests: XCTestCase {
         deployTab.tap()
         XCTAssertTrue(app.buttons["deploy.target"].firstMatch.waitForExistence(timeout: 40), "the targets")
         tempo("deploy-first-content", start)
-        let compare = app.buttons["deploy.start"]
-        _ = compare.waitForExistence(timeout: 10)
-        try await shot("\(look)-deploy")
-        // With large text the compare button stands below the fold, and a list only holds what is on screen.
-        for _ in 0..<5 where !compare.waitForExistence(timeout: 3) { app.swipeUp() }
-        XCTAssertTrue(compare.exists, "the target is ready to compare")
+        try await shot("\(look)-deploy-loading")
+        // The page compares by itself, as in the web app.
+        XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "compare result")
+        tempo("deploy", start)
         XCTAssertTrue(app.buttons["Webseite Live · Prod"].exists, "the other target in the picker")
+        try await shot("\(look)-deploy")
+        app.swipeUp()
+        try await shot("\(look)-deploy-files")
+        let source = app.buttons["deploy.sourceSettings"]
+        for _ in 0..<8 where !(source.exists && source.isHittable) { app.swipeUp() }
+        source.tap()
+        let ref = app.textFields["deploy.ref"]
+        for _ in 0..<5 where !(ref.exists && ref.isHittable) { app.swipeUp() }
+        ref.tap()
+        ref.typeText("gibt-es-nicht\n")
+        XCTAssertTrue(app.staticTexts["deploy.error"].firstMatch.waitForExistence(timeout: 60)
+                      || app.descendants(matching: .any)["deploy.error"].exists, "the error says what is wrong")
+        for _ in 0..<3 where !app.buttons["deploy.retry"].isHittable { app.swipeDown() }
+        try await shot("\(look)-deploy-error")
         app.navigationBars.buttons["Fertig"].tap()
 
         // Settings: the list of pages, then the page with the colour scheme.
@@ -82,6 +100,22 @@ final class PhonePagesUITests: XCTestCase {
         app.buttons["settings.page.appearance"].tap()
         XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 20), "appearance")
         try await shot("\(look)-appearance")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["settings.page.account"].tap()
+        XCTAssertTrue(app.staticTexts["alice"].waitForExistence(timeout: 20) || app.navigationBars.firstMatch.exists, "account page")
+        try await shot("\(look)-account")
+
+        // Empty states: a project without messages and without a target.
+        app.tabBars.buttons["Projekte"].tap()
+        app.tabBars.buttons["Projekte"].tap()
+        openProject(Self.emptyProject)
+        XCTAssertTrue(chatTab.waitForExistence(timeout: 20), "tab Chat of the empty project")
+        chatTab.tap()
+        XCTAssertTrue(app.buttons["chat.row.project"].waitForExistence(timeout: 20), "empty conversations")
+        try await shot("\(look)-empty-chat")
+        deployTab.tap()
+        XCTAssertTrue(app.buttons["deploy.addTarget"].waitForExistence(timeout: 30), "next step without a target")
+        try await shot("\(look)-empty-deploy")
     }
 
     @MainActor private func openProject(_ name: String) {
@@ -111,11 +145,16 @@ final class PhonePagesUITests: XCTestCase {
 
     // MARK: Data
 
+    private static let emptyProject = "Neue Webseite"
+
     /// Two targets and the repository at the project "Todolino" of the chat seed; a second run finds them.
     private func seedDeploy() throws {
         let answer = try call("GET", "/v1/projects")
         let projects = try XCTUnwrap((answer as? [[String: Any]]) ?? (answer as? [String: Any])?["items"] as? [[String: Any]])
         let project = try XCTUnwrap(projects.first { $0["name"] as? String == "Todolino" }?["id"] as? String, "chat seed")
+        if !projects.contains(where: { $0["name"] as? String == Self.emptyProject }) {
+            _ = try call("POST", "/v1/projects", body: ["name": Self.emptyProject])
+        }
         let existing = try call("GET", "/v1/projects/\(project)/deploy-targets")
         let targets = (existing as? [[String: Any]]) ?? (existing as? [String: Any])?["items"] as? [[String: Any]] ?? []
         guard targets.isEmpty else { return }

@@ -788,6 +788,7 @@ final class DeployCompareUITests: XCTestCase {
         try shot(app, "deploy-erneut-ergebnis", scheme)
 
         // A branch that does not exist: the reason, no result.
+        openSourceSettings(app)
         let field = app.textFields["deploy.ref"]
         scrollUp(app, to: field)
         field.tap()
@@ -807,6 +808,7 @@ final class DeployCompareUITests: XCTestCase {
         field.tap()
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "gibt/es-nicht".count))
         field.typeText("\n")
+        openSourceSettings(app)
         scrollUp(app, to: app.descendants(matching: .any)["deploy.branch"])
         app.descendants(matching: .any).matching(identifier: "deploy.branch").firstMatch.tap()
         app.buttons["feature/neu"].tap()
@@ -1143,5 +1145,13 @@ final class DeployCompareUITests: XCTestCase {
         session.dataTask(with: url) { _, r, _ in location = (r as? HTTPURLResponse)?.value(forHTTPHeaderField: "Location"); done.fulfill() }.resume()
         wait(for: [done], timeout: 20)
         return try XCTUnwrap(URLComponents(string: try XCTUnwrap(location, "redirect of \(url.path)")))
+    }
+
+    /// The iPhone keeps repository, branch and commit folded away under "Stand ändern".
+    private func openSourceSettings(_ app: XCUIApplication) {
+        guard phone, !app.textFields["deploy.ref"].exists else { return }
+        let toggle = app.buttons["deploy.sourceSettings"]
+        for _ in 0..<8 where !(toggle.exists && toggle.isHittable) { app.swipeUp() }
+        toggle.tap()
     }
 }

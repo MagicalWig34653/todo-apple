@@ -126,8 +126,9 @@ extension DeployCompareView {
             .disabled(!ready || comparing || loading || syncing)
             .accessibilityIdentifier("deploy.start")
         NavigationLink { DeployExcludesView(target: shown) { edited = $0 } } label: {
-            Label("pwa.deploy.target \(shown.rules?.excludes.count ?? 0)", systemImage: "gearshape")
+            Label("pwa.deploy.targetShort", systemImage: "gearshape")
         }
+        .accessibilityLabel(Text("pwa.deploy.target \(shown.rules?.excludes.count ?? 0)"))
         .buttonStyle(PhoneDeployKey())
         .accessibilityIdentifier("deploy.excludes")
     }

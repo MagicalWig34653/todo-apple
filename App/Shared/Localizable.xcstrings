@@ -21283,6 +21283,23 @@
         }
       }
     },
+    "pwa.deploy.targetShort": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target"
+          }
+        }
+      }
+    },
     "pwa.settings.intro": {
       "extractionState": "manual",
       "localizations": {
