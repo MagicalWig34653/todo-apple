@@ -2,6 +2,34 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
+
+- `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
+- Nicht dabei: die App-Änderungen aus PR #203 (#201, #202, #196, #190, #189). Ihre neuen Testklassen (`BarReadabilityUITests`, `SecurityAlarmUITests`, `PushSpeedUITests`) und `instant.yml` kommen mit ihnen; jede neue Klasse braucht dann eine Gruppe in `scripts/ci-areas.py`, sonst ist `ci-areas-test.py` rot.
+- Erster Volllauf 51996539777: alle iPhone-Gruppen grün (auch `main`, laut #198 rot; der alte Lauf war noch ohne deutsche Testsprache). Rot nur `DeployCompareMacTests.testCompare…`: die Dateizeile lag unterhalb des 760-pt-Testfensters, Fenster jetzt 1600 pt. Diese Klasse lief vorher nie bei GitHub.
+
+## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
+
+- `tests.yml` + `scripts/test_level.py` (Test: `scripts/test_level_test.py`), Sammel-Job `test-scope (docs|small|full)`, `nightly.yml`, `pictures.yml`, `cache.yml`. Baut auf PR #192 (enthält #191) auf, beide sind damit abgelöst.
+- Bekannt rot: iPhone-Gruppe `main` (`TodoUITests`, schon auf PR #192, Lauf 51776686458). Sie läuft vor dem Merge bei gemeinsamen oder unbekannten Dateien und jede Nacht.
+- 26.12. (f-db7492eb): `main` mit #188 eingearbeitet (`ios-ui.yml` bleibt gelöscht, Seed `MINE` steht jetzt in `scripts/ci-areas.py`), Mac-Tests laufen auf Deutsch.
+- Offen: iPhone-Gruppen dauern über 10 Minuten; eine kleine Änderung an einem Bereich mit Oberflächentest verfehlt das Ziel.
+
+Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #200 Doku; #199 und #200 bauen auf #198 auf):
+
+- Doku-Stufe belegt: Lauf 51922980924 grün, `test-scope (docs)`, längster Job 15 s.
+- Klein: Lauf 51922974311 wartet auf einen Mac (Job „Mac runner“).
+- Voll: Lauf 51922893347 (#198); Linux-Jobs grün, sieben Mac-Jobs warten (davor kontoweit 36).
+- Nicht zusammengeführt. Nachtlauf von Hand geht erst, wenn `nightly.yml` auf `main` liegt.
+- Nächster Schritt (ab 15:00): Läufe lesen; bei Rot nur in `UI (main)` Linos Antwort abwarten, anderes Rot beheben; nach dem Merge #200 auf `main` umhängen, #199 schließen, `gh workflow run nightly.yml`, #192 und #191 schließen.
+
+## 25.12.2026 – iPhone-Oberflächentests nachts alle, im PR nur geänderte Bereiche (`582B1D5A`, f-539bbed2)
+
+- `ios-ui.yml`: Zeitplan 22:17 UTC + von Hand (alle Gruppen), PR „Ready for review“ (betroffene Bereiche), Meldung roter Nachtläufe als Issue. Gruppen und Aufrufe: `scripts/ci-areas.py`, `scripts/ci-ui-run.py`, `scripts/ci-nightly-report.sh`.
+- Enthält PR #191. Der Zeitplan wirkt erst auf `main`.
+- 26.12. (f-0f417b45): `main` (PR #188, #194) und PR #191 eingearbeitet, Selbsttest läuft mit `PhoneForYouUITests`, Gruppe `tours` neu, Meldung roter Nachtläufe nur noch mit Testgruppen auf Deutsch. PR #198 (Teststufen) enthält PR #192 und ersetzt `ios-ui.yml`; nach dem Merge von #192 dort `main` einarbeiten.
+- Offen: erste Nachtläufe werden voraussichtlich rot (frühere Teil-Läufe waren es); Fehler einzeln nachziehen. `DeployCompareUITests` laufen nicht auf GitHub.
+
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
 - Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.

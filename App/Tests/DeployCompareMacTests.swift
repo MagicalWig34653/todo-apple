@@ -125,7 +125,8 @@ final class DeployCompareMacTests: XCTestCase {
         DeployStub.answer("github", #"{"error":true,"reason":"forced"}"#, status: 500)
         show(host, NavigationStack { DeployCompareView(target: info) })
         // The target sheet widened the window to its minimum; the explanations below must wrap in a narrow one.
-        host.window?.setContentSize(NSSize(width: 480, height: 760))
+        // Tall on purpose: a `List` builds only its visible rows, and on GitHub's Macs the last file row fell below 760 pt.
+        host.window?.setContentSize(NSSize(width: 480, height: 1600))
         try await waitUntil("branches indicator") { self.spinning(host) }
         try shot(host, "mac-laden-waehrend", dark)
         DeployStub.release()
