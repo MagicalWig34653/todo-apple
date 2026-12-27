@@ -6,7 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Stand `814a7e58` lokal grün: TodoCore 951 Tests (52 ausgelassen), macOS 196 Tests (1 ausgelassen), je 0 Fehler. Mac-Test mit `-derivedDataPath` auf der internen Platte, `INFOPLIST_KEY_LSBackgroundOnly=YES` (unsichtbar).
 - CI-Lauf 52119177175 (auf `c79519f1`) ist rot: `UI (chat)` und `UI (for-you)`; die Reparaturen der Tests stehen in PR #215. PR #218 (`bundle/2026-12-27-ci-queue`) enthält #196 und #215; #196 kommt mit dessen grünem Mac-Lauf nach `main`, nicht einzeln.
-- Build 111 (iOS, macOS) weiter nicht hochgeladen: `brain_gesehen` fehlt in beiden Nachweisen; erneut zur Sichtung gemeldet.
+- Build 111 (Commit `c79519f1`) nach Sichtung durch das Brain für iOS und macOS auf TestFlight: `VALID`, Exportkonformität beantwortet, deutsches „Was testen“ gesetzt und gegengelesen, interne Gruppe „intern“, extern zuweisbar (`READY_FOR_BETA_SUBMISSION`), keiner externen Gruppe zugewiesen.
 
 ## 27.12.2026: Alarm-PR auf main, Mac-Archiv wieder möglich (`6B3F41C9`, `37259666`, f-0d3b81d3)
 
