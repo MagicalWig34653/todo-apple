@@ -8,6 +8,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Hänger-Messung berichtigt: Der UI-Test ließ die App bei jeder Suche den ganzen Bedienungshilfen-Baum bauen (im Profil rund ein Drittel der Hauptthread-Zeit). Jetzt geht die App die Schritte selbst (`HangMonitor`, `TODO_DEBUG_HANG_WALK`), der Test startet sie nur.
 - Ergebnis so (optimiert, 1.500 Karten, ein Lauf, Rechenzeit): Start 321/743 ms, erste Reiterwechsel 296/188 ms, Liste öffnen 298 ms, Karte öffnen 94–650 ms; Scrollen und Abgleich ohne Hänger.
 - Eingrenzung (Lauf unter Last 180–270): schon ein **leeres** Kartenblatt blockiert 170–190 ms, die volle Karte warm 205–295 ms. Die 100-ms-Grenze ist im Simulator mit einem Blatt nicht erreichbar; **Stufe 2 bleibt offen**, nächster Schritt ist eine Messung auf einem echten iPhone (Instruments).
+- TestFlight iOS 0.1.1 (112) signiert archiviert aus `f1f2711d`, **nicht hochgeladen** (wartet auf Bildsichtung durch das Brain und grünen Mac-Lauf). Nachweis `orchestrator/runtime/nachweise/todolino-apple-112.json`, Upload `f-4d15abe8/upload-befehl.sh`.
 - Kleine Änderung: Sortieren langer Listen formatiert Kennungen nur noch bei Gleichstand (`Board.local`, `SyncEngine.snapshot`); wirkt laut Profil nicht messbar auf die Hänger. TodoCore `Board|Sync` 128 Tests, 7 übersprungen, 0 Fehler.
 
 ## 27.12.2026 – Antippen: Karte steht mit dem Tipp (`C7C51871`, f-99526137, PR #202)
