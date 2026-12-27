@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – Build 109 archiviert, wartet auf Upload-Tor und Mac-Lauf (`59C7CAC4`, f-b05db2ca, PR #201)
+
+- `origin/main` (gebündelte CI) eingearbeitet (`48779be`). `app.yml` bleibt gelöscht, `instant.yml` entfällt, `BarReadabilityUITests` läuft in der Gruppe `main`.
+- Geprüft auf `df04560` im Simulator gegen lokales Backend (`todo` `7e1a0c3`): `PhoneForYouUITests` 5/5, `BarReadabilityUITests` 2/2; `ci-areas-test.py`, `test_level_test.py` grün.
+- iOS 0.1.1 (109) signiert archiviert aus `df04560`, **nicht hochgeladen**. Nachweis `orchestrator/runtime/nachweise/todolino-apple-109.json`, Upload danach `f-b05db2ca/upload-befehl.sh`.
+- Mac-Lauf: Bündel `bundle/2026-12-27-5`, Lauf 52091189692; um 11:55 noch 11 Jobs in der Warteschlange. Erst bei grün PR #201 mergen (`gh pr merge 201 --merge`), dann sind #185 und #190 enthalten.
+- Risiko: auf `main` sind iPhone-Gruppen rot (Issue #212: u. a. `cards`, `chat`, `for-you`, `phone`); dieselben Gruppen laufen im Bündel.
+- Bekannte Abweichung (Entscheidung Brain): die Kopfzeile am iPhone bleibt in diesem Build; Angleichen an die Web-App ist Folgepunkt.
+
 ## 26.12.2026 – „Für dich“ auf `main`, TestFlight-Stand (`59C7CAC4`, f-ffda7c3b, PR #201)
 
 - PR #188 ist gemergt (`ad926fb`). Branch `brain/tf-59c7cac4-1226` bringt #185 (`C5E985D4`) und #190 (`17A4E197`) dazu; beide stießen mit #188 zusammen (`FeedView.swift`, `MainView.swift`).

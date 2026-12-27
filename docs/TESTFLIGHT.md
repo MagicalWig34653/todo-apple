@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 109 iOS – „Für dich“ wie die Web-App (`59C7CAC4`, f-b05db2ca), archiviert, noch nicht hochgeladen
+
+- Stand `df04560` (PR #201), ersetzt den nie hochgeladenen Build 106. Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-109/`, `codesign` ok, `ITSAppUsesNonExemptEncryption=false`.
+- Wartet auf das Upload-Tor: `orchestrator/runtime/nachweise/todolino-apple-109.json`, danach `f-b05db2ca/upload-befehl.sh`.
+
 ## Build 105 iOS – Neustart-Rest (`C5E985D4`, f-2db08930), nicht hochgeladen
 
 - Nummer 105 reserviert, **kein gültiges Archiv und kein Upload**: der E2E-Test des Neustarts ist in CI rot („erstes Öffnen in 4,5 s“), die Abzeichen sind nach dem Start noch kurz rot, PR #185 ist noch nicht in `main`.

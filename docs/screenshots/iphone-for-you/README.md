@@ -14,7 +14,7 @@ Das Build-Bild unter „Neuigkeiten“ ist in den Testdaten ein winziger Farbpun
 
 1. Untere Leiste samt Sprechtaste ist Apples (von Lino so gewollt). Sie klappt beim Scrollen ein; der Bereich darunter ist deckend.
 2. Kein Reiter „Übersicht“ und keine „Zeitleiste“ (Teil 2).
-3. **Seitenanfang:** Die App zeigt oben Logo, Punktfeld und die Tasten Assistent, neue Aufgabe, Konto. Die Web-App hat oben seit 23.12. nichts mehr; die drei Tasten stehen dort unten neben „Heute“. Offen: Entscheidung, ob das auch für die App gilt.
+3. **Seitenanfang:** Die App zeigt oben Logo, Punktfeld und die Tasten Assistent, neue Aufgabe, Konto. Die Web-App hat oben seit 23.12. nichts mehr; die drei Tasten stehen dort unten neben „Heute“. Entschieden (Brain, 27.12.): bleibt in Build 109, Angleichen ist Folgepunkt.
 4. Datum „31. Dez. 2026, 18:39“ statt „31.12.2026, 18:39“.
 5. Symbole aus SF Symbols statt aus der Web-App.
 6. Oben die iOS-Statuszeile.
