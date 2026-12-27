@@ -16,14 +16,20 @@ final class TaskDetailModel {
     var subtasks: [TodoTask] = []
     /// Agent work on this card (claim, progress, questions, review, criteria, builds); nil until loaded or offline.
     var context: TaskContext?
-    var agentBusy = false
-    var assigning = false
+    @ObservationIgnored private var assignChain: Task<Void, Never>?
+    /// Criterion changes on their way: the last server state and the edits laid over it, oldest first.
+    private var criterionBase: [UUID: TaskCriterion] = [:]
+    private var criterionEdits: [UUID: [(text: String?, completed: Bool?)]] = [:]
+    @ObservationIgnored private var criterionChains: [UUID: Task<Void, Never>] = [:]
+    private(set) var newCriteria: [TaskCriterion] = []
+    private(set) var deletingCriteria: Set<UUID> = []
+    private var subtaskStatus: [UUID: String] = [:]
+    private(set) var newSubtasks: [TodoTask] = []
     var loaded = false
     /// Attachments and agent work are known (remembered or fresh): the card can be laid out in one piece.
     var ready = false
     /// Acceptance criteria (editable here, like the PWA); kept apart from `context` so edits show at once.
     var criteria: [TaskCriterion] = []
-    var criteriaBusy = false
     /// Prerequisites and the milestone of the card (read only); empty while offline or on servers without them.
     var dependencies: [TodoTask] = []
     var milestone: MilestoneWithTasks?
@@ -47,6 +53,40 @@ final class TaskDetailModel {
     var readGuard = PlanReadGuard()
     private var startAttempt = PipelineStartAttempt()
 
+    /// Everything the card shows above its chat, kept for the next opening (`AppModel.cardSnapshots`).
+    struct Snapshot {
+        var planning: PlanningData
+        var activity: [Activity], attachments: [TaskAttachment]
+        var labels: [TaskLabel], allLabels: [TaskLabel]
+        var subtasks: [TodoTask], criteria: [TaskCriterion], dependencies: [TodoTask]
+        var context: TaskContext?
+        var milestone: MilestoneWithTasks?
+        var pipeline: TaskPipeline?
+        var startBindings: [PipelineStartBinding], bindingID: UUID?
+        var mayStart: Bool, canEdit: Bool
+    }
+
+    /// Called when the card closes; a card that never got as far as its content is not kept.
+    func keep(_ app: AppModel) {
+        guard ready else { return }
+        app.cardSnapshots[task.id] = Snapshot(
+            planning: planning, activity: activity, attachments: attachments, labels: labels, allLabels: allLabels,
+            subtasks: subtasks, criteria: criteria, dependencies: dependencies, context: context, milestone: milestone,
+            pipeline: pipeline, startBindings: startBindings, bindingID: bindingID, mayStart: mayStart, canEdit: canEdit)
+    }
+
+    /// Called as the card appears, before anything is awaited; `load` then replaces what changed.
+    func restore(_ app: AppModel) {
+        guard !ready, let kept = app.cardSnapshots[task.id] else { return }
+        if let local = app.tasks.first(where: { $0.id == task.id }) { task = local }
+        planning = app.outboxSnapshot.planning[task.id] ?? kept.planning
+        (activity, attachments, labels, allLabels) = (kept.activity, kept.attachments, kept.labels, kept.allLabels)
+        (subtasks, criteria, dependencies) = (kept.subtasks, kept.criteria, kept.dependencies)
+        (context, milestone, pipeline) = (kept.context, kept.milestone, kept.pipeline)
+        (startBindings, bindingID, mayStart, canEdit) = (kept.startBindings, kept.bindingID, kept.mayStart, kept.canEdit)
+        ready = true
+    }
+
     init(task: TodoTask) {
         self.task = task
         self.textBase = task
@@ -57,44 +97,106 @@ final class TaskDetailModel {
     @discardableResult
     func loadSubtasks(_ app: AppModel, client: APIClient? = nil) async -> Bool {
         guard let client = client ?? app.client, let context = try? await client.taskContext(task.id) else { return false }
-        subtasks = context.subtasks
+        take(subtasks: context.subtasks, app)
         if self.context != context { self.context = context }
-        if criteria != context.criteria, !criteriaBusy { criteria = context.criteria }
+        take(criteria: context.criteria)
         app.restoreReviewUndo(from: context.review)
         return true
     }
 
-    // MARK: Acceptance criteria
+    // MARK: Server state under running changes
 
-    func addCriterion(_ text: String, _ app: AppModel) async {
-        guard let client = app.client, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
-        criteriaBusy = true; defer { criteriaBusy = false }
-        do { criteria = criteria.replacing(try await client.createCriterion(taskID: task.id, text: text)) }
-        catch { await app.handle(error) }
+    private func take(subtasks fresh: [TodoTask], _ app: AppModel) {
+        let shown = fresh.map { entry -> TodoTask in
+            // A tick still in the sync queue is newer than what the server says.
+            var sub = app.tasks.first { $0.id == entry.id && $0.version >= entry.version } ?? entry
+            if let status = subtaskStatus[entry.id] { sub = sub.with(status: status) }
+            return sub
+        } + newSubtasks
+        if subtasks != shown { subtasks = shown }
     }
 
-    /// Ticks or edits; a version conflict reloads the list and leaves the decision to the user.
-    func updateCriterion(_ c: TaskCriterion, text: String? = nil, completed: Bool? = nil, _ app: AppModel) async {
-        guard let client = app.client else { return }
-        criteriaBusy = true; defer { criteriaBusy = false }
-        do {
-            criteria = criteria.replacing(try await client.updateCriterion(taskID: task.id, id: c.id, version: c.version, text: text, completed: completed))
-            if completed == true { Haptics.success() }
-        } catch {
-            await app.handle(error)
-            if let fresh = try? await client.criteria(taskID: task.id) { criteria = fresh }
+    private func take(criteria fresh: [TaskCriterion]) {
+        for c in fresh where criterionBase[c.id].map({ c.version > $0.version }) == true { criterionBase[c.id] = c }
+        let shown = fresh.map { shownCriterion($0.id) ?? $0 } + newCriteria
+        if criteria != shown { criteria = shown }
+    }
+
+    /// Server state of a criterion with its running edits; nil when nothing is on the way.
+    private func shownCriterion(_ id: UUID) -> TaskCriterion? {
+        guard let base = criterionBase[id] else { return nil }
+        return (criterionEdits[id] ?? []).reduce(base) { c, edit in
+            TaskCriterion(id: c.id, taskID: c.taskID, text: edit.text ?? c.text, completed: edit.completed ?? c.completed, version: c.version)
         }
     }
 
+    private func redraw(_ id: UUID) {
+        guard let shown = shownCriterion(id), let i = criteria.firstIndex(where: { $0.id == id }) else { return }
+        criteria[i] = shown
+    }
+
+    // MARK: Acceptance criteria
+
+    /// False if the server refused it; the text then goes back into the field.
+    func addCriterion(_ text: String, _ app: AppModel) async -> Bool {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let client = app.client, !text.isEmpty else { return false }
+        let placeholder = TaskCriterion(id: UUID(), taskID: task.id, text: text, completed: false, version: 0)
+        newCriteria.append(placeholder)
+        criteria.append(placeholder)
+        do {
+            let created = try await client.createCriterion(taskID: task.id, text: text)
+            newCriteria.removeAll { $0.id == placeholder.id }
+            criteria.removeAll { $0.id == placeholder.id }
+            criteria = criteria.replacing(created)
+            return true
+        } catch {
+            newCriteria.removeAll { $0.id == placeholder.id }
+            criteria.removeAll { $0.id == placeholder.id }
+            await app.refuse(error, entry: text)
+            return false
+        }
+    }
+
+    /// Ticks or edits; shown at the tap, sent one after the other with the newest version.
+    func updateCriterion(_ c: TaskCriterion, text: String? = nil, completed: Bool? = nil, _ app: AppModel) async {
+        guard let client = app.client, c.version > 0 else { return }
+        if criterionBase[c.id] == nil { criterionBase[c.id] = c }
+        criterionEdits[c.id, default: []].append((text, completed))
+        redraw(c.id)
+        let previous = criterionChains[c.id]
+        let chain = Task {
+            await previous?.value
+            guard let base = criterionBase[c.id] else { return }
+            var refusal: Error?
+            do {
+                criterionBase[c.id] = try await client.updateCriterion(taskID: task.id, id: c.id, version: base.version, text: text, completed: completed)
+                if completed == true { Haptics.success() }
+            } catch {
+                refusal = error
+                if case APIError.versionConflict = error, let fresh = try? await client.criteria(taskID: task.id).first(where: { $0.id == c.id }) {
+                    criterionBase[c.id] = fresh
+                }
+            }
+            criterionEdits[c.id]?.removeFirst()
+            redraw(c.id)
+            if criterionEdits[c.id]?.isEmpty == true { criterionEdits[c.id] = nil; criterionBase[c.id] = nil }
+            if let refusal { await app.refuse(refusal, entry: c.text) }
+        }
+        criterionChains[c.id] = chain
+        await chain.value
+    }
+
+    /// Deleting is final and waits for the server (like the web app); the row shows the press at once.
     func deleteCriterion(_ c: TaskCriterion, _ app: AppModel) async {
-        guard let client = app.client else { return }
-        criteriaBusy = true; defer { criteriaBusy = false }
+        guard let client = app.client, deletingCriteria.insert(c.id).inserted else { return }
+        defer { deletingCriteria.remove(c.id) }
         do {
             try await client.deleteCriterion(taskID: task.id, id: c.id, version: c.version)
             criteria.removeAll { $0.id == c.id }
         } catch {
-            await app.handle(error)
-            if let fresh = try? await client.criteria(taskID: task.id) { criteria = fresh }
+            await app.refuse(error, entry: c.text)
+            if let fresh = try? await client.criteria(taskID: task.id) { take(criteria: fresh) }
         }
     }
 
@@ -239,22 +341,20 @@ final class TaskDetailModel {
     }
 
     func answer(_ question: Question, with text: String, _ app: AppModel) async {
-        guard let client = app.client, !agentBusy else { return }
-        agentBusy = true; defer { agentBusy = false }
+        guard let client = app.client, !app.isSettled(question.id) else { return }
         app.sentAnswers[question.id] = text
         app.settle(question.id, as: .question)
         do { _ = try await client.answerQuestion(question.id, answer: text); Haptics.success() }
         // Somebody else was faster: it stays gone.
         catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
-        catch { app.unsettle(question.id); await app.handle(error) }
+        catch { app.unsettle(question.id); await app.refuse(error, entry: question.prompt) }
         await loadSubtasks(app)
         await app.refreshCommandSummary()
     }
 
     func decide(_ decision: ReviewDecision, note: String?, variantID: String? = nil, _ app: AppModel) async {
-        guard let client = app.client, !agentBusy else { return }
-        agentBusy = true; defer { agentBusy = false }
         let reviewID = context?.review?.id
+        guard let client = app.client, !app.isSettled(reviewID) else { return }
         if let reviewID { app.sentDecisions[reviewID] = decision; app.settle(reviewID, as: .review) }
         do {
             let review = try await client.decideReview(taskID: task.id, decision: decision, note: note, variantID: variantID)
@@ -268,39 +368,54 @@ final class TaskDetailModel {
         }
         catch {
             if let reviewID { app.unsettle(reviewID) }
-            await app.handle(error)
+            await app.refuse(error, entry: task.title)
         }
         await loadSubtasks(app)
         await app.reload()
         await app.refreshCommandSummary()
     }
 
-    func addSubtask(_ title: String, _ app: AppModel) async {
-        guard let client = app.client else { return }
+    /// False if the server refused it; the text then goes back into the field.
+    func addSubtask(_ title: String, _ app: AppModel) async -> Bool {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !title.isEmpty else { return }
+        guard let client = app.client, !title.isEmpty else { return false }
+        let placeholder = TodoTask(id: UUID(), projectID: task.projectID, title: title, version: 0)
+        newSubtasks.append(placeholder)
+        subtasks.append(placeholder)
         do {
             let created = try await client.createTask(projectID: task.projectID, title: title)
             try await client.setTaskStructure(created.id, parentTaskID: task.id)
+            newSubtasks.removeAll { $0.id == placeholder.id }
+            subtasks.removeAll { $0.id == placeholder.id || $0.id == created.id }
             app.apply(created)
             subtasks.append(created)
-        } catch { await app.handle(error) }
+            return true
+        } catch {
+            newSubtasks.removeAll { $0.id == placeholder.id }
+            subtasks.removeAll { $0.id == placeholder.id }
+            await app.refuse(error, entry: title)
+            return false
+        }
     }
 
     func toggleSubtask(_ sub: TodoTask, _ app: AppModel) async {
-        guard let client = app.client else { return }
-        do {
-            let updated = try await client.updateTask(sub.id, version: sub.version, TaskUpdate(status: sub.isDone ? .open : .done))
-            app.apply(updated)
-            if let i = subtasks.firstIndex(where: { $0.id == sub.id }) { subtasks[i] = updated }
-        } catch { await app.handle(error) }
+        guard sub.version > 0, subtaskStatus[sub.id] == nil else { return }
+        let status: TaskStatus = sub.isDone ? .open : .done
+        func show(_ value: TodoTask) { if let i = subtasks.firstIndex(where: { $0.id == value.id }) { subtasks[i] = value } }
+        subtaskStatus[sub.id] = status.rawValue
+        show(sub.with(status: status.rawValue))
+        let updated = await app.updateTask(sub, TaskUpdate(status: status))
+        subtaskStatus[sub.id] = nil
+        if let updated { show(updated) }
+        else {
+            show(sub)
+            if app.noticeKey != nil { app.noticeSubject = sub.title }
+        }
     }
 
     /// Detail and the task chat load side by side.
     func load(_ app: AppModel, meta: TaskMeta? = nil) async {
-        async let chatLoad: Void = chat.load(app)
         await loadDetail(app, meta: meta)
-        await chatLoad
         ready = true
     }
 
@@ -312,16 +427,18 @@ final class TaskDetailModel {
         let local = app.tasks.first { $0.id == task.id }
         if let local { task = local }
         await showRemembered(app)
+        // Never opened: labels and planning are known from the sync feed, so they stand before the first answer.
+        if !ready { offlineFallback(app, meta) }
         chat.onChange = { [weak self] in
             guard let self, let items = try? await client.activity(taskID: self.task.id, limit: 30).items else { return }
             if self.activity != items { self.activity = items }
         }
+        // First what decides where things stand (six requests, as many as HTTP/1.1 has connections); the history, the
+        // labels and the chat follow, below or in place.
+        var chatStarted = false
         do {
             async let p = client.planning(taskID: task.id)
-            async let a = client.activity(taskID: task.id, limit: 30)
             async let f = client.attachments(taskID: task.id)
-            async let l = client.labels(taskID: task.id)
-            async let al = client.labels()
             async let agent = loadSubtasks(app)
             async let links: Void = loadLinks(app)
             async let pipe: Void = loadPipeline(app)
@@ -329,28 +446,42 @@ final class TaskDetailModel {
             // Keep queued (not yet confirmed) edits visible instead of the older server state.
             task = (app.pendingChanges > 0 ? app.tasks.first { $0.id == task.id } : nil) ?? planned.task
             planning = app.outboxSnapshot.planning[task.id] ?? planned.planning
-            activity = try await a.items; attachments = try await f
+            attachments = try await f
             app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
+            _ = await (agent, links, pipe)
+            ready = true  // the chat below has its own loading state
+            chatStarted = true
+            async let chatLoad: Void = chat.load(app)
+            async let a = client.activity(taskID: task.id, limit: 30)
+            async let l = client.labels(taskID: task.id)
+            async let al = client.labels()
+            activity = try await a.items
             allLabels = LabelEditing.applying(app.outboxSnapshot, to: try await al.items)
             labels = Self.applyOutbox(try await l.items, task: task.id, known: allLabels, app.outboxSnapshot)
             loaded = true
-            _ = await (agent, links, pipe)
-            ready = true  // the chat below has its own loading state
             await loadStartBindings(app)
+            await chatLoad
         } catch APIError.transport {
             offlineFallback(app, meta)
         } catch { await app.handle(error) }
+        if !chatStarted { await chat.load(app) }
     }
 
     /// What was shown last for this card, right away; the fresh answers below then replace only what changed.
     private func showRemembered(_ app: AppModel) async {
-        guard !loaded, let old = app.rememberedClient else { return }
-        if let planned = try? await old.planning(taskID: task.id) { planning = app.outboxSnapshot.planning[task.id] ?? planned.planning }
-        if let items = try? await old.activity(taskID: task.id, limit: 30).items { activity = items }
-        let files = try? await old.attachments(taskID: task.id)
+        guard !loaded, !ready, let old = app.rememberedClient else { return }
+        // Read side by side: one after the other, each read waits for its turn on the busy main actor.
+        async let p = try? old.planning(taskID: task.id)
+        async let a = try? old.activity(taskID: task.id, limit: 30)
+        async let f = try? old.attachments(taskID: task.id)
+        async let al = try? old.labels()
+        async let l = try? old.labels(taskID: task.id)
+        if let planned = await p { planning = app.outboxSnapshot.planning[task.id] ?? planned.planning }
+        if let items = await a?.items { activity = items }
+        let files = await f
         if let files { attachments = files }
-        if let all = try? await old.labels().items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
-        if let own = try? await old.labels(taskID: task.id).items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
+        if let all = await al?.items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
+        if let own = await l?.items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
         let known = await loadSubtasks(app, client: old)
         await loadLinks(app, client: old)
         await loadPipeline(app, client: old)
@@ -368,9 +499,9 @@ final class TaskDetailModel {
         if self.activity != activity { self.activity = activity }
         if self.attachments != attachments { self.attachments = attachments }
         if let context = try? await client.taskContext(task.id) {
-            if subtasks != context.subtasks { subtasks = context.subtasks }
+            take(subtasks: context.subtasks, app)
             if self.context != context { self.context = context }
-            if criteria != context.criteria, !criteriaBusy { criteria = context.criteria }
+            take(criteria: context.criteria)
             app.restoreReviewUndo(from: context.review)
         }
         await loadLinks(app)
@@ -432,6 +563,11 @@ final class TaskDetailModel {
     // MARK: Responsibility ("Zuständig", card E9300901)
 
     /// The responsible person as the newest reading of the card has it; the name only comes with REST answers.
+    func responsible(in app: AppModel) -> (id: UUID?, name: String?) {
+        if let pending = app.pendingAssignees[task.id] { return (pending, nil) }
+        return responsible
+    }
+
     var responsible: (id: UUID?, name: String?) {
         let read = context?.task
         let newest = read.flatMap { $0.version >= task.version ? $0 : nil } ?? task
@@ -440,28 +576,51 @@ final class TaskDetailModel {
 
     /// Runs only over the assignee route. Unsent edits go first: assigning raises the version on the server.
     func assign(to person: UUID?, title: String, description: String, _ app: AppModel) async {
-        guard let client = app.client, !assigning, person != responsible.id else { return }
-        assigning = true; defer { assigning = false }
-        await saveText(title: title, description: description, app)
-        for attempt in 0..<4 {
-            if attempt > 0 { try? await Task.sleep(for: .milliseconds(500)) }
-            await app.syncNow()
-            if app.pendingChanges == 0 { break }
+        guard let client = app.client, person != responsible(in: app).id else { return }
+        let id = task.id, before = task.assigneeID
+        app.pendingAssignees[id] = .some(person)
+        func show(_ assignee: UUID?) {
+            if let i = app.tasks.firstIndex(where: { $0.id == id }) { app.tasks[i] = app.tasks[i].with(assignee: assignee) }
         }
-        do {
-            let updated = try await client.setTaskAssignee(task.id, to: person)
-            await app.accept(updated)
-            task = updated; textBase = updated
-            Haptics.success()
-        } catch { await app.handle(error) }
-        await loadSubtasks(app)
-        await app.refreshCommandSummary()
+        show(person)
+        let previous = assignChain
+        let chain = Task {
+            await previous?.value
+            await saveText(title: title, description: description, app)
+            for attempt in 0..<4 {
+                if attempt > 0 { try? await Task.sleep(for: .milliseconds(500)) }
+                await app.syncNow()
+                if app.pendingChanges == 0 { break }
+            }
+            // A later tap has replaced this choice on screen; only its answer may end the pending state.
+            var refusal: Error?
+            do {
+                let updated = try await client.setTaskAssignee(id, to: person)
+                if app.pendingAssignees[id] == .some(person) { app.pendingAssignees[id] = nil }
+                await app.accept(updated)
+                task = updated; textBase = updated
+                Haptics.success()
+            } catch {
+                refusal = error
+                if app.pendingAssignees[id] == .some(person) { app.pendingAssignees[id] = nil; show(before) }
+            }
+            if let refusal { await app.refuse(refusal, entry: task.title) }
+            await loadSubtasks(app)
+            await app.refreshCommandSummary()
+        }
+        assignChain = chain
+        await chain.value
     }
 
     func setStatus(_ status: TaskStatus, _ app: AppModel) async {
         guard status.rawValue != task.status else { return }
-        if let updated = await app.updateTask(task, TaskUpdate(status: status)) { task = updated }
-        else { await load(app) }
+        let before = task
+        task = before.with(status: status.rawValue)
+        if let updated = await app.updateTask(before, TaskUpdate(status: status)) { task = updated }
+        else {
+            task = before
+            if app.noticeKey != nil { app.noticeSubject = before.title }
+        }
     }
 
     func toggleLabel(_ label: TaskLabel, _ app: AppModel) async {
@@ -613,7 +772,7 @@ struct TaskDetailView: View {
                     // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
                     if let context = model.context, AgentContextCard.hasContent(context),
                        management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || !context.answeredQuestions.isEmpty || focused != nil {
-                        AgentContextCard(context: context, busy: model.agentBusy,
+                        AgentContextCard(context: context,
                                          onAnswer: { q, text in Task { await model.answer(q, with: text, app) } },
                                          onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
                                          onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } },
@@ -628,9 +787,9 @@ struct TaskDetailView: View {
                         }
                     }
                     // Classic projects keep the short to-do detail; criteria still show once a card has some.
-                    if model.loaded, management || !model.criteria.isEmpty {
-                        CriteriaCard(criteria: model.criteria, busy: model.criteriaBusy,
-                                     onAdd: { text in Task { await model.addCriterion(text, app) } },
+                    if model.loaded || model.ready, management || !model.criteria.isEmpty {
+                        CriteriaCard(criteria: model.criteria, deleting: model.deletingCriteria,
+                                     onAdd: { text in await model.addCriterion(text, app) },
                                      onToggle: { c in Task { await model.updateCriterion(c, completed: !c.completed, app) } },
                                      onEdit: { c, text in Task { await model.updateCriterion(c, text: text, app) } },
                                      onDelete: { c in Task { await model.deleteCriterion(c, app) } })
@@ -702,10 +861,14 @@ struct TaskDetailView: View {
             }
         }
         .onChange(of: app.reviewUndoGeneration) { _, _ in Task { await model.loadSubtasks(app) } }
+        // A queued change was refused: read the card's entry again, only that one has changed back.
+        .onChange(of: app.rejectionCount) { Task { await model.load(app, meta: meta) } }
         .onChange(of: newSubtask) { _, new in keepDraft(\.subtask, new) }
         .onChange(of: newLabel) { _, new in keepDraft(\.label, new) }
         .onChange(of: model.chat.draft) { _, new in keepDraft(\.message, new) }
+        .onAppear { model.restore(app) }
         .onDisappear {
+            model.keep(app)
             saveText()
             // Closed (or another task opened) rather than rebuilt for a text size change: the open task is gone from the path.
             if app.path.last?.id != model.task.id {
@@ -835,7 +998,7 @@ struct TaskDetailView: View {
 
     /// "Zuständig": the person or "Niemand"; a choice for whoever may edit the project, text for everybody else.
     private var assigneeRow: some View {
-        let current = model.responsible
+        let current = model.responsible(in: app)
         let projectID = model.task.projectID
         let name = current.id.map { app.directory.label($0, serverName: current.name, projectID: projectID, me: app.user) }
             ?? String(localized: "assign.nobody")
@@ -850,7 +1013,6 @@ struct TaskDetailView: View {
                         }
                     }
                 } label: { Text(verbatim: name).fontWeight(current.id == nil ? .regular : .medium) }
-                .disabled(model.assigning)
                 .accessibilityIdentifier("assign.field")
             } else {
                 Text(verbatim: name).accessibilityIdentifier("assign.field")
@@ -1076,6 +1238,7 @@ struct TaskDetailView: View {
             ForEach(model.subtasks) { sub in
                 HStack(spacing: Space.xs) {
                     TaskCheckbox(checked: sub.isDone, priority: 0, size: 20) { Haptics.check(); Task { await model.toggleSubtask(sub, app) } }
+                        .accessibilityIdentifier("subtask.check")
                     Text(verbatim: sub.title).font(.subheadline).strikethrough(sub.isDone)
                         .foregroundStyle(sub.isDone ? Color.textSecondary : Color.primary)
                     Spacer()
@@ -1085,7 +1248,10 @@ struct TaskDetailView: View {
                 Image(systemName: "plus").font(.footnote.weight(.semibold)).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .footnote)
                 TextField(accessible: "subtask.add", text: $newSubtask).font(.subheadline).submitLabel(.done).accessibilityIdentifier("subtask.add").onSubmit {
                     let t = newSubtask; newSubtask = ""
-                    Task { await model.addSubtask(t, app); await meta.refresh(app) }
+                    Task {
+                        if await !model.addSubtask(t, app) { newSubtask = newSubtask.isEmpty ? t : t + " " + newSubtask }
+                        await meta.refresh(app)
+                    }
                 }
             }
             .padding(.vertical, Space.xs)

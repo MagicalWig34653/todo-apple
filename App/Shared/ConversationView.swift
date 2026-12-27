@@ -15,7 +15,8 @@ final class ConversationModel {
     var failed = false
     /// True after the first successful read: only what arrives after that is announced.
     @ObservationIgnored private var read = false
-    var sending = false
+    var sending: Bool { !outgoing.isEmpty }
+    @ObservationIgnored private var sendChain: Task<Void, Never>?
     /// Runs after a message was sent or deleted (for example to refresh the activity list).
     @ObservationIgnored var onChange: (@MainActor () async -> Void)?
     struct SendJob: Equatable {
@@ -24,13 +25,15 @@ final class ConversationModel {
     }
     /// Failed requests keep their original payload and key independently of the editable composer.
     private(set) var pendingSends: [SendJob] = []
+    /// Messages on their way, shown below the history from the tap on.
+    private(set) var outgoing: [SendJob] = []
 
     init(taskID: UUID, thread: CommentThread) {
         self.taskID = taskID
         self.thread = thread
     }
 
-    var canSend: Bool { !sending && !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    var canSend: Bool { !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
@@ -68,27 +71,42 @@ final class ConversationModel {
         read = true
     }
 
+    /// The message leaves the field at the tap and stands below the history; a refusal puts the text back.
     func send(_ app: AppModel) async {
-        let sentDraft = draft
-        let text = sentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty, !sending, let client = app.client else { return }
+        let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty, let client = app.client else { return }
         let job: SendJob
-        if let pending = pendingSends.first(where: { $0.body == text }) { job = pending }
+        if let pending = pendingSends.first(where: { $0.body == text }), !outgoing.contains(pending) { job = pending }
         else {
             job = SendJob(key: UUID(), body: text)
             pendingSends.append(job)
         }
-        sending = true
-        defer { sending = false }
+        outgoing.append(job)
+        draft = ""
+        // One after the other, so the history keeps the order of the taps.
+        let previous = sendChain
+        let chain = Task {
+            await previous?.value
+            await deliver(job, client, app)
+        }
+        sendChain = chain
+        await chain.value
+    }
+
+    private func deliver(_ job: SendJob, _ client: APIClient, _ app: AppModel) async {
         do {
             let created = try await client.addComment(taskID: taskID, body: job.body, thread: thread, idempotencyKey: job.key)
             if !items.contains(where: { $0.id == created.id }) { items.append(created) }
-            if draft == sentDraft { draft = "" }
+            outgoing.removeAll { $0.key == job.key }
             pendingSends.removeAll { $0.key == job.key }
             Haptics.success()
             await onChange?()
         } catch {
-            await app.handle(error)
+            outgoing.removeAll { $0.key == job.key }
+            draft = draft.isEmpty ? job.body : job.body + "\n" + draft
+            // The card may be closed by now: the text also waits there.
+            if thread == .task { app.detailDrafts[taskID, default: .init()].message = draft }
+            await app.refuse(error, entry: job.body)
         }
     }
 
@@ -161,7 +179,7 @@ struct ConversationView: View {
                     Text("chat.loadFailed").font(.footnote).foregroundStyle(Color.dueOverdue).tapTarget()
                 }
                 .buttonStyle(.plain)
-            } else if model.items.isEmpty {
+            } else if model.items.isEmpty && model.outgoing.isEmpty {
                 Text(emptyKey).font(.footnote).foregroundStyle(Color.textSecondary)
             }
             ForEach(model.items) { c in
@@ -171,6 +189,22 @@ struct ConversationView: View {
                             Button("comment.delete", role: .destructive) { Task { await model.delete(c, app) } }
                         }
                     }
+            }
+            ForEach(model.outgoing, id: \.key) { job in
+                VStack(alignment: .trailing, spacing: Space.xxs) {
+                    HStack(spacing: Space.xs) {
+                        ProgressView().controlSize(.mini)
+                        Text("chat.sending")
+                    }
+                    .font(.caption).foregroundStyle(Color.textSecondary)
+                    Text(verbatim: job.body).font(.subheadline)
+                        .padding(.horizontal, Space.m).padding(.vertical, Space.s)
+                        .background(Color.brand.opacity(0.14), in: RoundedRectangle(cornerRadius: Radius.l, style: .continuous))
+                }
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .padding(.leading, Space.xxl)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("chat.bubble.sending")
             }
             if composer { ChatComposer(model: model, inline: true) }
         }
@@ -280,14 +314,10 @@ struct ChatComposer: View {
             } label: {
                 // Not `.disabled`: the system would dim the label to about 30 %. The empty state is shown by shape (outline
                 // instead of filled) and a secondary-text color (4.5:1), and the action is guarded instead.
-                Group {
-                    if model.sending { ProgressView() } else {
-                        Image(systemName: model.canSend ? "arrow.up.circle.fill" : "arrow.up.circle")
-                            .font(inline ? .title2 : .title)
-                            .foregroundStyle(model.canSend ? Color.brandText : Color.textSecondary)
-                    }
-                }
-                .tapTarget()
+                Image(systemName: model.canSend ? "arrow.up.circle.fill" : "arrow.up.circle")
+                    .font(inline ? .title2 : .title)
+                    .foregroundStyle(model.canSend ? Color.brandText : Color.textSecondary)
+                    .tapTarget()
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text("chat.send"))

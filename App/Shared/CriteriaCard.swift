@@ -4,8 +4,9 @@ import TodoCore
 /// Acceptance criteria of a card, editable like in the PWA: tick, add, rename (context menu or swipe), delete.
 struct CriteriaCard: View {
     let criteria: [TaskCriterion]
-    let busy: Bool
-    let onAdd: (String) -> Void
+    var deleting: Set<UUID> = []
+    /// False if the server refused the new criterion: the text goes back into the field.
+    let onAdd: (String) async -> Bool
     let onToggle: (TaskCriterion) -> Void
     let onEdit: (TaskCriterion, String) -> Void
     let onDelete: (TaskCriterion) -> Void
@@ -31,7 +32,7 @@ struct CriteriaCard: View {
                     .accessibilityIdentifier("criteria.field")
                 Button(action: add) { Image(systemName: "plus.circle.fill").font(.title3).tapTarget() }
                     .buttonStyle(.plain).foregroundStyle(Color.brandText)
-                    .disabled(busy || newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityLabel(Text("criteria.addButton"))
                     .accessibilityIdentifier("criteria.addButton")
             }
@@ -49,9 +50,9 @@ struct CriteriaCard: View {
 
     private func add() {
         let t = newText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !t.isEmpty, !busy else { return }
-        onAdd(t)
+        guard !t.isEmpty else { return }
         newText = ""
+        Task { if await !onAdd(t) { newText = newText.isEmpty ? t : t + " " + newText } }
     }
 
     private func row(_ c: TaskCriterion) -> some View {
@@ -69,7 +70,9 @@ struct CriteriaCard: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(busy)
+        // A new one can be ticked once the server has it.
+        .disabled(c.version == 0 || deleting.contains(c.id))
+        .opacity(deleting.contains(c.id) ? 0.4 : 1)
         .accessibilityValue(Text(c.completed ? "agent.criterion.done" : "agent.criterion.open"))
         .accessibilityIdentifier("criteria.row")
         .contextMenu {
@@ -145,7 +148,7 @@ private struct CriteriaPreview: View {
                 CriteriaCard(criteria: [
                     TaskCriterion(id: UUID(), taskID: tid, text: "Mobil zuerst", completed: true, version: 1),
                     TaskCriterion(id: UUID(), taskID: tid, text: "Tablet **auch**", completed: false, version: 1),
-                ], busy: false, onAdd: { _ in }, onToggle: { _ in }, onEdit: { _, _ in }, onDelete: { _ in })
+                ], onAdd: { _ in true }, onToggle: { _ in }, onEdit: { _, _ in }, onDelete: { _ in })
                 PlanningLinksCard(
                     dependencies: [TodoTask(id: UUID(), projectID: pid, title: "API-Vertrag festlegen", status: "done"),
                                    TodoTask(id: UUID(), projectID: pid, title: "Designsystem anpassen")],

@@ -10,7 +10,7 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations)
+                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations, criterion, comment-add)
                   The rule "all" ({"delay": 2}) delays every request (measuring a slow connection).
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
@@ -44,6 +44,10 @@ rules, log = {}, []
 def rule_name(method, path):
     if method == "DELETE" and path.startswith("/v1/push/devices/"):
         return "push-revoke"
+    if path.startswith("/v1/tasks/") and method == "PATCH" and "/acceptance-criteria/" in path:
+        return "criterion"
+    if path.startswith("/v1/tasks/") and method == "POST" and path.endswith("/comments"):
+        return "comment-add"
     if method == "POST" and "/pipeline/" in path:
         return next((name for end, name in PIPELINE if path.endswith(end)), None)
     if method == "GET" and path.startswith("/v1/projects/") and path.endswith("/deploy-targets"):
@@ -122,6 +126,8 @@ class Proxy(BaseHTTPRequestHandler):
             return self.reply(200, [], b"{}")
         if path == "/__log":
             return self.reply(200, [("content-type", "application/json")], json.dumps(log).encode())
+        # One line per request with its arrival time: the order and overlap of what a screen asks for (`proxy.log`).
+        print(f"{time.time():.2f} {self.command} {self.path}", flush=True)
         name = rule_name(self.command, path)
         rule = rules.get(name, {}) if name else {}
         time.sleep(rules.get("all", {}).get("delay", 0) + rule.get("delay", 0))

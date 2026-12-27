@@ -3,6 +3,16 @@ import TodoCore
 
 /// No waiting and no jumping (card C5E985D4): screens show the remembered answer at once, and what the person has dealt
 /// with stays gone, however old the next answer is.
+/// What "Für dich" showed last, read before the first screen (its own models are only made with that screen).
+struct ColdStart: Sendable {
+    var forMe: ForMe?
+    var feed: FeedPage?
+    var choiceReviewIDs: Set<UUID> = []
+    var roleAsks: [RoleAsk] = []
+    /// Due dates, subtasks and lanes of the lists, filled before the first screen.
+    var meta: TaskMeta?
+}
+
 extension AppModel {
     /// Answers only from what this account has already received; nil when nobody is signed in.
     var rememberedClient: APIClient? {
@@ -10,7 +20,9 @@ extension AppModel {
         // Tests of what a screen shows before its first answer (loading, failure) switch the remembered answers off.
         if ProcessInfo.processInfo.environment["TODO_DEBUG_FIRST_LOAD"] != nil { return nil }
         #endif
-        return client?.remembered
+        var copy = client?.remembered
+        copy?.cache = cache  // also before the first screen, while the session is still opening
+        return copy
     }
 
     /// Cache of one server and account, next to its sync database.
@@ -29,8 +41,12 @@ extension AppModel {
     func openCache(for user: User) {
         let directory = Self.cacheDirectory(server: serverURL, user: user.id)
         #if DEBUG
-        // A test signs in with a token: like a fresh installation, so no earlier run shows through.
-        if let directory, ProcessInfo.processInfo.environment["TODO_DEBUG_TOKEN"] != nil { try? FileManager.default.removeItem(at: directory) }
+        // A test signs in with a token: like a fresh installation, so no earlier run shows through. `TODO_DEBUG_KEEP_CACHE`
+        // is the restart of an installed app: what the last run remembered stays.
+        let environment = ProcessInfo.processInfo.environment
+        if let directory, environment["TODO_DEBUG_TOKEN"] != nil, environment["TODO_DEBUG_KEEP_CACHE"] == nil {
+            try? FileManager.default.removeItem(at: directory)
+        }
         #endif
         cache = ResponseCache(directory: directory)
         settled = cache?.settled ?? []
@@ -102,15 +118,41 @@ extension AppModel {
         async let t = try? old.today()
         async let u = try? old.upcoming()
         async let n = try? old.upNext()
+        async let forMe = try? old.forMe()
+        async let feed = try? old.feed(limit: 30)
+        async let reviews = try? old.reviews(state: .pending, limit: 200)
+        async let roles = try? old.roleAsks()
+        async let unread = try? old.chatUnread()
+        async let center = try? old.commandCenter(Self.summaryOptions)
+        async let teams = try? old.teams()
+        async let invitations = try? old.teamInvitations()
+        // Numbers at "Aufgaben" and the day meter need overdue cards and subtasks; read alongside the rest.
+        let meta = TaskMeta()
+        meta.overlay = outboxSnapshot
+        async let numbers: Void = meta.refresh(self, from: old)
+        let cold = await ColdStart(forMe: forMe, feed: feed, choiceReviewIDs: reviews?.choiceReviewIDs ?? [], roleAsks: roles ?? [])
+        if generation == sessionGeneration { coldStart = cold }
+        logStart("remembered: for you")
         let (today, upcoming, upNext) = await (t, u, n)
         guard generation == sessionGeneration else { return }
         if let today, let upcoming { self.today = today; self.upcoming = upcoming; self.upNext = upNext ?? []; agendaLoaded = true }
-        if let unread = try? await old.chatUnread(), generation == sessionGeneration { chatUnread = unread }
-        if let center = try? await old.commandCenter(Self.summaryOptions), generation == sessionGeneration {
+        logStart("remembered: agenda")
+        await numbers
+        logStart("remembered: numbers")
+        guard generation == sessionGeneration else { return }
+        coldStart.meta = meta
+        #if os(iOS)
+        let account = try? await old.phoneAccount()
+        guard generation == sessionGeneration else { return }
+        phone.show(account)
+        logStart("remembered: phone")
+        #endif
+        if let unread = await unread, generation == sessionGeneration { chatUnread = unread }
+        if let center = await center, generation == sessionGeneration {
             commandSummary = center.summary
             runningCards = center.lanes?.first { $0.lane == .running }?.cards ?? []
         }
-        if let teams = try? await old.teams(), let invitations = try? await old.teamInvitations(), generation == sessionGeneration {
+        if let teams = await teams, let invitations = await invitations, generation == sessionGeneration {
             self.teams = teams; teamInvitations = invitations
         }
     }
@@ -203,12 +245,14 @@ struct CountCap {
     var ids: Set<UUID>
 }
 
-/// At most `free` pieces of background work at once; the newest waiter goes first (it is what is on screen now).
+/// At most `free` pieces of background work at once. By default the newest waiter goes first (it is what is on screen
+/// now); `oldestFirst` keeps the order of asking, which for the rows of a list is top to bottom.
 @MainActor
 final class Slots {
     private var free: Int
     private var waiting: [CheckedContinuation<Void, Never>] = []
-    init(_ count: Int) { free = count }
+    private let oldestFirst: Bool
+    init(_ count: Int, oldestFirst: Bool = false) { free = count; self.oldestFirst = oldestFirst }
 
     func acquire() async {
         if free > 0 { free -= 1; return }
@@ -216,6 +260,7 @@ final class Slots {
     }
 
     func release() {
-        if let next = waiting.popLast() { next.resume() } else { free += 1 }
+        if waiting.isEmpty { free += 1; return }
+        (oldestFirst ? waiting.removeFirst() : waiting.removeLast()).resume()
     }
 }

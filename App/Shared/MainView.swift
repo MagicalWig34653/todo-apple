@@ -20,7 +20,9 @@ struct MainView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var meta = TaskMeta()
+    @State private var ownMeta = TaskMeta()
+    /// Filled from the last run before the first screen, when there was one.
+    private var meta: TaskMeta { model.coldStart.meta ?? ownMeta }
     @State private var newProjectParent: UUID??  // .some(nil) = new root project
     @State private var newProjectName = ""
     @State private var shareProject: Project?
@@ -84,7 +86,7 @@ struct MainView: View {
         // the one that goes away must not take the open task with it.
         // Regular width with the assistant in the right column: a card opened from there comes as a sheet, the column stays.
         .sheet(item: Binding(get: { detailAsSheet ? model.path.last : model.cardOverAssistant }, set: { if $0 == nil { model.closeDetailSheet(compact: detailAsSheet) } })) { task in
-            NavigationStack { TaskDetailView(task: task) }
+            NavigationStack { TaskDetailView(task: task) }.modifier(NoticeAlert(active: true))
                 // iPhone: the assistant for this card lies over its sheet.
                 .modifier(AssistantSheet(shown: detailAsSheet))
                 .environment(model).environment(meta)
@@ -105,8 +107,21 @@ struct MainView: View {
         } message: {
             Text("sync.conflict.message")
         }
-        .alert(LocalizedStringKey(model.noticeKey ?? ""), isPresented: Binding(get: { model.noticeKey != nil }, set: { if !$0 { model.noticeKey = nil } })) {
+        // While a card lies over the app as a sheet, the sheet shows the notice; an alert from here would close it.
+        .modifier(NoticeAlert(active: (detailAsSheet ? model.path.last : model.cardOverAssistant) == nil))
+    }
+}
+
+/// A change the server refused: the reason, and which entry was taken back.
+private struct NoticeAlert: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        content.alert(LocalizedStringKey(model.noticeKey ?? ""), isPresented: Binding(get: { active && model.noticeKey != nil }, set: { if !$0 { model.noticeKey = nil } })) {
             Button("ok") {}
+        } message: {
+            if let entry = model.noticeSubject, !entry.isEmpty { Text("notice.notSaved \(entry)") }
         }
     }
 }

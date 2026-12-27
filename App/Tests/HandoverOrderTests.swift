@@ -55,7 +55,7 @@ final class HandoverOrderTests: XCTestCase {
          "progress":{"percent":0,"source":"none","subtasksDone":0,"subtasksTotal":0,"criteriaDone":0,"criteriaTotal":0},
          "progressNotes":[],"criteria":[],"subtasks":[],"comments":[],"questions":[\(question)],"review":\(review),"builds":[]}
         """)
-        try await check("karte", AgentContextCard(context: context, busy: false, onAnswer: { _, _ in }, onDecide: { _, _ in }))
+        try await check("karte", AgentContextCard(context: context, onAnswer: { _, _ in }, onDecide: { _, _ in }))
     }
 
     // MARK: Helpers

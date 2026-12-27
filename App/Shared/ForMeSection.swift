@@ -68,7 +68,7 @@ struct ForMeSection: View {
                 QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
                                    taskTitle: q.taskTitle,
                                    responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: q.projectID, assigneeID: q.assigneeID,
-                                                                      assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: changed),
+                                                                      assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, entry: q.prompt, onChanged: changed),
                                    busy: model.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
                     Task { await model.answer(q, with: answer, app) }
                 }
@@ -81,7 +81,7 @@ struct ForMeSection: View {
                 ReviewDecisionView(summary: r.summary, requestedBy: r.requestedByLabel, requestedAt: r.createdAt, taskTitle: r.taskTitle,
                                    variants: r.variants, mayDecide: app.mayDecideReview(reviewerID: r.reviewerID, projectID: r.projectID),
                                    responsibility: ResponsibilityLine(kind: .review, itemID: r.id, projectID: r.projectID, assigneeID: r.reviewerID,
-                                                                      assigneeName: r.assigneeName, runner: r.agentJobID != nil, onChanged: changed),
+                                                                      assigneeName: r.assigneeName, runner: r.agentJobID != nil, entry: r.summary, onChanged: changed),
                                    busy: model.busy.contains(r.id),
                                    onDecision: { d, note in Task { await model.decide(r, d, note: note, app) } },
                                    onChoose: { variant in Task { await model.decide(r, .accept, note: nil, variantID: variant, app) } })
