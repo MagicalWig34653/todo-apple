@@ -565,8 +565,10 @@ final class LiveEtappe2Tests: XCTestCase {
             let q = try await a.askQuestion(taskID: room.id, prompt: "Soll ich den großen Saal reservieren?", options: ["Ja", "Nein"], agentName: "Claude")
             _ = try await a.setQuestionAssignee(q.id, to: me)
             let flyer = try await a.createTask(projectID: arbeit.id, title: "Flyer fürs Sommerfest")
-            let shot = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")!
-            let file = try await a.uploadAttachment(taskID: flyer.id, filename: "flyer.png", role: .result, mediaType: "image/png", data: shot)
+            // A drawn flyer, so the review shows a real picture (a one-pixel file only gets the app's placeholder).
+            let drawing = try Data(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+                .appending(path: "../../../scripts/fixtures/flyer.png").standardizedFileURL)
+            let file = try await a.uploadAttachment(taskID: flyer.id, filename: "flyer.png", role: .result, mediaType: "image/png", data: drawing)
             let writer = try await LiveMCPConnection.connect(a, name: "Claude Code", projects: [arbeit.id])
             let asked = try await writer.call("request_review", ["taskID": flyer.id.uuidString, "summary": "Der Flyer ist fertig gesetzt.", "attachmentIDs": [file.id.uuidString]])
             XCTAssertFalse(asked.isError, asked.text)

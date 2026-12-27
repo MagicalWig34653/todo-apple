@@ -98,7 +98,7 @@ struct ResponsibilityLine: View {
 
     private var handoverColor: Color {
 #if os(iOS)
-        if pwa { return PWA.handover }
+        if pwa { return PWA.text }
 #endif
         return Color.brandText
     }

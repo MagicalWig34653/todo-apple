@@ -23,7 +23,7 @@ public struct FeedImage: Codable, Sendable, Equatable, Hashable, Identifiable {
 }
 
 public struct FeedPost: Codable, Sendable, Equatable, Hashable, Identifiable {
-    public enum Kind: String, Sendable { case progress, build, done, review, question, comment, agentRun = "agent_run" }
+    public enum Kind: String, Sendable { case progress, build, done, review, question, comment, plan, agentRun = "agent_run" }
     public let id: UUID
     public let kind: String
     public let event: String
@@ -40,6 +40,15 @@ public struct FeedPost: Codable, Sendable, Equatable, Hashable, Identifiable {
     public let images: [FeedImage]
     public let createdAt: Date?
     public var postKind: Kind? { Kind(rawValue: kind) }
+    /// Localization key of a plan post's verb, by the event behind it.
+    public var planTitleKey: String {
+        switch event {
+        case "plan.written": "feed.post.planWritten"
+        case "plan.approved": "feed.post.planApproved"
+        case "plan.changes_requested": "feed.post.planChanges"
+        default: "feed.post.plan"
+        }
+    }
 }
 
 /// Request body of a feed action; sent unchanged (plus the user's text in `inputField`).

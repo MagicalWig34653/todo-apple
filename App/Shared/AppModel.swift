@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import SwiftUI
 import TodoCore
 
@@ -50,6 +51,13 @@ final class AppModel {
     enum Phase { case launching, signedOut, signedIn }
 
     var phase: Phase = .launching
+    /// How long the steps to the first screen take (`log show --predicate 'category == "start"'`).
+    @ObservationIgnored private let startedAt = ContinuousClock.now
+    func logStart(_ step: String) {
+        let elapsed = (ContinuousClock.now - startedAt).components
+        let ms = elapsed.seconds * 1000 + elapsed.attoseconds / 1_000_000_000_000_000
+        Logger(subsystem: "de.linolaske.todo", category: "start").notice("\(step, privacy: .public) after \(ms) ms")
+    }
 #if os(iOS)
     /// The entry "Mit dem Brain sprechen" (card 18ADA170): state, consent and call for every place that offers it.
     let phone = PhoneEntry()
@@ -68,6 +76,7 @@ final class AppModel {
     var busy = false
     /// Remembered server answers of the signed-in account (`AppModel+Instant`).
     @ObservationIgnored var cache: ResponseCache?
+    @ObservationIgnored var coldStart = ColdStart()
     /// Questions, reviews and requests the person has dealt with, hidden in every list.
     var settled: Set<String> = []
     /// When an item was dealt with in this run (see `reconcile`).
@@ -75,11 +84,14 @@ final class AppModel {
     var countCaps: [CountedKind: CountCap] = [:]
     @ObservationIgnored var prefetched: Set<UUID> = []
     @ObservationIgnored let prefetchSlots = Slots(1)
-    @ObservationIgnored let thumbnailSlots = Slots(4)
+    @ObservationIgnored let thumbnailSlots = Slots(6, oldestFirst: true)
     /// Started picture downloads by attachment: rows asking again join them.
     @ObservationIgnored var thumbnailDownloads: [UUID: Task<Data?, Never>] = [:]
     /// The command-center screens of this session, already decoded.
     @ObservationIgnored var commandSnapshots: [CommandCenterOptions: CommandSnapshot] = [:]
+    /// What the cards opened in this session showed last: a card opened again stands in its first frame.
+    // ponytail: never trimmed before sign-out; cap it if a long session with huge cards shows up in memory.
+    @ObservationIgnored var cardSnapshots: [UUID: TaskDetailModel.Snapshot] = [:]
     /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
     var sentAnswers: [UUID: String] = [:]
     var sentDecisions: [UUID: ReviewDecision] = [:]
@@ -171,7 +183,7 @@ final class AppModel {
     var overviewFilters: [UUID: OverviewFilter] = [:]
     /// True once this session has loaded its lists (sync or REST, even if that failed offline); a pending push link whose
     /// project is not known yet waits for it.
-    @ObservationIgnored var initialDataLoaded = false
+    var initialDataLoaded = false
     #if DEBUG
     @ObservationIgnored var debugLinks = 0 // links handed over by the system, for scripts/mac-link-handover.sh
     @ObservationIgnored var debugOpenedConversation: UUID? // project whose chat a tap opened, for scripts/mac-push-e2e.sh
@@ -279,6 +291,9 @@ final class AppModel {
     private static let session: URLSession = {
         let config = URLSessionConfiguration.ephemeral
         config.httpCookieStorage = nil
+        // Room for the tapped screen next to what is fetched ahead of it and the live long poll: with the default of 6
+        // (HTTP/1.1) a tapped card queued behind the prefetch for seconds.
+        config.httpMaximumConnectionsPerHost = 16
         return URLSession(configuration: config)
     }()
 
@@ -297,6 +312,7 @@ final class AppModel {
     var tree: [ProjectNode] { ProjectTree.build(projects) }
 
     func start() async {
+        logStart("start")
         PushCoordinator.shared.model = self
         #if DEBUG
         DebugLaunch.seedSession(model: self)
@@ -406,8 +422,8 @@ final class AppModel {
         user = account
         cachedUser = account
         openCache(for: account)
-        phase = .signedIn
-        await beginSync()
+        logStart("session opening")
+        await beginSync()  // shows the first screen once the last state is there
     }
 
     /// Recovery with a one-time code issued by an admin: redeem, create a new passkey for the existing account
@@ -515,7 +531,7 @@ final class AppModel {
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
         let oldCache = cache
-        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; countCaps = [:]; prefetched = []; thumbnailDownloads = [:]
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; cardSnapshots = [:]; countCaps = [:]; prefetched = []; thumbnailDownloads = [:]
         // First thing: nothing of the account stays on disk, even if a later step of the sign-out hangs.
         if !preservingLocalData { oldCache?.remove() }
         await oldEngine?.invalidate()
@@ -566,14 +582,17 @@ final class AppModel {
         syncLoop?.cancel()
         initialDataLoaded = false
         Task { await pushSync() }
+        let generation = sessionGeneration
         guard let client, let user, let path = storePath(for: user),
             let store = try? SQLiteSyncStore(path: path), let engine = try? SyncEngine(client: client, store: store)
         else {
-            usesREST = true; loadPrefsCache(); await reloadREST()
+            usesREST = true; loadPrefsCache(); await showRemembered()
+            guard generation == sessionGeneration else { return }
+            phase = .signedIn
+            await reloadREST()
             initialDataLoaded = true; openPendingPushLink()
             await refreshServerState(); return
         }
-        let generation = sessionGeneration
         self.engine = engine
         metaCacheURL = URL(fileURLWithPath: path + ".meta.json")
         outbox = PlanningOutbox(store: FileOutboxStore(url: URL(fileURLWithPath: path + ".outbox.json")))
@@ -584,11 +603,15 @@ final class AppModel {
         loadPrefsCache()
         let cached = await engine.snapshot()
         guard generation == sessionGeneration, self.engine === engine else { return }
+        logStart("local store read, \(cached.tasks.count) cards")
         // A cache that already holds feed planning (contract 1.4.0) serves chips and due dates offline right away.
         metaFromFeed = !cached.planning.isEmpty
         publish(cached)
         await showRemembered()
         guard generation == sessionGeneration, self.engine === engine else { return }
+        // Only now: the first screen opens with the last state (tasks, due dates, "Für dich"), so nothing moves afterwards.
+        phase = .signedIn
+        logStart("first screen")
         // A cached project is enough to open a tapped notification right away, also without network.
         openPendingPushLink()
         await syncNow()

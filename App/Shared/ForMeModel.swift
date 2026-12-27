@@ -37,6 +37,11 @@ final class ForMeModel {
         return data.isEmpty ? .empty : .content
     }
 
+    /// The last run's answer, right away (before the first frame).
+    func seed(_ app: AppModel) {
+        if data == nil { data = app.coldStart.forMe }
+    }
+
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         // What was shown last, right away; the fresh answer then replaces only what changed.

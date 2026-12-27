@@ -27,8 +27,6 @@ enum PWA {
     static var text2: Color { color(0x3f4248, 0xbcbdc0, cream: 0x3f4044) }
     static var muted: Color { color(0x505359, 0x9fa0a5, cream: 0x4d4e52) }
     static var bad: Color { color(0x8c0f20, 0xff7a80) }
-    /// "Jemand anderem geben": text colour in light, the web app's orange in dark.
-    static var handover: Color { color(0x15161a, 0xff7931, cream: 0x161617) }
     static var line: Color { Color(UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 1, alpha: 0.08) : UIColor(red: 0.047, green: 0.051, blue: 0.063, alpha: 0.08) }) }
     static var signal: Color { Color(.displayP3, red: 0.994, green: 0.783, blue: 0.008) }
     static var signalInk: Color { color(0x1c1500, 0x1c1500) }
@@ -152,7 +150,7 @@ struct PWAKeyRow: Layout {
 /// The key of `button.svelte` with the movement of `motion.css`: it stands 4 points above its rim and sinks under the finger.
 struct PWAKey: ButtonStyle {
     var primary = false
-    /// The red key of an irreversible action.
+    /// An irreversible action: a plain key with red text, like the web app (never the most prominent one).
     var destructive = false
     var height: CGFloat = 48
     var radius: CGFloat = 12
@@ -175,14 +173,14 @@ struct PWAKey: ButtonStyle {
             let travel: CGFloat = down && !reduceMotion ? 3 : 0
             configuration.label
                 .font(PWA.font(style.fontSize, .semibold, relativeTo: .subheadline))
-                .foregroundStyle(style.destructive ? PWA.color(0xffffff, 0x111111) : style.primary ? PWA.primaryText : PWA.text)
+                .foregroundStyle(style.destructive ? PWA.bad : style.primary ? PWA.primaryText : PWA.text)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, style.horizontalPadding).padding(.vertical, style.horizontalPadding == 0 ? 0 : 8)
                 .frame(maxWidth: style.fill ? .infinity : nil, minHeight: style.height)
-                .background(LinearGradient(colors: style.destructive ? [PWA.bad, PWA.bad] : style.primary ? [PWA.primaryTop, PWA.primaryBottom] : [PWA.keyTop, PWA.keyBottom],
+                .background(LinearGradient(colors: style.primary ? [PWA.primaryTop, PWA.primaryBottom] : [PWA.keyTop, PWA.keyBottom],
                                            startPoint: .top, endPoint: .bottom), in: shape)
                 .overlay(shape.strokeBorder(.white.opacity(style.primary ? 0.18 : 0.35), lineWidth: 0.5))
-                .background((style.destructive ? PWA.color(0x5c0a15, 0xa8474d) : style.primary ? PWA.primaryRim : PWA.keyRim), in: shape.offset(y: down ? 1 : 4))
+                .background((style.primary ? PWA.primaryRim : PWA.keyRim), in: shape.offset(y: down ? 1 : 4))
                 .background(shape.fill(Color.black.opacity(0.001)).offset(y: 4).shadow(color: .black.opacity(down ? 0.15 : 0.3), radius: 6, y: 5))
                 .contentShape(shape)
                 .offset(y: travel)
@@ -226,10 +224,12 @@ struct PWAStatus: View {
 /// The warning badge of a confirmation request ("Projekt löschen").
 struct PWABadge: View {
     let title: Text
+    /// The web app's plain badge (no warning), e.g. "MCP".
+    var neutral = false
     var body: some View {
-        title.font(PWA.mono(12)).foregroundStyle(PWA.bad)
+        title.font(PWA.mono(12)).foregroundStyle(neutral ? PWA.muted : PWA.bad)
             .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(PWA.bad.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(neutral ? PWA.well : PWA.bad.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 

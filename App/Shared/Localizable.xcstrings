@@ -2,6 +2,61 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "cc.question.in %@ %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ in %2$@"
+          }
+        }
+      }
+    },
+    "cc.review.files.title %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Ansehen (%lld)"
+          }
+        }
+      }
+    },
+    "files.view": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ansehen"
+          }
+        }
+      }
+    },
+    "attachments.download": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Herunterladen"
+          }
+        }
+      }
+    },
+    "attachments.uploadedAt %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hochgeladen %@"
+          }
+        }
+      }
+    },
     "pwa.error.network": {
       "localizations": {
         "de": {
@@ -7584,6 +7639,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Das wurde bereits erledigt."
+          }
+        }
+      }
+    },
+    "feed.post.plan": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat den Plan geändert"
+          }
+        }
+      }
+    },
+    "feed.post.planApproved": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat den Plan freigegeben"
+          }
+        }
+      }
+    },
+    "feed.post.planChanges": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat Änderungen am Plan angefragt"
+          }
+        }
+      }
+    },
+    "feed.post.planWritten": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hat einen Plan geschrieben"
           }
         }
       }
@@ -20960,36 +21055,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ignorieren"
-          }
-        }
-      }
-    },
-    "pwa.role.view": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lesen"
-          }
-        }
-      }
-    },
-    "pwa.role.edit": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bearbeiten"
-          }
-        }
-      }
-    },
-    "pwa.role.manage": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verwalten"
           }
         }
       }
