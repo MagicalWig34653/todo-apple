@@ -161,6 +161,22 @@ class Bundling(unittest.TestCase):
         self.assertEqual((got["level"], got["check"], groups(got)), ("small", "test-scope", ["speed"]))
 
 
+class VerdictName(unittest.TestCase):
+    """`test-scope (full)` counts as release proof, so only a run that takes every iPhone area may carry it."""
+
+    def test_a_bundle_with_only_the_changed_areas_is_not_named_full(self):
+        got = event("push", "refs/heads/bundle/x", ".github/workflows/tests.yml")
+        self.assertEqual((got["level"], got["scope"]), ("full", "small"))
+
+    def test_a_run_with_every_area_is_named_full(self):
+        got = event("workflow_dispatch", "refs/heads/main")
+        self.assertEqual((got["level"], got["scope"]), ("full", "full"))
+
+    def test_docs_and_small_keep_their_name(self):
+        self.assertEqual(select("README.md")["scope"], "docs")
+        self.assertEqual(select("TodoRunner/Tests/TodoRunnerTests/DateRuleTests.swift")["scope"], "small")
+
+
 class Gate(unittest.TestCase):
     def needs(self, outputs, **results):
         needs = {job: {"result": "skipped", "outputs": {}} for job in tl.JOBS}
@@ -244,7 +260,7 @@ def takes_mac(job):
 class Workflow(unittest.TestCase):
     def test_every_job_exists_and_the_gate_is_named(self):
         text = workflows()["tests.yml"]
-        self.assertIn("name: ${{ needs.level.outputs.check || 'test-scope' }} (${{ needs.level.outputs.level || 'unknown' }})", text)
+        self.assertIn("name: ${{ needs.level.outputs.check || 'test-scope' }} (${{ needs.level.outputs.scope || 'unknown' }})", text)
         for job in tl.JOBS:
             self.assertIn(job, jobs(text))
         self.assertIn(f"needs: [{', '.join(tl.JOBS)}]", jobs(text)["gate"])

@@ -7,7 +7,7 @@ Stand 26.12.2026. Regeln: Orchestrator `docs/testumfang.md` (Stufen und „Mac-L
 | Anlass | Was läuft | Name des Urteils |
 |---|---|---|
 | Push auf einen Arbeitszweig (auch mit PR) | nur Linux: Auswahl mit ihren Tests, Links und Zugangsdaten, bei „Voll“ die Skript-Selbsttests | `test-scope (docs)`, wenn keine Mac-Tests nötig sind, sonst `linux-check (<Stufe>)` |
-| Push auf `bundle/**` | die Stufe aller Änderungen seit `main`, mit Macs | `test-scope (<Stufe>)` |
+| Push auf `bundle/**` | die Stufe aller Änderungen seit `main`, mit Macs | `test-scope (<Stufe>)`, `full` nur mit allen iPhone-Bereichen |
 | Nachts (`nightly.yml`, 22:17 UTC) | alles, nur wenn `main` noch keinen Volllauf (grün oder rot) hat | `test-scope (full)` |
 | Vor einem Release, von Hand | alles: Workflow „Tests“ auf dem Release-Stand starten | `test-scope (full)` |
 
@@ -22,6 +22,8 @@ Stand 26.12.2026. Regeln: Orchestrator `docs/testumfang.md` (Stufen und „Mac-L
 | Voll | Risiko, CI, Testwerkzeuge, gemeinsamer Kern, unbekannte Datei | TodoCore, Mac-Tests, Runner, Büro, Überblick-Filter, iPhone-Bereiche der Änderung |
 
 iPhone-Oberflächentests: im Bündel nur die geänderten Bereiche (`scripts/ci-areas.py`), nachts und von Hand alle.
+
+Der Name des Urteils sagt, was lief: `test-scope (full)` nur mit allen iPhone-Bereichen. Ein Risiko-Bündel mit nur einem Teil davon heißt `test-scope (small)`: gut zum Mergen, kein Release-Beleg.
 
 ## Bündeln
 

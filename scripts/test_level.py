@@ -76,7 +76,9 @@ def _small(path):
 def _outputs(level, *, core=False, mac="", runner=False, office=False, names=()):
     classes = {f.stem for f in (ROOT / "App/UITests").glob("*.swift")}
     flag = {True: "true", False: "false"}
-    return {"level": level, "core": flag[core], "mac": mac, "runner": flag[runner], "office": flag[office],
+    # The gate job is named by `scope`: `full` is release proof for the brain, so it needs every iPhone area.
+    scope = "small" if level == "full" and set(names) < areas.ALL else level
+    return {"level": level, "scope": scope, "core": flag[core], "mac": mac, "runner": flag[runner], "office": flag[office],
             "overview": flag["overview" in names],
             # The overview filter has its own jobs, so it is not part of the matrix.
             "matrix": json.dumps(areas.matrix(set(names) - {"overview"}, classes), separators=(",", ":"))}
@@ -119,7 +121,7 @@ def event_outputs(event_name, ref, paths, wanted=None):
         got = select(paths)
     got["check"] = "test-scope"
     if not takes_macs(event_name, ref) and set(expected(got)) - {"docs", "scripts"}:
-        got.update(_outputs(got["level"]), check="linux-check")
+        got.update(_outputs(got["level"]), scope=got["scope"], check="linux-check")
     return got
 
 
