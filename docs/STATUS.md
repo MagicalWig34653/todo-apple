@@ -72,8 +72,8 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 ## 24.12.2026 – Profilbild in der iPhone-App (`B05C5E03`, f-c4a0b7d3, PR #186)
 
 - Gebaut: `TodoCore/ProfilePicture.swift` (Zuschnitt, JPEG, API), `App/Shared/ProfilePictureViews.swift` (Kontotaste, Einstellungen → Profil, Zuschnitt), Neuladen über Live-Refresh, Zwischenspeicher je Version im Konto-Cache.
-- Prüfung: CI-Job „Profile picture“ (hell/dunkel) gegen den Server-Zweig `brain/profile-picture-b03e21b4`. Lokal keine Läufe (Rechner überlastet).
-- Vor dem Merge: Server-Teil gemergt, Abnahme bestanden, `ref:` im Job `profile-picture` (`.github/workflows/app.yml`) entfernen.
+- Server-Teil ist gemergt (todo#345). Stand 27.12. (f-01e04682): auf main nach dem iPhone-Umbau gebracht; auch die Kontotaste auf „Für dich“ zeigt das Bild.
+- Prüfung: CI-Bereich `profile` (`scripts/ci-areas.py`, Workflow „Tests“) gegen das öffentliche Server-main; iPad nur lokal.
 
 ## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
 
