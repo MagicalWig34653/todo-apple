@@ -259,3 +259,7 @@
 - Am iPhone wechselt die Liste dahinter erst beim Schließen der Karte zum Projekt. Grund: eine lange Liste zu bauen verzögert die Karte, und unter dem Blatt sieht sie niemand.
 - Ist das Projekt noch nicht auf dem Gerät, geht die Karte trotzdem sofort auf; der Abgleich läuft daneben. Grund: die Karte liest sich selbst.
 - Bis die Antwort des Servers da ist, zeigt die Karte Titel und Text der Benachrichtigung. Grund: ohne Netz ist sonst nichts lesbar. Ohne „Inhalt anzeigen“ ist das der allgemeine Text; kein vertraulicher Inhalt kommt zusätzlich auf den Sperrbildschirm.
+
+## Hänger-Messung ohne Bedienungshilfen-Abfragen (27.12.2026, Karte C7C51871, f-4d15abe8)
+
+- Die App geht die gemessenen Schritte selbst, der UI-Test startet sie nur. Grund: jede Elementsuche baut den Bedienungshilfen-Baum auf dem Hauptthread und erschien als Hänger.
