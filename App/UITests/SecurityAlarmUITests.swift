@@ -74,6 +74,18 @@ final class SecurityAlarmUITests: XCTestCase {
         toggle.tap()
     }
 
+    /// Answers the system's permission prompt, which would otherwise cover the app in a picture.
+    private func allowNotifications() {
+        let allow = NSPredicate(format: "label IN %@", ["Erlauben", "Allow"])
+        for _ in 0..<8 {
+            // Depending on the OS version the prompt lives in SpringBoard or in the app's own hierarchy.
+            let button = springboard.buttons.matching(allow).firstMatch
+            if button.exists { button.tap(); break }
+            if app.buttons.matching(allow).firstMatch.exists { app.buttons.matching(allow).firstMatch.tap(); break }
+            sleep(1)
+        }
+    }
+
     private func shot(_ name: String, _ caption: String) {
         guard let out = env["TODO_TOUR_OUT"] else { return }
         try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
@@ -99,6 +111,7 @@ final class SecurityAlarmUITests: XCTestCase {
         try await seed()
 
         launch(select: "task:\(cardTitle)")
+        allowNotifications()
         XCTAssertTrue(word.waitForExistence(timeout: 30), "card: the question says it is a security alarm")
         reveal(word) // the card opens as a half sheet: bring the question into view
         shot("1-karte", "in der Karte steht „Sicherheitsalarm“ rot mit Warndreieck")
@@ -158,14 +171,7 @@ final class SecurityAlarmUITests: XCTestCase {
         let dir = env["TODO_UITEST_PUSH_DIR"]
         let payload = #"{"aps":{"alert":{"title":"Sicherheitsalarm","body":"\#(alarm)"},"category":"TODO_QUESTION","sound":"default","interruption-level":"time-sensitive"},"kind":"question"}"#
         launch(extra: ["TODO_DEBUG_LOCAL_PUSH": payload, "TODO_DEBUG_LOCAL_PUSH_DELAY": dir == nil ? "15" : "3600"])
-        let allow = NSPredicate(format: "label IN %@", ["Erlauben", "Allow"])
-        for _ in 0..<8 {
-            // Depending on the OS version the prompt lives in SpringBoard or in the app's own hierarchy.
-            let button = springboard.buttons.matching(allow).firstMatch
-            if button.exists { button.tap(); break }
-            if app.buttons.matching(allow).firstMatch.exists { app.buttons.matching(allow).firstMatch.tap(); break }
-            sleep(1)
-        }
+        allowNotifications()
         sleep(2)
         XCUIDevice.shared.press(.home)
         guard let dir else {
