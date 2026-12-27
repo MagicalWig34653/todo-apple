@@ -271,13 +271,20 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: server-cache
         with:
           path: server/.build
           key: server-${{ runner.os }}-${{ hashFiles('server/Package.resolved') }}
       - name: Backend
         working-directory: server
         run: swift build --product App
+      # Saved right away, so a red UI test does not cost the next run the backend build again (about five minutes).
+      - uses: actions/cache/save@v4
+        if: steps.server-cache.outputs.cache-hit != 'true'
+        with:
+          path: server/.build
+          key: server-${{ runner.os }}-${{ hashFiles('server/Package.resolved') }}
       - name: Runner for the assistant tests
         if: matrix.runner == '1'
         run: swift build --package-path TodoRunner --product todo-runner
