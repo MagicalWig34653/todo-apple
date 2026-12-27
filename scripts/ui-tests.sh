@@ -112,6 +112,12 @@ if [[ -z "$sim" ]]; then
   sim="$(xcrun simctl create "todo-uitest-$$" "${TODO_UITEST_TYPE:-iPhone 18 Pro}" "$runtime")"; sim_created="$sim"
 fi
 
+# A new device introduces the keyboard over the first text field and swallows what the test types. Needs a booted device
+# (CI boots it up front); otherwise it is left as it is.
+for key in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+  xcrun simctl spawn "$sim" defaults write com.apple.keyboard.preferences "$key" -bool true >/dev/null 2>&1 || true
+done
+
 helper_port="${TODO_UITEST_HELPER_PORT:-28090}"
 nc -z 127.0.0.1 "$helper_port" 2>/dev/null && die "port $helper_port is already in use; stop it or set TODO_UITEST_HELPER_PORT"
 mkdir -p "$scratch/shots"
@@ -159,6 +165,7 @@ fi
 # A red CI call keeps the screenshots, recordings and view trees of its failures next to the pictures.
 if (( code != 0 )) && [[ -n "${CI:-}" && -n "${TODO_TOUR_OUT:-}" && -d "$scratch/result.xcresult" ]]; then
   xcrun xcresulttool export attachments --only-failures --path "$scratch/result.xcresult" --output-path "$TODO_TOUR_OUT/failures-$$" || true
+  for log in backend standin; do [[ -f "$scratch/$log.log" ]] && cp "$scratch/$log.log" "$TODO_TOUR_OUT/failures-$$/$log.log" || true; done
 fi
 echo "ui-tests: exit $code"
 exit $code
