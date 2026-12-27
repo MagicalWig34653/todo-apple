@@ -53,7 +53,8 @@ final class InstantActionsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Wieder öffnen"].firstMatch.exists, "subtask ticked at the tap")
         shot("3-subtask-after-tap")
 
-        let field = app.descendants(matching: .any)["chat.field.task"].firstMatch
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'chat.field.task' AND (elementType == %d OR elementType == %d)",
+            XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
         reveal(field)
         field.tap()
         field.typeText("Bitte bis Freitag")
