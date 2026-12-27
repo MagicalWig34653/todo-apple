@@ -7,6 +7,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
 - Nicht dabei: die App-Änderungen aus PR #203 (#201, #202, #196, #190, #189). Ihre neuen Testklassen (`BarReadabilityUITests`, `SecurityAlarmUITests`, `PushSpeedUITests`) und `instant.yml` kommen mit ihnen; jede neue Klasse braucht dann eine Gruppe in `scripts/ci-areas.py`, sonst ist `ci-areas-test.py` rot.
 - Erster Volllauf 51996539777: alle iPhone-Gruppen grün (auch `main`, laut #198 rot; der alte Lauf war noch ohne deutsche Testsprache). Rot nur `DeployCompareMacTests.testCompare…`: die Dateizeile lag unterhalb des 760-pt-Testfensters, Fenster jetzt 1600 pt. Diese Klasse lief vorher nie bei GitHub.
+- **Ergebnis (27.12., 01:10):** Volllauf 52017026578 auf `ace64b3` mit `test-scope (full)` grün; PR #207 nach `main` gemergt (`29ff1fc`). #191, #192, #198 gemergt, #200 als enthalten geschlossen.
+- Arbeitszweig ohne Mac-Job belegt: Lauf 52029471773 (`linux-check (small)`).
+- **Nachzuholen, gebündelt:** die abgebrochenen Mac-Läufe von #204 (`bundle/2026-12-26-2`), #205, #206, #201 und #202. Diese Zweige brauchen vorher `main` (neuer Workflow).
+- Offen (Orchestrator): `validiere.py` findet auf dem Merge-Commit keinen Lauf (nach dem Merge läuft nichts), und ein späterer Push desselben Commits auf einen Arbeitszweig verdeckt den Bündel-Lauf.
+
 
 ## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
 
