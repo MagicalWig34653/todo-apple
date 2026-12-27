@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – Nachtlauf rot, Issue 212 (`582B1D5A`, f-a7b212aa)
+
+- PR #210 ist in `main`. Testfixes und Zeitgrenzen je Test/Aufruf: PR #215 (`brain/nightly-red-212`), noch nicht gemergt.
+- Belegt: Handlauf 52105395865 (Stand `41cab47c`): `main` grün, `for-you` ein roter Test (`SidebarAttentionUITests`, danach geändert). Zwölf Gruppen standen um 16:30 noch bei GitHub in der Warteschlange. Alle Änderungen nach `41cab47c` sind auf keinem Mac gelaufen.
+- Offen aus 52037687117 ohne Fix: `AssignmentUITests.test6` (kalter Push öffnet die Karte nicht), `AssistantAccountsUITests.testLoadingShowsPlaceholderRows…`, `AssistantUITests` (gespeicherte Frage), `IncomingCallUITests` (Gespräch), Gruppe `selection` noch ohne Ergebnis.
+- Nebenfund: Der Server hat `security.deployPrivateTargets` entfernt; `TodoCore/Sources/TodoCore/DeployAllowList.swift` und der Abschnitt in der App sind damit ohne Wirkung (eigene Entscheidung nötig).
+- Nächster Schritt: Ergebnisse von 52105395865 auswerten, restliche Fixes, #215 mergen, Lauf aller Gruppen auf `main`, #212 schließen. Ohne Merge vor 23:17 läuft der Nachtlauf noch ohne die Fixes.
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
