@@ -55,6 +55,12 @@ final class AppModel {
     let phone = PhoneEntry()
 #endif
     var user: User?
+    /// The own profile picture (B05C5E03); nil: the initials stay.
+    var profilePicture: CGImage?
+    /// False until the server has answered: an older server has no pictures, so nothing offers to change one.
+    var profilePicturesAvailable = false
+    /// Only the newest load or change sets the picture.
+    @ObservationIgnored var profilePictureTurn = 0
     var capabilities: Capabilities?
     var errorKey: String? { didSet { errorDetail = nil } }
     /// Raw cause line shown small below the error (for example the `ASAuthorizationError` code).
@@ -403,10 +409,12 @@ final class AppModel {
             PushCoordinator.shared.forgetNotifications()
         }
         UserDefaults.standard.set(identity, forKey: Self.lastAccountKey)
+        if user?.id != account.id { profilePictureTurn += 1; profilePicture = nil; profilePicturesAvailable = false }
         user = account
         cachedUser = account
         openCache(for: account)
         phase = .signedIn
+        Task { await loadProfilePicture(fromCache: true) }
         await beginSync()
     }
 
@@ -537,6 +545,7 @@ final class AppModel {
         VoicePlayer.clearCache()
         AttachmentsModel.clearPreviewCache()
         cachedUser = nil
+        profilePictureTurn += 1; profilePicture = nil; profilePicturesAvailable = false
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; deniedCards = []; checkedCards = []; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
