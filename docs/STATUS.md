@@ -5,7 +5,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 27.12.2026 – Anzeigen beim Öffnen aus der Benachrichtigung (`C7C51871`, f-4d15abe8, Nachforderung Brain)
 
 - Behoben, je erst roter Test: „Keine Verbindung“ blieb nach Rückkehr des Netzes und nach Serverfehler stehen (Karte liest jetzt alle 3 s neu und lädt danach den Rest); eine nicht mehr vorhandene Karte zeigt „nicht mehr offen“ statt des Mitteilungstexts; bei neuem Projekt stand oben nur der Farbpunkt („Lädt …“, Projekte werden nachgeholt); ein Serverfehler bei Planung oder Anhängen schloss die angetippte Karte mit „Etwas ist schiefgelaufen“.
-- Test `PushNoticeStatesUITests` (12 Fälle, echtes lokales Backend hinter `selection-proxy.py`, CI-Gruppe `push`): Mitteilungstext, „nicht mehr offen“, Platzhalterzeilen, Anhang-Platzhalter, Projektname; erscheinen und verschwinden, auch bei Fehler, Abbruch und bereits beantworteter Frage.
+- Test `PushNoticeStatesUITests` (12 Fälle, echtes lokales Backend hinter `selection-proxy.py`, CI-Gruppe `push`): Mitteilungstext, „nicht mehr offen“, Platzhalterzeilen, Anhang-Platzhalter, Projektname; erscheinen und verschwinden, auch bei Fehler, Abbruch und bereits beantworteter Frage. 12/12 grün, Mac `CardOpenSpeed|CardSnapshot|ColdStart|CancelledLoad` grün.
+- TestFlight iOS 0.1.1 (**113**) aus `c7fc1e5e` archiviert, ersetzt 112, **nicht hochgeladen** (wartet auf Freigabe des Brains und grünen Mac-Lauf); Nachweis `orchestrator/runtime/nachweise/todolino-apple-113.json`.
 
 ## 27.12.2026 – Nachmessung Antippen und Hänger (`C7C51871`, f-4d15abe8, PR #202)
 

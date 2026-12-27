@@ -132,8 +132,10 @@ final class PushNoticeStatesUITests: XCTestCase {
         let app = try tap(ask(), rules: [rule: ["hold": true]], shot: shot)
         XCTAssertTrue(app.buttons["Den kleinen"].waitForExistence(timeout: 20))
         let placeholder = element(app, identifier)
-        for _ in 0..<3 where !placeholder.exists { app.swipeUp() }
-        XCTAssertTrue(placeholder.waitForExistence(timeout: 10))
+        // On screen, not merely laid out below the fold: the pictures have to show it.
+        func visible() -> Bool { placeholder.exists && placeholder.frame.maxY < app.frame.height - 120 }
+        for _ in 0..<4 where !visible() { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(visible(), "\(placeholder.frame)")
         try shoot(app, "\(shot)-during")
         try control(end.map { [rule: $0] } ?? [:])
         XCTAssertTrue(placeholder.waitForNonExistence(timeout: 20))
