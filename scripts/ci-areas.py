@@ -86,6 +86,7 @@ NOT_ON_CI = {
     "DeployCompareUITests": "needs SFTP servers in Docker; GitHub's Macs have no Docker",
     "CalendarLiveTour": "iPad only",
     "CalendarScenarioTour": "iPad only",
+    "PushSpeedUITests": "manual measurement behind a delay proxy; the limits are checked by CardOpenSpeedTests",
     "PushSettingsTour": "writes pictures; the daily brief switch is checked by PushBriefPersistenceUITests",
     "ReviewVariantsTour": "writes pictures; choosing a variant is checked by ReviewVariantsServerE2E",
     "ScreenshotTour": "writes pictures, asserts nothing",

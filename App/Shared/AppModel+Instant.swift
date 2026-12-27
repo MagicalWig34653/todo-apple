@@ -211,14 +211,15 @@ extension AppModel {
         guard !prefetched.contains(taskID), (try? await Task.sleep(for: .milliseconds(200))) != nil else { return }
         await prefetchSlots.acquire()
         defer { prefetchSlots.release() }
-        guard !Task.isCancelled, let client, !prefetched.contains(taskID) else { return }
+        // The open card reads itself: the row behind it (a tapped notification switches the list) must not read it twice.
+        guard !Task.isCancelled, let client, !prefetched.contains(taskID), path.last?.id != taskID else { return }
         // Its own task: opening the card ends the row, not the fetch.
         await Task { await fetchAhead(taskID, client) }.value
     }
 
     /// Everything a card shows above its chat; the answers land in the account's cache. Never more than three requests at
     /// once: a connection over HTTP/1.1 has six, and the tap that follows must not wait behind this.
-    private func fetchAhead(_ taskID: UUID, _ client: APIClient) async {
+    func fetchAhead(_ taskID: UUID, _ client: APIClient) async {
         prefetched.insert(taskID)
         // What would move the card when it arrives late comes first.
         async let context = try? client.taskContext(taskID)

@@ -12,6 +12,33 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Risiko: auf `main` sind iPhone-Gruppen rot (Issue #212: u. a. `cards`, `chat`, `for-you`, `phone`); dieselben Gruppen laufen im Bündel.
 - Bekannte Abweichung (Entscheidung Brain): die Kopfzeile am iPhone bleibt in diesem Build; Angleichen an die Web-App ist Folgepunkt.
 
+## 27.12.2026 – Build 107 und Hänger-Messung (`C7C51871`, f-f79db015, PR #202)
+
+- TestFlight iOS 0.1.1 (107) signiert archiviert (PR #201 und #202), **nicht hochgeladen**: das Upload-Tor wartet auf die Bildsichtung des Brains.
+- PR #202 ist nicht auf `main`: Mac-Läufe gibt es nur noch im Sammelzweig, dort kommt er erst nach Abnahme und Upload-Tor hinein.
+- Hänger über 100 ms mit 1.500 Karten (Simulator, optimierter Code, ein Lauf): Start bis 634 ms, Reiterwechsel bis 420 ms, Liste öffnen 269 ms, Karte öffnen bis 631 ms. **Kein Hänger** beim Scrollen und beim Abgleich alle 30 s. Debug-Code liefert ähnliche Werte.
+- **Offen:** Stufe 2 ist nur gemessen, nicht behoben. Nächster Schritt: Profil des Hauptthreads bei Start, erstem Reiterwechsel und Karte öffnen. Messwerkzeug auf Zweig `brain/iphone-hangs-c7c51871`.
+
+## 26.12.2026 – Benachrichtigung antippen, Stufe 1 (`C7C51871`, f-f79db015)
+
+- Die angetippte Frage oder das Review steht, sobald die Karte gelesen ist. Chat, Aktivität und Anhänge laden einzeln nach. Die feste Wartezeit von 0,5 s und der Sprung danach sind weg.
+- Doppeltes Lesen weg: Karte und Antippen teilen sich eine Anfrage, und die Kartenzeile hinter der geöffneten Karte lädt nicht mehr vor (im Proxy-Protokoll gefunden).
+- Ein beim Öffnen der App angekommenes Banner lädt seine Karte vor.
+- Messung im Simulator (lokaler Server, je Anfrage +2,0 s / +0,3 s; vorher = Stand PR 201, je ein Durchlauf):
+
+| Antippen bis lesbar | vorher 2 s | nachher 2 s | vorher 0,3 s | nachher 0,3 s |
+|---|---|---|---|---|
+| App offen, Banner angetippt | 3,02 s | **0,63 s** | 1,17 s | 0,80 s |
+| App offen, Frage noch unbekannt | 2,88 s | 2,80 s | 1,07 s | 1,05 s |
+| App im Hintergrund, Frage noch unbekannt | 4,42 s | 2,83 s | 1,28 s | 1,09 s |
+| App beendet, Frage schon auf dem Gerät | 4,95 s | 3,33 s | 2,99 s | 2,76 s |
+| App beendet, Frage noch unbekannt | 4,49 s | 4,73 s | 2,67 s | 2,91 s |
+
+- „Frage noch unbekannt“ bei offener App streut zwischen 2,7 und 3,3 s (auch „beendet, unbekannt“ schwankt um 0,3 s): dort zählt fast nur die eine Anfrage, deshalb kaum Gewinn.
+- **Nicht erreicht:** 0,3 s bei offener App und 1 s aus beendeter App. Im Wert stecken die Aufklapp-Animation der Karte und bei beendeter App der Prozessstart des Simulators. Auf einem echten Gerät nicht gemessen.
+- **Offen:** Vorladen im Hintergrund/bei beendeter App braucht `content-available` in der Push-Nachricht (Server). Allgemeine Hänger (Start, Reiter, Scrollen) sind Stufe 2.
+- Tests: `CardOpenSpeedTests` (2 s je Anfrage), `PushSpeedUITests` (Messung, von Hand).
+
 ## 26.12.2026 – „Für dich“ auf `main`, TestFlight-Stand (`59C7CAC4`, f-ffda7c3b, PR #201)
 
 - PR #188 ist gemergt (`ad926fb`). Branch `brain/tf-59c7cac4-1226` bringt #185 (`C5E985D4`) und #190 (`17A4E197`) dazu; beide stießen mit #188 zusammen (`FeedView.swift`, `MainView.swift`).

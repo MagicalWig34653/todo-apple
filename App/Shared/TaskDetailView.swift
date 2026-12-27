@@ -19,8 +19,13 @@ final class TaskDetailModel {
     var agentBusy = false
     var assigning = false
     var loaded = false
-    /// Attachments and agent work are known (remembered or fresh): the card can be laid out in one piece.
+    /// Planning, agent work, links and pipeline are known (remembered or fresh): the card can be laid out. Attachments,
+    /// chat and activity arrive after that, each on its own.
     var ready = false
+    var filesKnown = false
+    /// The agent work on screen is the server's answer of this opening, not a remembered one.
+    var contextFresh = false
+    @ObservationIgnored private var opening: Task<Bool, Never>?
     /// Acceptance criteria (editable here, like the PWA); kept apart from `context` so edits show at once.
     var criteria: [TaskCriterion] = []
     var criteriaBusy = false
@@ -58,6 +63,7 @@ final class TaskDetailModel {
         var pipeline: TaskPipeline?
         var startBindings: [PipelineStartBinding], bindingID: UUID?
         var mayStart: Bool, canEdit: Bool
+        var filesKnown: Bool
     }
 
     /// Called when the card closes; a card that never got as far as its content is not kept.
@@ -66,7 +72,8 @@ final class TaskDetailModel {
         app.cardSnapshots[task.id] = Snapshot(
             planning: planning, activity: activity, attachments: attachments, labels: labels, allLabels: allLabels,
             subtasks: subtasks, criteria: criteria, dependencies: dependencies, context: context, milestone: milestone,
-            pipeline: pipeline, startBindings: startBindings, bindingID: bindingID, mayStart: mayStart, canEdit: canEdit)
+            pipeline: pipeline, startBindings: startBindings, bindingID: bindingID, mayStart: mayStart, canEdit: canEdit,
+            filesKnown: filesKnown)
     }
 
     /// Called as the card appears, before anything is awaited; `load` then replaces what changed.
@@ -79,6 +86,7 @@ final class TaskDetailModel {
         (context, milestone, pipeline) = (kept.context, kept.milestone, kept.pipeline)
         (startBindings, bindingID, mayStart, canEdit) = (kept.startBindings, kept.bindingID, kept.mayStart, kept.canEdit)
         ready = true
+        filesKnown = kept.filesKnown
     }
 
     init(task: TodoTask) {
@@ -87,10 +95,25 @@ final class TaskDetailModel {
         chat = ConversationModel(taskID: task.id, thread: .task)
     }
 
+    /// The first read of an opening card: the card itself and the notification's target ask at the same time, one request
+    /// answers both.
+    @discardableResult
+    func openContext(_ app: AppModel) async -> Bool {
+        if let opening { return await opening.value }
+        let read = Task { await loadSubtasks(app) }
+        opening = read
+        defer { opening = nil }
+        return await read.value
+    }
+
     /// Reads the card's agent context again; false if there was no answer (offline), the last reading then stays.
     @discardableResult
     func loadSubtasks(_ app: AppModel, client: APIClient? = nil) async -> Bool {
+        let remembered = client != nil
         guard let client = client ?? app.client, let context = try? await client.taskContext(task.id) else { return false }
+        // A remembered answer never overwrites the server's.
+        if remembered, contextFresh { return true }
+        if !remembered { contextFresh = true }
         subtasks = context.subtasks
         if self.context != context { self.context = context }
         if criteria != context.criteria, !criteriaBusy { criteria = context.criteria }
@@ -334,6 +357,7 @@ final class TaskDetailModel {
     func load(_ app: AppModel, meta: TaskMeta? = nil) async {
         await loadDetail(app, meta: meta)
         ready = true
+        filesKnown = true
     }
 
     private func loadDetail(_ app: AppModel, meta: TaskMeta?) async {
@@ -343,6 +367,8 @@ final class TaskDetailModel {
         // cached values plus the unsent outbox edits; chat, activity and attachments stay empty while offline.
         let local = app.tasks.first { $0.id == task.id }
         if let local { task = local }
+        // Asked before anything else: it holds the question or review a notification was tapped for.
+        async let agent = openContext(app)
         await showRemembered(app)
         // Never opened: labels and planning are known from the sync feed, so they stand before the first answer.
         if !ready { offlineFallback(app, meta) }
@@ -350,28 +376,27 @@ final class TaskDetailModel {
             guard let self, let items = try? await client.activity(taskID: self.task.id, limit: 30).items else { return }
             if self.activity != items { self.activity = items }
         }
-        // First what decides where things stand (six requests, as many as HTTP/1.1 has connections); the history, the
-        // labels and the chat follow, below or in place.
+        // First what decides where things stand, then the rest, each in place as it arrives.
         var chatStarted = false
         do {
             async let p = client.planning(taskID: task.id)
             async let f = client.attachments(taskID: task.id)
-            async let agent = loadSubtasks(app)
             async let links: Void = loadLinks(app)
             async let pipe: Void = loadPipeline(app)
             let planned = try await p
             // Keep queued (not yet confirmed) edits visible instead of the older server state.
             task = (app.pendingChanges > 0 ? app.tasks.first { $0.id == task.id } : nil) ?? planned.task
             planning = app.outboxSnapshot.planning[task.id] ?? planned.planning
-            attachments = try await f
-            app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
             _ = await (agent, links, pipe)
-            ready = true  // the chat below has its own loading state
+            ready = true  // attachments and chat have their own loading state
             chatStarted = true
             async let chatLoad: Void = chat.load(app)
             async let a = client.activity(taskID: task.id, limit: 30)
             async let l = client.labels(taskID: task.id)
             async let al = client.labels()
+            attachments = try await f
+            filesKnown = true
+            app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
             activity = try await a.items
             allLabels = LabelEditing.applying(app.outboxSnapshot, to: try await al.items)
             labels = Self.applyOutbox(try await l.items, task: task.id, known: allLabels, app.outboxSnapshot)
@@ -387,6 +412,8 @@ final class TaskDetailModel {
     /// What was shown last for this card, right away; the fresh answers below then replace only what changed.
     private func showRemembered(_ app: AppModel) async {
         guard !loaded, !ready, let old = app.rememberedClient else { return }
+        // The agent work first and on its own: it is shown as soon as it is there.
+        let known = await loadSubtasks(app, client: old)
         // Read side by side: one after the other, each read waits for its turn on the busy main actor.
         async let p = try? old.planning(taskID: task.id)
         async let a = try? old.activity(taskID: task.id, limit: 30)
@@ -399,10 +426,13 @@ final class TaskDetailModel {
         if let files { attachments = files }
         if let all = await al?.items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
         if let own = await l?.items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
-        let known = await loadSubtasks(app, client: old)
         await loadLinks(app, client: old)
         await loadPipeline(app, client: old)
-        if files != nil, known { ready = true; app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? []) }
+        if files != nil {
+            filesKnown = true
+            app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
+        }
+        if known { ready = true }
     }
 
     /// Live refresh: only what others change behind the user's back (activity, attachments, subtasks), and only if it
@@ -592,24 +622,19 @@ struct TaskDetailView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            detail
+            // The asked question or review is brought up the moment it is laid out: no waiting, no visible jump.
+            detail { proxy.scrollTo(AgentContextCard.anchor($0), anchor: .top) }
                 // Cold (opened by the tap) and warm (this card already open): read the card again, then say if it is gone.
                 .task(id: focusRequest) {
                     focusClosed = false
                     guard focusRequest != nil else { return }
                     // Offline there is no fresh reading: nothing to claim.
-                    if await model.loadSubtasks(app), !Task.isCancelled { focusClosed = focusRequest?.focus != .chat && focused == nil }
+                    if await model.openContext(app), !Task.isCancelled { focusClosed = focusRequest?.focus != .chat && focused == nil }
                     if focusRequest?.focus == .chat {
                         await untilReady()
                         try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
                         if !Task.isCancelled { withAnimation { proxy.scrollTo(Self.chatAnchor, anchor: .top) } }
                     }
-                }
-                .task(id: focused) {
-                    guard let focused else { return }
-                    await untilReady()
-                    try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
-                    if !Task.isCancelled { withAnimation { proxy.scrollTo(AgentContextCard.anchor(focused), anchor: .top) } }
                 }
         }
     }
@@ -639,13 +664,17 @@ struct TaskDetailView: View {
 
     /// The scroll targets appear with the loaded card.
     private func untilReady() async {
-        while !model.ready, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
+        while !(model.ready && model.filesKnown), !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
-    /// Agent work sits above the short detail: showing that first and pushing it down later would jump.
-    private var awaitsAgentWork: Bool { !model.ready && (management || meta.agentState(for: model.task) != nil) }
+    /// What sits below the agent work waits until it can be laid out in one piece: nothing above it moves later.
+    private var awaitsRest: Bool { !model.ready && (management || focusRequest != nil || meta.agentState(for: model.task) != nil) }
 
-    private var detail: some View {
+    /// The agent work stands as soon as it is read. A remembered reading without the asked question or review waits for the
+    /// server's: showing it first would push the question in afterwards.
+    private var showsAgentWork: Bool { model.ready || model.contextFresh || focusRequest == nil || focused != nil }
+
+    private func detail(onFocusShown: @escaping (UUID) -> Void) -> some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
                 header
@@ -656,19 +685,20 @@ struct TaskDetailView: View {
                         .cardSurface()
                         .accessibilityIdentifier("card.closed")
                 }
-                if !awaitsAgentWork {
-                    // Classic projects keep the short detail, except for a review with variants (the default for new projects is
-                    // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
-                    if let context = model.context, AgentContextCard.hasContent(context),
-                       management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || !context.answeredQuestions.isEmpty || focused != nil {
-                        AgentContextCard(context: context, busy: model.agentBusy,
-                                         onAnswer: { q, text in Task { await model.answer(q, with: text, app) } },
-                                         onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
-                                         onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } },
-                                         focused: focused,
-                                         taskTitle: model.task.title,
-                                         onHandOver: { await model.loadSubtasks(app) })
-                    }
+                // Classic projects keep the short detail, except for a review with variants (the default for new projects is
+                // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
+                if showsAgentWork, let context = model.context, AgentContextCard.hasContent(context),
+                   management || context.review.map({ !$0.variants.isEmpty }) == true || needsAnAnswer(context) || !context.answeredQuestions.isEmpty || focused != nil {
+                    AgentContextCard(context: context, busy: model.agentBusy,
+                                     onAnswer: { q, text in Task { await model.answer(q, with: text, app) } },
+                                     onDecide: { d, note in Task { await model.decide(d, note: note, app) } },
+                                     onChoose: { variantID in Task { await model.decide(.accept, note: nil, variantID: variantID, app) } },
+                                     focused: focused,
+                                     taskTitle: model.task.title,
+                                     onFocusShown: onFocusShown,
+                                     onHandOver: { await model.loadSubtasks(app) })
+                }
+                if !awaitsRest {
                     if model.pipelineDetail(management: management) != .none, let pipeline = model.pipeline {
                         PipelineCard(pipeline: pipeline, busy: model.pipelineBusy, execution: executionState(pipeline),
                                      startOnly: model.pipelineDetail(management: management) == .startOnly) { d, comment in
@@ -690,9 +720,15 @@ struct TaskDetailView: View {
                     subtasksCard
                 }
                 if model.ready {
-                    AttachmentsSection(taskID: model.task.id, attachments: $model.attachments, named: model.context?.review?.namedAttachmentIDs ?? [])
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .cardSurface()
+                    if model.filesKnown {
+                        AttachmentsSection(taskID: model.task.id, attachments: $model.attachments, named: model.context?.review?.namedAttachmentIDs ?? [])
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .cardSurface()
+                    } else {
+                        SkeletonRows(count: 2)
+                            .cardSurface()
+                            .accessibilityIdentifier("card.files.loading")
+                    }
                     ConversationView(model: model.chat, title: "chat.title.task")
                         .padding(Space.m)
                         .cardSurface()

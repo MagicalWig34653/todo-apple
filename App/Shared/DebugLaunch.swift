@@ -103,7 +103,13 @@ enum DebugLaunch {
             let json = spec.hasPrefix("@") ? (try? String(contentsOfFile: String(spec.dropFirst()), encoding: .utf8)) : spec
             guard let data = json?.data(using: .utf8),
                   let userInfo = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
-            deliver(userInfo, only: only)
+            // `TODO_DEBUG_DELIVER_TAP_AFTER=<seconds>`: the banner arrives first (`willPresent`), the tap follows later.
+            if let after = Double(env["TODO_DEBUG_DELIVER_TAP_AFTER"] ?? "") {
+                deliver(userInfo, only: "willPresent")
+                DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + after) { deliver(userInfo, only: "didReceive") }
+            } else {
+                deliver(userInfo, only: only)
+            }
         }
     }
 

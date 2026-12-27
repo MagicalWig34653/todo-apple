@@ -27,6 +27,8 @@ Umgesetzt über `APS_ENVIRONMENT` in `App/Config/Base.xcconfig` (Debug `developm
 - Zähler: `aps.badge` vom Server (offene Fragen plus ausstehende Reviews); in der laufenden App hält `refreshCommandSummary` ihn aktuell, wenn "Zähler" aktiv ist.
 - Keine Notification Service Extension (`mutable-content` ist gesetzt, die Nachricht ist aber ohne Nachladen vollständig).
 
+**Sofort lesbar (Karte C7C51871).** Die Karte zeigt die Agentenarbeit, sobald `GET /v1/tasks/{id}/context` (oder der Geräte-Zwischenspeicher mit der gefragten Frage) da ist; Planung, Verknüpfungen und Pipeline folgen darunter, Anhänge, Chat und Aktivität einzeln. Die gefragte Frage bzw. das Review steht vor den anderen Blöcken. Kommt der Push bei offener App an (`willPresent`), holt die App die Karte vorab (`fetchAhead`). Messung im Debug-Build: `PushTiming` (`TODO_DEBUG_TIMING_FILE`), Test `App/UITests/PushSpeedUITests` und `App/Tests/CardOpenSpeedTests` (2 s künstliche Verzögerung). Grenze: ist die App im Hintergrund oder beendet, läuft beim Eintreffen nichts (der Server sendet kein `content-available`); eine neue Frage kostet dann eine Anfrage beim Antippen.
+
 ## Bündelung (Karte DF163B26)
 
 Benachrichtigungen eines Projekts stapeln sich als eine Gruppe, statt einzeln zu stehen.
