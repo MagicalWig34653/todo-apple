@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 110 iOS – Knöpfe wirken sofort (`4C2C3685`, f-0ac6e07f), archiviert, noch nicht hochgeladen
+
+- Stand `55e1b8a0` (Zweig `brain/tf-4c2c3685` = PR #214 plus Stand von Build 109), 27.12.2026. Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-110/`, `codesign` ok, `ITSAppUsesNonExemptEncryption=false`. Ersetzt Build 109.
+- Wartet auf das Upload-Tor: `orchestrator/runtime/nachweise/todolino-apple-110.json`, danach `4C2C3685/upload-befehl.sh`.
+
 ## Build 109 iOS – „Für dich“ wie die Web-App (`59C7CAC4`, f-b05db2ca), archiviert, noch nicht hochgeladen
 
 - Stand `df04560` (PR #201), ersetzt den nie hochgeladenen Build 106. Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-109/`, `codesign` ok, `ITSAppUsesNonExemptEncryption=false`.
