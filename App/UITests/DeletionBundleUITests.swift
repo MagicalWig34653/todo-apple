@@ -67,7 +67,7 @@ final class DeletionBundleUITests: XCTestCase {
         shot("2-aufgeklappt")
 
         // The list scrolls inside the card, so the buttons stay within reach of 42 rows.
-        for _ in 0..<2 where !delete.isHittable { app.swipeUp() }
+        scrollPage(app, to: delete, drags: 4)
         XCTAssertTrue(delete.isHittable, "decision buttons stay close to the list")
         continueAfterFailure = false
         for _ in 0..<20 where !delete.isHittable { app.swipeUp() }
@@ -93,7 +93,7 @@ final class DeletionBundleUITests: XCTestCase {
         let app = launch()
         XCTAssertTrue(app.buttons.matching(identifier: "bundle.delete").firstMatch.waitForExistence(timeout: 60), "bundle card")
         let delete = app.buttons["3 löschen"]
-        for _ in 0..<10 where !delete.isHittable { app.swipeUp() }
+        scrollPage(app, to: delete, drags: 20)
         XCTAssertTrue(delete.isHittable, "comment bundle")
         delete.tap()
 
@@ -152,6 +152,15 @@ final class DeletionBundleUITests: XCTestCase {
         XCTAssertTrue(delete.isHittable && error.isHittable, "error and buttons on one screen")
         Thread.sleep(forTimeInterval: 2)
         shot("8-fehler")
+    }
+
+    /// Scrolls the page until the button stands clear of the floating bars. Drags in the side margin: a swipe through the
+    /// middle of the screen may land in the list inside the card, and a hittable button under the bars does not get the tap.
+    private func scrollPage(_ app: XCUIApplication, to button: XCUIElement, drags: Int) {
+        for _ in 0..<drags where !button.isHittable || button.frame.maxY > app.frame.height * 0.75 {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.65))
+            from.press(forDuration: 0.1, thenDragTo: from.withOffset(CGVector(dx: 0, dy: -250)), withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
     }
 
     private func control(_ proxy: String, _ rules: [String: Any]) throws {

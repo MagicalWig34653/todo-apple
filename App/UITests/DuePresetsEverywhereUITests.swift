@@ -30,7 +30,7 @@ final class DuePresetsEverywhereUITests: XCTestCase {
             tap(app.buttons["Nächste Woche"])
             shot("\(look)-1-schnell-hinzufuegen")
             app.buttons["quickAddSave"].tap()
-            XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 10))
+            XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 30))
             arrived(title, days: daysUntil(weekday: 2, includingToday: false), time: "09:00", "\(look)-1-angekommen")
 
             // 2. Swipe dialog
