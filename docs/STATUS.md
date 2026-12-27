@@ -17,6 +17,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Arbeitszweig ohne Mac-Job belegt: Lauf 52029471773 (`linux-check (small)`).
 - **Nachzuholen, gebündelt:** die abgebrochenen Mac-Läufe von #204 (`bundle/2026-12-26-2`), #205, #206, #201 und #202. Diese Zweige brauchen vorher `main` (neuer Workflow).
 - Offen (Orchestrator): `validiere.py` findet auf dem Merge-Commit keinen Lauf (nach dem Merge läuft nichts), und ein späterer Push desselben Commits auf einen Arbeitszweig verdeckt den Bündel-Lauf.
+- **Nachtrag nach der Abnahme (27.12.):** kleine Änderung im Bündel belegt (#209, Lauf 52068152323: nur Mac-Runner, `test-scope (small)`, 5,5 min). `test-scope (full)` heißt nur noch ein Lauf mit allen iPhone-Bereichen (#211, Lauf 52068786283: Risiko-Bündel heißt `test-scope (small)`; 2 h 24 min, meist Warten auf Macs). Das Bündel #207 (`ace64b3`, vor dieser Änderung `full`) ist kein Release-Beleg.
+- **Offen, vor anderer Arbeit:** Volllauf auf `main` (52037687117) ist rot, Fehlerauftrag [#212](https://github.com/MagicalWig34653/todo-apple/issues/212). Bis dahin kein Release.
 
 
 ## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
