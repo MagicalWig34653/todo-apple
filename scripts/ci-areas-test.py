@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Self-check of ci-areas.py: python3 scripts/ci-areas-test.py"""
 import importlib.util
+import os
 import pathlib
 
 spec = importlib.util.spec_from_file_location("ci_areas", pathlib.Path(__file__).with_name("ci-areas.py"))
@@ -58,4 +59,30 @@ assert calls[0][0] == ["scripts/ui-tests.sh", "-only-testing:Todo-iOS-UITests/Ch
 assert calls[0][1] == {"TODO_UITEST_SEEDS": "FORYOU"}
 assert runner.calls({"script": "scripts/ui-tests-accounts.sh", "tests": "AccountSwitchUITests"}, ui)[0][0] == ["scripts/ui-tests-accounts.sh"]
 assert runner.calls({"script": "scripts/ui-tests-assignments.sh", "tests": "AssignmentUITests", "only_env": "TODO_ASSIGN_ONLY"}, ui)[0][1] == {"TODO_ASSIGN_ONLY": "AssignmentUITests"}
+
+# Simulators: a job with several test calls boots one template and gives every call its own clone of it, so only the
+# template pays for the slow first boot. A single call gets a fresh device as before.
+log = []
+
+
+def fake_simctl(*args):
+    log.append(args)
+    return f"udid{len(log)}"
+
+
+os.environ.update(TODO_UITEST_TYPE="iPhone", TODO_UITEST_RUNTIME="iOS")
+devices = runner.Simulators(2, fake_simctl)
+first, second = devices.take(), devices.take()
+assert first != second
+assert [entry[0] for entry in log] == ["create", "bootstatus", "shutdown", "clone", "bootstatus", "clone", "bootstatus"], log
+assert [entry[1] for entry in log if entry[0] == "clone"] == ["udid1", "udid1"], log
+devices.drop(first)
+assert log[-2:] == [("shutdown", first), ("delete", first)], log
+devices.close()
+assert log[-1] == ("delete", "udid1"), log
+log.clear()
+single = runner.Simulators(1, fake_simctl)
+single.take()
+single.close()
+assert [entry[0] for entry in log] == ["create", "bootstatus"], log
 print("ok")
