@@ -2,6 +2,26 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 abends: Mac-Tests nachgeholt, Merge läuft über PR #218 (`6B3F41C9`, f-4bcc1f4a)
+
+- Stand `814a7e58` lokal grün: TodoCore 951 Tests (52 ausgelassen), macOS 196 Tests (1 ausgelassen), je 0 Fehler. Mac-Test mit `-derivedDataPath` auf der internen Platte, `INFOPLIST_KEY_LSBackgroundOnly=YES` (unsichtbar).
+- CI-Lauf 52119177175 (auf `c79519f1`) ist rot: `UI (chat)` und `UI (for-you)`; die Reparaturen der Tests stehen in PR #215. PR #218 (`bundle/2026-12-27-ci-queue`) enthält #196 und #215; #196 kommt mit dessen grünem Mac-Lauf nach `main`, nicht einzeln.
+- Build 111 (Commit `c79519f1`) nach Sichtung durch das Brain für iOS und macOS auf TestFlight: `VALID`, Exportkonformität beantwortet, deutsches „Was testen“ gesetzt und gegengelesen, interne Gruppe „intern“, extern zuweisbar (`READY_FOR_BETA_SUBMISSION`), keiner externen Gruppe zugewiesen.
+
+## 27.12.2026: Alarm-PR auf main, Mac-Archiv wieder möglich (`6B3F41C9`, `37259666`, f-0d3b81d3)
+
+- PR #196 auf `origin/main` (`6ddfbc5a`) gebracht (einziger Konflikt: diese Datei). `SecurityAlarmUITests` in die CI-Gruppe „push“ aufgenommen (`scripts/ci-areas-test.py` war rot).
+- Build 111 reserviert, iOS- und macOS-Archiv gebaut und Signatur geprüft: `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-111/`. Noch nicht hochgeladen: wartet auf die Bildsichtung des Brains (`orchestrator/runtime/nachweise/f-0d3b81d3/upload-befehl.sh`).
+- `SecurityAlarmUITests` auf iPhone und iPad, je hell und dunkel, gegen ein echtes lokales Backend bestanden (iOS zeigt beim Alarm „DRINGLICH“). Am iPad öffnet der Test jetzt die eingeklappte Seitenleiste.
+- Offen: CI (Lauf 52119177175, nur iPhone-Bereiche) steht in der Schlange; die Mac-Jobs fehlen darin und brauchen noch ein Bündel oder einen Volllauf. Lokal hängt der Mac-Testlauf beim Start des Testprozesses. PR #196 ist nicht zusammengeführt.
+- Ursache Mac-Archiv 104: In Zusatz-Worktrees fehlt die gitignorierte `App/Config/Signing.local.xcconfig`. Vor dem Archiv aus dem Hauptordner kopieren (`docs/TESTFLIGHT.md`); das Apple-Portal wird nicht gebraucht.
+
+## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
+
+- Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
+- Alarm erkennbar in Karte, „Für dich“, „Jetzt“ und Karten-Chat.
+- Geprüft: `SecurityAlarmUITests` auf einem iPhone-Simulator (iOS 27.3), hell und dunkel, gegen ein Wegwerf-Backend: bestanden. Die Nutzlasten aus `PushMessage.payload()` kommen per `simctl push` an; iOS zeigt beim Alarm „DRINGLICH“ (zeitkritisch), bei der normalen Rückfrage nicht (dafür `TEST_RUNNER_TODO_UITEST_PUSH_DIR`, signierter Simulator-Build). In CI prüft der Test nur die Ankunft. Kontrast des Kennzeichens im dunklen Karten-Chat 5,50 : 1. Zustellung über APNs und das Durchbrechen eines Fokus sind nicht auf einem Gerät geprüft.
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
