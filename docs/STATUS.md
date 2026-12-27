@@ -4,10 +4,13 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 ## 27.12.2026 – Antippen: Karte steht mit dem Tipp (`C7C51871`, f-99526137, PR #202)
 
-- Branch `brain/iphone-fast-open-c7c51871` (= `brain/resume-f-f79db015`): PR #201 und `main` eingearbeitet, Stand `625a00e4`.
+- Branch `brain/iphone-fast-open-c7c51871` (= `brain/resume-f-f79db015`): PR #201 und `main` eingearbeitet (Code `9b4a1910`: nach dem Schließen wird auch ein neues Projekt ausgewählt).
 - Karte öffnet ohne Animation; am iPhone wechselt die Liste dahinter erst beim Schließen; unbekanntes Projekt wartet nicht mehr auf den Abgleich; beim Start aus beendeter App wartet die Karte nicht auf den Bildschirm dahinter; bis zur Antwort stehen Titel und Text der Benachrichtigung da.
 - Tests: `PushTests` 32/32 (neuer Fall erst rot: `wait`/`refresh` statt `now`), Mac `CardOpenSpeedTests` 6, `CardSnapshotTests` 2, `ColdStartTests` 2 grün.
-- Offen: Messung danach, Hänger (Stufe 2), Vorladen neuer Fragen bei beendeter App (braucht `content-available` vom Server).
+- Messung mit 2 s Verzögerung (Simulator, Debug-Code; Frage lesbar / Titel und Text der Mitteilung sichtbar): App offen, Banner 0,37 / 0,22 s; offen, Frage neu 2,46 / 0,21 s; Hintergrund, Frage neu 2,58 / 0,18 s; beendet, Frage auf dem Gerät 2,4–2,7 / 2,2–2,4 s; beendet, Frage neu 4,7–6,4 / 2,3–2,6 s; beendet, neues Projekt 4,5–5,6 / 2,1–3,2 s; beendet ohne Netz 2,5 / 2,3 s (ein früherer Wert von 6,0 s entstand bei Maschinenlast über 200).
+- Vorher (Build aus PR #201, ein Lauf): Banner 3,02 s, offen neu 2,88 s, Hintergrund 4,42 s, beendet bekannt 4,95 s, beendet neu 4,49 s.
+- **Ziele nicht erreicht:** 0,3 s bei neuer Frage und 1 s bei beendeter App. Neue Frage braucht vor dem Tipp `content-available` vom Server oder eine Notification Service Extension mit App-Gruppe (Portal, vorher fragen).
+- Offen: Hänger (Stufe 2).
 
 ## 27.12.2026 – Build 109 archiviert, wartet auf Upload-Tor und Mac-Lauf (`59C7CAC4`, f-b05db2ca, PR #201)
 
