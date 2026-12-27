@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026: Alarm-PR auf main, Mac-Archiv wieder möglich (`6B3F41C9`, `37259666`, f-0d3b81d3)
+
+- PR #196 auf `origin/main` (`6ddfbc5a`) gebracht (einziger Konflikt: diese Datei). `SecurityAlarmUITests` in die CI-Gruppe „push“ aufgenommen (`scripts/ci-areas-test.py` war rot).
+- Build 111 reserviert, iOS- und macOS-Archiv gebaut und Signatur geprüft: `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-111/`. Noch nicht hochgeladen.
+- Ursache Mac-Archiv 104: In Zusatz-Worktrees fehlt die gitignorierte `App/Config/Signing.local.xcconfig`. Vor dem Archiv aus dem Hauptordner kopieren (`docs/TESTFLIGHT.md`); das Apple-Portal wird nicht gebraucht.
+
 ## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
 
 - Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).

@@ -66,6 +66,14 @@ final class SecurityAlarmUITests: XCTestCase {
         XCTAssertTrue(element.exists && element.isHittable, "not on screen: \(element)")
     }
 
+    /// In portrait the iPad starts with the sidebar collapsed.
+    private func showSidebar(for entry: XCUIElement) {
+        guard !entry.waitForExistence(timeout: 10) else { return }
+        let toggle = app.buttons.matching(NSPredicate(format: "identifier == 'ToggleSidebar' OR label BEGINSWITH 'Seitenleiste'")).firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "the sidebar can be opened")
+        toggle.tap()
+    }
+
     private func shot(_ name: String, _ caption: String) {
         guard let out = env["TODO_TOUR_OUT"] else { return }
         try? FileManager.default.createDirectory(atPath: out, withIntermediateDirectories: true)
@@ -98,6 +106,7 @@ final class SecurityAlarmUITests: XCTestCase {
 
         launch()
         let forYou = isPad ? app.descendants(matching: .any)["sidebar.forYou"] : app.tabBars.buttons["Für dich"]
+        if isPad { showSidebar(for: forYou) }
         XCTAssertTrue(forYou.waitForExistence(timeout: 30))
         forYou.tap()
         reveal(word)
