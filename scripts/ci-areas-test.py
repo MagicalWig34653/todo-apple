@@ -19,6 +19,8 @@ assert areas.affected(["App/Shared/AssistantView.swift"]) == {"assistant", "main
 assert areas.affected(["TodoRunner/Sources/todo-runner/Main.swift"]) == {"assistant"}
 assert areas.affected(["App/UITests/InstantUITests.swift"]) == {"speed"}
 assert areas.affected(["App/UITests/OverviewFilterUITests.swift"]) == {"overview"}
+assert areas.affected(["App/Shared/AppModel+ProfilePicture.swift"]) == {"profile", "for-you", "main"}
+assert areas.affected(["App/UITests/ProfilePictureUITests.swift"]) == {"profile"}
 assert areas.affected(["App/UITests/PushDeepLinkUITests.swift"]) == {"push"}
 assert areas.affected(["App/Icon/AppIcon.png", "scripts/testflight-archive.sh"]) == set()
 # Shared or unknown files take the core areas before a merge; the nightly run covers the rest.
