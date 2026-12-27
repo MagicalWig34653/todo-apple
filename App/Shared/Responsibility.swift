@@ -65,8 +65,9 @@ extension AppModel {
     }
 
     /// "Weitergeben" of a question or review; nil removes the person. A refusal shows a notice.
-    func handOver(_ kind: AssignmentKind, id: UUID, to assignee: UUID?) async {
+    func handOver(_ kind: AssignmentKind, id: UUID, to assignee: UUID?, named: String? = nil) async {
         guard let client else { return }
+        handedOver[id] = .some(assignee)
         do {
             switch kind {
             case .question: _ = try await client.setQuestionAssignee(id, to: assignee)
@@ -74,7 +75,10 @@ extension AppModel {
             case .task: apply(try await client.setTaskAssignee(id, to: assignee))
             }
             Haptics.success()
-        } catch { await handle(error) }
+        } catch {
+            handedOver[id] = nil
+            await refuse(error, entry: named ?? String(localized: "assign.field"))
+        }
         await refreshCommandSummary()
     }
 }
@@ -91,8 +95,9 @@ struct ResponsibilityLine: View {
     var assigneeName: String?
     /// Belongs to a runner job: cannot be handed over.
     var runner = false
+    /// Named in the notice when the server refuses the handover.
+    var entry: String?
     let onChanged: () async -> Void
-    @State private var busy = false
     @Environment(\.pwaLook) private var pwa
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -115,8 +120,10 @@ struct ResponsibilityLine: View {
         let directory = app.directory
         let allowed = directory.supported && AssignmentRules.mayHandOver(
             kind, reviewerID: assigneeID, me: app.user?.id, role: directory.role(projectID), runner: runner)
-        let others = kind == .review && !app.mayDecideReview(reviewerID: assigneeID, projectID: projectID)
-        let name = assigneeID.map { directory.label($0, serverName: assigneeName, projectID: projectID, me: app.user) }
+        // What was just chosen stands until the server has answered.
+        let shown = app.handedOver[itemID] ?? assigneeID
+        let others = kind == .review && !app.mayDecideReview(reviewerID: shown, projectID: projectID)
+        let name = shown.map { directory.label($0, serverName: shown == assigneeID ? assigneeName : nil, projectID: projectID, me: app.user) }
         FlowLayout(spacing: Space.s) {
             if directory.supported, let name {
                 Group { if others { Text("assign.decides \(name)").fontWeight(.semibold) } else { Text("assign.for \(name)").foregroundStyle(Color.textSecondary) } }
@@ -126,18 +133,16 @@ struct ResponsibilityLine: View {
             }
             if allowed {
                 Menu {
-                    if assigneeID != nil { Button("assign.nobody") { handOver(nil) } }
-                    ForEach(directory.people(projectID).candidates(for: kind).filter { $0.userID != assigneeID }) { person in
+                    if shown != nil { Button("assign.nobody") { handOver(nil) } }
+                    ForEach(directory.people(projectID).candidates(for: kind).filter { $0.userID != shown }) { person in
                         Button { handOver(person.userID) } label: { Text(verbatim: person.displayName) }
                     }
                 } label: {
                     Text(pwa ? "pwa.handover" : "assign.handover").fontWeight(.semibold).foregroundStyle(handoverColor).tapTarget()
                 }
                 .buttonStyle(.plain)
-                .disabled(busy)
                 .accessibilityIdentifier("assign.handover.\(itemID.uuidString)")
             }
-            if busy { ProgressView().controlSize(.small).tapTarget() }
         }
         .font(.footnote)
         .padding(.top, -raise).padding(.bottom, raise)
@@ -145,13 +150,11 @@ struct ResponsibilityLine: View {
     }
 
     private func handOver(_ person: UUID?) {
-        guard !busy else { return }
-        busy = true
         Task {
-            await app.handOver(kind, id: itemID, to: person)
+            await app.handOver(kind, id: itemID, to: person, named: entry)
             // Also after a refusal: show the real state.
             await onChanged()
-            busy = false
+            if app.handedOver[itemID] == .some(person) { app.handedOver[itemID] = nil }
         }
     }
 }

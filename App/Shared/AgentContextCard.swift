@@ -10,7 +10,6 @@ import TodoCore
 struct AgentContextCard: View {
     @Environment(AppModel.self) private var app
     let context: TaskContext
-    let busy: Bool
     let onAnswer: (Question, String) -> Void
     let onDecide: (ReviewDecision, String?) -> Void
     /// Chosen variant of a review with variants (accepts the review with it).
@@ -48,8 +47,8 @@ struct AgentContextCard: View {
                     QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askerDisplay, blocking: q.blocking, askedAt: q.createdAt,
                                        responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID,
                                                                           assigneeID: q.assigneeID, assigneeName: q.assigneeName,
-                                                                          runner: q.agentQuestionID != nil, onChanged: onHandOver),
-                                       busy: busy, talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { onAnswer(q, $0) }
+                                                                          runner: q.agentQuestionID != nil, entry: q.prompt, onChanged: onHandOver),
+                                       busy: false, talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { onAnswer(q, $0) }
                 }
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
@@ -66,8 +65,8 @@ struct AgentContextCard: View {
                                            mayDecide: app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID),
                                            responsibility: ResponsibilityLine(kind: .review, itemID: review.id, projectID: context.projectID,
                                                                               assigneeID: review.reviewerID, assigneeName: review.assigneeName,
-                                                                              runner: review.agentJobID != nil, onChanged: onHandOver),
-                                           busy: busy, onDecision: onDecide, onChoose: onChoose)
+                                                                              runner: review.agentJobID != nil, entry: review.summary, onChanged: onHandOver),
+                                           busy: false, onDecision: onDecide, onChoose: onChoose)
                     } else {
                         reviewResult(review)
                     }
@@ -222,7 +221,7 @@ private struct AgentCardPreview: View {
     var body: some View {
         ScrollView {
             VStack(spacing: Space.l) {
-                if let c = AgentPreviewData.context { AgentContextCard(context: c, busy: false, onAnswer: { _, _ in }, onDecide: { _, _ in }) }
+                if let c = AgentPreviewData.context { AgentContextCard(context: c, onAnswer: { _, _ in }, onDecide: { _, _ in }) }
                 MarkdownText("# Ziele\n**Fett**, `Code` und ein [Link](https://example.com)\n- Punkt eins\n- Punkt zwei").font(.subheadline)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }

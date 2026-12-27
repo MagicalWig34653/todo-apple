@@ -155,6 +155,8 @@ final class TaskMeta {
     /// available (offline and never seen); callers then must not guess, because PUT replaces everything.
     private func basePlanning(_ task: TodoTask, _ app: AppModel) async -> PlanningData? {
         if let known = planning(for: task.id) { return known }
+        // The feed carries every planning there is, so none known means none set: no wait for the server.
+        if app.metaFromFeed { return PlanningData() }
         let generation = app.sessionGeneration
         if let client = app.client, let fetched = try? await client.planning(taskID: task.id).planning { return fetched }
         guard generation == app.sessionGeneration else { return nil }

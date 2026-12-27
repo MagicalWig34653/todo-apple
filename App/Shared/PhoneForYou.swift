@@ -410,7 +410,7 @@ private struct PhoneQuestionCard: View {
                 MarkdownText(q.prompt).font(PWA.font(16, .semibold)).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
             }
             ResponsibilityLine(kind: .question, itemID: q.id, projectID: q.projectID, assigneeID: q.assigneeID,
-                               assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, onChanged: changed)
+                               assigneeName: q.assigneeName, runner: q.agentQuestionID != nil, entry: q.prompt, onChanged: changed)
             if !q.options.isEmpty {
                 PhoneOptions(options: q.options.uniquelyKeyed { $0 }.map { ($0.id, $0.item) }, busy: busy) { answer($1, false) }
             }
@@ -580,7 +580,7 @@ private struct PhoneReviewCard: View {
                 .accessibilityIdentifier("review.file")
             }
             ResponsibilityLine(kind: .review, itemID: r.id, projectID: r.projectID, assigneeID: r.reviewerID,
-                               assigneeName: r.assigneeName, runner: r.agentJobID != nil, onChanged: changed)
+                               assigneeName: r.assigneeName, runner: r.agentJobID != nil, entry: r.summary, onChanged: changed)
             if app.mayDecideReview(reviewerID: r.reviewerID, projectID: r.projectID) {
                 PhoneReviewControls(variants: r.variants, busy: busy, decide: decide)
                     .environment(\.variantTaskID, r.taskID)
@@ -752,7 +752,7 @@ private struct PhoneNeedCard: View {
             // Only servers with responsibility say whom an entry concerns.
             if item.concernsMe != nil, let who = responsibility {
                 ResponsibilityLine(kind: who.kind, itemID: who.id, projectID: item.projectID, assigneeID: item.assigneeID,
-                                   assigneeName: item.assigneeName, runner: item.actor?.type == "Run", onChanged: changed)
+                                   assigneeName: item.assigneeName, runner: item.actor?.type == "Run", entry: item.title, onChanged: changed)
             }
             controls
             if item.kind == "question", let id = item.questionID { PhoneTalkButton(questionID: id) }

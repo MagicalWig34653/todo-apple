@@ -523,7 +523,7 @@ private struct NeedsYouCard: View {
             // Only servers with responsibility say whom an entry concerns.
             if item.concernsMe != nil, let who = responsibility {
                 ResponsibilityLine(kind: who.kind, itemID: who.id, projectID: item.projectID, assigneeID: item.assigneeID,
-                                   assigneeName: item.assigneeName, runner: item.actor?.type == "Run", onChanged: changed)
+                                   assigneeName: item.assigneeName, runner: item.actor?.type == "Run", entry: item.title, onChanged: changed)
                     .padding(.leading, 24 + Space.s)
             }
             if !visibleActions.isEmpty || (needsChoice && mayDecide) {

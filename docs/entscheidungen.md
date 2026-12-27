@@ -246,3 +246,9 @@
 - Beim Start erscheint erst nach 2 s ein Ladekreis. Grund: ein normaler Start soll keinen aufblitzen lassen.
 - Vorschaubilder: 6 gleichzeitig, in Listenreihenfolge (oberstes zuerst). Grund: die ersten Plätze gingen an die untersten, nicht sichtbaren Zeilen.
 - Messungen laufen auf den GitHub-Macs (`ci/instant/**`), Release mit den Debug-Helfern (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`). Grund: nur so lässt sich der optimierte Stand mit Testserver und Verzögerung messen.
+
+## Sofort-Wirkung aller Knöpfe (27.12.2026, Karte 4C2C3685, f-0ac6e07f)
+
+- Ein Weg: die vorhandene Offline-Warteschlange mit sofortiger Anzeige (`SyncEngine`). Was der Server nur direkt annimmt (Kriterien, Unteraufgabe anlegen, Zuständige, Kommentar), zeigt die App beim Antippen selbst und nimmt bei Ablehnung nur diesen Eintrag zurück; die Meldung nennt ihn, getippter Text steht wieder im Feld. Änderungen am selben Eintrag gehen nacheinander raus.
+- Weiter mit Warten (wie die Web-App): Hochladen, endgültiges Löschen (auch Kriterium, die Zeile ist sofort abgeblendet), Wiederherstellen, Verschieben in ein anderes Projekt, Freigaben und Rechte, automatischer Start, Anmeldung, Formulare mit „Sichern“. Grund: nicht zurücknehmbar oder der Server entscheidet erst.
+- Aus PR #185 ist `instant.yml` nicht übernommen. Grund: nur `tests.yml` reagiert auf Pushes (26.12.); die Messungen bleiben als `InstantUITests` in der Gruppe `speed`.

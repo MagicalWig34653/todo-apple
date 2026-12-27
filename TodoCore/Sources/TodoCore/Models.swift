@@ -222,3 +222,15 @@ struct UpdateTaskBody: Encodable {
     let status: String?
     let projectID: UUID?
 }
+
+extension TodoTask {
+    /// The same card with one value changed, for what is shown while the change is on its way.
+    public func with(status: String) -> TodoTask { copy(status: status, assignee: assigneeID, name: assigneeName) }
+    public func with(assignee: UUID?) -> TodoTask { copy(status: status, assignee: assignee, name: assignee == assigneeID ? assigneeName : nil) }
+
+    private func copy(status: String, assignee: UUID?, name: String?) -> TodoTask {
+        TodoTask(id: id, projectID: projectID, title: title, description: description, status: status, version: version,
+                 columnID: columnID, boardPosition: boardPosition, createdAt: createdAt, updatedAt: updatedAt,
+                 assigneeID: assignee, assigneeName: name)
+    }
+}

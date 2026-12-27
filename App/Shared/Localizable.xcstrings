@@ -5272,6 +5272,16 @@
         }
       }
     },
+    "notice.notSaved %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht gespeichert: „%@“"
+          }
+        }
+      }
+    },
     "notice.syncRejected": {
       "localizations": {
         "de": {

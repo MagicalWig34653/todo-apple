@@ -196,7 +196,15 @@ final class AppModel {
     var teams: [Team] = []
     var teamInvitations: [TeamMembership] = []
     /// Localization key of a transient notice (for example after a version conflict).
-    var noticeKey: String?
+    var noticeKey: String? { didSet { noticeSubject = nil } }
+    /// The entry a refused change belongs to, shown under the reason.
+    var noticeSubject: String?
+    /// Counts refused queued changes so an open card reads its entry again.
+    var rejectionCount = 0
+    /// Assignments on their way: every list shows the person from the tap on.
+    var pendingAssignees: [UUID: UUID?] = [:]
+    /// Handovers on their way: what the line shows until the server answered.
+    var handedOver: [UUID: UUID?] = [:]
     /// Account appearance (`/v1/me/preferences`, shared with the PWA); cached on the device so the app starts in it.
     var colorScheme: ColorSchemeChoice = ColorSchemeChoice(rawValue: UserDefaults.standard.string(forKey: "appearance.colorScheme") ?? "") ?? .system {
         didSet {
@@ -556,7 +564,7 @@ final class AppModel {
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; deniedCards = []; checkedCards = []; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
-        path = []; detailDrafts = [:]; confirmationFocus = nil; roleAskFocus = nil; cardFocus = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
+        path = []; detailDrafts = [:]; confirmationFocus = nil; roleAskFocus = nil; cardFocus = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; pendingAssignees = [:]; handedOver = [:]; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut
@@ -631,7 +639,7 @@ final class AppModel {
 
     func publish(_ snap: SyncSnapshot) {
         projects = snap.projects
-        tasks = snap.tasks
+        tasks = snap.tasks.map { pendingAssignees[$0.id].map($0.with(assignee:)) ?? $0 }
         overlayAgenda()
         columns = snap.columns
         pendingChanges = snap.pending
@@ -672,12 +680,20 @@ final class AppModel {
             }
             var snap = await engine.snapshot()
             guard isCurrent() else { return }
-            if snap.rejected.isEmpty == false {
-                for q in snap.rejected { snap = (try? await engine.dismiss(q.id)) ?? snap }
-                noticeKey = "notice.syncRejected"
+            let rejected = snap.rejected
+            var entries: [String] = []
+            for q in rejected {
+                // The title the person saw; a refused new card only exists in the queued change.
+                entries.append(q.mutation.title ?? q.mutation.name ?? snap.tasks.first { $0.id == q.mutation.id }?.title ?? "")
+                snap = (try? await engine.dismiss(q.id)) ?? snap
             }
             guard isCurrent() else { return }
             publish(snap)
+            if let first = rejected.first {
+                noticeKey = Self.key(rejection: first.reason)
+                noticeSubject = entries.filter { !$0.isEmpty }.joined(separator: ", ")
+                rejectionCount += 1
+            }
             syncStatus = report.offline ? .offline : .idle
             selectDefaultIfNeeded()
             if !report.offline {
@@ -872,7 +888,11 @@ final class AppModel {
             let rejected = await outbox.snapshot().rejected
             guard generation == sessionGeneration else { return }
             for op in rejected { try await outbox.dismiss(op.id) }
-            if !rejected.isEmpty { noticeKey = "notice.syncRejected" }
+            if let first = rejected.first {
+                noticeKey = Self.key(rejection: first.reason)
+                noticeSubject = rejected.compactMap { op in tasks.first { $0.id == op.taskID }?.title }.joined(separator: ", ")
+                rejectionCount += 1
+            }
             let snap = await outbox.snapshot()
             guard generation == sessionGeneration else { return }
             legacyOutboxSnapshot = snap
@@ -1227,6 +1247,22 @@ final class AppModel {
             await logout(preservingLocalData: true); errorKey = "error.sessionExpired"
         default:
             noticeKey = Self.key(for: error)
+        }
+    }
+
+    /// Shows why a change was refused and which entry it took back.
+    func refuse(_ error: Error, entry: String) async {
+        noticeKey = nil
+        await handle(error)
+        if noticeKey != nil { noticeSubject = entry }
+    }
+
+    /// Reason of a change the server refused from the queue.
+    static func key(rejection reason: String?) -> String {
+        switch reason {
+        case "forbidden": "error.forbidden"
+        case "not_found": "error.notFound"
+        default: "notice.syncRejected"
         }
     }
 

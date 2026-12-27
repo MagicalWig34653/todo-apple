@@ -109,6 +109,8 @@ struct MainView: View {
         }
         .alert(LocalizedStringKey(model.noticeKey ?? ""), isPresented: Binding(get: { model.noticeKey != nil }, set: { if !$0 { model.noticeKey = nil } })) {
             Button("ok") {}
+        } message: {
+            if let entry = model.noticeSubject, !entry.isEmpty { Text("notice.notSaved \(entry)") }
         }
     }
 }

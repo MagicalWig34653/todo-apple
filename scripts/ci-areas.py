@@ -67,7 +67,7 @@ GROUPS = [
         own_seed("NewProjectAccessTour", "testSeedAccessTour"),
         tests("CalendarPreviewTour")]},
     {"group": "overview", "runs": [tests("OverviewFilterUITests")]},
-    {"group": "speed", "runs": [tests("InstantUITests", env={"TODO_UITEST_LOAD": "1"})]},
+    {"group": "speed", "runs": [tests("InstantUITests", env={"TODO_UITEST_LOAD": "1"}), tests("InstantActionsUITests")]},
     {"group": "assignments", "runs": [
         tests("AssignmentUITests", **ASSIGN),
         tests("AssistantAccountsUITests", **ASSIGN),

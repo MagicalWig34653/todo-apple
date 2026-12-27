@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – Kein Knopf wartet auf Speichern oder Neuladen (`4C2C3685`, f-0ac6e07f)
+
+- Zweig `brain/instant-buttons-4c2c3685`, samt Ladezeiten aus PR #185 (`C5E985D4`, Merge `c40fd0a`).
+- Sofort beim Antippen: Unteraufgabe abhaken/anlegen, Abnahmekriterium abhaken/ändern/anlegen, Status, Zuständige, Übergabe von Frage/Abnahme, Kommentar senden, Fälligkeit/Priorität aus der Liste. Lehnt der Server ab, springt nur dieser Eintrag zurück, die Meldung nennt ihn und den Grund, getippter Text steht wieder im Feld.
+- Belege: `App/Tests/InstantActionsMacTests.swift` (12 Fälle, 2 s Verzögerung), `App/UITests/InstantActionsUITests.swift` (iPhone gegen das echte Backend hinter 2-s-Proxy, Gruppe `speed`).
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.

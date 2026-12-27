@@ -731,7 +731,9 @@ public actor SyncEngine {
                         s.queue[i].mutation.mutationID = UUID()
                         s.queue[i].idRegenerated = true
                     }
-                case .conflict(let reason), .forbidden(let reason), .invalidInput(let reason):
+                case .forbidden:
+                    try mark(next.id, .rejected, "forbidden")
+                case .conflict(let reason), .invalidInput(let reason):
                     try mark(next.id, .rejected, reason ?? "rejected")
                 case .notFound:
                     try mark(next.id, .rejected, "not_found")
