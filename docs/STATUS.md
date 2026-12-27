@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – Build 107 und Hänger-Messung (`C7C51871`, f-f79db015, PR #202)
+
+- TestFlight iOS 0.1.1 (107) signiert archiviert (PR #201 und #202), **nicht hochgeladen**: das Upload-Tor wartet auf die Bildsichtung des Brains.
+- PR #202 ist nicht auf `main`: Mac-Läufe gibt es nur noch im Sammelzweig, dort kommt er erst nach Abnahme und Upload-Tor hinein.
+- Hänger über 100 ms mit 1.500 Karten (Simulator, optimierter Code, ein Lauf): Start bis 634 ms, Reiterwechsel bis 420 ms, Liste öffnen 269 ms, Karte öffnen bis 631 ms. **Kein Hänger** beim Scrollen und beim Abgleich alle 30 s. Debug-Code liefert ähnliche Werte.
+- **Offen:** Stufe 2 ist nur gemessen, nicht behoben. Nächster Schritt: Profil des Hauptthreads bei Start, erstem Reiterwechsel und Karte öffnen. Messwerkzeug auf Zweig `brain/iphone-hangs-c7c51871`.
+
 ## 26.12.2026 – Benachrichtigung antippen, Stufe 1 (`C7C51871`, f-f79db015)
 
 - Die angetippte Frage oder das Review steht, sobald die Karte gelesen ist. Chat, Aktivität und Anhänge laden einzeln nach. Die feste Wartezeit von 0,5 s und der Sprung danach sind weg.
