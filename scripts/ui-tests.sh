@@ -107,6 +107,9 @@ if [[ "${TODO_UITEST_LOAD:-0}" == "1" ]]; then
   export TEST_RUNNER_TODO_SEED_BIG="${TODO_SEED_BIG:-0}" TEST_RUNNER_TODO_UITEST_LOAD=1 TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}" TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}"
 fi
 
+# Timing limits of InstantUITests allow for a shared virtual Mac.
+[[ -z "${CI:-}" ]] || export TEST_RUNNER_TODO_UITEST_SHARED_VM=1
+
 sim="${TODO_UITEST_DEVICE:-}"
 if [[ -z "$sim" ]]; then
   sim="$(xcrun simctl create "todo-uitest-$$" "${TODO_UITEST_TYPE:-iPhone 18 Pro}" "$runtime")"; sim_created="$sim"
