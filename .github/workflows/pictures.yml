@@ -1,6 +1,6 @@
 name: Review pictures
 
-# iPhone and iPad pictures of the overview filter for reviews, by hand only.
+# iPhone and iPad pictures of the overview filter and of the profile picture flow for reviews, by hand only.
 on:
   workflow_dispatch:
 
@@ -17,16 +17,18 @@ env:
 
 jobs:
   pictures:
-    name: Review pictures (${{ matrix.device }}, ${{ matrix.look }})
+    name: Review pictures (${{ matrix.device }}, ${{ matrix.look }}, ${{ strategy.job-index }})
     runs-on: xcode-27
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { device: 'iPhone 18 Pro', look: dark }
-          - { device: 'iPad Pro 11-inch (M5)', look: light }
-          - { device: 'iPad Pro 11-inch (M5)', look: dark }
+          - { device: 'iPhone 18 Pro', look: dark, label: dark, test: Todo-iOS-UITests/OverviewFilterUITests/testFilterCombineResetAndSaveOnALargeProject }
+          - { device: 'iPad Pro 11-inch (M5)', look: light, label: light, test: Todo-iOS-UITests/OverviewFilterUITests/testFilterCombineResetAndSaveOnALargeProject }
+          - { device: 'iPad Pro 11-inch (M5)', look: dark, label: dark, test: Todo-iOS-UITests/OverviewFilterUITests/testFilterCombineResetAndSaveOnALargeProject }
+          - { device: 'iPad Pro 11-inch (M5)', look: light, label: pad-light, test: Todo-iOS-UITests/ProfilePictureUITests/testChooseCropSaveAndRemoveTheOwnPicture }
+          - { device: 'iPad Pro 11-inch (M5)', look: dark, label: pad-dark, test: Todo-iOS-UITests/ProfilePictureUITests/testChooseCropSaveAndRemoveTheOwnPicture }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -56,9 +58,12 @@ jobs:
           export TODO_UITEST_RUNTIME TODO_UITEST_DEVICE
           xcrun simctl bootstatus "$TODO_UITEST_DEVICE" -b
           xcrun simctl ui "$TODO_UITEST_DEVICE" appearance ${{ matrix.look }}
+          # A new simulator fills its photo library on the first use; until then the photo picker can stay empty.
+          xcrun simctl launch "$TODO_UITEST_DEVICE" com.apple.mobileslideshow
+          sleep 90
           TODO_BACKEND_BIN="$PWD/backend/.build/debug/App" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/shots" \
-            TEST_RUNNER_TODO_TOUR_LOOK=${{ matrix.look }} \
-            scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/OverviewFilterUITests/testFilterCombineResetAndSaveOnALargeProject
+            TEST_RUNNER_TODO_TOUR_LOOK=${{ matrix.label }} \
+            scripts/ui-tests.sh -only-testing:${{ matrix.test }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
