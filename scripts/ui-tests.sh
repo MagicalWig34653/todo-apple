@@ -156,5 +156,9 @@ if [[ -d "$scratch/result.xcresult" ]]; then
   xcrun xcresulttool get test-results summary --path "$scratch/result.xcresult" --format json 2>/dev/null \
     | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print("ui-tests: %s tests, %s passed, %s failed, %s skipped" % tuple(d.get(k,"?") for k in ("totalTestCount","passedTests","failedTests","skippedTests")))' || true
 fi
+# A red CI call keeps the screenshots, recordings and view trees of its failures next to the pictures.
+if (( code != 0 )) && [[ -n "${CI:-}" && -n "${TODO_TOUR_OUT:-}" && -d "$scratch/result.xcresult" ]]; then
+  xcrun xcresulttool export attachments --only-failures --path "$scratch/result.xcresult" --output-path "$TODO_TOUR_OUT/failures-$$" || true
+fi
 echo "ui-tests: exit $code"
 exit $code
