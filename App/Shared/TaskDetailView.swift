@@ -26,6 +26,8 @@ final class TaskDetailModel {
     /// The agent work on screen is the server's answer of this opening, not a remembered one.
     var contextFresh = false
     @ObservationIgnored private var opening: Task<Bool, Never>?
+    /// The last read was refused because there is no such card (any more) for this account; waiting does not help then.
+    @ObservationIgnored private(set) var contextGone = false
     /// Acceptance criteria (editable here, like the PWA); kept apart from `context` so edits show at once.
     var criteria: [TaskCriterion] = []
     var criteriaBusy = false
@@ -106,11 +108,32 @@ final class TaskDetailModel {
         return await read.value
     }
 
+    /// The read a tapped notification waits for. Without an answer (offline, server down) it is tried again until there
+    /// is one, and then the rest of the card, which was not read either, is loaded. False: the card is gone.
+    func awaitTarget(_ app: AppModel, meta: TaskMeta?, every pause: Duration = .seconds(3), unanswered: () -> Void) async -> Bool {
+        var missed = false
+        while !(await openContext(app)) {
+            if contextGone { return false }
+            missed = true
+            unanswered()
+            do { try await Task.sleep(for: pause) } catch { return false }
+        }
+        if missed { await load(app, meta: meta) }
+        return true
+    }
+
     /// Reads the card's agent context again; false if there was no answer (offline), the last reading then stays.
     @discardableResult
     func loadSubtasks(_ app: AppModel, client: APIClient? = nil) async -> Bool {
         let remembered = client != nil
-        guard let client = client ?? app.client, let context = try? await client.taskContext(task.id) else { return false }
+        guard let client = client ?? app.client else { return false }
+        let context: TaskContext
+        do { context = try await client.taskContext(task.id) }
+        catch {
+            if !remembered { contextGone = switch error as? APIError { case .notFound, .forbidden: true; default: false } }
+            return false
+        }
+        if !remembered { contextGone = false }
         // A remembered answer never overwrites the server's.
         if remembered, contextFresh { return true }
         if !remembered { contextFresh = true }
@@ -394,7 +417,8 @@ final class TaskDetailModel {
             async let a = client.activity(taskID: task.id, limit: 30)
             async let l = client.labels(taskID: task.id)
             async let al = client.labels()
-            attachments = try await f
+            // A failed list of files must not take activity, labels and chat with it.
+            if let files = try? await f { attachments = files }
             filesKnown = true
             app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
             activity = try await a.items
@@ -404,6 +428,9 @@ final class TaskDetailModel {
             await loadStartBindings(app)
             await chatLoad
         } catch APIError.transport {
+            offlineFallback(app, meta)
+        } catch APIError.server {
+            // No alert: it would close the card the person just opened. What is on the device stays.
             offlineFallback(app, meta)
         } catch { await app.handle(error) }
         if !chatStarted { await chat.load(app) }
@@ -575,6 +602,8 @@ struct TaskDetailView: View {
     @State private var focusClosed = false
     /// The read for the asked question or review got no answer (offline).
     @State private var focusUnreachable = false
+    /// The card of the notification does not exist (any more).
+    @State private var focusGone = false
     /// Width of the icon column of property rows; reminder chips and the new-label field align to it.
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 26
 
@@ -630,12 +659,12 @@ struct TaskDetailView: View {
                 .task(id: focusRequest) {
                     focusClosed = false
                     focusUnreachable = false
+                    focusGone = false
                     guard focusRequest != nil else { return }
-                    let answered = await model.openContext(app)
+                    let there = await model.awaitTarget(app, meta: meta) { focusUnreachable = true }
                     guard !Task.isCancelled else { return }
-                    // Offline there is no fresh reading: nothing to claim.
-                    if answered { focusClosed = focusRequest?.focus != .chat && focused == nil }
-                    else { focusUnreachable = true }
+                    focusGone = !there
+                    focusClosed = focusRequest?.focus != .chat && (!there || focused == nil)
                     if focusRequest?.focus == .chat {
                         await untilReady()
                         try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
@@ -692,7 +721,7 @@ struct TaskDetailView: View {
                         .accessibilityIdentifier("card.closed")
                 }
                 // Not on the device yet: what the notification itself said, until the server's answer is there.
-                if let notice = focusRequest?.notice, focused == nil, !focusClosed, !model.contextFresh {
+                if let notice = focusRequest?.notice, focused == nil, !focusClosed, !focusGone, !model.contextFresh {
                     PushNoticeCard(notice: notice, unreachable: focusUnreachable)
                 }
                 // Classic projects keep the short detail, except for a review with variants (the default for new projects is
@@ -779,6 +808,13 @@ struct TaskDetailView: View {
                 .accessibilityLabel(Text("project.more"))
             }
         }
+        // The card's project is not in the lists: fetch them, a few times with growing pauses.
+        .task(id: project == nil) {
+            for pause in [1, 3, 10, 30] where project == nil {
+                do { try await Task.sleep(for: .seconds(pause)) } catch { return }
+                if project == nil, app.initialDataLoaded { await app.reload() }
+            }
+        }
         .task {
             restoreDrafts()
             let initialTitle = title, initialDescription = text
@@ -831,12 +867,14 @@ struct TaskDetailView: View {
         } label: {
             HStack(spacing: Space.xs) {
                 ProjectDot(id: model.task.projectID, size: 8)
-                Text(verbatim: project?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+                // A project this device does not know yet (a notification about a new one) still needs words here.
+                (project.map { Text(verbatim: $0.name) } ?? Text("push.card.projectLoading")).font(.subheadline.weight(.semibold)).lineLimit(1)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
             }
             .foregroundStyle(Color.primary)
             .tapTarget()
         }
+        .accessibilityIdentifier("card.project")
     }
 
     // MARK: header (checkbox, title, description)

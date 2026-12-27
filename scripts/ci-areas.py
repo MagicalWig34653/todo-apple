@@ -46,7 +46,9 @@ GROUPS = [
     {"group": "push", "runs": [
         tests("PushAccountUITests", env={"TODO_UITEST_SEEDS": DEMO}),
         tests("PushBriefPersistenceUITests PushDeepLinkUITests PushGroupingUITests PushOpenUITests PushResponseUITests",
-              env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_CONFIRMATIONS": "1"})]},
+              env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_CONFIRMATIONS": "1"}),
+        # Creates questions of its own, so it gets its own backend.
+        tests("PushNoticeStatesUITests", env={"TODO_UITEST_SEEDS": DEMO})]},
     # These tests decide requests, so each class gets its own backend.
     {"group": "decide", "runs": [
         tests("ConfirmationOrderUITests", env=DECIDE),

@@ -42,6 +42,13 @@ rules, log = {}, []
 
 
 def rule_name(method, path):
+    # One card (PushNoticeStatesUITests): its agent work, planning and attachments.
+    if method == "GET" and path.startswith("/v1/tasks/") and path.endswith("/context"):
+        return "card-context"
+    if method == "GET" and path.startswith("/v1/planning/tasks/"):
+        return "card-planning"
+    if method == "GET" and path.startswith("/v1/tasks/") and path.endswith("/attachments"):
+        return "card-files"
     if method == "DELETE" and path.startswith("/v1/push/devices/"):
         return "push-revoke"
     if method == "POST" and "/pipeline/" in path:

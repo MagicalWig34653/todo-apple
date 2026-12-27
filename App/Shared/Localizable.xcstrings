@@ -2414,6 +2414,16 @@
         }
       }
     },
+    "push.card.projectLoading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt …"
+          }
+        }
+      }
+    },
     "push.card.closed": {
       "localizations": {
         "de": {

@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – Anzeigen beim Öffnen aus der Benachrichtigung (`C7C51871`, f-4d15abe8, Nachforderung Brain)
+
+- Behoben, je erst roter Test: „Keine Verbindung“ blieb nach Rückkehr des Netzes und nach Serverfehler stehen (Karte liest jetzt alle 3 s neu und lädt danach den Rest); eine nicht mehr vorhandene Karte zeigt „nicht mehr offen“ statt des Mitteilungstexts; bei neuem Projekt stand oben nur der Farbpunkt („Lädt …“, Projekte werden nachgeholt); ein Serverfehler bei Planung oder Anhängen schloss die angetippte Karte mit „Etwas ist schiefgelaufen“.
+- Test `PushNoticeStatesUITests` (12 Fälle, echtes lokales Backend hinter `selection-proxy.py`, CI-Gruppe `push`): Mitteilungstext, „nicht mehr offen“, Platzhalterzeilen, Anhang-Platzhalter, Projektname; erscheinen und verschwinden, auch bei Fehler, Abbruch und bereits beantworteter Frage.
+
 ## 27.12.2026 – Nachmessung Antippen und Hänger (`C7C51871`, f-4d15abe8, PR #202)
 
 - `main` eingearbeitet. Antippen mit 2 s Verzögerung je Anfrage (Simulator, Debug, ein Lauf; Frage lesbar / Titel und Text der Mitteilung): Banner bei offener App 0,42 / 0,25 s; offen, Frage neu 2,43 / 0,24 s; Hintergrund 2,52 / 0,24 s; beendet, Frage auf dem Gerät 2,57 / 2,31 s; beendet, neu 4,56 / 2,29 s; neues Projekt 4,48 / 2,22 s; ohne Netz 2,53 / 2,28 s. 1 s aus beendeter App und 0,3 s bei neuer Frage sind **nicht erreicht**.
