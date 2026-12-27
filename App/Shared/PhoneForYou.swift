@@ -895,7 +895,7 @@ private struct PhonePostCard: View {
                     HStack(spacing: 8) {
                         ForEach(post.images) { image in
                             Button { showImage(image) } label: {
-                                RemoteImage(attachmentID: image.attachmentID)
+                                RemoteImage(attachmentID: image.attachmentID, small: true)
                                     .frame(width: 256, height: 192)
                                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                                     .padding(4)
