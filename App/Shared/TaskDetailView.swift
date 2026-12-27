@@ -1238,6 +1238,7 @@ struct TaskDetailView: View {
             ForEach(model.subtasks) { sub in
                 HStack(spacing: Space.xs) {
                     TaskCheckbox(checked: sub.isDone, priority: 0, size: 20) { Haptics.check(); Task { await model.toggleSubtask(sub, app) } }
+                        .accessibilityIdentifier("subtask.check")
                     Text(verbatim: sub.title).font(.subheadline).strikethrough(sub.isDone)
                         .foregroundStyle(sub.isDone ? Color.textSecondary : Color.primary)
                     Spacer()

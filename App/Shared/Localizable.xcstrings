@@ -4377,7 +4377,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nicht erlaubt, zum Beispiel ungültiger oder abgelaufener Token."
+            "value": "Dafür fehlt dir die Berechtigung."
           }
         }
       }

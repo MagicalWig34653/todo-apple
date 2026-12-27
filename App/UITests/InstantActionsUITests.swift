@@ -47,24 +47,29 @@ final class InstantActionsUITests: XCTestCase {
         XCTAssertFalse(try answered("criterion"), "shown before the server answered")
         shot("2-criterion-after-tap")
 
-        let check = app.buttons["Als erledigt markieren"].firstMatch
+        let check = app.buttons["subtask.check"].firstMatch
         reveal(check)
         check.tap()
-        XCTAssertTrue(app.buttons["Wieder öffnen"].firstMatch.exists, "subtask ticked at the tap")
         shot("3-subtask-after-tap")
+        XCTAssertEqual(check.label, "Wieder öffnen", "subtask ticked at the tap")
 
         let field = app.descendants(matching: .any).matching(NSPredicate(format: "identifier == 'chat.field.task' AND (elementType == %d OR elementType == %d)",
             XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue)).firstMatch
         reveal(field)
         field.tap()
         field.typeText("Bitte bis Freitag")
+        // Longer than 2 s only here: the message has to be scrolled into the picture while it is still on its way.
+        try control(["all": ["delay": 12]])
         app.buttons["chat.send.task"].tap()
         let sending = app.descendants(matching: .any)["chat.bubble.sending"].firstMatch
         XCTAssertTrue(sending.exists, "the message stands in the history at the tap")
+        app.swipeUp(velocity: .fast)
+        app.swipeUp(velocity: .fast)
         shot("4-comment-after-tap")
+        try control(["all": ["delay": 2]])
         XCTAssertTrue(app.descendants(matching: .any)["chat.bubble.mine"].firstMatch.waitForExistence(timeout: 20), "saved")
         try waitForServer("criterion and subtask saved") {
-            try self.completed(card) == ["Gästeliste prüfen"] && (self.send("GET", "v1/tasks/\(sub)")["status"] as? String) == "done"
+            try self.completed(card) == ["Gästeliste prüfen"] && self.status(sub, in: project) == "done"
         }
 
         // The server refuses the next tick: only this entry springs back, and the message says which and why.
@@ -78,6 +83,7 @@ final class InstantActionsUITests: XCTestCase {
         XCTAssertTrue(alert.staticTexts["Nicht gespeichert: „Karten drucken“"].exists, "it names the entry")
         shot("6-refused-message")
         alert.buttons.firstMatch.tap()
+        XCTAssertTrue(second.waitForExistence(timeout: 5), "the card stays open behind the message")
         XCTAssertEqual(second.value as? String, "Offen", "this one is back")
         XCTAssertEqual(first.value as? String, "Erfüllt", "the other one stays")
         shot("7-refused-taken-back")
@@ -88,10 +94,12 @@ final class InstantActionsUITests: XCTestCase {
         app.buttons.matching(identifier: "criteria.row").matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 
+    /// Well inside the window: a row at the bottom edge is "hittable" but lies under the chat field.
     private func reveal(_ element: XCUIElement) {
+        let visible = { element.exists && self.app.windows.firstMatch.frame.insetBy(dx: 0, dy: 170).contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
         _ = element.waitForExistence(timeout: 10)
-        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
-        for _ in 0..<12 where !(element.exists && element.isHittable) { app.swipeDown(velocity: .slow) }
+        for _ in 0..<12 where !visible() { app.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !visible() { app.swipeDown(velocity: .slow) }
     }
 
     private func shot(_ name: String) {
@@ -107,6 +115,11 @@ final class InstantActionsUITests: XCTestCase {
     private func completed(_ card: String) throws -> [String] {
         let list = try json("GET", "\(proxy)/v1/tasks/\(card)/acceptance-criteria", nil) as? [[String: Any]] ?? []
         return list.filter { $0["completed"] as? Bool == true }.compactMap { $0["text"] as? String }
+    }
+
+    private func status(_ task: String, in project: String) throws -> String? {
+        let list = try json("GET", "\(proxy)/v1/tasks?projectID=\(project)", nil) as? [[String: Any]] ?? []
+        return list.first { $0["id"] as? String == task }?["status"] as? String
     }
 
     private func answered(_ rule: String) throws -> Bool {
