@@ -212,6 +212,15 @@ final class PhoneForYouUITests: XCTestCase {
             "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],
             "chat-unread": ["body": ["total": 0, "projects": [Any](), "forYou": [Any]()]],
         ])
+        // The server answers normally again; pulling the page down, without a restart, brings the content back.
+        try await rules([:])
+        let window = app.windows.firstMatch
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            .press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
+        XCTAssertTrue(app.descendants(matching: .any)["forMe.empty"].firstMatch.waitForNonExistence(timeout: 30), "the empty page goes away")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Braucht dich")).firstMatch.waitForExistence(timeout: 30), "the content is back")
+        try await Task.sleep(for: .seconds(2))  // the refresh spinner
+        shoot("app-state-empty-after\(suffix)")
         }
         try await rules([:])
         try await appearance("light")

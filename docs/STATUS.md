@@ -6,6 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `origin/main` (gebündelte CI) eingearbeitet (`48779be`). `app.yml` bleibt gelöscht, `instant.yml` entfällt, `BarReadabilityUITests` läuft in der Gruppe `main`.
 - Geprüft auf `df04560` im Simulator gegen lokales Backend (`todo` `7e1a0c3`): `PhoneForYouUITests` 5/5, `BarReadabilityUITests` 2/2; `ci-areas-test.py`, `test_level_test.py` grün.
+- Nachforderung Brain: `testLoadingFailedAndEmptyStates` belegt jetzt auch, dass die leere Seite nach Ziehen zum Aktualisieren verschwindet (grün, nur Teständerung, Archiv unverändert).
 - iOS 0.1.1 (109) signiert archiviert aus `df04560`, **nicht hochgeladen**. Nachweis `orchestrator/runtime/nachweise/todolino-apple-109.json`, Upload danach `f-b05db2ca/upload-befehl.sh`.
 - Mac-Lauf: Bündel `bundle/2026-12-27-5`, Lauf 52091189692; um 11:55 noch 11 Jobs in der Warteschlange. Erst bei grün PR #201 mergen (`gh pr merge 201 --merge`), dann sind #185 und #190 enthalten.
 - Risiko: auf `main` sind iPhone-Gruppen rot (Issue #212: u. a. `cards`, `chat`, `for-you`, `phone`); dieselben Gruppen laufen im Bündel.
