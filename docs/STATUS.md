@@ -5,10 +5,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 27.12.2026 – Nachtlauf rot, Issue 212 (`582B1D5A`, f-a7b212aa)
 
 - PR #210 ist in `main`. Testfixes und Zeitgrenzen je Test/Aufruf: PR #215 (`brain/nightly-red-212`), noch nicht gemergt.
-- Belegt: Handlauf 52105395865 (Stand `41cab47c`): `main` grün, `for-you` ein roter Test (`SidebarAttentionUITests`, danach geändert). Zwölf Gruppen standen um 16:30 noch bei GitHub in der Warteschlange. Alle Änderungen nach `41cab47c` sind auf keinem Mac gelaufen.
+- Entscheidung (Brain, 27.12. 16:35): #215 erst mergen, wenn die Gruppen mit geänderten Tests auf dem aktuellen Kopf grün sind; der Nachtlauf darf sonst noch einmal rot sein.
+- Handlauf 52105395865 (`41cab47c`) abgebrochen; Ersatz 52131027701 (`10981ceb`) nur mit den zehn betroffenen Gruppen. Um 19:05 lief davon nur `for-you`: `SidebarAttentionUITests` grün, rot nur `PhoneForYouUITests` (Antwort ging an die falsche Karte), behoben in `2318c70a`, dort noch nicht gelaufen. Neun Gruppen warten.
 - Offen aus 52037687117 ohne Fix: `AssignmentUITests.test6` (kalter Push öffnet die Karte nicht), `AssistantAccountsUITests.testLoadingShowsPlaceholderRows…`, `AssistantUITests` (gespeicherte Frage), `IncomingCallUITests` (Gespräch), Gruppe `selection` noch ohne Ergebnis.
 - Nebenfund: Der Server hat `security.deployPrivateTargets` entfernt; `TodoCore/Sources/TodoCore/DeployAllowList.swift` und der Abschnitt in der App sind damit ohne Wirkung (eigene Entscheidung nötig).
-- Nächster Schritt: Ergebnisse von 52105395865 auswerten, restliche Fixes, #215 mergen, Lauf aller Gruppen auf `main`, #212 schließen. Ohne Merge vor 23:17 läuft der Nachtlauf noch ohne die Fixes.
+- Nächster Schritt: 52131027701 auswerten, danach `for-you` und rote Gruppen auf dem Kopf neu starten, #215 mergen, Lauf aller Gruppen auf `main`, #212 schließen.
 
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
