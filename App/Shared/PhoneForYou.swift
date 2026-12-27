@@ -300,6 +300,12 @@ private struct PhoneHeader: View {
         return parts.compactMap { $0.first.map(String.init) }.joined().uppercased()
     }
 
+    private var keyValue: String {
+        [app.profilePicture == nil ? nil : String(localized: "profile.picture.own"),
+         app.teamInvitations.isEmpty ? nil : String(localized: "notifications.invitations \(app.teamInvitations.count)")]
+            .compactMap { $0 }.joined(separator: ", ")
+    }
+
     private let key = PWAKey(height: 46, radius: 14, fontSize: 13, horizontalPadding: 0, fill: false)
 
     var body: some View {
@@ -321,7 +327,11 @@ private struct PhoneHeader: View {
                 Menu {
                     AccountMenuItems(showHelp: $showHelp)
                 } label: {
-                    Text(verbatim: initials).frame(width: 46)
+                    if app.profilePicture == nil {
+                        Text(verbatim: initials).frame(width: 46)
+                    } else {
+                        AccountAvatar(side: 38).frame(width: 46) // inside the key, like the web app's account menu
+                    }
                 }
                 .menuStyle(.button)
                 .buttonStyle(key)
@@ -329,7 +339,7 @@ private struct PhoneHeader: View {
                     if !app.teamInvitations.isEmpty { Circle().fill(PWA.bad).frame(width: 9, height: 9).accessibilityHidden(true) }
                 }
                 .accessibilityLabel(Text("account.menu"))
-                .accessibilityValue(Text(verbatim: app.teamInvitations.isEmpty ? "" : String(localized: "notifications.invitations \(app.teamInvitations.count)")))
+                .accessibilityValue(Text(verbatim: keyValue))
                 .accessibilityIdentifier("accountMenu")
             }
             // The keys keep their size; the label of a key is never enlarged out of it (the system shows it large on long press).
