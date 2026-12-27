@@ -5,7 +5,9 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 27.12.2026: Alarm-PR auf main, Mac-Archiv wieder möglich (`6B3F41C9`, `37259666`, f-0d3b81d3)
 
 - PR #196 auf `origin/main` (`6ddfbc5a`) gebracht (einziger Konflikt: diese Datei). `SecurityAlarmUITests` in die CI-Gruppe „push“ aufgenommen (`scripts/ci-areas-test.py` war rot).
-- Build 111 reserviert, iOS- und macOS-Archiv gebaut und Signatur geprüft: `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-111/`. Noch nicht hochgeladen.
+- Build 111 reserviert, iOS- und macOS-Archiv gebaut und Signatur geprüft: `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-111/`. Noch nicht hochgeladen: wartet auf die Bildsichtung des Brains (`orchestrator/runtime/nachweise/f-0d3b81d3/upload-befehl.sh`).
+- `SecurityAlarmUITests` auf iPhone und iPad, je hell und dunkel, gegen ein echtes lokales Backend bestanden (iOS zeigt beim Alarm „DRINGLICH“). Am iPad öffnet der Test jetzt die eingeklappte Seitenleiste.
+- Offen: CI (Lauf 52119177175, nur iPhone-Bereiche) steht in der Schlange; die Mac-Jobs fehlen darin und brauchen noch ein Bündel oder einen Volllauf. Lokal hängt der Mac-Testlauf beim Start des Testprozesses. PR #196 ist nicht zusammengeführt.
 - Ursache Mac-Archiv 104: In Zusatz-Worktrees fehlt die gitignorierte `App/Config/Signing.local.xcconfig`. Vor dem Archiv aus dem Hauptordner kopieren (`docs/TESTFLIGHT.md`); das Apple-Portal wird nicht gebraucht.
 
 ## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
