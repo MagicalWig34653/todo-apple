@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – untere Leisten am iPhone, Stand von #190 (`17A4E197`, f-c9b0b362)
+
+- `main` (mit #207, #208) in `brain/17a4e197-1225` eingearbeitet; `BarReadabilityUITests` steht in der Gruppe `main` von `scripts/ci-areas.py`.
+- Lokal am 26.12. 22:34: `BarReadabilityUITests` 3/3 grün (Einstellungen, Aufgaben bei größter Schrift, „Für dich“); seither keine App-Quelle geändert. Grüner Bündellauf davor: 51981977898 (`bundle/2026-12-26-1`, enthält `231d009`).
+- Mac-Lauf 52036286800 auf `bundle/2026-12-27-2` (`ce365ce`) mit `test-scope (full)` grün. Seither nur Zähler und Doku.
+- iOS-Build 108 archiviert (`codesign` ok, `ITSAppUsesNonExemptEncryption=false`), nicht hochgeladen. Nachweis: Orchestrator `runtime/nachweise/todolino-apple-108.json`.
+- Offen: Upload-Tor (Brain sieht die Bilder), danach Upload (`upload-befehl.sh`) und Merge von #190.
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
