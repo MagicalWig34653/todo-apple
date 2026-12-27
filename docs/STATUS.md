@@ -5,6 +5,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 27.12.2026 – Nachmessung Antippen und Hänger (`C7C51871`, f-4d15abe8, PR #202)
 
 - `main` eingearbeitet. Antippen mit 2 s Verzögerung je Anfrage (Simulator, Debug, ein Lauf; Frage lesbar / Titel und Text der Mitteilung): Banner bei offener App 0,42 / 0,25 s; offen, Frage neu 2,43 / 0,24 s; Hintergrund 2,52 / 0,24 s; beendet, Frage auf dem Gerät 2,57 / 2,31 s; beendet, neu 4,56 / 2,29 s; neues Projekt 4,48 / 2,22 s; ohne Netz 2,53 / 2,28 s. 1 s aus beendeter App und 0,3 s bei neuer Frage sind **nicht erreicht**.
+- Dasselbe mit einem Review (ein Lauf): Banner 0,40 s; offen neu 2,43 s; Hintergrund 2,54 s; beendet, auf dem Gerät 2,46 s; beendet, neu 4,53 s; neues Projekt 4,44 s; ohne Netz 2,41 s; Mitteilungstext jeweils 0,20–2,22 s.
+- Die Grenzen in `PushSpeedUITests` sind weiter gefasst als die Zielzeiten der Karte und laufen nur von Hand; die Zielzeiten selbst sichert kein Test.
 - Hänger-Messung berichtigt: Der UI-Test ließ die App bei jeder Suche den ganzen Bedienungshilfen-Baum bauen (im Profil rund ein Drittel der Hauptthread-Zeit). Jetzt geht die App die Schritte selbst (`HangMonitor`, `TODO_DEBUG_HANG_WALK`), der Test startet sie nur.
 - Ergebnis so (optimiert, 1.500 Karten, ein Lauf, Rechenzeit): Start 321/743 ms, erste Reiterwechsel 296/188 ms, Liste öffnen 298 ms, Karte öffnen 94–650 ms; Scrollen und Abgleich ohne Hänger.
 - Eingrenzung (Lauf unter Last 180–270): schon ein **leeres** Kartenblatt blockiert 170–190 ms, die volle Karte warm 205–295 ms. Die 100-ms-Grenze ist im Simulator mit einem Blatt nicht erreichbar; **Stufe 2 bleibt offen**, nächster Schritt ist eine Messung auf einem echten iPhone (Instruments).
