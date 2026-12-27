@@ -176,13 +176,18 @@ final class SidebarAttentionUITests: XCTestCase {
         } else { app.tabBars.buttons["Für dich"].tap() }
         let button = app.buttons[option].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 20), "option \(option)")
-        for _ in 0..<8 where !button.isHittable { app.swipeUp() }
+        // Hittable is not enough: below the floating call bar and tab bar a tap does not reach the button.
+        for _ in 0..<8 where !button.isHittable || button.frame.maxY > app.frame.height * 0.75 { app.swipeUp(velocity: .slow) }
         button.tap()
         XCTAssertTrue(button.waitForNonExistence(timeout: 20), "answered")
     }
 
     private func showProjects() {
-        if pad { showSidebar() } else { app.tabBars.buttons["Projekte"].tap() }
+        guard !pad else { return showSidebar() }
+        let projects = app.tabBars.buttons["Projekte"]
+        // Scrolling down minimizes the tab bar to the selected tab; scrolling back up brings the others back.
+        for _ in 0..<8 where !projects.exists { app.swipeDown() }
+        projects.tap()
     }
 
     private func rules(_ rules: [String: Any]) throws {
