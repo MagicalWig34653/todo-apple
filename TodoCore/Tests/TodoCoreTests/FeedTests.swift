@@ -33,6 +33,17 @@ final class FeedTests: XCTestCase {
         #"[{"id":"question:\#(qid)","kind":"question","projectID":"\#(pid)","projectName":"App","taskID":"\#(tid)","taskTitle":"Login","taskVersion":3,"title":"Welche DB?","detail":null,"options":["MariaDB","SQLite"],"blocking":true,"questionID":"\#(qid)","reviewID":null,"dueAt":null,"actor":{"type":"Run","id":"\#(UUID())","name":"Runner"},"createdAt":"2026-10-30T10:00:00Z","actions":[{"key":"answer","label":"MariaDB","method":"POST","path":"/v1/questions/\#(qid)/answer","body":{"answer":"MariaDB"},"requiresInput":false,"inputField":null},{"key":"answer","label":"Anderes","method":"POST","path":"/v1/questions/\#(qid)/answer","body":null,"requiresInput":true,"inputField":"answer"}]},{"id":"review:\#(rid)","kind":"review","projectID":"\#(pid)","projectName":"App","taskID":"\#(tid)","taskTitle":"Login","taskVersion":3,"title":"Fertig","detail":null,"options":[],"blocking":false,"questionID":null,"reviewID":"\#(rid)","dueAt":null,"actor":null,"createdAt":null,"actions":[{"key":"request_changes","label":"Änderungen","method":"POST","path":"/v1/tasks/\#(tid)/review/decision","body":{"decision":"request_changes"},"requiresInput":true,"inputField":"note"}]}]"#
     }
 
+    /// A post about a plan says what happened to it, as the web app does (card 59C7CAC4).
+    func testPlanPostsSayWhatHappenedToThePlan() throws {
+        for (event, key) in [("plan.written", "feed.post.planWritten"), ("plan.approved", "feed.post.planApproved"),
+                             ("plan.changes_requested", "feed.post.planChanges"), ("plan.other", "feed.post.plan")] {
+            let json = #"{"id":"\#(UUID())","kind":"plan","event":"\#(event)","projectID":"\#(UUID())","projectName":"P","taskID":"\#(UUID())","taskTitle":"T","actor":{"id":"\#(UUID())","type":"agent","isAgent":true},"images":[]}"#
+            let post = try JSONDecoder().decode(FeedPost.self, from: Data(json.utf8))
+            XCTAssertEqual(post.postKind, .plan)
+            XCTAssertEqual(post.planTitleKey, key, event)
+        }
+    }
+
     func testRequestShapeAndDecoding() async throws {
         let p1 = UUID()
         reply(#"{"generatedAt":"2026-10-30T10:00:00Z","mode":"all","projectID":null,"needsYou":\#(needsJSON),"needsYouTotal":14,"posts":[\#(post(p1))],"nextCursor":"abc_def"}"#)

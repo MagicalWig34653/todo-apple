@@ -47,6 +47,40 @@ final class TaskDetailModel {
     var readGuard = PlanReadGuard()
     private var startAttempt = PipelineStartAttempt()
 
+    /// Everything the card shows above its chat, kept for the next opening (`AppModel.cardSnapshots`).
+    struct Snapshot {
+        var planning: PlanningData
+        var activity: [Activity], attachments: [TaskAttachment]
+        var labels: [TaskLabel], allLabels: [TaskLabel]
+        var subtasks: [TodoTask], criteria: [TaskCriterion], dependencies: [TodoTask]
+        var context: TaskContext?
+        var milestone: MilestoneWithTasks?
+        var pipeline: TaskPipeline?
+        var startBindings: [PipelineStartBinding], bindingID: UUID?
+        var mayStart: Bool, canEdit: Bool
+    }
+
+    /// Called when the card closes; a card that never got as far as its content is not kept.
+    func keep(_ app: AppModel) {
+        guard ready else { return }
+        app.cardSnapshots[task.id] = Snapshot(
+            planning: planning, activity: activity, attachments: attachments, labels: labels, allLabels: allLabels,
+            subtasks: subtasks, criteria: criteria, dependencies: dependencies, context: context, milestone: milestone,
+            pipeline: pipeline, startBindings: startBindings, bindingID: bindingID, mayStart: mayStart, canEdit: canEdit)
+    }
+
+    /// Called as the card appears, before anything is awaited; `load` then replaces what changed.
+    func restore(_ app: AppModel) {
+        guard !ready, let kept = app.cardSnapshots[task.id] else { return }
+        if let local = app.tasks.first(where: { $0.id == task.id }) { task = local }
+        planning = app.outboxSnapshot.planning[task.id] ?? kept.planning
+        (activity, attachments, labels, allLabels) = (kept.activity, kept.attachments, kept.labels, kept.allLabels)
+        (subtasks, criteria, dependencies) = (kept.subtasks, kept.criteria, kept.dependencies)
+        (context, milestone, pipeline) = (kept.context, kept.milestone, kept.pipeline)
+        (startBindings, bindingID, mayStart, canEdit) = (kept.startBindings, kept.bindingID, kept.mayStart, kept.canEdit)
+        ready = true
+    }
+
     init(task: TodoTask) {
         self.task = task
         self.textBase = task
@@ -298,9 +332,7 @@ final class TaskDetailModel {
 
     /// Detail and the task chat load side by side.
     func load(_ app: AppModel, meta: TaskMeta? = nil) async {
-        async let chatLoad: Void = chat.load(app)
         await loadDetail(app, meta: meta)
-        await chatLoad
         ready = true
     }
 
@@ -312,16 +344,18 @@ final class TaskDetailModel {
         let local = app.tasks.first { $0.id == task.id }
         if let local { task = local }
         await showRemembered(app)
+        // Never opened: labels and planning are known from the sync feed, so they stand before the first answer.
+        if !ready { offlineFallback(app, meta) }
         chat.onChange = { [weak self] in
             guard let self, let items = try? await client.activity(taskID: self.task.id, limit: 30).items else { return }
             if self.activity != items { self.activity = items }
         }
+        // First what decides where things stand (six requests, as many as HTTP/1.1 has connections); the history, the
+        // labels and the chat follow, below or in place.
+        var chatStarted = false
         do {
             async let p = client.planning(taskID: task.id)
-            async let a = client.activity(taskID: task.id, limit: 30)
             async let f = client.attachments(taskID: task.id)
-            async let l = client.labels(taskID: task.id)
-            async let al = client.labels()
             async let agent = loadSubtasks(app)
             async let links: Void = loadLinks(app)
             async let pipe: Void = loadPipeline(app)
@@ -329,28 +363,42 @@ final class TaskDetailModel {
             // Keep queued (not yet confirmed) edits visible instead of the older server state.
             task = (app.pendingChanges > 0 ? app.tasks.first { $0.id == task.id } : nil) ?? planned.task
             planning = app.outboxSnapshot.planning[task.id] ?? planned.planning
-            activity = try await a.items; attachments = try await f
+            attachments = try await f
             app.warmThumbnails(attachments, named: context?.review?.namedAttachmentIDs ?? [])
+            _ = await (agent, links, pipe)
+            ready = true  // the chat below has its own loading state
+            chatStarted = true
+            async let chatLoad: Void = chat.load(app)
+            async let a = client.activity(taskID: task.id, limit: 30)
+            async let l = client.labels(taskID: task.id)
+            async let al = client.labels()
+            activity = try await a.items
             allLabels = LabelEditing.applying(app.outboxSnapshot, to: try await al.items)
             labels = Self.applyOutbox(try await l.items, task: task.id, known: allLabels, app.outboxSnapshot)
             loaded = true
-            _ = await (agent, links, pipe)
-            ready = true  // the chat below has its own loading state
             await loadStartBindings(app)
+            await chatLoad
         } catch APIError.transport {
             offlineFallback(app, meta)
         } catch { await app.handle(error) }
+        if !chatStarted { await chat.load(app) }
     }
 
     /// What was shown last for this card, right away; the fresh answers below then replace only what changed.
     private func showRemembered(_ app: AppModel) async {
-        guard !loaded, let old = app.rememberedClient else { return }
-        if let planned = try? await old.planning(taskID: task.id) { planning = app.outboxSnapshot.planning[task.id] ?? planned.planning }
-        if let items = try? await old.activity(taskID: task.id, limit: 30).items { activity = items }
-        let files = try? await old.attachments(taskID: task.id)
+        guard !loaded, !ready, let old = app.rememberedClient else { return }
+        // Read side by side: one after the other, each read waits for its turn on the busy main actor.
+        async let p = try? old.planning(taskID: task.id)
+        async let a = try? old.activity(taskID: task.id, limit: 30)
+        async let f = try? old.attachments(taskID: task.id)
+        async let al = try? old.labels()
+        async let l = try? old.labels(taskID: task.id)
+        if let planned = await p { planning = app.outboxSnapshot.planning[task.id] ?? planned.planning }
+        if let items = await a?.items { activity = items }
+        let files = await f
         if let files { attachments = files }
-        if let all = try? await old.labels().items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
-        if let own = try? await old.labels(taskID: task.id).items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
+        if let all = await al?.items { allLabels = LabelEditing.applying(app.outboxSnapshot, to: all) }
+        if let own = await l?.items { labels = Self.applyOutbox(own, task: task.id, known: allLabels, app.outboxSnapshot) }
         let known = await loadSubtasks(app, client: old)
         await loadLinks(app, client: old)
         await loadPipeline(app, client: old)
@@ -628,7 +676,7 @@ struct TaskDetailView: View {
                         }
                     }
                     // Classic projects keep the short to-do detail; criteria still show once a card has some.
-                    if model.loaded, management || !model.criteria.isEmpty {
+                    if model.loaded || model.ready, management || !model.criteria.isEmpty {
                         CriteriaCard(criteria: model.criteria, busy: model.criteriaBusy,
                                      onAdd: { text in Task { await model.addCriterion(text, app) } },
                                      onToggle: { c in Task { await model.updateCriterion(c, completed: !c.completed, app) } },
@@ -705,7 +753,9 @@ struct TaskDetailView: View {
         .onChange(of: newSubtask) { _, new in keepDraft(\.subtask, new) }
         .onChange(of: newLabel) { _, new in keepDraft(\.label, new) }
         .onChange(of: model.chat.draft) { _, new in keepDraft(\.message, new) }
+        .onAppear { model.restore(app) }
         .onDisappear {
+            model.keep(app)
             saveText()
             // Closed (or another task opened) rather than rebuilt for a text size change: the open task is gone from the path.
             if app.path.last?.id != model.task.id {
