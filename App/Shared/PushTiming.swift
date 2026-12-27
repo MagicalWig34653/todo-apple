@@ -22,6 +22,12 @@ enum PushTiming {
         try? (old + line).write(toFile: file, atomically: true, encoding: .utf8)
     }
 
+    /// The notification's own text on the card, before the server's question is there; written beside the timing file.
+    static func noticeShown() {
+        guard let tappedAt, let file = ProcessInfo.processInfo.environment["TODO_DEBUG_TIMING_FILE"] else { return }
+        try? String(format: "%.2f\n", -tappedAt.timeIntervalSinceNow).write(toFile: file + ".notice", atomically: true, encoding: .utf8)
+    }
+
     private static var processStart: Date? {
         var info = kinfo_proc()
         var size = MemoryLayout<kinfo_proc>.stride

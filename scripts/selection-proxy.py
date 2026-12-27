@@ -133,6 +133,9 @@ class Proxy(BaseHTTPRequestHandler):
             while rules.get(name) is rule:
                 time.sleep(0.2)
             rule = rules.get(name, {})   # the new rule decides how the held request ends (e.g. loading, then failed)
+        if rules.get("all", {}).get("drop"):   # no server at all: every request breaks off
+            self.close_connection = True
+            return self.connection.close()
         if rule.get("drop"):   # the request breaks off without any answer (connection closed)
             if name: log.append({"rule": name, "status": 0, "forwarded": False}); print(log[-1], flush=True)
             self.close_connection = True

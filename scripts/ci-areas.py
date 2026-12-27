@@ -87,6 +87,7 @@ NOT_ON_CI = {
     "CalendarLiveTour": "iPad only",
     "CalendarScenarioTour": "iPad only",
     "PushSpeedUITests": "manual measurement behind a delay proxy; the limits are checked by CardOpenSpeedTests",
+    "HangUITests": "reports hangs for a person to read, asserts no number (a shared simulator stalls on its own)",
     "PushSettingsTour": "writes pictures; the daily brief switch is checked by PushBriefPersistenceUITests",
     "ReviewVariantsTour": "writes pictures; choosing a variant is checked by ReviewVariantsServerE2E",
     "ScreenshotTour": "writes pictures, asserts nothing",

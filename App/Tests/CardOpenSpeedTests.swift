@@ -119,4 +119,30 @@ final class CardOpenSpeedTests: XCTestCase {
         await app.prefetch(task.id)
         XCTAssertEqual(SlowProtocol.requested.filter { $0 == contextPath }, [])
     }
+
+    /// Card open or app in the background, question already on the device: readable at once, however slow the server is.
+    func testAQuestionKnownOnTheDeviceIsReadableAtOnce() async throws {
+        let first = TaskDetailModel(task: task)
+        await first.openContext(app)  // fills the cache of the account
+        SlowProtocol.delay = 2
+        let model = TaskDetailModel(task: task)
+        let start = Date()
+        let loading = Task { await model.load(app) }
+        defer { loading.cancel() }
+        let waited = try await seconds(since: start) { model.context != nil }
+        XCTAssertLessThan(waited, 0.3)
+    }
+
+    /// A question of a project this device does not know yet: the card opens with the tap, no full sync in between.
+    func testAQuestionOfAnUnknownProjectOpensAtOnce() async throws {
+        SlowProtocol.delay = 2
+        let start = Date()
+        PushCoordinator.shared.model = app
+        defer { PushCoordinator.shared.model = nil; PushCoordinator.shared.pendingLink = nil }
+        PushCoordinator.shared.pendingNotice = PushNotice(title: "Rückfrage: Card", text: "Which one?")
+        PushCoordinator.shared.open(.card(taskID: task.id, projectID: task.projectID, focus: .question(nil)))
+        XCTAssertEqual(app.path.map(\.id), [task.id])
+        XCTAssertEqual(app.cardFocus?.notice?.text, "Which one?", "what the notification said stands before the server answers")
+        XCTAssertLessThan(Date().timeIntervalSince(start), 0.3)
+    }
 }

@@ -4,7 +4,9 @@ import XCTest
 /// background and quit, over `scripts/selection-proxy.py` with 0.3 s and 2 s of added delay per request. The app itself
 /// takes the time (`PushTiming`). Run with
 /// `TEST_RUNNER_TODO_UITEST_SPEED=1 TEST_RUNNER_TODO_TOUR_OUT=<dir> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/PushSpeedUITests`;
-/// `TEST_RUNNER_TODO_SPEED_LIMITS=0` only measures (the build before the change).
+/// `TEST_RUNNER_TODO_SPEED_LIMITS=0` only measures (the build before the change), `TEST_RUNNER_TODO_SPEED_KIND=review` taps a
+/// review instead of a question, `TEST_RUNNER_TODO_SPEED_RUNS` repeats each case. Each line also names when the
+/// notification's own text stood on the card.
 final class PushSpeedUITests: XCTestCase {
     private enum Scenario: String, CaseIterable {
         /// The banner came while the app was open (its card can be fetched ahead), tapped a few seconds later.
@@ -15,21 +17,27 @@ final class PushSpeedUITests: XCTestCase {
         /// The app was quit after the banner had arrived earlier.
         case quitKnown = "App beendet, Frage schon auf dem Gerät"
         case quitUnknown = "App beendet, Frage noch unbekannt"
+        /// The card's project is new: the device has never synced it.
+        case openUnknownProject = "App offen, Projekt noch unbekannt"
+        /// Quit, the question on the device, and no server: what is readable comes from the device alone.
+        case quitKnownOffline = "App beendet, ohne Netz, Frage auf dem Gerät"
 
         /// Upper limit in seconds with `delay` seconds added per request. The measured values include the sheet's own
         /// animation and, for a quit app, the process start on a busy simulator; the limits leave room for both and are
         /// still under what the build before took with 2 s (3.0 s after a banner, 4.4 s in the background, 5.0 s quit).
         func limit(_ delay: Double) -> Double {
             switch self {
-            case .openAfterBanner: 1.5
-            case .openUnknown, .background: delay + 1.5
-            case .quitKnown: 3.5
+            case .openAfterBanner: 1.0
+            case .openUnknown, .background, .openUnknownProject: delay + 1.0
+            case .quitKnown, .quitKnownOffline: 3.0
             case .quitUnknown: delay + 3.5
             }
         }
     }
 
     private var server = "", token = "", proxy = ""
+    private var notice: Double?
+    private var kind: String { ProcessInfo.processInfo.environment["TODO_SPEED_KIND"] ?? "question" }
 
     override func setUpWithError() throws {
         continueAfterFailure = true
@@ -50,10 +58,13 @@ final class PushSpeedUITests: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         var lines: [String] = []
         for delay in env["TODO_SPEED_DELAY"].flatMap(Double.init).map({ [$0] }) ?? [0.3, 2.0] {
-            for scenario in Scenario.allCases {
+            for scenario in Scenario.allCases where env["TODO_SPEED_CASES"]?.contains("\(scenario)") ?? true {
+              for _ in 0..<(env["TODO_SPEED_RUNS"].flatMap(Int.init) ?? 1) {
+                notice = nil
                 let seconds = try measure(scenario, delay: delay)
                 let shown = seconds.map { String(format: "%.2f s", $0) } ?? "nicht sichtbar"
-                lines.append(String(format: "Verzögerung %.1f s | %@ | %@", delay, scenario.rawValue, shown))
+                let early = notice.map { String(format: "%.2f s", $0) } ?? "-"
+                lines.append(String(format: "Verzögerung %.1f s | %@ | %@ | Mitteilungstext %@", delay, scenario.rawValue, shown, early))
                 print(lines.last!)
                 if let out = env["TODO_TOUR_OUT"], !out.isEmpty {
                     try lines.filter { $0.contains(String(format: "%.1f s |", delay)) }.joined(separator: "\n").write(toFile: out + "/timings-push-\(delay).txt", atomically: true, encoding: .utf8)
@@ -62,6 +73,7 @@ final class PushSpeedUITests: XCTestCase {
                     let value = try XCTUnwrap(seconds, "\(scenario.rawValue): question on screen")
                     XCTAssertLessThan(value, scenario.limit(delay), "\(scenario.rawValue) at \(delay) s delay")
                 }
+              }
             }
         }
     }
@@ -93,10 +105,18 @@ final class PushSpeedUITests: XCTestCase {
     private func measure(_ scenario: Scenario, delay: Double) throws -> Double? {
         try control([:])
         let timing = NSTemporaryDirectory() + "timing-\(UUID().uuidString).txt"
-        let payload = try questionPayload()
+        let payload = scenario == .openUnknownProject ? "" : try questionPayload()
         let slow: [String: Any] = ["all": ["delay": delay]]
         let name = "tap-\(scenario)-\(delay)s"
         switch scenario {
+        case .openUnknownProject:
+            // The payload is read by the app at launch, so the project exists before it; the app is told to keep the old cache.
+            let first = launch(try questionPayload(), timing: timing, extra: [:])
+            Thread.sleep(forTimeInterval: 9)
+            first.terminate()
+            let app = launch(try questionPayload(newProject: true), timing: timing,
+                             extra: ["TODO_DEBUG_DELIVER_DELAY": "0", "TODO_DEBUG_KEEP_CACHE": "1"])
+            return read(timing, app: app, name: name)
         case .openAfterBanner, .openUnknown:
             var extra = ["TODO_DEBUG_DELIVER_DELAY": "14"]
             if scenario == .openAfterBanner { extra["TODO_DEBUG_DELIVER_TAP_AFTER"] = "8" }
@@ -113,15 +133,15 @@ final class PushSpeedUITests: XCTestCase {
             Thread.sleep(forTimeInterval: max(0, 19 - Date().timeIntervalSince(launched)))
             app.activate()
             return read(timing, app: app, name: name)
-        case .quitKnown, .quitUnknown:
-            if scenario == .quitKnown {
+        case .quitKnown, .quitUnknown, .quitKnownOffline:
+            if scenario != .quitUnknown {
                 let first = launch(payload, timing: timing, extra: ["TODO_DEBUG_DELIVER_DELAY": "4", "TODO_DEBUG_DELIVER_ONLY": "willPresent"])
                 Thread.sleep(forTimeInterval: 12)
                 first.terminate()
             }
-            try control(slow)
+            try control(scenario == .quitKnownOffline ? ["all": ["drop": true]] : slow)
             var extra = ["TODO_DEBUG_DELIVER_DELAY": "0"]
-            if scenario == .quitKnown { extra["TODO_DEBUG_KEEP_CACHE"] = "1" }
+            if scenario != .quitUnknown { extra["TODO_DEBUG_KEEP_CACHE"] = "1" }
             return read(timing, app: launch(payload, timing: timing, extra: extra), name: name)
         }
     }
@@ -150,27 +170,37 @@ final class PushSpeedUITests: XCTestCase {
                     Thread.sleep(forTimeInterval: 1)
                     try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: out + "/\(name).png"))
                 }
+                notice = (try? String(contentsOfFile: file + ".notice", encoding: .utf8)).flatMap { Double($0.trimmingCharacters(in: .newlines)) }
                 return value
             }
             Thread.sleep(forTimeInterval: 0.2)
         }
+        notice = (try? String(contentsOfFile: file + ".notice", encoding: .utf8)).flatMap { Double($0.trimmingCharacters(in: .newlines)) }
         add(XCTAttachment(screenshot: app.screenshot()))
         return nil
     }
 
     /// A card of its own with an open question, asked just now: nothing on the device knows it.
-    private func questionPayload() throws -> String {
-        let projects = try XCTUnwrap(request("GET", "/v1/projects") as? [[String: Any]])
-        let project = try XCTUnwrap(projects.first { ($0["name"] as? String) == "Umzug" } ?? projects.first)
+    private func questionPayload(newProject: Bool = false) throws -> String {
+        let project: [String: Any]
+        if newProject {
+            project = try XCTUnwrap(request("POST", "/v1/projects", ["name": "Neu \(UUID().uuidString.prefix(4))"]) as? [String: Any])
+        } else {
+            let projects = try XCTUnwrap(request("GET", "/v1/projects") as? [[String: Any]])
+            project = try XCTUnwrap(projects.first { ($0["name"] as? String) == "Umzug" } ?? projects.first)
+        }
         let projectID = try XCTUnwrap(project["id"] as? String)
         let task = try XCTUnwrap(request("POST", "/v1/tasks", ["projectID": projectID, "title": "Transporter mieten"]) as? [String: Any])
         let taskID = try XCTUnwrap(task["id"] as? String)
-        let question = try XCTUnwrap(request("POST", "/v1/tasks/\(taskID.lowercased())/questions",
-                                             ["prompt": "Welchen Wagen soll ich reservieren?", "options": ["Den kleinen", "Den großen"]]) as? [String: Any])
-        let questionID = try XCTUnwrap(question["id"] as? String)
+        let review = kind == "review"
+        let text = review ? "Angebot für den Transporter liegt bereit. Bitte prüfen." : "Welchen Wagen soll ich reservieren?"
+        let asked = try XCTUnwrap(request("POST", "/v1/tasks/\(taskID.lowercased())/\(review ? "review" : "questions")",
+                                          review ? ["summary": text, "agentName": "Claude"] : ["prompt": text, "options": ["Den kleinen", "Den großen"]]) as? [String: Any])
+        let questionID = try XCTUnwrap(asked["id"] as? String)
+        let title = (review ? "Review: " : "Rückfrage: ") + "Transporter mieten"
         return """
-        {"aps":{"alert":{"title":"Neue Rückfrage","body":"Öffne die App"},"category":"TODO_QUESTION","thread-id":"\(projectID.uppercased())"},\
-        "kind":"question","taskID":"\(taskID.uppercased())","projectID":"\(projectID.uppercased())","subjectID":"\(questionID.uppercased())"}
+        {"aps":{"alert":{"title":"\(title)","body":"\(text)"},"category":"\(review ? "TODO_REVIEW" : "TODO_QUESTION")","thread-id":"\(projectID.uppercased())"},\
+        "kind":"\(kind)","taskID":"\(taskID.uppercased())","projectID":"\(projectID.uppercased())","subjectID":"\(questionID.uppercased())"}
         """
     }
 

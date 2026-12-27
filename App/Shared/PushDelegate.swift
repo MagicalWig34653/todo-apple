@@ -105,7 +105,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     @MainActor private static func handle(_ action: PushResponseAction, payload: PushPayload, content: UNNotificationContent) async {
         switch action {
         case .none: break
-        case .open(let link): PushCoordinator.shared.open(link)
+        case .open(let link):
+            PushCoordinator.shared.pendingNotice = PushNotice(title: content.title, text: content.body)
+            PushCoordinator.shared.open(link)
         case .snooze(let taskID): await snooze(content, taskID: taskID)
         case .markDone(let taskID, let projectID):
             let done = await PushActions.markDone(taskID: taskID, projectID: projectID)

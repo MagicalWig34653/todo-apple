@@ -176,6 +176,10 @@ enum DebugLaunch {
     nonisolated static func deliver(_ userInfo: [String: Any], only: String?) {
         let content = UNMutableNotificationContent()
         content.userInfo = userInfo
+        // The system takes title and text of a remote push from `aps.alert`.
+        let alert = (userInfo["aps"] as? [String: Any])?["alert"] as? [String: Any]
+        content.title = alert?["title"] as? String ?? ""
+        content.body = alert?["body"] as? String ?? ""
         content.categoryIdentifier = (userInfo["aps"] as? [String: Any])?["category"] as? String ?? ""
         // The system fills `threadIdentifier` from `aps.thread-id` for a remote push.
         content.threadIdentifier = (userInfo["aps"] as? [String: Any])?["thread-id"] as? String ?? ""

@@ -573,6 +573,8 @@ struct TaskDetailView: View {
     @State private var pendingDelete: PendingDelete?
     /// The push asked for a question or review that is answered, withdrawn or replaced meanwhile.
     @State private var focusClosed = false
+    /// The read for the asked question or review got no answer (offline).
+    @State private var focusUnreachable = false
     /// Width of the icon column of property rows; reminder chips and the new-label field align to it.
     @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 26
 
@@ -627,9 +629,13 @@ struct TaskDetailView: View {
                 // Cold (opened by the tap) and warm (this card already open): read the card again, then say if it is gone.
                 .task(id: focusRequest) {
                     focusClosed = false
+                    focusUnreachable = false
                     guard focusRequest != nil else { return }
+                    let answered = await model.openContext(app)
+                    guard !Task.isCancelled else { return }
                     // Offline there is no fresh reading: nothing to claim.
-                    if await model.openContext(app), !Task.isCancelled { focusClosed = focusRequest?.focus != .chat && focused == nil }
+                    if answered { focusClosed = focusRequest?.focus != .chat && focused == nil }
+                    else { focusUnreachable = true }
                     if focusRequest?.focus == .chat {
                         await untilReady()
                         try? await Task.sleep(for: .milliseconds(500)) // the sheet is up and the card is laid out
@@ -684,6 +690,10 @@ struct TaskDetailView: View {
                         .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
                         .cardSurface()
                         .accessibilityIdentifier("card.closed")
+                }
+                // Not on the device yet: what the notification itself said, until the server's answer is there.
+                if let notice = focusRequest?.notice, focused == nil, !focusClosed, !model.contextFresh {
+                    PushNoticeCard(notice: notice, unreachable: focusUnreachable)
                 }
                 // Classic projects keep the short detail, except for a review with variants (the default for new projects is
                 // classic; the choice must be reachable from the card and the chosen variant stays visible afterwards).
@@ -1320,3 +1330,29 @@ struct TaskDetailView: View {
 #Preview("Task detail dark") { detailPreview().preferredColorScheme(.dark) }
 #Preview("Task detail accessibility5") { detailPreview().dynamicTypeSize(.accessibility5) }
 #endif
+
+/// The tapped notification, standing where its question or review will appear.
+private struct PushNoticeCard: View {
+    let notice: PushNotice
+    let unreachable: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(notice.title).font(.headline)
+            Text(notice.text).font(.body).textSelection(.enabled)
+            HStack(spacing: Space.s) {
+                if unreachable { Image(systemName: "wifi.slash") } else { ProgressView() }
+                Text(unreachable ? "push.card.offline" : "push.card.loading")
+            }
+            .font(.footnote).foregroundStyle(Color.textSecondary)
+        }
+        .padding(Space.m)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .cardSurface()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("card.notice")
+        #if DEBUG
+        .onAppear { PushTiming.noticeShown() }
+        #endif
+    }
+}

@@ -252,3 +252,10 @@
 - Beim Start erscheint erst nach 2 s ein Ladekreis. Grund: ein normaler Start soll keinen aufblitzen lassen.
 - Vorschaubilder: 6 gleichzeitig, in Listenreihenfolge (oberstes zuerst). Grund: die ersten Plätze gingen an die untersten, nicht sichtbaren Zeilen.
 - Messungen laufen auf den GitHub-Macs (`ci/instant/**`), Release mit den Debug-Helfern (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`). Grund: nur so lässt sich der optimierte Stand mit Testserver und Verzögerung messen.
+
+## Benachrichtigung antippen: Karte steht sofort (27.12.2026, Karte C7C51871, f-99526137)
+
+- Die angetippte Karte geht ohne Einfahr-Animation auf. Grund: Frage oder Review sollen nach höchstens 0,3 s lesbar sein.
+- Am iPhone wechselt die Liste dahinter erst beim Schließen der Karte zum Projekt. Grund: eine lange Liste zu bauen verzögert die Karte, und unter dem Blatt sieht sie niemand.
+- Ist das Projekt noch nicht auf dem Gerät, geht die Karte trotzdem sofort auf; der Abgleich läuft daneben. Grund: die Karte liest sich selbst.
+- Bis die Antwort des Servers da ist, zeigt die Karte Titel und Text der Benachrichtigung. Grund: ohne Netz ist sonst nichts lesbar. Ohne „Inhalt anzeigen“ ist das der allgemeine Text; kein vertraulicher Inhalt kommt zusätzlich auf den Sperrbildschirm.

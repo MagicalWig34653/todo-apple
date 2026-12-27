@@ -172,8 +172,9 @@ final class AppModel {
     /// A tapped role request notification (card 7BB1167B), until "Für dich" has found the request.
     var roleAskFocus: RoleAskFocus?
     /// The question or review a tapped push wants to see on its card; cleared when that card is closed.
-    struct CardFocusRequest: Equatable { let taskID: UUID; let focus: CardFocus }
+    struct CardFocusRequest: Equatable { let taskID: UUID; let focus: CardFocus; var notice: PushNotice? = nil }
     var cardFocus: CardFocusRequest?
+    @ObservationIgnored var selectionAfterCard: SidebarItem?
     /// A tapped deploy notification: the project page of `projectID` opens its deploy sheet on that plan.
     struct DeployPlanRequest: Equatable { let planID: UUID; let projectID: UUID }
     var deployPlanRequest: DeployPlanRequest?
@@ -556,7 +557,7 @@ final class AppModel {
         user = nil; projects = []; tasks = []; columns = []; displayPrefs = [:]; pendingPrefs = [:]; today = []; upcoming = []; upNext = []; upNextFailed = false; teams = []; teamInvitations = []; commandSummary = nil; chatUnread = nil; deniedCards = []; checkedCards = []; attentionStale = false; runningCards = []; selection = nil
         reviewUndo = nil; reviewUndoClosed = []; callLog.reset()
         assistant = AssistantModel(); projectChatRequest = nil; chatConversationRequest = nil
-        path = []; detailDrafts = [:]; confirmationFocus = nil; roleAskFocus = nil; cardFocus = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
+        path = []; detailDrafts = [:]; confirmationFocus = nil; roleAskFocus = nil; cardFocus = nil; selectionAfterCard = nil; deployPlanRequest = nil; directory = AssigneeDirectory(); overviewFilters = [:]; noticeKey = nil; agendaLoaded = false
         systemStatus.reset()
         if !preservingLocalData { colorScheme = .system }
         phase = .signedOut
@@ -607,13 +608,18 @@ final class AppModel {
         // A cache that already holds feed planning (contract 1.4.0) serves chips and due dates offline right away.
         metaFromFeed = !cached.planning.isEmpty
         publish(cached)
-        await showRemembered()
+        // The card of a tapped notification does not wait for the screen behind it.
+        var behindCard: Task<Void, Never>?
+        if case .card? = PushCoordinator.shared.pendingLink { behindCard = Task { await showRemembered() } }
+        else { await showRemembered() }
         guard generation == sessionGeneration, self.engine === engine else { return }
         // Only now: the first screen opens with the last state (tasks, due dates, "Für dich"), so nothing moves afterwards.
         phase = .signedIn
         logStart("first screen")
         // A cached project is enough to open a tapped notification right away, also without network.
         openPendingPushLink()
+        await behindCard?.value  // before the sync, so a remembered answer never replaces a fresh one
+        guard generation == sessionGeneration, self.engine === engine else { return }
         await syncNow()
         guard generation == sessionGeneration, self.engine === engine else { return }
         selectDefaultIfNeeded()
