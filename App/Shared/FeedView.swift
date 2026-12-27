@@ -610,6 +610,7 @@ private struct PostCard: View {
         case (.agentRun, "failed"): "feed.post.runFailed"
         case (.agentRun, "stopped"): "feed.post.runStopped"
         case (.agentRun, _): "feed.post.runFinished"
+        case (.plan, _): LocalizedStringKey(post.planTitleKey)
         default: "feed.post.other"
         }
     }
@@ -622,6 +623,7 @@ private struct PostCard: View {
         case .question: "bubble.left.and.bubble.right.fill"
         case .comment: "text.bubble.fill"
         case .agentRun: "terminal.fill"
+        case .plan: "list.bullet.clipboard.fill"
         case nil: "circle.fill"
         }
     }

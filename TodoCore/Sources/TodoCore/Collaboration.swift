@@ -94,6 +94,7 @@ public struct TaskAttachment: Codable, Sendable, Equatable, Identifiable {
     public let status: String
     /// Set when a newer file replaced this one; nil = valid.
     public let supersededAt: Date?
+    public var createdAt: Date?
 
     public var isImage: Bool { mediaType.hasPrefix("image/") }
     public var isPDF: Bool { mediaType == "application/pdf" }

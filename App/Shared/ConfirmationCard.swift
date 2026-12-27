@@ -126,7 +126,7 @@ struct ConfirmationCard: View {
         .disabled(busy)
     }
 
-    /// The web app's second step: a well with a red ring, the name or the tick, the red key and "Abbrechen".
+    /// The web app's second step: a well with the name or the tick, the key with red text and "Abbrechen".
     private var pwaSecondStep: some View {
         let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         return VStack(alignment: .leading, spacing: 8) {
@@ -156,7 +156,6 @@ struct ConfirmationCard: View {
         }
         .padding(12)
         .pwaWell(shape)
-        .overlay(shape.strokeBorder(PWA.bad.opacity(0.4)))
     }
     #endif
 

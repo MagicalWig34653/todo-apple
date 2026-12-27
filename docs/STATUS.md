@@ -3,11 +3,45 @@
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
 ## 27.12.2026 – Kein Knopf wartet auf Speichern oder Neuladen (`4C2C3685`, f-0ac6e07f)
+## 27.12.2026 – Build 109 archiviert, wartet auf Upload-Tor und Mac-Lauf (`59C7CAC4`, f-b05db2ca, PR #201)
+
+- `origin/main` (gebündelte CI) eingearbeitet (`48779be`). `app.yml` bleibt gelöscht, `instant.yml` entfällt, `BarReadabilityUITests` läuft in der Gruppe `main`.
+- Geprüft auf `df04560` im Simulator gegen lokales Backend (`todo` `7e1a0c3`): `PhoneForYouUITests` 5/5, `BarReadabilityUITests` 2/2; `ci-areas-test.py`, `test_level_test.py` grün.
+- Nachforderung Brain: `testLoadingFailedAndEmptyStates` belegt jetzt auch, dass die leere Seite nach Ziehen zum Aktualisieren verschwindet (grün, nur Teständerung, Archiv unverändert).
+- iOS 0.1.1 (109) signiert archiviert aus `df04560`, **nicht hochgeladen**. Nachweis `orchestrator/runtime/nachweise/todolino-apple-109.json`, Upload danach `f-b05db2ca/upload-befehl.sh`.
+- Mac-Lauf: Bündel `bundle/2026-12-27-5`, Lauf 52091189692; um 11:55 noch 11 Jobs in der Warteschlange. Erst bei grün PR #201 mergen (`gh pr merge 201 --merge`), dann sind #185 und #190 enthalten.
+- Risiko: auf `main` sind iPhone-Gruppen rot (Issue #212: u. a. `cards`, `chat`, `for-you`, `phone`); dieselben Gruppen laufen im Bündel.
+- Bekannte Abweichung (Entscheidung Brain): die Kopfzeile am iPhone bleibt in diesem Build; Angleichen an die Web-App ist Folgepunkt.
+
+## 26.12.2026 – „Für dich“ auf `main`, TestFlight-Stand (`59C7CAC4`, f-ffda7c3b, PR #201)
+
+- PR #188 ist gemergt (`ad926fb`). Branch `brain/tf-59c7cac4-1226` bringt #185 (`C5E985D4`) und #190 (`17A4E197`) dazu; beide stießen mit #188 zusammen (`FeedView.swift`, `MainView.swift`).
+- Nicht dabei: #163 (Teilen-Menü: App-Gruppe fehlt im Apple-Konto, Abnahme offen), #186 (Profilbild: Simulator-Job rot, Abnahme offen).
+- Behoben aus dem Bildvergleich: Zugriffsanfrage zeigte den Schlüssel `pwa.role.manage`; Beiträge über Pläne hießen nur „Aktivität“.
+- Tempo „Für dich“ (lokal, gleicher Mac, abwechselnd ohne/mit Änderung, je 2 Läufe, Median aus 5): zurück zum Reiter 2,1–2,2 s gegen 2,1–2,2 s; Kaltstart 3,2–3,7 s gegen 3,0–3,3 s (0,3 s Verzögerung), 8,0–8,2 s gegen 4,2 s (2 s).
+- Nach der Abnahme f-ffda7c3b (26.12. nachmittags): eigene Abnahme zeigt „Zum Ansehen“, Dateiname, Größe, Zeit, „Ansehen“/„Herunterladen“; „Aufgabe in Projekt“, „Jemand anderem geben“ und „MCP“ in den Farben der Web-App; zweiter Löschschritt ohne gefüllten roten Knopf. Seitenanfang bleibt (Entscheidung offen).
+- Vorlage für die Bilder: Web-App `todo` `2ac9e797c`. Die CI (`ios-ui.yml`) baut den Server weiter aus `a1181bbd`.
+- TestFlight: Nummer 106 (105 wurde nie hochgeladen und bleibt ungenutzt).
+
+## 25.12.2026 – Ohne Laden und Springen, Neustart-Rest (`C5E985D4`, f-2db08930, PR #185)
 
 - Zweig `brain/instant-buttons-4c2c3685`, samt Ladezeiten aus PR #185 (`C5E985D4`, Merge `c40fd0a`).
 - Sofort beim Antippen: Unteraufgabe abhaken/anlegen, Abnahmekriterium abhaken/ändern/anlegen, Status, Zuständige, Übergabe von Frage/Abnahme, Kommentar senden, Fälligkeit/Priorität aus der Liste. Lehnt der Server ab, springt nur dieser Eintrag zurück, die Meldung nennt ihn und den Grund, getippter Text steht wieder im Feld. Die Karte bleibt dabei offen (die Meldung liegt auf der Karte); „nicht erlaubt“ heißt jetzt „Dafür fehlt dir die Berechtigung.“ statt von einem Token zu reden.
 - Belege: `App/Tests/InstantActionsMacTests.swift` (12 Fälle, 2 s Verzögerung), `App/UITests/InstantActionsUITests.swift` (iPhone gegen das echte Backend hinter 2-s-Proxy, Gruppe `speed`).
 
+## 24.12.2026 – Ohne Laden und Springen, Rest nach der Rundengrenze (`C5E985D4`, f-2783f5bb, PR #185)
+
+- Vorschaubilder laden die kleine Fassung des Servers (`preview?size=small`); das Original nur in der Großansicht.
+- Schon besuchte Karte: ihr letzter Stand wird im Speicher gehalten und steht beim Wiederöffnen im ersten Bild. Vorher blieb die Stelle leer, bis der gemerkte Stand gelesen war (GitHub-Video 4–6 s). Ist der Stand noch nicht da (nach Neustart, nie geöffnet), steht dort ein Platzhalter statt einer leeren Stelle.
+- Start: vor dem ersten Bild werden der lokale Speicher und der gemerkte Stand nebeneinander gelesen; damit stehen auch die Fälligkeiten der Leiste „Heute“ sofort.
+- Nie geöffnete Karte: Ursache der langen Wartezeit war die Grenze von 6 Verbindungen je Server. Vorladen und Dauerabfrage belegten sie, die Anfragen der angetippten Karte gingen 3–4 s später los. Jetzt 16 Verbindungen; im Simulator bei 2 s Verzögerung 3,6 s statt 7,2 s vom Tipp bis zum Inhalt (je ein Lauf, Mac unter Last). Titel und Felder stehen sofort, darunter Platzhalterzeilen.
+- Gemessen auf 342628a im Simulator (Anhang-Karte mit 200 Dateien, Tipp bis Inhalt): 2 s Verzögerung erstes Öffnen 3,2 s, zweites 0,6 s; 0,3 s: 1,0 / 0,6 s. Alle sichtbaren Bilder mit Scrollen: 2 s 12,7 / 9,6 s. Neustart bis Inhalt 7,2 s (Testuhr ab App-Start, Debug-Build).
+- Während des ersten Ladens steht im Reiter Projekte und bei „Heute“ keine Aussage mehr („Kein Projekt ausgewählt“, „Nichts fällig“), sondern Platzhalter bzw. nichts.
+- Neustart: die App zeigt „Für dich“ aus dem lokalen Stand, ohne auf den Server zu warten; im Video davor einige Sekunden Ladekreis (Lesen auf dem Gerät, Debug-Build unter Last). Kein „Für mich“.
+- Erstes Anmelden mit großem Bestand: die App holt die Änderungen in Seiten zu 200 nacheinander (hier 13 Runden); bei 2 s Verzögerung steht so lange ein Platzhalter. Nicht geändert.
+- GitHub-Lauf 51665921924 (Stand 7d52c74): „reopen“ grün; „measure“ rot nur bei den Zeitgrenzen für erneute Seitenbesuche (auch bei 0,3 s, langsamer Rechner).
+- Offen: die Farbe der Zähler-Abzeichen wechselt kurz nach dem Start von Rot auf Gelb (etwa 0,2 s). Ohne eingerichtete Telefonie erscheint die Hinweiszeile der Leiste „Heute“ etwa 0,5 s nach dem Start.
+- Kein TestFlight-Build: das Archiv bekam keinen Bauplatz, und der Stand ist wegen der offenen Punkte nicht fertig getestet.
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.

@@ -36,7 +36,7 @@ GROUPS = [
         seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
-    {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
+    {"group": "main", "runs": [seeded("TodoUITests BarReadabilityUITests", DEMO)]},
     {"group": "cards", "runs": [seeded(
         "AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
         "LabelManagementUITests QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},

@@ -1,6 +1,6 @@
 # „Für dich“ am iPhone wie die Web-App (59C7CAC4, Teil 1)
 
-Vorlage: `todo` origin/main `a1181bbd`. Ganze Seite, Web-App (Handy-Ansicht, 402 pt) oben, iPhone-App (iPhone 18 Pro, 402 pt) unten, aus **demselben Datenstand** (erfundene Testdaten, ein Lauf).
+Vorlage: Web-App `todo` origin/main `2ac9e797c` (Stand 26.12.). Die Bilder in diesem Ordner sind noch der Stand `a1181bbd` vom 24.12.; die aktuellen Vergleichsbilder hängen an Karte `59C7CAC4`. Die GitHub-Prüfung (`ios-ui.yml`) baut den Server weiter aus `a1181bbd`.
 
 - Ganzes Team: [hell](pwa-vs-app-ganz-team-hell.png) · [dunkel](pwa-vs-app-ganz-team-dunkel.png)
 - Nur an mich: [hell](pwa-vs-app-ganz-mich-hell.png) · [dunkel](pwa-vs-app-ganz-mich-dunkel.png)
@@ -13,18 +13,17 @@ Das Build-Bild unter „Neuigkeiten“ ist in den Testdaten ein winziger Farbpun
 ## Abweichungen (von Lino noch nicht freigegeben, außer der ersten)
 
 1. Untere Leiste samt Sprechtaste ist Apples (von Lino so gewollt). Sie klappt beim Scrollen ein; der Bereich darunter ist deckend.
-2. Kein Reiter „Übersicht“ (Teil 2).
-3. Datum „31. Dez. 2026, 18:39“ statt „31.12.2026, 18:39“.
-4. Symbole aus SF Symbols statt aus der Web-App (Assistent-Stern, Plus, Senden, etwas anderer Strich).
-5. Oben die iOS-Statuszeile; der Kopf beginnt darunter.
-6. „Weitere Ansichten“: Jetzt, Überblick, Aktivität, Brain. Die Web-App zeigt Jetzt, Aktivität, Pipeline, Kosteneffizienz.
-7. Eigene Karte abhaken: zusätzlich lange drücken, ohne sichtbaren Hinweis (die Web-App hat auf der Karte nichts zum Abhaken).
-8. Die Sprechtaste-Leiste zeigt ihren App-Text („Noch nicht eingerichtet …“) statt der Tagesstriche.
-9. Dateien einer eigenen Abnahme stehen als Bild auf der Karte; Antippen öffnet die Karte (Web-App: Betrachter, ab drei Dateien Kacheln).
-10. „Neue Nachrichten an dich“: Lange Kartentitel („Chat sichtbar machen“) brechen in der App um, weil der Öffnen-Knopf seine volle Breite behält.
-11. Bei größter Schrift ist der Hinweistext im Antwortfeld gekürzt („Oder eigen…“).
-
-Noch nicht als Bild belegt: eigene Rückfrage, Abnahme, Karte, Plan und Zugriffsanfrage unter „Nur an mich“ sowie der zweite Löschschritt. Testdaten (`TODO_LIVE_SEED_MINE`) und Test (`testOwnEntriesAndTheSecondDeleteStep`) stehen, die Bilder entstehen in der GitHub-Prüfung.
+2. Kein Reiter „Übersicht“ und keine „Zeitleiste“ (Teil 2).
+3. **Seitenanfang:** Die App zeigt oben Logo, Punktfeld und die Tasten Assistent, neue Aufgabe, Konto. Die Web-App hat oben seit 23.12. nichts mehr; die drei Tasten stehen dort unten neben „Heute“. Entschieden (Brain, 27.12.): bleibt in Build 109, Angleichen ist Folgepunkt.
+4. Datum „31. Dez. 2026, 18:39“ statt „31.12.2026, 18:39“.
+5. Symbole aus SF Symbols statt aus der Web-App.
+6. Oben die iOS-Statuszeile.
+7. „Weitere Ansichten“: Jetzt, Überblick, Aktivität, Brain. Die Web-App zeigt Jetzt, Aktivität, Pipeline, Kosteneffizienz.
+8. Eigene Karte abhaken: zusätzlich lange drücken, ohne sichtbaren Hinweis.
+9. Die Sprechtaste-Leiste zeigt ihren App-Text („Noch nicht eingerichtet …“) statt der Tagesstriche.
+10. Dateien einer eigenen Abnahme: immer groß untereinander (Web-App: ab drei Dateien Kacheln); „Ansehen“ öffnet den Betrachter der App, „Herunterladen“ die Dateiablage.
+11. „Neue Nachrichten an dich“: Lange Kartentitel brechen in der App um.
+12. Bei größter Schrift sind der Hinweis in der Sprechtaste-Leiste und im Antwortfeld gekürzt; sehr lange Wörter brechen ohne Trennstrich.
 
 ## Inventar iPhone „Für dich“: vorher → nachher
 
