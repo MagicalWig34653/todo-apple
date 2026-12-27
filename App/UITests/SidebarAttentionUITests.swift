@@ -140,14 +140,14 @@ final class SidebarAttentionUITests: XCTestCase {
             assertNoRedEdge(row("Für dich"))
             shot(name, caption, [row("Für dich")])
         } else {
-            let tab = app.tabBars.buttons["Für dich"]
+            let tab = tabButton("Für dich")
             // Card A3A7ACFA: the spoken words of the PWA, not the "⚠︎" of the drawn number.
             let warns = { (tab.value as? String ?? "").contains("blockierend") }
             let end = Date().addingTimeInterval(20)
             while (warns() != blocking || !(tab.value as? String ?? "").contains("warten auf dich")) && Date() < end { Thread.sleep(forTimeInterval: 0.5) }
             XCTAssertTrue((tab.value as? String ?? "").contains("warten auf dich"), "tab Für dich: '\(String(describing: tab.value))'")
             XCTAssertEqual(warns(), blocking, "tab Für dich: label '\(tab.label)', value '\(String(describing: tab.value))'")
-            shot(name, caption, [tab, app.tabBars.buttons["Aufgaben"]], oneFrame: true)
+            shot(name, caption, [tab, tabButton("Aufgaben")], oneFrame: true)
         }
     }
 
@@ -173,7 +173,7 @@ final class SidebarAttentionUITests: XCTestCase {
         if pad {
             showFeedEntry()
             row("Für dich").tap()
-        } else { app.tabBars.buttons["Für dich"].tap() }
+        } else { tabButton("Für dich").tap() }
         let button = app.buttons[option].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 20), "option \(option)")
         // Hittable is not enough: below the floating call bar and tab bar a tap does not reach the button.
@@ -183,11 +183,14 @@ final class SidebarAttentionUITests: XCTestCase {
     }
 
     private func showProjects() {
-        guard !pad else { return showSidebar() }
-        let projects = app.tabBars.buttons["Projekte"]
-        // Scrolling down minimizes the tab bar to the selected tab; scrolling back up brings the others back.
-        for _ in 0..<8 where !projects.exists { app.swipeDown() }
-        projects.tap()
+        if pad { showSidebar() } else { tabButton("Projekte").tap() }
+    }
+
+    /// Scrolling down minimizes the tab bar to the selected tab; scrolling back up brings the others back.
+    private func tabButton(_ name: String) -> XCUIElement {
+        let button = app.tabBars.buttons[name]
+        for _ in 0..<8 where !button.exists { app.swipeDown() }
+        return button
     }
 
     private func rules(_ rules: [String: Any]) throws {
