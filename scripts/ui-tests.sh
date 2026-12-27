@@ -153,7 +153,8 @@ TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TE
   TEST_RUNNER_TODO_UITEST_DELAY_PROXY="http://127.0.0.1:$proxy_port" \
   TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
   xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never -testLanguage de -testRegion DE \
-  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
+  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 1200 CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e
 # Optional follow-up against the same backend, account and day (e.g. the PWA pictures of scripts/pwa-shots.mjs).
@@ -168,7 +169,9 @@ fi
 # A red CI call keeps the screenshots, recordings and view trees of its failures next to the pictures.
 if (( code != 0 )) && [[ -n "${CI:-}" && -n "${TODO_TOUR_OUT:-}" && -d "$scratch/result.xcresult" ]]; then
   xcrun xcresulttool export attachments --only-failures --path "$scratch/result.xcresult" --output-path "$TODO_TOUR_OUT/failures-$$" || true
-  for log in backend standin; do [[ -f "$scratch/$log.log" ]] && cp "$scratch/$log.log" "$TODO_TOUR_OUT/failures-$$/$log.log" || true; done
+  for log in backend standin runner-home/runner; do
+    [[ -f "$scratch/$log.log" ]] && cp "$scratch/$log.log" "$TODO_TOUR_OUT/failures-$$/${log##*/}.log" || true
+  done
 fi
 echo "ui-tests: exit $code"
 exit $code
