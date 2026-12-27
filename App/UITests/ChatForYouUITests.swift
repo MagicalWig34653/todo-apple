@@ -85,11 +85,7 @@ final class ChatForYouUITests: XCTestCase {
         XCTAssertTrue(title.waitForExistence(timeout: 20), "the section is on Für dich")
         // The iPhone page counts the conversations like the web app does (two are seeded).
         XCTAssertEqual(title.label, UIDevice.current.userInterfaceIdiom == .phone ? "Neue Nachrichten an dich (2)" : "Neue Nachrichten an dich")
-        let card = app.buttons[cardLabel], project = app.buttons[projectLabel]
-        reveal(project)
-        XCTAssertTrue(project.exists, "the mention in the project chat is listed")
-        reveal(card)
-        XCTAssertTrue(card.exists, "the answer at the card is listed")
+        // Before scrolling: a scrolled tab bar is minimized (iOS 26) and its tabs then report that instead of their count.
         // Card 135EF4F8: the tabs (iPad: the sidebar row) count like the PWA: two conversations concern Alice, three messages are new.
         if pad {
             XCTAssertEqual(app.descendants(matching: .any)["sidebar.forYou"].value as? String, "2 warten auf dich")
@@ -102,6 +98,11 @@ final class ChatForYouUITests: XCTestCase {
             shot("0-reiter-ansage", "Das sagt VoiceOver jetzt an den grün umrandeten Reitern. \(said("Für dich")). \(said("Projekte")). Vorher: „2 Objekte“ und „3 Objekte“. Zu sehen ist dasselbe wie vorher.",
                  frames: [app.tabBars.buttons["Für dich"].frame, app.tabBars.buttons["Projekte"].frame])
         }
+        let card = app.buttons[cardLabel], project = app.buttons[projectLabel]
+        reveal(project)
+        XCTAssertTrue(project.exists, "the mention in the project chat is listed")
+        reveal(card)
+        XCTAssertTrue(card.exists, "the answer at the card is listed")
         bringToTop(title)
         shot("1-fuer-dich", "Für dich: „Neue Nachrichten an dich“ mit zwei Gesprächen (Projekt-Chat, Karte), je „Gespräch öffnen“.")
 

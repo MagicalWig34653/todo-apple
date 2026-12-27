@@ -6,8 +6,9 @@ is not clearly harmless is full (login, rights, secrets, encryption, migrations,
 dependencies, shared code, unknown files). Before a merge the iPhone UI tests are those of the changed areas, every night
 all of them (card 582B1D5A, scripts/ci-areas.py).
 
-Macs are bundled (Lino 26.12.): only a push to bundle/** and a started run (nightly, before a release) take them. Any other
-push gets the Linux check; where Mac tests are still owed it is named `linux-check`, not `test-scope`.
+Macs are shared by all repositories: only a started run takes them (a bundle, started by the shared
+start queue on bundle/**; the night; before a release; by hand). Pushes and pull requests get the Linux check; where Mac tests
+are still owed it is named `linux-check`, not `test-scope`.
 
     test_level.py select    write the level and the jobs of the current GitHub event to GITHUB_OUTPUT
     test_level.py docs      broken relative links and credentials in the changed files
@@ -107,20 +108,25 @@ def manual(wanted):
     return _outputs("small", names=names)
 
 
-def takes_macs(event_name, ref):
-    return event_name == "workflow_dispatch" or (event_name == "push" and ref.startswith("refs/heads/bundle/"))
+def takes_macs(event_name):
+    return event_name == "workflow_dispatch"
+
+
+def bundle_change(event_name, ref):
+    """A push, a pull request and a started bundle run are judged by their changes; other started runs take everything."""
+    return event_name != "workflow_dispatch" or ref.startswith("refs/heads/bundle/")
 
 
 def event_outputs(event_name, ref, paths, wanted=None):
     """Level, jobs and name of the verdict for one GitHub event."""
     if wanted:
         got = manual(wanted)
-    elif event_name == "push" and not paths:
+    elif bundle_change(event_name, ref) and not paths:
         got = _outputs("docs")                                    # a new branch at main: nothing to test
     else:
         got = select(paths)
     got["check"] = "test-scope"
-    if not takes_macs(event_name, ref) and set(expected(got)) - {"docs", "scripts"}:
+    if not takes_macs(event_name) and set(expected(got)) - {"docs", "scripts"}:
         got.update(_outputs(got["level"]), scope=got["scope"], check="linux-check")
     return got
 
@@ -171,9 +177,9 @@ def _git_changes(*revisions):
     return [p for p in out.stdout.decode().split("\0") if p]
 
 
-def changed_paths(event_name):
-    """Changed files of a push against main; [] for a started run, which takes everything."""
-    return _git_changes("origin/main...HEAD") if event_name == "push" else []
+def changed_paths(event_name, ref):
+    """Changed files against main; [] for a started run off the bundle branches, which takes everything."""
+    return _git_changes("origin/main...HEAD") if bundle_change(event_name, ref) else []
 
 
 def has_full_run(runs):
@@ -217,12 +223,12 @@ def main(argv):
         return 2
     name = os.environ["GITHUB_EVENT_NAME"]
     if command == "docs":
-        problems = docs_problems(changed_paths(name))
+        problems = docs_problems(changed_paths(name, os.environ["GITHUB_REF"]))
         print("\n".join(problems) or "links and credentials: ok")
         return 1 if problems else 0
     with open(os.environ["GITHUB_EVENT_PATH"]) as handle:
         wanted = (json.load(handle).get("inputs") or {}).get("areas")
-    got = event_outputs(name, os.environ["GITHUB_REF"], changed_paths(name), wanted)
+    got = event_outputs(name, os.environ["GITHUB_REF"], changed_paths(name, os.environ["GITHUB_REF"]), wanted)
     lines = "".join(f"{key}={value}\n" for key, value in got.items())
     print(lines, end="")
     with open(os.environ["GITHUB_OUTPUT"], "a") as handle:

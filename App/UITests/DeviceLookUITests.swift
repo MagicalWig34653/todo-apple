@@ -69,6 +69,8 @@ final class DeviceLookUITests: XCTestCase {
         try await attach("06-dark-board")
         app.segmentedControls["project.layout"].buttons["Liste"].tap()
         try await attach("07-dark-list")
+        // A scrolled tab bar is minimized (iOS 26) and only shows the selected tab until the list moves back.
+        if !app.tabBars.buttons["Für dich"].exists { app.swipeDown(velocity: .slow) }
         app.tabBars.buttons["Für dich"].tap()
         try await attach("08-dark-for-you")
 

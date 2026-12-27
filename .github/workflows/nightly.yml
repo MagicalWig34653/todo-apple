@@ -1,9 +1,8 @@
 name: Nightly
 
-# Full run once a night, only when main has a commit without a green full run.
+# Full run when main has a commit without one. At night the shared start queue starts these runs, one repository after
+# another; this workflow is the same by hand.
 on:
-  schedule:
-    - cron: '17 22 * * *'
   workflow_dispatch:
 
 permissions:

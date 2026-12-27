@@ -50,7 +50,10 @@ final class AssistantAccountsUITests: XCTestCase {
         XCTAssertEqual(try accountNames(), ["Anna", "Bert"])
         try shot(app, "4-alle")
 
-        app.buttons["settings.assistant.remove.Bert"].tap()
+        // The list is lazy: after scrolling to the add button, Bert's row may be gone above the screen.
+        let removeBert = app.buttons["settings.assistant.remove.Bert"]
+        for _ in 0..<8 where !(removeBert.exists && removeBert.isHittable) { app.swipeDown(velocity: .slow) }
+        removeBert.tap()
         XCTAssertTrue(app.buttons["settings.assistant.remove.Bert"].waitForNonExistence(timeout: 20), "Bert is gone")
         XCTAssertTrue(app.staticTexts["Bert hat keinen Zugang mehr."].waitForExistence(timeout: 5))
         XCTAssertEqual(try accountNames(), ["Anna"])

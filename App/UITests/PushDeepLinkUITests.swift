@@ -53,7 +53,7 @@ final class PushDeepLinkUITests: XCTestCase {
         var app = launch(payload(.chat, target), delay: 0, dark: true)
         assertDestination(app, .chat, target, shot: "kalt-chat-dunkel")
         app.terminate()
-        app = launch(payload(.chat, target), delay: 10, dark: false, select: "search")
+        app = launch(payload(.chat, target), delay: Self.warmDelay, dark: false, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
         settleAndShoot("warm-chat-vorher-hell")
         assertDestination(app, .chat, target, shot: "warm-chat-hell")
@@ -72,7 +72,7 @@ final class PushDeepLinkUITests: XCTestCase {
             let projectID = try XCTUnwrap(projects.first { ($0["name"] as? String) == name }?["id"] as? String, "demo seed: \(name)")
             _ = try post("/v1/projects/\(projectID.lowercased())/comments", ["body": Self.chatMessage])
             try control(proxy, ["project-comments": ["delay": 8]])
-            let app = launch(chatPayload(projectID.uppercased()), delay: 10, dark: dark, server: proxy, select: "search")
+            let app = launch(chatPayload(projectID.uppercased()), delay: Self.warmDelay, dark: dark, server: proxy, select: "search")
             XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
             settleAndShoot("laden-chat-vorher-\(look(dark))")
             let loading = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'werden geladen'")).firstMatch
@@ -151,7 +151,7 @@ final class PushDeepLinkUITests: XCTestCase {
         let created = try post("/v1/tasks", ["projectID": seeded.projectID, "title": title])
         let id = try XCTUnwrap(created["id"] as? String)
         let target = Target(taskID: id, taskTitle: title, projectID: seeded.projectID, projectName: seeded.projectName)
-        let app = launch(payload(.reminder, target), delay: 10, dark: false, select: "search", action: "TODO_DONE")
+        let app = launch(payload(.reminder, target), delay: Self.warmDelay, dark: false, select: "search", action: "TODO_DONE")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "app up")
         let probe = app.otherElements["debug.pushProbe"]
         expectation(for: NSPredicate(format: "label CONTAINS 'didReceive'"), evaluatedWith: probe)
@@ -179,7 +179,7 @@ final class PushDeepLinkUITests: XCTestCase {
         assertDestination(app, kind, target, summary: request?.summary, shot: "kalt-\(kind.rawValue)-hell")
         app.terminate()
         // Warm: the app is up on another screen ("Suche") when the tap arrives.
-        app = launch(payload(kind, target, subject: request?.id ?? target.subjectID), delay: 10, dark: true, select: "search")
+        app = launch(payload(kind, target, subject: request?.id ?? target.subjectID), delay: Self.warmDelay, dark: true, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
         XCTAssertFalse(app.textFields["task.title"].exists, "no task open before the tap")
         if kind == .chat { settleAndShoot("warm-chat-vorher-dunkel") }
@@ -346,6 +346,9 @@ final class PushDeepLinkUITests: XCTestCase {
         let device = isPad ? "ipad" : "iphone"
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(device)-\(name).png"))
     }
+
+    /// Seconds until a "warm" tap arrives: long enough that a slow GitHub Mac has reached the search screen by then.
+    private static let warmDelay = 25
 
     private func launch(_ payload: String, delay: Int, dark: Bool, large: Bool = false, server override: String? = nil,
                         select: String? = nil, action: String? = nil) -> XCUIApplication {

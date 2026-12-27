@@ -281,6 +281,8 @@ final class ChatTabUITests: XCTestCase {
         if pad { _ = app.staticTexts["Meine Projekte"].waitForExistence(timeout: 10) }
         let target = pad ? app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).allElementsBoundByIndex.last ?? row : row
         target.tap()
+        // The list still settles while its counts arrive (slow machines); a tap that lands in that moment is lost.
+        if !pad, !app.buttons["project.tab.chat"].waitForExistence(timeout: 10), target.isHittable { target.tap() }
     }
 
     private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 15) -> Bool {

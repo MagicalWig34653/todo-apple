@@ -124,7 +124,7 @@ def event(name, ref, *paths, wanted=None):
 
 
 class Bundling(unittest.TestCase):
-    """Lino 26.12.: Macs only for bundle/** pushes and runs started by the nightly run or before a release."""
+    """Macs only for started runs (a bundle, the night, a release, by hand); pushes and pull requests never."""
 
     def test_a_working_branch_push_takes_no_mac(self):
         for path in ("project.yml", "App/Shared/LoginView.swift", "somewhere/new.thing", "App/Shared/BrainView.swift",
@@ -143,15 +143,21 @@ class Bundling(unittest.TestCase):
         got = event("push", "refs/heads/brain/x", "README.md")
         self.assertEqual((got["level"], got["check"], tl.expected(got)), ("docs", "test-scope", ["docs"]))
 
-    def test_a_bundle_push_runs_what_the_level_needs(self):
-        got = event("push", "refs/heads/bundle/2026-12-26-1", "project.yml")
+    def test_a_bundle_push_or_pull_request_takes_no_mac(self):
+        for name, ref in (("push", "refs/heads/bundle/2026-12-26-1"), ("pull_request", "refs/pull/1/merge")):
+            got = event(name, ref, "project.yml")
+            self.assertFalse(MAC_JOBS & set(tl.expected(got)), name)
+            self.assertEqual(got["check"], "linux-check", name)
+
+    def test_a_started_bundle_run_runs_what_the_level_needs(self):
+        got = event("workflow_dispatch", "refs/heads/bundle/2026-12-26-1", "project.yml")
         self.assertEqual((got["level"], got["check"]), ("full", "test-scope"))
         self.assertTrue({"mac", "runner", "office", "ui"} <= set(tl.expected(got)))
-        got = event("push", "refs/heads/bundle/2026-12-26-1", "App/Shared/BrainView.swift")
+        got = event("workflow_dispatch", "refs/heads/bundle/2026-12-26-1", "App/Shared/BrainView.swift")
         self.assertEqual((got["level"], got["check"], tl.expected(got)), ("small", "test-scope", ["docs", "mac", "ui"]))
 
     def test_a_bundle_without_changes_takes_no_mac(self):
-        got = event("push", "refs/heads/bundle/2026-12-27-1")
+        got = event("workflow_dispatch", "refs/heads/bundle/2026-12-27-1")
         self.assertEqual((got["level"], tl.expected(got)), ("docs", ["docs"]))
 
     def test_a_started_run_takes_everything_or_the_named_areas(self):
@@ -165,7 +171,7 @@ class VerdictName(unittest.TestCase):
     """`test-scope (full)` counts as release proof, so only a run that takes every iPhone area may carry it."""
 
     def test_a_bundle_with_only_the_changed_areas_is_not_named_full(self):
-        got = event("push", "refs/heads/bundle/x", ".github/workflows/tests.yml")
+        got = event("workflow_dispatch", "refs/heads/bundle/x", ".github/workflows/tests.yml")
         self.assertEqual((got["level"], got["scope"]), ("full", "small"))
 
     def test_a_run_with_every_area_is_named_full(self):
@@ -265,11 +271,14 @@ class Workflow(unittest.TestCase):
             self.assertIn(job, jobs(text))
         self.assertIn(f"needs: [{', '.join(tl.JOBS)}]", jobs(text)["gate"])
 
-    def test_only_one_workflow_answers_a_push_and_none_a_pull_request(self):
+    def test_only_one_workflow_answers_a_push_or_pull_request(self):
         found = {name: triggers(text) for name, text in workflows().items()}
         self.assertEqual([n for n, on in found.items() if "push" in on], ["tests.yml"])
-        self.assertEqual([n for n, on in found.items() if {"pull_request", "pull_request_target"} & set(on)], [])
-        # Every branch but main: one run for a bundle/** push, one Linux check for a working branch.
+        self.assertEqual([n for n, on in found.items() if {"pull_request", "pull_request_target"} & set(on)], ["tests.yml"])
+        self.assertNotIn("pull_request_target", found["tests.yml"])
+        # Own branches are checked by their push; the pull request event is for forks only.
+        self.assertIn("head.repo.full_name != github.repository", jobs(workflows()["tests.yml"])["level"])
+        # Every branch but main: one Linux check per push.
         self.assertEqual(found["tests.yml"]["push"].split(), ["branches-ignore:", "[main]"])
 
     def test_macs_only_behind_the_level_or_by_hand(self):
@@ -282,13 +291,10 @@ class Workflow(unittest.TestCase):
             elif macs:
                 self.assertEqual(list(triggers(text)), ["workflow_dispatch"], name)
 
-    def test_one_run_at_work_and_one_waiting(self):
-        text = workflows()["tests.yml"]
-        block = text.split("\nconcurrency:\n")[1].split("\njobs:")[0]
-        # All bundle branches share one queue; runs by hand, nightly and before a release queue apart from them.
-        self.assertIn("'mac-bundle'", block)
+    def test_started_runs_are_never_cancelled(self):
+        block = workflows()["tests.yml"].split("\nconcurrency:\n")[1].split("\njobs:")[0]
         self.assertIn("format('mac-manual-{0}', github.ref)", block)
-        self.assertIn("cancel-in-progress: ${{ github.event_name == 'push' && !startsWith(github.ref, 'refs/heads/bundle/') }}", block)
+        self.assertIn("cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}", block)
         for name, other in workflows().items():
             if name != "tests.yml" and any(takes_mac(body) for body in jobs(other).values()):
                 self.assertIn("cancel-in-progress: false", other, name)
@@ -298,10 +304,11 @@ class Workflow(unittest.TestCase):
         for job in ("level", "docs"):
             self.assertIn("fetch-depth: 0\n", jobs(workflows()["tests.yml"])[job])
 
-    def test_the_nightly_run_is_scheduled_and_reports(self):
+    def test_the_nightly_run_is_started_by_the_queue_and_reports(self):
         nightly = workflows()["nightly.yml"]
-        for needed in ("schedule:", "- cron:", "workflow_dispatch:", "scripts/test_level.py nightly"):
+        for needed in ("workflow_dispatch:", "scripts/test_level.py nightly"):
             self.assertIn(needed, nightly)
+        self.assertNotIn("schedule:", nightly)   # the shared queue starts the nights one after another
         self.assertIn("scripts/ci-nightly-report.sh", workflows()["tests.yml"])
 
 

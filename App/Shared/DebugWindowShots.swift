@@ -239,6 +239,10 @@ enum DebugWindowShots {
             exit(0)
         }
 
+        if let name = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_ALARM"] {
+            await runAlarm(projectName: name, model: model, window: window, out: out)
+            exit(0)
+        }
         if ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_FORYOU"] == "1" {
             await runForYou(model: model, window: window, out: out)
             exit(0)
@@ -451,20 +455,7 @@ enum DebugWindowShots {
             try? await Task.sleep(for: .seconds(4))
         }
         func press(_ label: String) async -> Bool {
-            var seen: Set<ObjectIdentifier> = []
-            func find(_ any: Any, _ depth: Int) -> NSObject? {
-                guard depth < 60, let node = any as? NSObject, seen.insert(ObjectIdentifier(node)).inserted else { return nil }
-                func get(_ name: String) -> Any? { node.responds(to: Selector(name)) ? node.perform(Selector(name))?.takeUnretainedValue() : nil }
-                if get("accessibilityRole") as? String == "AXButton",
-                   get("accessibilityLabel") as? String == label || get("accessibilityTitle") as? String == label { return node }
-                let children = (get("accessibilityChildren") as? [Any]) ?? []
-                for child in children + ((node as? NSView)?.subviews ?? []) { if let found = find(child, depth + 1) { return found } }
-                return nil
-            }
-            guard let button = window.contentView.flatMap({ find($0, 0) }) else { return false }
-            _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
-            try? await Task.sleep(for: .seconds(5))
-            return true
+            await pressButton(in: window) { $0("accessibilityLabel") == label || $0("accessibilityTitle") == label }
         }
 
         await show(.feed)
@@ -478,6 +469,63 @@ enum DebugWindowShots {
         await show(.feed)
         record("5-fuer-dich-leer")
 
+        let report: [String: Any] = [
+            "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
+            "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
+            "stages": stages,
+        ]
+        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
+            try? data.write(to: out.appendingPathComponent("report.json"))
+        }
+    }
+
+    /// Presses the first button of the window's accessibility tree whose attributes match.
+    private static func pressButton(in window: NSWindow, where matches: ((String) -> String?) -> Bool) async -> Bool {
+        var seen: Set<ObjectIdentifier> = []
+        func find(_ any: Any, _ depth: Int) -> NSObject? {
+            guard depth < 60, let node = any as? NSObject, seen.insert(ObjectIdentifier(node)).inserted else { return nil }
+            func get(_ name: String) -> Any? { node.responds(to: Selector(name)) ? node.perform(Selector(name))?.takeUnretainedValue() : nil }
+            if get("accessibilityRole") as? String == "AXButton", matches({ get($0) as? String }) { return node }
+            let children = (get("accessibilityChildren") as? [Any]) ?? []
+            for child in children + ((node as? NSView)?.subviews ?? []) { if let found = find(child, depth + 1) { return found } }
+            return nil
+        }
+        guard let button = window.contentView.flatMap({ find($0, 0) }) else { return false }
+        _ = button.perform(NSSelectorFromString("accessibilityPerformPress"))
+        try? await Task.sleep(for: .seconds(5))
+        return true
+    }
+
+    /// `TODO_DEBUG_WINDOW_ALARM=<project name>` (scripts/mac-alarm-shots.sh): the security alarm of that
+    /// project on its card, in "Jetzt" and in the card conversation. Run with `TODO_DEBUG_PROJECT_TAB=chat`.
+    private static func runAlarm(projectName: String, model: AppModel, window: NSWindow, out: URL) async {
+        let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
+        window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
+        NSApp.accessibilitySetValue(true, forAttribute: NSAccessibility.Attribute(rawValue: "AXEnhancedUserInterface"))
+        var stages: [[String: Any]] = []
+        func record(_ stage: String, pressed: Bool = true) async {
+            try? await Task.sleep(for: .seconds(5))
+            window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
+            let png = "mac-alarm-\(stage)-\(scheme).png"
+            _ = capture(window: window, name: png, to: out, step: Step(key: stage, item: nil, offset: nil) { _ in }, scheme: scheme)
+            stages.append(["stage": stage, "file": png, "pressed": pressed, "texts": window.contentView.map { allText($0) } ?? []])
+        }
+        // A loaded machine needs a while until projects and cards are there.
+        for _ in 0..<600 where !model.projects.contains(where: { $0.name == projectName }) { try? await Task.sleep(for: .milliseconds(100)) }
+        let project = model.projects.first { $0.name == projectName }
+        model.selectedProjectID = project?.id
+        for _ in 0..<600 where !model.tasks.contains(where: { $0.projectID == project?.id }) { try? await Task.sleep(for: .milliseconds(100)) }
+        let card = model.tasks.first { $0.projectID == project?.id }
+        if let card { model.path = [card] }
+        await record("1-karte")
+        model.path = []; model.selection = .now
+        await record("2-jetzt")
+        model.selection = .search
+        try? await Task.sleep(for: .seconds(1))
+        model.selectedProjectID = project?.id
+        // The same request "Für dich" hands over to open a card conversation.
+        if let project, let card { model.chatConversationRequest = ChatConversationRequest(projectID: project.id, key: ChatThread.cardKey(card.id)) }
+        await record("3-karten-chat", pressed: card != nil)
         let report: [String: Any] = [
             "policyProhibited": NSApp.activationPolicy() == .prohibited, "appActive": NSApp.isActive,
             "windowOnScreen": NSScreen.screens.contains { $0.frame.intersects(window.frame) },
