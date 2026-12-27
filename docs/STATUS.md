@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – Antippen: Karte steht mit dem Tipp (`C7C51871`, f-99526137, PR #202)
+
+- Branch `brain/iphone-fast-open-c7c51871` (= `brain/resume-f-f79db015`): PR #201 und `main` eingearbeitet, Stand `625a00e4`.
+- Karte öffnet ohne Animation; am iPhone wechselt die Liste dahinter erst beim Schließen; unbekanntes Projekt wartet nicht mehr auf den Abgleich; beim Start aus beendeter App wartet die Karte nicht auf den Bildschirm dahinter; bis zur Antwort stehen Titel und Text der Benachrichtigung da.
+- Tests: `PushTests` 32/32 (neuer Fall erst rot: `wait`/`refresh` statt `now`), Mac `CardOpenSpeedTests` 6, `CardSnapshotTests` 2, `ColdStartTests` 2 grün.
+- Offen: Messung danach, Hänger (Stufe 2), Vorladen neuer Fragen bei beendeter App (braucht `content-available` vom Server).
+
 ## 27.12.2026 – Build 109 archiviert, wartet auf Upload-Tor und Mac-Lauf (`59C7CAC4`, f-b05db2ca, PR #201)
 
 - `origin/main` (gebündelte CI) eingearbeitet (`48779be`). `app.yml` bleibt gelöscht, `instant.yml` entfällt, `BarReadabilityUITests` läuft in der Gruppe `main`.

@@ -65,6 +65,8 @@ extension AppModel {
     func showSelectionBehindCard() {
         guard let next = selectionAfterCard else { return }
         selectionAfterCard = nil
+        // A project this account turns out not to see stays unselected.
+        if case .project(let id) = next, !projects.contains(where: { $0.id == id }) { return }
         selection = next
     }
 
@@ -94,11 +96,17 @@ extension AppModel {
             var atOnce = Transaction()
             atOnce.disablesAnimations = true
             withTransaction(atOnce) { path = task.map { [$0] } ?? [] }
-            if let projectID, projects.contains(where: { $0.id == projectID }) {
-                // Under the iPhone's sheet nobody sees the list, and building a long one delays the card.
-                if task != nil, Self.cardsAreSheets { selectionAfterCard = .project(projectID) } else { selection = .project(projectID) }
+            guard let projectID else { break }
+            // Under the iPhone's sheet nobody sees the list, and building a long one delays the card.
+            let later = task != nil && Self.cardsAreSheets
+            if later { selectionAfterCard = .project(projectID) }
+            if projects.contains(where: { $0.id == projectID }) {
+                if !later { selection = .project(projectID) }
             } else if initialDataLoaded {
-                Task { await reload() }
+                Task {
+                    await reload()
+                    if !later, path.last?.id == taskID, projects.contains(where: { $0.id == projectID }) { selection = .project(projectID) }
+                }
             }
         case .forYou(let requestID):
             // "Für dich" is the entry whatever happens next; the feed looks for the request after its refresh.
