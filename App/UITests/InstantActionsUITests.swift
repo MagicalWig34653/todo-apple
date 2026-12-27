@@ -68,6 +68,7 @@ final class InstantActionsUITests: XCTestCase {
         shot("4-comment-after-tap")
         try control(["all": ["delay": 2]])
         XCTAssertTrue(app.descendants(matching: .any)["chat.bubble.mine"].firstMatch.waitForExistence(timeout: 20), "saved")
+        shot("4b-comment-saved")
         try waitForServer("criterion and subtask saved") {
             try self.completed(card) == ["Gästeliste prüfen"] && self.status(sub, in: project) == "done"
         }
