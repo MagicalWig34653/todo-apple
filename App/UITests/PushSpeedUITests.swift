@@ -18,7 +18,7 @@ final class PushSpeedUITests: XCTestCase {
         case quitKnown = "App beendet, Frage schon auf dem Gerät"
         case quitUnknown = "App beendet, Frage noch unbekannt"
         /// The card's project is new: the device has never synced it.
-        case openUnknownProject = "App offen, Projekt noch unbekannt"
+        case quitUnknownProject = "App beendet, Projekt noch unbekannt"
         /// Quit, the question on the device, and no server: what is readable comes from the device alone.
         case quitKnownOffline = "App beendet, ohne Netz, Frage auf dem Gerät"
 
@@ -28,9 +28,9 @@ final class PushSpeedUITests: XCTestCase {
         func limit(_ delay: Double) -> Double {
             switch self {
             case .openAfterBanner: 1.0
-            case .openUnknown, .background, .openUnknownProject: delay + 1.0
+            case .openUnknown, .background: delay + 1.0
             case .quitKnown, .quitKnownOffline: 3.0
-            case .quitUnknown: delay + 3.5
+            case .quitUnknown, .quitUnknownProject: delay + 3.5
             }
         }
     }
@@ -105,16 +105,18 @@ final class PushSpeedUITests: XCTestCase {
     private func measure(_ scenario: Scenario, delay: Double) throws -> Double? {
         try control([:])
         let timing = NSTemporaryDirectory() + "timing-\(UUID().uuidString).txt"
-        let payload = scenario == .openUnknownProject ? "" : try questionPayload()
+        let payload = scenario == .quitUnknownProject ? "" : try questionPayload()
         let slow: [String: Any] = ["all": ["delay": delay]]
         let name = "tap-\(scenario)-\(delay)s"
         switch scenario {
-        case .openUnknownProject:
-            // The payload is read by the app at launch, so the project exists before it; the app is told to keep the old cache.
-            let first = launch(try questionPayload(), timing: timing, extra: [:])
+        case .quitUnknownProject:
+            // A first run fills the cache without a tap; the project of the question is created after it was quit.
+            let first = launch(try questionPayload(), timing: timing, extra: ["TODO_DEBUG_DELIVER_DELAY": "4", "TODO_DEBUG_DELIVER_ONLY": "willPresent"])
             Thread.sleep(forTimeInterval: 9)
             first.terminate()
-            let app = launch(try questionPayload(newProject: true), timing: timing,
+            let late = try questionPayload(newProject: true)
+            try control(slow)
+            let app = launch(late, timing: timing,
                              extra: ["TODO_DEBUG_DELIVER_DELAY": "0", "TODO_DEBUG_KEEP_CACHE": "1"])
             return read(timing, app: app, name: name)
         case .openAfterBanner, .openUnknown:
