@@ -41,8 +41,8 @@ final class DeviceTalkUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["day.meter"].firstMatch.waitForExistence(timeout: 10))
         Thread.sleep(forTimeInterval: 3)
         // Visited once before, so a screen kept alive from earlier would show up as well.
-        openBrain()
-        backToForYou()
+        await openBrain()
+        await leaveBrain()
 
         shot("talk-idle-\(look)")
         during(1.8, "talk-recording-\(look)")
@@ -63,10 +63,11 @@ final class DeviceTalkUITests: XCTestCase {
         try await rules("{}")
 
         // "Die Aufnahme liegt im Brain": it is there, with its way out.
-        openBrain()
+        await openBrain()
         XCTAssertTrue(failedMessage.waitForExistence(timeout: 10), "the recording waits in the Brain")
         XCTAssertTrue(app.buttons["brain.retry"].firstMatch.isHittable, "it can be sent again")
         shot("brain-failed-\(look)")
+        await leaveBrain()
 
         // That recording still waits in #brain; after a restart the next one goes through and must be called sent.
         app.terminate()
@@ -77,7 +78,7 @@ final class DeviceTalkUITests: XCTestCase {
         XCTAssertTrue(note("An das Brain gesendet").waitForExistence(timeout: 15), "sent, although an older one waits")
 
         // After the restart it is still there, and "retry" delivers it.
-        openBrain()
+        await openBrain()
         XCTAssertTrue(failedMessage.waitForExistence(timeout: 10), "still in the Brain after a restart")
         app.buttons["brain.retry"].firstMatch.tap()
         XCTAssertTrue(failedMessage.waitForNonExistence(timeout: 20), "delivered on retry")
@@ -88,20 +89,17 @@ final class DeviceTalkUITests: XCTestCase {
     private var failedMessage: XCUIElement { app.descendants(matching: .any)["brain.sendFailed"].firstMatch }
 
     /// The way a person takes on the iPhone: "Für dich", further down, "Brain".
-    private func openBrain() {
+    @MainActor private func openBrain() {
         let row = app.buttons["moreViews.brain"]
-        if !row.exists { backToForYou() }
-        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }
-        XCTAssertTrue(row.isHittable, "Brain row on For you")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Brain row on For you")
+        for _ in 0..<10 where !row.isHittable { app.swipeUp() }
         row.tap()
-        XCTAssertTrue(app.textViews["brain.composer"].waitForExistence(timeout: 10)
-            || app.textFields["brain.composer"].waitForExistence(timeout: 5), "Brain screen")
+        XCTAssertTrue(app.buttons["brain.mic"].waitForExistence(timeout: 10), "Brain screen")
     }
 
-    private func backToForYou() {
-        app.tabBars.buttons.firstMatch.tap()
-        let back = app.navigationBars.buttons["Für dich"].firstMatch
-        if back.exists { back.tap() }
+    @MainActor private func leaveBrain() {
+        app.navigationBars.buttons["BackButton"].tap()
+        XCTAssertTrue(app.buttons["phone.entry"].waitForExistence(timeout: 10), "talk key")
     }
 
     private func appearance(_ look: String) async throws {

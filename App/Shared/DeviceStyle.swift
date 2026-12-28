@@ -118,9 +118,12 @@ struct CheckKeyFace: View {
 /// The pulsing glyph of a live conversation.
 struct Breathing: ViewModifier {
     let active: Bool
-    static func runs(active: Bool, reduceMotion: Bool) -> Bool { active }
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    static func runs(active: Bool, reduceMotion: Bool) -> Bool { active && !reduceMotion }
     func body(content: Content) -> some View {
-        if #available(iOS 18, macOS 15, *) { content.symbolEffect(.breathe.plain, isActive: active) } else { content }
+        if #available(iOS 18, macOS 15, *) {
+            content.symbolEffect(.breathe.plain, isActive: Self.runs(active: active, reduceMotion: reduceMotion))
+        } else { content }
     }
 }
 

@@ -59,9 +59,22 @@ struct ProjectView: View {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
                     if !(tab == .chat && chatFull) {
-                        // At the accessibility sizes the header is taller than its share: it scrolls instead of being squeezed.
-                        if typeSize.isAccessibilitySize { ScrollView { header(project) }.scrollBounceBehavior(.basedOnSize) }
-                        else { header(project) }
+                        // At the accessibility sizes the header is taller than its share: title and description scroll, the
+                        // tabs stay below them on the screen.
+                        if typeSize.isAccessibilitySize {
+                            // Only as tall as the words need, so no gap opens above the tabs.
+                            ViewThatFits(in: .vertical) {
+                                column { titleFields(project) }
+                                ScrollView { column { titleFields(project) } }
+                            }
+                            column { switchers }.padding(.bottom, Space.s)
+                        } else {
+                            column {
+                                titleFields(project)
+                                switchers
+                            }
+                            .padding(.bottom, Space.m)
+                        }
                     }
                     switch tab {
                     case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
@@ -106,30 +119,36 @@ struct ProjectView: View {
         .quickAdd(projectID: projectID)
     }
 
-    private func header(_ project: Project) -> some View {
-        let content = VStack(alignment: .leading, spacing: Space.xs) {
-            TextField(accessible: "project.name", text: $title, axis: .vertical)
-                .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
-                // The dot font is wide: past this size a long name no longer fits its four lines.
-                .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
-                .onSubmit { commitTitle(project) }
-                .onChange(of: title) { _, new in
-                    // The wrapping field turns Return into a line break: treat it as "done".
-                    if new.contains("\n") { title = new.replacingOccurrences(of: "\n", with: " "); titleFocus = false }
-                }
-                .onChange(of: titleFocus) { _, f in if !f { commitTitle(project) } }
-            TextField(accessible: "project.descriptionPlaceholder", text: $descriptionText, axis: .vertical)
-                .font(.body).foregroundStyle(Color.textSecondary).textFieldStyle(.plain).lineLimit(1...4).fixedSize(horizontal: false, vertical: true).focused($descriptionFocus)
-                .onChange(of: descriptionFocus) { _, f in if !f { commitDescription(project) } }
-            tabBar
-            if tab != .chat { viewSwitcher }
-        }
-        // Same page margin as the list rows below, so the title lines up with the row content.
-        .pageMargins().padding(.top, Space.s).padding(.bottom, Space.m)
+    /// Page margin and reading width of the parts above the list.
+    private func column(@ViewBuilder _ parts: () -> some View) -> some View {
+        let content = VStack(alignment: .leading, spacing: Space.xs) { parts() }
+            // Same page margin as the list rows below, so the title lines up with the row content.
+            .pageMargins().padding(.top, Space.s)
         // List mode uses the readable column; the board keeps its full width and starts at the same margin.
         return Group {
             if mode == .list { content.readableWidth() } else { content.frame(maxWidth: .infinity, alignment: .leading) }
         }
+    }
+
+    @ViewBuilder private var switchers: some View {
+        tabBar
+        if tab != .chat { viewSwitcher }
+    }
+
+    @ViewBuilder private func titleFields(_ project: Project) -> some View {
+        TextField(accessible: "project.name", text: $title, axis: .vertical)
+            .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
+            // The dot font is wide: past this size a long name no longer fits its four lines.
+            .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
+            .onSubmit { commitTitle(project) }
+            .onChange(of: title) { _, new in
+                // The wrapping field turns Return into a line break: treat it as "done".
+                if new.contains("\n") { title = new.replacingOccurrences(of: "\n", with: " "); titleFocus = false }
+            }
+            .onChange(of: titleFocus) { _, f in if !f { commitTitle(project) } }
+        TextField(accessible: "project.descriptionPlaceholder", text: $descriptionText, axis: .vertical)
+            .font(.body).foregroundStyle(Color.textSecondary).textFieldStyle(.plain).lineLimit(1...4).fixedSize(horizontal: false, vertical: true).focused($descriptionFocus)
+            .onChange(of: descriptionFocus) { _, f in if !f { commitDescription(project) } }
     }
 
     /// Labeled switch between list and board (the agent overview is the "Überblick" tab).
@@ -448,7 +467,10 @@ struct ProjectTabBar: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.xs))
+        // At the accessibility sizes side by side, wrapping: stacked, the areas filled the page and pushed each other off it.
+        // Bar chrome, so capped like a system bar; the large content viewer shows each word at full size.
+        let large = typeSize.isAccessibilitySize
+        let layout = large ? AnyLayout(FlowLayout(spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.xs))
         layout {
             ForEach(tabs, id: \.self) { tab in
                 Button { pick(tab) } label: {
@@ -456,7 +478,8 @@ struct ProjectTabBar: View {
                         Text(tab.title).font(.subheadline.weight(.semibold)).lineLimit(1)
                         if tab == .chat, let n = ChatWording.newLabel(unread) { NewPill(text: n) }
                     }
-                    .frame(maxWidth: .infinity).tapTarget()
+                    .padding(.horizontal, large ? Space.s : 0)
+                    .frame(maxWidth: large ? nil : .infinity).tapTarget()
                     .foregroundStyle(tab == selected ? Color.primary : Color.textSecondary)
                     .background(tab == selected ? Color.canvasRaised : Color.clear, in: RoundedRectangle(cornerRadius: Radius.m))
                     .contentShape(Rectangle())
@@ -465,8 +488,10 @@ struct ProjectTabBar: View {
                 .accessibilityAddTraits(tab == selected ? [.isButton, .isSelected] : .isButton)
                 .accessibilityValue(Text(verbatim: tab == .chat ? ChatWording.newLabel(unread) ?? "" : ""))
                 .accessibilityIdentifier(tab.identifier)
+                .accessibilityShowsLargeContentViewer { Text(tab.title) }
             }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(Space.xs)
         .background(Color.hairline.opacity(0.5), in: RoundedRectangle(cornerRadius: Radius.m + Space.xs))
         .accessibilityElement(children: .contain)

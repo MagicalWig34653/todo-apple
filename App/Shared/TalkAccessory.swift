@@ -46,7 +46,7 @@ struct TalkAccessory: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             TalkKey(brain: brain) { sent in
-                outcome = sent ? "talk.sent" : "talk.failed"
+                outcome = LocalizedStringKey(brain.reportDelivery(sent: sent, app))
                 Task { try? await Task.sleep(for: .seconds(4)); outcome = nil }
             }
         }
