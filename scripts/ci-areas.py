@@ -46,7 +46,9 @@ GROUPS = [
     {"group": "push", "runs": [
         tests("PushAccountUITests", env={"TODO_UITEST_SEEDS": DEMO}),
         tests("PushBriefPersistenceUITests PushDeepLinkUITests PushGroupingUITests PushOpenUITests PushResponseUITests",
-              env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_CONFIRMATIONS": "1"})]},
+              env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_CONFIRMATIONS": "1"}),
+        # Creates questions of its own, so it gets its own backend.
+        tests("PushNoticeStatesUITests", env={"TODO_UITEST_SEEDS": DEMO})]},
     # These tests decide requests, so each class gets its own backend.
     {"group": "decide", "runs": [
         tests("ConfirmationOrderUITests", env=DECIDE),
@@ -86,6 +88,8 @@ NOT_ON_CI = {
     "DeployCompareUITests": "needs SFTP servers in Docker; GitHub's Macs have no Docker",
     "CalendarLiveTour": "iPad only",
     "CalendarScenarioTour": "iPad only",
+    "PushSpeedUITests": "manual measurement behind a delay proxy; the limits are checked by CardOpenSpeedTests",
+    "HangUITests": "reports hangs for a person to read, asserts no number (a shared simulator stalls on its own)",
     "PushSettingsTour": "writes pictures; the daily brief switch is checked by PushBriefPersistenceUITests",
     "ReviewVariantsTour": "writes pictures; choosing a variant is checked by ReviewVariantsServerE2E",
     "ScreenshotTour": "writes pictures, asserts nothing",

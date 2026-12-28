@@ -2,8 +2,11 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 27.12.2026 | UI-Läufe (L-357d, f-33e2d2c1): Ein Job mit mehreren Testaufrufen bootet einen Vorlage-Simulator und klont ihn je Aufruf (`scripts/ci-ui-run.py`), statt je Aufruf ein neues Gerät erstmals zu booten. Jeder Aufruf behält sein eigenes leeres Gerät. Der Backend-Cache wird direkt nach dem Bau gespeichert. | Lauf 52037687117, Gruppe chat: 147 min Job, davon 17 min Testfälle; je Aufruf rund 5 min Erststart. Rote Jobs speicherten den Cache nicht (Backend-Bau 6–7 min statt 1). |
+
 | 27.12.2026 | 59C7CAC4 (f-b05db2ca, Brain): Der interne TestFlight-Build ist 109 aus dem mit `main` zusammengeführten Stand (106 wurde nie hochgeladen; 107 und 108 sind für andere Zweige vergeben). #185 bleibt enthalten und wird in „Was testen“ offen genannt; die abweichende Kopfzeile (B2) hält den Build nicht auf. `instant.yml` entfällt: `tests.yml` ist der einzige Workflow je Push, die `InstantUITests` laufen in der Gruppe `speed`; `app.yml` bleibt wie auf `main` gelöscht. | Gemessener Kaltstart mit #185 halb so lang; die Restpunkte sind keine Rückschritte. Ein zweiter Push-Workflow widerspricht der Bündel-Regel. |
 | 26.12.2026 | 59C7CAC4 TestFlight 106: enthält #188, #185 und #190; #163 und #186 nicht. Neuere Seiten der Web-App (Zeitleiste, Übersicht) und „neueste zuerst“ gehören nicht in diesen Build. | Nur Geprüftes: #163 braucht die App-Gruppe im Apple-Konto, #186 hat einen roten Simulator-Job. Teil 2 und die Sortierung sind eigene Aufträge. |
+| 26.12.2026 | Benachrichtigung öffnet die Karte sofort (C7C51871, Stufe 1): Frage bzw. Review steht, sobald die Karte gelesen ist, und als erster Block der Agentenarbeit; kein fester Schlaf, kein animierter Sprung; Anhänge, Chat und Aktivität kommen danach; eine Lesung je Öffnen; ein Banner bei offener App holt die Karte vorab. Im Hintergrund/beendet holt nichts vorab: dafür müsste der Server `content-available` senden (offen, Backend). | Lino 26.12.: „mindestens 2s“. Chats anderer Blöcke laden später und würden die Frage sonst verschieben. |
 | 24.12.2026 | Rest C5E985D4 (f-2783f5bb): Vorschaubilder (Anhangzeilen, Build-Streifen, Feed, Lösch-Vorschau) holen `preview?size=small` (attachments 1.4.0); groß geöffnete Bilder und Varianten behalten das Original. „Für mich: Nichts wartet auf dich“ steht erst, wenn der Feed darunter bekannt ist und nichts wartet. `TODO_DEBUG_KEEP_CACHE` (nur Debug) prüft den Neustart mit dem gemerkten Stand; `TODO_DEBUG_TOKEN` allein beginnt wie eine Neuinstallation. | Die App lud Originale für 44-pt-Bilder; die Zeile erschien beim Start und verschwand wieder; die frühere „Neustart“-Aufnahme begann ohne gemerkten Stand. |
 
 | 26.12.2026 | Bündel `bundle/2026-12-26-3` (f-4a437b3e) wird von `main` gebaut und enthält nur den CI-Umbau (#192 samt #191, #198, #200, gebündelte Mac-Läufe). #201, #202, #196, #190 und #189 aus PR #203 bleiben draußen. Der alte Zweig `brain/bundled-mac-runs-dcdf05fc` wird nicht gemergt, weil er auf PR #203 aufsetzt. | Sichtbare Änderungen dürfen nur mit Abnahme „ja“ und Upload-Tor nach `main`; beides fehlt für die fünf. |
@@ -249,3 +252,14 @@
 - Beim Start erscheint erst nach 2 s ein Ladekreis. Grund: ein normaler Start soll keinen aufblitzen lassen.
 - Vorschaubilder: 6 gleichzeitig, in Listenreihenfolge (oberstes zuerst). Grund: die ersten Plätze gingen an die untersten, nicht sichtbaren Zeilen.
 - Messungen laufen auf den GitHub-Macs (`ci/instant/**`), Release mit den Debug-Helfern (`SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG`). Grund: nur so lässt sich der optimierte Stand mit Testserver und Verzögerung messen.
+
+## Benachrichtigung antippen: Karte steht sofort (27.12.2026, Karte C7C51871, f-99526137)
+
+- Die angetippte Karte geht ohne Einfahr-Animation auf. Grund: Frage oder Review sollen nach höchstens 0,3 s lesbar sein.
+- Am iPhone wechselt die Liste dahinter erst beim Schließen der Karte zum Projekt. Grund: eine lange Liste zu bauen verzögert die Karte, und unter dem Blatt sieht sie niemand.
+- Ist das Projekt noch nicht auf dem Gerät, geht die Karte trotzdem sofort auf; der Abgleich läuft daneben. Grund: die Karte liest sich selbst.
+- Bis die Antwort des Servers da ist, zeigt die Karte Titel und Text der Benachrichtigung. Grund: ohne Netz ist sonst nichts lesbar. Ohne „Inhalt anzeigen“ ist das der allgemeine Text; kein vertraulicher Inhalt kommt zusätzlich auf den Sperrbildschirm.
+
+## Hänger-Messung ohne Bedienungshilfen-Abfragen (27.12.2026, Karte C7C51871, f-4d15abe8)
+
+- Die App geht die gemessenen Schritte selbst, der UI-Test startet sie nur. Grund: jede Elementsuche baut den Bedienungshilfen-Baum auf dem Hauptthread und erschien als Hänger.

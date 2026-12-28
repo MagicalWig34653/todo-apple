@@ -2,6 +2,33 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 27.12.2026 – Anzeigen beim Öffnen aus der Benachrichtigung (`C7C51871`, f-4d15abe8, Nachforderung Brain)
+
+- Behoben, je erst roter Test: „Keine Verbindung“ blieb nach Rückkehr des Netzes und nach Serverfehler stehen (Karte liest jetzt alle 3 s neu und lädt danach den Rest); eine nicht mehr vorhandene Karte zeigt „nicht mehr offen“ statt des Mitteilungstexts; bei neuem Projekt stand oben nur der Farbpunkt („Lädt …“, Projekte werden nachgeholt); ein Serverfehler bei Planung oder Anhängen schloss die angetippte Karte mit „Etwas ist schiefgelaufen“.
+- Test `PushNoticeStatesUITests` (12 Fälle, echtes lokales Backend hinter `selection-proxy.py`, CI-Gruppe `push`): Mitteilungstext, „nicht mehr offen“, Platzhalterzeilen, Anhang-Platzhalter, Projektname; erscheinen und verschwinden, auch bei Fehler, Abbruch und bereits beantworteter Frage. 12/12 grün, Mac `CardOpenSpeed|CardSnapshot|ColdStart|CancelledLoad` grün.
+- TestFlight iOS 0.1.1 (**113**) aus `c7fc1e5e` archiviert, ersetzt 112, **nicht hochgeladen** (wartet auf Freigabe des Brains und grünen Mac-Lauf); Nachweis `orchestrator/runtime/nachweise/todolino-apple-113.json`.
+
+## 27.12.2026 – Nachmessung Antippen und Hänger (`C7C51871`, f-4d15abe8, PR #202)
+
+- `main` eingearbeitet. Antippen mit 2 s Verzögerung je Anfrage (Simulator, Debug, ein Lauf; Frage lesbar / Titel und Text der Mitteilung): Banner bei offener App 0,42 / 0,25 s; offen, Frage neu 2,43 / 0,24 s; Hintergrund 2,52 / 0,24 s; beendet, Frage auf dem Gerät 2,57 / 2,31 s; beendet, neu 4,56 / 2,29 s; neues Projekt 4,48 / 2,22 s; ohne Netz 2,53 / 2,28 s. 1 s aus beendeter App und 0,3 s bei neuer Frage sind **nicht erreicht**.
+- Dasselbe mit einem Review (ein Lauf): Banner 0,40 s; offen neu 2,43 s; Hintergrund 2,54 s; beendet, auf dem Gerät 2,46 s; beendet, neu 4,53 s; neues Projekt 4,44 s; ohne Netz 2,41 s; Mitteilungstext jeweils 0,20–2,22 s.
+- Die Grenzen in `PushSpeedUITests` sind weiter gefasst als die Zielzeiten der Karte und laufen nur von Hand; die Zielzeiten selbst sichert kein Test.
+- Hänger-Messung berichtigt: Der UI-Test ließ die App bei jeder Suche den ganzen Bedienungshilfen-Baum bauen (im Profil rund ein Drittel der Hauptthread-Zeit). Jetzt geht die App die Schritte selbst (`HangMonitor`, `TODO_DEBUG_HANG_WALK`), der Test startet sie nur.
+- Ergebnis so (optimiert, 1.500 Karten, ein Lauf, Rechenzeit): Start 321/743 ms, erste Reiterwechsel 296/188 ms, Liste öffnen 298 ms, Karte öffnen 94–650 ms; Scrollen und Abgleich ohne Hänger.
+- Eingrenzung (Lauf unter Last 180–270): schon ein **leeres** Kartenblatt blockiert 170–190 ms, die volle Karte warm 205–295 ms. Die 100-ms-Grenze ist im Simulator mit einem Blatt nicht erreichbar; **Stufe 2 bleibt offen**, nächster Schritt ist eine Messung auf einem echten iPhone (Instruments).
+- TestFlight iOS 0.1.1 (112) signiert archiviert aus `f1f2711d`, **nicht hochgeladen** (wartet auf Bildsichtung durch das Brain und grünen Mac-Lauf). Nachweis `orchestrator/runtime/nachweise/todolino-apple-112.json`, Upload `f-4d15abe8/upload-befehl.sh`.
+- Kleine Änderung: Sortieren langer Listen formatiert Kennungen nur noch bei Gleichstand (`Board.local`, `SyncEngine.snapshot`); wirkt laut Profil nicht messbar auf die Hänger. TodoCore `Board|Sync` 128 Tests, 7 übersprungen, 0 Fehler.
+
+## 27.12.2026 – Antippen: Karte steht mit dem Tipp (`C7C51871`, f-99526137, PR #202)
+
+- Branch `brain/iphone-fast-open-c7c51871` (= `brain/resume-f-f79db015`): PR #201 und `main` eingearbeitet (Code `9b4a1910`: nach dem Schließen wird auch ein neues Projekt ausgewählt).
+- Karte öffnet ohne Animation; am iPhone wechselt die Liste dahinter erst beim Schließen; unbekanntes Projekt wartet nicht mehr auf den Abgleich; beim Start aus beendeter App wartet die Karte nicht auf den Bildschirm dahinter; bis zur Antwort stehen Titel und Text der Benachrichtigung da.
+- Tests: `PushTests` 32/32 (neuer Fall erst rot: `wait`/`refresh` statt `now`), Mac `CardOpenSpeedTests` 6, `CardSnapshotTests` 2, `ColdStartTests` 2 grün.
+- Messung mit 2 s Verzögerung (Simulator, Debug-Code; Frage lesbar / Titel und Text der Mitteilung sichtbar): App offen, Banner 0,37 / 0,22 s; offen, Frage neu 2,46 / 0,21 s; Hintergrund, Frage neu 2,58 / 0,18 s; beendet, Frage auf dem Gerät 2,4–2,7 / 2,2–2,4 s; beendet, Frage neu 4,7–6,4 / 2,3–2,6 s; beendet, neues Projekt 4,5–5,6 / 2,1–3,2 s; beendet ohne Netz 2,5 / 2,3 s (ein früherer Wert von 6,0 s entstand bei Maschinenlast über 200).
+- Vorher (Build aus PR #201, ein Lauf): Banner 3,02 s, offen neu 2,88 s, Hintergrund 4,42 s, beendet bekannt 4,95 s, beendet neu 4,49 s.
+- **Ziele nicht erreicht:** 0,3 s bei neuer Frage und 1 s bei beendeter App. Neue Frage braucht vor dem Tipp `content-available` vom Server oder eine Notification Service Extension mit App-Gruppe (Portal, vorher fragen).
+- Offen: Hänger (Stufe 2).
+
 ## 27.12.2026 – Build 109 archiviert, wartet auf Upload-Tor und Mac-Lauf (`59C7CAC4`, f-b05db2ca, PR #201)
 
 - `origin/main` (gebündelte CI) eingearbeitet (`48779be`). `app.yml` bleibt gelöscht, `instant.yml` entfällt, `BarReadabilityUITests` läuft in der Gruppe `main`.
@@ -11,6 +38,33 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Mac-Lauf: Bündel `bundle/2026-12-27-5`, Lauf 52091189692; um 11:55 noch 11 Jobs in der Warteschlange. Erst bei grün PR #201 mergen (`gh pr merge 201 --merge`), dann sind #185 und #190 enthalten.
 - Risiko: auf `main` sind iPhone-Gruppen rot (Issue #212: u. a. `cards`, `chat`, `for-you`, `phone`); dieselben Gruppen laufen im Bündel.
 - Bekannte Abweichung (Entscheidung Brain): die Kopfzeile am iPhone bleibt in diesem Build; Angleichen an die Web-App ist Folgepunkt.
+
+## 27.12.2026 – Build 107 und Hänger-Messung (`C7C51871`, f-f79db015, PR #202)
+
+- TestFlight iOS 0.1.1 (107) signiert archiviert (PR #201 und #202), **nicht hochgeladen**: das Upload-Tor wartet auf die Bildsichtung des Brains.
+- PR #202 ist nicht auf `main`: Mac-Läufe gibt es nur noch im Sammelzweig, dort kommt er erst nach Abnahme und Upload-Tor hinein.
+- Hänger über 100 ms mit 1.500 Karten (Simulator, optimierter Code, ein Lauf): Start bis 634 ms, Reiterwechsel bis 420 ms, Liste öffnen 269 ms, Karte öffnen bis 631 ms. **Kein Hänger** beim Scrollen und beim Abgleich alle 30 s. Debug-Code liefert ähnliche Werte.
+- **Offen:** Stufe 2 ist nur gemessen, nicht behoben. Nächster Schritt: Profil des Hauptthreads bei Start, erstem Reiterwechsel und Karte öffnen. Messwerkzeug auf Zweig `brain/iphone-hangs-c7c51871`.
+
+## 26.12.2026 – Benachrichtigung antippen, Stufe 1 (`C7C51871`, f-f79db015)
+
+- Die angetippte Frage oder das Review steht, sobald die Karte gelesen ist. Chat, Aktivität und Anhänge laden einzeln nach. Die feste Wartezeit von 0,5 s und der Sprung danach sind weg.
+- Doppeltes Lesen weg: Karte und Antippen teilen sich eine Anfrage, und die Kartenzeile hinter der geöffneten Karte lädt nicht mehr vor (im Proxy-Protokoll gefunden).
+- Ein beim Öffnen der App angekommenes Banner lädt seine Karte vor.
+- Messung im Simulator (lokaler Server, je Anfrage +2,0 s / +0,3 s; vorher = Stand PR 201, je ein Durchlauf):
+
+| Antippen bis lesbar | vorher 2 s | nachher 2 s | vorher 0,3 s | nachher 0,3 s |
+|---|---|---|---|---|
+| App offen, Banner angetippt | 3,02 s | **0,63 s** | 1,17 s | 0,80 s |
+| App offen, Frage noch unbekannt | 2,88 s | 2,80 s | 1,07 s | 1,05 s |
+| App im Hintergrund, Frage noch unbekannt | 4,42 s | 2,83 s | 1,28 s | 1,09 s |
+| App beendet, Frage schon auf dem Gerät | 4,95 s | 3,33 s | 2,99 s | 2,76 s |
+| App beendet, Frage noch unbekannt | 4,49 s | 4,73 s | 2,67 s | 2,91 s |
+
+- „Frage noch unbekannt“ bei offener App streut zwischen 2,7 und 3,3 s (auch „beendet, unbekannt“ schwankt um 0,3 s): dort zählt fast nur die eine Anfrage, deshalb kaum Gewinn.
+- **Nicht erreicht:** 0,3 s bei offener App und 1 s aus beendeter App. Im Wert stecken die Aufklapp-Animation der Karte und bei beendeter App der Prozessstart des Simulators. Auf einem echten Gerät nicht gemessen.
+- **Offen:** Vorladen im Hintergrund/bei beendeter App braucht `content-available` in der Push-Nachricht (Server). Allgemeine Hänger (Start, Reiter, Scrollen) sind Stufe 2.
+- Tests: `CardOpenSpeedTests` (2 s je Anfrage), `PushSpeedUITests` (Messung, von Hand).
 
 ## 26.12.2026 – „Für dich“ auf `main`, TestFlight-Stand (`59C7CAC4`, f-ffda7c3b, PR #201)
 
@@ -59,7 +113,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - **Nachzuholen, gebündelt:** die abgebrochenen Mac-Läufe von #204 (`bundle/2026-12-26-2`), #205, #206, #201 und #202. Diese Zweige brauchen vorher `main` (neuer Workflow).
 - Offen (Orchestrator): `validiere.py` findet auf dem Merge-Commit keinen Lauf (nach dem Merge läuft nichts), und ein späterer Push desselben Commits auf einen Arbeitszweig verdeckt den Bündel-Lauf.
 - **Nachtrag nach der Abnahme (27.12.):** kleine Änderung im Bündel belegt (#209, Lauf 52068152323: nur Mac-Runner, `test-scope (small)`, 5,5 min). `test-scope (full)` heißt nur noch ein Lauf mit allen iPhone-Bereichen (#211, Lauf 52068786283: Risiko-Bündel heißt `test-scope (small)`; 2 h 24 min, meist Warten auf Macs). Das Bündel #207 (`ace64b3`, vor dieser Änderung `full`) ist kein Release-Beleg.
-- **Offen, vor anderer Arbeit:** Volllauf auf `main` (52037687117) ist rot, Fehlerauftrag [#212](https://github.com/MagicalWig34653/todo-apple/issues/212). Bis dahin kein Release.
+- **Volllauf auf `main` (52037687117) ist fertig und rot** (27.12., 18:22; 16 h, meist Warten auf Macs). Der Lauf hat den Befund selbst als Kommentar an [#212](https://github.com/MagicalWig34653/todo-apple/issues/212) gemeldet. Die Behebung läuft in PR #215; `selection` braucht zusätzlich die Laufzeit-Variable in `scripts/ui-tests-selection.sh`. Bis grün kein Release.
 
 
 ## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)

@@ -34,6 +34,9 @@ struct TodoApp: App {
         let m = AppModel()
         _model = State(initialValue: m)
         CallCoordinator.shared.model = m
+        #if DEBUG
+        HangMonitor.startIfRequested(m)
+        #endif
     }
     #endif
 

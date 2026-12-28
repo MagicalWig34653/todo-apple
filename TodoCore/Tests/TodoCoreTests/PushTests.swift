@@ -371,4 +371,11 @@ final class PushTests: XCTestCase {
             XCTAssertEqual(link.readiness(knownProjects: [], initialDataLoaded: false), .now, "\(link)")
         }
     }
+
+    /// Card C7C51871: the card reads itself, so its tap never waits for the project lists.
+    func testACardOpensWithoutItsProjectBeingKnown() {
+        for loaded in [false, true] {
+            XCTAssertEqual(PushLink.card(taskID: tid, projectID: pid, focus: .question(sid)).readiness(knownProjects: [], initialDataLoaded: loaded), .now)
+        }
+    }
 }

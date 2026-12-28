@@ -382,7 +382,7 @@ extension AppModel {
     /// The task sheet is dismissed. Only a dismissal of the presentation in use closes the task: a text size change swaps
     /// sheet and column, and the one that goes away must not take the open task with it.
     func closeDetailSheet(compact: Bool) {
-        if compact { if detailAsSheet { path = [] } }
+        if compact { if detailAsSheet { path = []; showSelectionBehindCard() } }
         else if !detailAsSheet, cardOverAssistant != nil { path = assistant.covered.map { [$0] } ?? [] }
     }
 

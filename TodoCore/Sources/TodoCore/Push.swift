@@ -302,6 +302,8 @@ extension PushLink {
     public func readiness(knownProjects: Set<UUID>, initialDataLoaded: Bool) -> PushLinkReadiness {
         // A question link has no project of its own yet, but its card still needs the first sync behind it.
         if case .question = self { return initialDataLoaded ? .now : .wait }
+        // A card reads itself: its tap does not wait for the project lists (card C7C51871).
+        if case .card = self { return .now }
         guard let id = requiredProjectID, !knownProjects.contains(id) else { return .now }
         return initialDataLoaded ? .refresh : .wait
     }

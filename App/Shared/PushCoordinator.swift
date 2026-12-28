@@ -69,6 +69,8 @@ final class PushCoordinator {
     var prefsErrorKey: String?
     /// Link from a tapped notification that was not opened yet (cold start or signed out).
     var pendingLink: PushLink?
+    /// Set by the tap, taken by the card it opens.
+    @ObservationIgnored var pendingNotice: PushNotice?
     /// Set by `AppModel.start()`; nil in a background launch without UI.
     weak var model: AppModel?
 
@@ -211,6 +213,7 @@ final class PushCoordinator {
     /// Notifications and a tapped link of the account that is gone.
     func forgetNotifications() {
         pendingLink = nil
+        pendingNotice = nil
         system.removeAllNotifications()
     }
 

@@ -133,7 +133,8 @@ extension Board {
         let mine = tasks.filter { $0.projectID == projectID }
         let own = columns.filter { $0.projectID == projectID }.sorted { ($0.position, $0.id.uuidString) < ($1.position, $1.id.uuidString) }
         func ordered(_ list: [TodoTask]) -> [TodoTask] {
-            list.sorted { ($0.boardPosition, $0.id.uuidString) < ($1.boardPosition, $1.id.uuidString) }
+            // The id string only breaks ties: building a tuple would format two ids for every comparison of a long list.
+            list.sorted { $0.boardPosition != $1.boardPosition ? $0.boardPosition < $1.boardPosition : $0.id.uuidString < $1.id.uuidString }
         }
         if own.isEmpty {
             let defs: [(String, Bool)] = [("open", false), ("in_progress", false), ("in_review", false), ("done", true)]

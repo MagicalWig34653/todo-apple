@@ -1,5 +1,10 @@
-import Foundation
+import SwiftUI
 import TodoCore
+
+/// Title and text of a tapped notification: what its card shows until the server's question or review is there.
+struct PushNotice: Equatable, Sendable {
+    let title: String, text: String
+}
 
 // Push integration of the app model (ADR 0021): registration, deep links from notifications, actions.
 extension AppModel {
@@ -56,7 +61,19 @@ extension AppModel {
         }
     }
 
+    /// The project list behind a card a notification opened on the iPhone.
+    func showSelectionBehindCard() {
+        guard let next = selectionAfterCard else { return }
+        selectionAfterCard = nil
+        // A project this account turns out not to see stays unselected.
+        if case .project(let id) = next, !projects.contains(where: { $0.id == id }) { return }
+        selection = next
+    }
+
     func open(_ link: PushLink) {
+        let notice = PushCoordinator.shared.pendingNotice
+        PushCoordinator.shared.pendingNotice = nil
+        selectionAfterCard = nil
         func placeholder(_ id: UUID, _ projectID: UUID?) -> TodoTask? {
             if let known = tasks.first(where: { $0.id == id }) { return known }
             guard let projectID = projectID ?? projects.first?.id else { return nil }
@@ -73,10 +90,24 @@ extension AppModel {
         case .project(let id):
             if projects.contains(where: { $0.id == id }) { selection = .project(id) }
         case .card(let taskID, let projectID, let focus):
-            if let projectID, projects.contains(where: { $0.id == projectID }) { selection = .project(projectID) }
             let task = placeholder(taskID, projectID)
-            path = task.map { [$0] } ?? []
-            cardFocus = task == nil ? nil : CardFocusRequest(taskID: taskID, focus: focus)
+            cardFocus = task == nil ? nil : CardFocusRequest(taskID: taskID, focus: focus, notice: notice)
+            // The card stands with the tap, without the sheet sliding in.
+            var atOnce = Transaction()
+            atOnce.disablesAnimations = true
+            withTransaction(atOnce) { path = task.map { [$0] } ?? [] }
+            guard let projectID else { break }
+            // Under the iPhone's sheet nobody sees the list, and building a long one delays the card.
+            let later = task != nil && Self.cardsAreSheets
+            if later { selectionAfterCard = .project(projectID) }
+            if projects.contains(where: { $0.id == projectID }) {
+                if !later { selection = .project(projectID) }
+            } else if initialDataLoaded {
+                Task {
+                    await reload()
+                    if !later, path.last?.id == taskID, projects.contains(where: { $0.id == projectID }) { selection = .project(projectID) }
+                }
+            }
         case .forYou(let requestID):
             // "Für dich" is the entry whatever happens next; the feed looks for the request after its refresh.
             path = []
@@ -102,6 +133,14 @@ extension AppModel {
                 selection = .projects
             }
         }
+    }
+
+    private static var cardsAreSheets: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
     }
 
     /// `todolino://frage/<id>`: look the question up, then open its card like a tapped question push. One answered

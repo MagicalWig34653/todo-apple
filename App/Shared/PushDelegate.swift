@@ -78,6 +78,10 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
                 Task { try? await UNUserNotificationCenter.current().setBadgeCount(badge) }
             }
             if let model = PushCoordinator.shared.model, model.phase == .signedIn {
+                // The card of a question or review is on the device before the banner is tapped.
+                if case .card(let taskID, _, _)? = payload.link, let client = model.client {
+                    Task { await model.fetchAhead(taskID, client) }
+                }
                 Task { await model.syncNow(); await model.refreshCommandSummary() }
             }
             completionHandler([.banner, .list, .sound, .badge])
@@ -90,6 +94,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
         let payload = PushPayload(userInfo: content.userInfo)
         let action = PushResponseAction.resolve(actionIdentifier: response.actionIdentifier, payload: payload)
         Task { @MainActor in
+            #if DEBUG
+            PushTiming.tapped()
+            #endif
             await Self.handle(action, payload: payload, content: content)
             completionHandler()
         }
@@ -98,7 +105,9 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
     @MainActor private static func handle(_ action: PushResponseAction, payload: PushPayload, content: UNNotificationContent) async {
         switch action {
         case .none: break
-        case .open(let link): PushCoordinator.shared.open(link)
+        case .open(let link):
+            PushCoordinator.shared.pendingNotice = PushNotice(title: content.title, text: content.body)
+            PushCoordinator.shared.open(link)
         case .snooze(let taskID): await snooze(content, taskID: taskID)
         case .markDone(let taskID, let projectID):
             let done = await PushActions.markDone(taskID: taskID, projectID: projectID)
