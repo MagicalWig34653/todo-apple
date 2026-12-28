@@ -7,6 +7,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
 - Alarm erkennbar in Karte, „Für dich“, „Jetzt“ und Karten-Chat.
 - Geprüft: `SecurityAlarmUITests` auf einem iPhone-Simulator (iOS 27.3), hell und dunkel, gegen ein Wegwerf-Backend: bestanden. Die Nutzlasten aus `PushMessage.payload()` kommen per `simctl push` an; iOS zeigt beim Alarm „DRINGLICH“ (zeitkritisch), bei der normalen Rückfrage nicht (dafür `TEST_RUNNER_TODO_UITEST_PUSH_DIR`, signierter Simulator-Build). In CI prüft der Test nur die Ankunft. Kontrast des Kennzeichens im dunklen Karten-Chat 5,50 : 1. Zustellung über APNs und das Durchbrechen eines Fokus sind nicht auf einem Gerät geprüft.
+## 28.12.2026 – ⌘N legt die Aufgabe im offenen Projekt an (`60774370`, f-7f81b823)
+
+- Branch `brain/cmd-n-project-60774370`. Befund: Auf der Projektseite stimmte ⌘N schon, im Überblick eines Projekts landete die Aufgabe in „Eingang“.
+- Fix: `AppModel.openProjectID` (Projektseite und Überblick) statt `selectedProjectID` für die Schnelleingabe aus dem Menü.
+- Prüfung: `scripts/mac-window-e2e.sh --cmd-n <App>` (echtes ⌘N über das Menü, echtes Backend, eigene Bundle-ID bauen), `OpenProjectMacTests`, iPad: `TodoUITests/testPadCommandNPreselectsOpenProject` (GitHub fährt nur iPhone, lokal mit `TODO_UITEST_TYPE`).
 
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
