@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 28.12.2026: ⌘N-Korrektur auf TestFlight (Karte `60774370`, f-7f81b823)
+
+- Build 114 (iOS und macOS) hochgeladen, ersetzt das nie hochgeladene Archiv 106; Einzelheiten in `docs/TESTFLIGHT.md`. Gebaut aus `release/tf-60774370` (Stand 111 plus Korrektur).
+- Offen: Zusammenführen der Korrektur nach `main`; iPad-UI-Test nur auf dem Arbeitszweig gelaufen, nicht auf dem Release-Stand.
+
 ## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
 
 - Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
