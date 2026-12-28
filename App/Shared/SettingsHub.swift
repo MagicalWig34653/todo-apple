@@ -235,7 +235,12 @@ struct SettingsHubSections: View {
                 Text("settings.appearance.cream").tag(ColorSchemeChoice.cream)
                 Text("settings.appearance.dark").tag(ColorSchemeChoice.dark)
             }
+            // iPhone and iPad: one row per choice, "Automatisch" is cut off in a fourth of the width.
+            #if os(iOS)
+            .pickerStyle(.inline).labelsHidden()
+            #else
             .pickerStyle(.segmented)
+            #endif
             .accessibilityIdentifier("settings.scheme")
         } header: { Text("settings.appearance") } footer: { Text("settings.appearance.hint") }
 

@@ -87,18 +87,23 @@ final class DeviceLookUITests: XCTestCase {
         XCTAssertTrue(avatar.waitForExistence(timeout: 10), "account menu")
         avatar.tap()
         app.buttons["Einstellungen"].tap()
-        let scheme = app.segmentedControls["settings.scheme"]
-        XCTAssertTrue(scheme.waitForExistence(timeout: 10), "appearance")
+        let cream = app.buttons["Creme"]
+        XCTAssertTrue(cream.waitForExistence(timeout: 10), "appearance")
         try await attach("10-grey-settings")
-        scheme.buttons["Creme"].tap()
+        XCTAssertTrue(app.buttons["Automatisch"].exists, "a row of its own, so the whole word is there")
+        cream.tap()
         try await attach("11-cream-settings")
-        XCTAssertTrue(scheme.buttons["Creme"].isSelected, "cream stays selected")
+        XCTAssertTrue(cream.isSelected, "cream stays selected")
+        // The page itself turns cream (finding B4): warm, where the grey standard is cool.
+        let ground = try groundColour()
+        XCTAssertGreaterThan(ground.red, ground.blue, "settings stand on the cream ground")
         app.tabBars.buttons["Für dich"].tap()
         try await attach("12-cream-for-you")
         // Back to the standard, so later tests on this account do not inherit cream.
         app.tabBars.buttons["Projekte"].tap()
-        if !scheme.waitForExistence(timeout: 3) { app.tabBars.buttons["Projekte"].tap() }
-        if scheme.waitForExistence(timeout: 5) { scheme.buttons["Automatisch"].tap() }
+        let automatic = app.buttons["Automatisch"]
+        if !automatic.waitForExistence(timeout: 3) { app.tabBars.buttons["Projekte"].tap() }
+        if automatic.waitForExistence(timeout: 5) { automatic.tap() }
         try await Task.sleep(for: .seconds(2))
     }
 
@@ -173,6 +178,13 @@ final class DeviceLookUITests: XCTestCase {
         try await attach("\(prefix)-for-you")
         openProject(project)
         try await attach("\(prefix)-project")
+        if prefix.hasSuffix("largest") {
+            let name = app.descendants(matching: .any).matching(NSPredicate(format: "value == %@", project)).firstMatch
+            XCTAssertTrue(name.waitForExistence(timeout: 5), "project name")
+            // Squeezed between bar and list, the header was pushed up under the bar and its last line cut (finding B3).
+            let bar = app.navigationBars.firstMatch.frame
+            XCTAssertGreaterThanOrEqual(name.frame.minY, bar.maxY - 1, "the name starts below the bar")
+        }
     }
 
     /// "Einstellungen" is the longest title of the navigation bar. The menu cannot be scrolled at the largest size, so
@@ -202,6 +214,18 @@ final class DeviceLookUITests: XCTestCase {
 
     override func tearDown() async throws {
         if !projectID.isEmpty { _ = try? await request("DELETE", "/v1/projects/\(projectID)") }
+    }
+
+    /// The page colour in the margin beside the cards.
+    private func groundColour() throws -> (red: Int, blue: Int) {
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
+        let margin = try XCTUnwrap(image.cropping(to: CGRect(x: 6, y: image.height / 2, width: 8, height: 8)))
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(margin, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return (Int(pixel[0]), Int(pixel[2]))
     }
 
     private func openProject(_ name: String) {

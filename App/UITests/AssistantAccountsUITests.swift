@@ -127,7 +127,7 @@ final class AssistantAccountsUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 30))
         menu.tap()
         app.buttons["Einstellungen"].tap()
-        XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 15), "settings hub")
+        XCTAssertTrue(app.buttons["Creme"].waitForExistence(timeout: 15), "settings hub")
         return app
     }
 

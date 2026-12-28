@@ -577,6 +577,8 @@ struct AccountView: View {
                 Button("logout", role: .destructive) { Task { await model.requestLogout() } }
             }
         }
+        // The same ground as every other page, so cream and grey show here too (card 622FE789).
+        .scrollContentBackground(.hidden).background(Color.canvas)
         .navigationTitle("view.account")
         .modifier(ProjectGroupsSheets(model: hub))
         .task { await hub.load(model) }

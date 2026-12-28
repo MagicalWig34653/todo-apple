@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 28.12.2026 – Nacharbeit Leiste und Sprechtaste (`622FE789`, f-83ad1a15)
+
+- Behoben: Rohschlüssel `talk.recording` während der Aufnahme; „Nicht gesendet“ trotz gelungener Sendung nach Neustart; Halten wird angesagt; Haptik während der Aufnahme erlaubt; gleiche Zustimmungs-Taste; „Automatisch“ als Liste; Creme in den Einstellungen; Projektname bei größter Schrift.
+- B1 (Durchscheinen hinter der Tagesanzeige) gilt auf main noch auf „Aufgaben“, Projektseiten und Einstellungen; behoben durch PR 190/201 im Bündel `bundle/2026-12-27-c7c51871`.
+- Zusammenführen mit dem Bündel: ein Konflikt in `App/Shared/TalkAccessory.swift` (beide ändern den `DayMeter`-Aufruf; `loading:` und `?? holdHint` behalten).
+- PR 205 (Entwurf) baut die iPhone-Einstellungen neu: dort Creme-Grund und Darstellungsliste mitnehmen.
+- Offen: Haptik nur am Gerät prüfbar; VoiceOver und „Bewegung reduzieren“ ohne Durchlauf; kein TestFlight.
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.

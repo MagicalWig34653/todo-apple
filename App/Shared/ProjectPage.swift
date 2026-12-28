@@ -3,6 +3,7 @@ import TodoCore
 
 /// Project page: breadcrumb toolbar, large editable title, inline description, then list or board.
 struct ProjectView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var model
     @Environment(TaskMeta.self) private var meta
     @Environment(\.projectActions) private var actions
@@ -57,7 +58,11 @@ struct ProjectView: View {
         Group {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !(tab == .chat && chatFull) { header(project) }
+                    if !(tab == .chat && chatFull) {
+                        // At the accessibility sizes the header is taller than its share: it scrolls instead of being squeezed.
+                        if typeSize.isAccessibilitySize { ScrollView { header(project) }.scrollBounceBehavior(.basedOnSize) }
+                        else { header(project) }
+                    }
                     switch tab {
                     case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
                     default:

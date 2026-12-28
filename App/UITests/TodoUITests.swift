@@ -821,7 +821,7 @@ final class TodoUITests: XCTestCase {
         tab("Projekte").tap()
         app.buttons["accountMenu"].tap()
         app.buttons["Einstellungen"].tap()
-        XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 10), "appearance")
+        XCTAssertTrue(app.buttons["Creme"].waitForExistence(timeout: 10), "appearance")
         attach("w3-settings")
         // The list is lazy: sections below the fold exist only once scrolled to.
         for title in ["Passkeys", "Angemeldete Geräte", "Verbindungen", "Runner koppeln"] {

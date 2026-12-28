@@ -238,3 +238,14 @@
 - Rot ist geteilt: Text `DueOverdue` `#8c0f20` / `#ff7a80` (sRGB), gefüllte Flächen und Punkte `StatusAlarm` `#a30f22` / `#d4213a`. Zeichen auf Alarmrot sind in beiden Modi weiß (`OnStatus`).
 - Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
 - Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).
+
+## Nacharbeit Leiste und Sprechtaste (28.12.2026, Karte 622FE789, f-83ad1a15)
+
+- Halten der Sprechtaste wird angesagt: bis zum ersten Halten steht statt der Striche „Halten: Sprachnachricht“, in der kleinen Leiste nichts. Grund: die Geste ist sonst unsichtbar; kein zweiter Knopf, kein Dialog.
+- Die Zustimmung zur Sprachnachricht nutzt am iPhone und iPad dieselbe schwarze bzw. weiße Haupttaste wie die zum Gespräch; am Mac unverändert.
+- Die Aufnahme erlaubt Haptik (`setAllowHapticsAndSystemSoundsDuringRecording`). Grund: iOS unterdrückt sie sonst während der Aufnahme.
+- Darstellung heißt „Automatisch“ (wie Web-App und Linos Wort), am iPhone und iPad als Liste mit Haken statt Vierer-Schalter. Grund: „Automatisch“ war im Schalter abgeschnitten.
+- Bei Bedienungshilfen-Schriftgrößen rollt der Kopf der Projektseite in einem eigenen Bereich. Grund: er wurde sonst unter die obere Leiste gedrückt und angeschnitten.
+- Suche in der Leiste bleibt, wie Apples `TabView` sie setzt (Lino 27.12.: Leiste nicht nachbauen).
+- Durchscheinen hinter der Tagesanzeige (B1) wird nicht doppelt gebaut: PR 190/201 (Karte 17A4E197) behebt es und steckt im Bündel `bundle/2026-12-27-c7c51871`.
+
