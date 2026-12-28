@@ -172,6 +172,39 @@ final class DeviceLookUITests: XCTestCase {
         _ = try? await request("DELETE", "/v1/projects/\(id)")
     }
 
+    /// At the largest text size Tasks, Chat and Deploy are on the screen without scrolling, above the bar, and open.
+    func testProjectTabsAtTheLargestText() async throws {
+        try await helper("/appearance/light")
+        try await helper("/size/accessibility-extra-extra-extra-large")
+        do {
+            launch()
+            openProject(projectName)
+            let tabs = ["tasks", "chat", "deploy"].map { app.buttons["project.tab.\($0)"] }
+            XCTAssertTrue(tabs[0].waitForExistence(timeout: 10), "project tabs")
+            try await attach("50-largest-project-light")
+            let window = app.windows.firstMatch.frame
+            // The talk key sits in the row above the system bar, which has no element of its own at this size.
+            let bar = app.buttons["phone.entry"].frame
+            for tab in tabs {
+                XCTAssertTrue(tab.isHittable, "\(tab.identifier) is on the screen")
+                XCTAssertTrue(window.contains(tab.frame) && tab.frame.maxY <= bar.minY, "\(tab.identifier) is whole: \(tab.frame)")
+            }
+            try await helper("/appearance/dark")
+            try await attach("51-largest-project-dark")
+            tabs[1].tap()
+            XCTAssertTrue(tabs[1].isSelected, "chat opens")
+            try await attach("52-largest-chat-dark")
+            tabs[2].tap()
+            XCTAssertTrue(app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS %@", "Deploy")).firstMatch
+                .waitForExistence(timeout: 10), "deploy opens")
+            try await attach("53-largest-deploy-dark")
+        } catch {
+            XCTFail("\(error)")
+        }
+        try await helper("/appearance/light")
+        try await helper("/size/large")
+    }
+
     private func titles(_ project: String, prefix: String) async throws {
         app?.terminate()
         launch()
