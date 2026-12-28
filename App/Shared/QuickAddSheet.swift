@@ -284,6 +284,7 @@ struct QuickAddSheet: View {
             .tapTarget()
         }
         .menuStyle(.button).buttonStyle(.plain)
+        .accessibilityIdentifier("quickAddProject")
     }
 
     private func flatProjects() -> [(Project, Int)] {
