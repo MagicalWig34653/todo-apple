@@ -3,8 +3,9 @@ import XCTest
 /// Card 622FE789: the system tab bar with the day meter and the talk key above it (`tabViewBottomAccessory` from iOS 26).
 /// Real views on the debug test double (`TODO_DEBUG_PHONE_PREVIEW=entry-online`, no server, no microphone).
 final class DeviceBarUITests: XCTestCase {
-    private func launch() -> XCUIApplication {
+    private func launch(environment: [String: String] = [:]) -> XCUIApplication {
         let app = XCUIApplication()
+        for (key, value) in environment { app.launchEnvironment[key] = value }
         app.launchEnvironment["TODO_DEBUG_PHONE_PREVIEW"] = "entry-online"
         app.launch()
         return app
@@ -31,6 +32,56 @@ final class DeviceBarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(talk.frame.height, 44)
         XCTAssertLessThan(talk.frame.maxY, app.buttons["Projekte"].firstMatch.frame.minY + 1, "above the tabs")
         shot(app, "bar")
+    }
+
+    /// Nobody can see that the key also reacts to holding, so the row says it until the key was held once.
+    func testHoldHintStandsUntilTheKeyWasHeld() {
+        let app = launch(environment: ["TODO_DEBUG_TALK_RESET": "1"])
+        let talk = app.buttons["phone.entry"]
+        XCTAssertTrue(talk.waitForExistence(timeout: 30))
+        let hint = app.staticTexts["Halten: Sprachnachricht"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 5), "the hold gesture is announced")
+        shot(app, "hold-hint")
+        talk.press(forDuration: 1.5)
+        let decline = app.buttons["voice.consent.decline"]
+        XCTAssertTrue(decline.waitForExistence(timeout: 5))
+        decline.tap()
+        XCTAssertTrue(talk.waitForExistence(timeout: 5))
+        XCTAssertFalse(hint.waitForExistence(timeout: 2), "learned: the ticks are back")
+        shot(app, "hold-hint-gone")
+    }
+
+    /// Tapping and holding ask for consent with the same kind of key (finding B7): black on light, not an orange field.
+    func testBothConsentsUseTheSameKey() throws {
+        let app = launch()
+        let talk = app.buttons["phone.entry"]
+        XCTAssertTrue(talk.waitForExistence(timeout: 30))
+        talk.press(forDuration: 1.5)
+        let held = app.buttons["voice.consent.accept"]
+        XCTAssertTrue(held.waitForExistence(timeout: 5))
+        shot(app, "hold-consent-key")
+        let heldSpread = try colourSpread(held)
+        app.buttons["voice.consent.decline"].tap()
+        XCTAssertTrue(talk.waitForExistence(timeout: 5))
+        talk.tap()
+        let tapped = app.buttons["phone.consent.accept"]
+        XCTAssertTrue(tapped.waitForExistence(timeout: 5))
+        shot(app, "tap-consent-key")
+        XCTAssertLessThan(try colourSpread(tapped), 40, "the tap consent has a neutral key")
+        XCTAssertLessThan(heldSpread, 40, "and so has the hold consent")
+    }
+
+    /// Difference between the strongest and weakest channel of the element's average colour: 0 for black, white and grey.
+    private func colourSpread(_ element: XCUIElement) throws -> Int {
+        Thread.sleep(forTimeInterval: 1)
+        let image = try XCTUnwrap(element.screenshot().image.cgImage)
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let channels = pixel[0..<3].map(Int.init)
+        return channels.max()! - channels.min()!
     }
 
     func testTapOpensTheConversationAndHoldRecordsAVoiceMessage() {

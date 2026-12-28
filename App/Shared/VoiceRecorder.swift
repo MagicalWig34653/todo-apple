@@ -48,6 +48,8 @@ final class VoiceRecorder: NSObject {
         return await AVAudioApplication.requestRecordPermission()
     }
 
+    static func keepHaptics(_ session: some HapticCapableSession) {}
+
     /// Starts recording. Throws when the audio session or the recorder cannot start (no input, interrupted by a call).
     func start() throws {
         guard !isRecording else { return }
@@ -167,6 +169,14 @@ final class VoiceRecorder: NSObject {
 }
 
 enum VoiceRecorderError: Error { case cannotStart }
+
+/// The part of `AVAudioSession` the recorder needs for haptics; a protocol so the macOS tests can check it.
+protocol HapticCapableSession {
+    func setAllowHapticsAndSystemSoundsDuringRecording(_ inValue: Bool) throws
+}
+#if os(iOS)
+extension AVAudioSession: HapticCapableSession {}
+#endif
 
 #if DEBUG
 /// Debug builds only: `TODO_DEBUG_VOICE_FILE=<path to an M4A>` replaces the microphone (the simulator has none): pressing

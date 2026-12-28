@@ -20,6 +20,31 @@ import XCTest
         }
     }
 
+    /// iOS mutes haptics while the microphone records unless the session asks for them (finding of card 622FE789).
+    func testRecordingKeepsHaptics() throws {
+        final class Session: HapticCapableSession {
+            var allowed: Bool?
+            func setAllowHapticsAndSystemSoundsDuringRecording(_ value: Bool) throws { allowed = value }
+        }
+        let session = Session()
+        VoiceRecorder.keepHaptics(session)
+        XCTAssertEqual(session.allowed, true)
+    }
+
+    /// The same word as in the web app (`appearance.mode.system`).
+    func testFollowingTheDeviceIsCalledAutomatic() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj"))
+        let german = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(german.localizedString(forKey: "settings.appearance.system", value: nil, table: nil), "Automatisch")
+    }
+
+    /// The bar builds its key from an interpolated duration, so the catalogue needs the placeholder in the key.
+    func testRecordingRowHasAGermanText() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj"))
+        let german = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(german.localizedString(forKey: "talk.recording %@", value: nil, table: nil), "Aufnahme %@")
+    }
+
     func testSendingIsADoubleClick() async throws {
         let center = HapticCenter.shared
         let before = center.tick
