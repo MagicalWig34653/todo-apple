@@ -7,6 +7,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Branch `brain/cmd-n-project-60774370`. Befund: Auf der Projektseite stimmte ⌘N schon, im Überblick eines Projekts landete die Aufgabe in „Eingang“.
 - Fix: `AppModel.openProjectID` (Projektseite und Überblick) statt `selectedProjectID` für die Schnelleingabe aus dem Menü.
 - Prüfung: `scripts/mac-window-e2e.sh --cmd-n <App>` (echtes ⌘N über das Menü, echtes Backend, eigene Bundle-ID bauen), `OpenProjectMacTests`, iPad: `TodoUITests/testPadCommandNPreselectsOpenProject` (GitHub fährt nur iPhone, lokal mit `TODO_UITEST_TYPE`).
+- Stand: alle drei Prüfungen grün. TestFlight-Build 106 (iOS, macOS) archiviert, Upload wartet auf die Bildsichtung (`docs/TESTFLIGHT.md`). Nicht nach `main` gemergt (sichtbare Änderung: erst Abnahme und Upload-Tor).
 
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 

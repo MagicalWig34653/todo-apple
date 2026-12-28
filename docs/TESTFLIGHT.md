@@ -2,6 +2,11 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 106 iOS und macOS – ⌘N im offenen Projekt (`60774370`, f-7f81b823), archiviert, noch nicht hochgeladen
+
+- 0.1.1 (106) aus `a90c6805` archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Archive `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-60774370/`.
+- Wartet auf das Upload-Tor (Bildsichtung Brain): `orchestrator/runtime/nachweise/todolino-apple-106.json` und `todolino-apple-mac-106.json`, danach `f-7f81b823/upload-befehl.sh`. Danach Gruppe „intern“ prüfen und „Was testen“ zurücklesen.
+
 ## Build 102 iOS und macOS – gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab), hochgeladen 24.12.
 
 - 0.1.1 (102) aus `62afe75` (PR #174) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Enthält auch den Stand von Build 101.
