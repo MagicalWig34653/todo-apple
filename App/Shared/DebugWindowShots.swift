@@ -313,6 +313,8 @@ enum DebugWindowShots {
         ]
         var results: [[String: Any]] = []
         for c in cases {
+            // Both schemes share one database: a title of its own, so the dark run cannot pass on the light run's task.
+            let title = "\(c.title) (\(scheme))"
             model.selection = c.selection
             try? await Task.sleep(for: .seconds(3))
             var result: [String: Any] = ["case": c.key, "menu": false, "sheet": false, "project": ""]
@@ -330,14 +332,14 @@ enum DebugWindowShots {
                 result["sheet"] = true
                 try? await Task.sleep(for: .seconds(2))
                 if let field = sheet.firstResponder as? NSTextView {
-                    field.insertText(c.title, replacementRange: field.selectedRange())
+                    field.insertText(title, replacementRange: field.selectedRange())
                     try? await Task.sleep(for: .seconds(1))
                     window.layoutIfNeeded(); sheet.contentView?.layoutSubtreeIfNeeded(); sheet.displayIfNeeded()
                     composite(window: window, name: "cmdn-\(c.key)-\(scheme).png", out: out, scheme: scheme)
                     field.insertNewline(nil)
                 }
-                for _ in 0..<100 where !model.tasks.contains(where: { $0.title == c.title }) { try? await Task.sleep(for: .milliseconds(100)) }
-                if let task = model.tasks.first(where: { $0.title == c.title }) {
+                for _ in 0..<100 where !model.tasks.contains(where: { $0.title == title }) { try? await Task.sleep(for: .milliseconds(100)) }
+                if let task = model.tasks.first(where: { $0.title == title }) {
                     result["project"] = model.projects.first { $0.id == task.projectID }?.name ?? ""
                 }
                 for _ in 0..<50 where window.attachedSheet != nil { try? await Task.sleep(for: .milliseconds(100)) }
