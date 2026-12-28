@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 28.12.2026 – Rest zu PR 219 (`622FE789`, f-f78ee11d)
+
+- Größte Schrift, Projektseite: Deploy lag außerhalb des Bildschirms. Jetzt stehen Aufgaben, Chat und Deploy fest unter Name und Beschreibung (`DeviceLookUITests/testProjectTabsAtTheLargestText`, rot `ba97039c`).
+- VoiceOver: Ergebnis einer Sprachnachricht wird angesagt. „Bewegung reduzieren“: das Zeichen im Gespräch pulsiert nicht mehr (`DeviceStyleMacTests`).
+- „Die Aufnahme liegt im Brain“ belegt: Für dich > Brain zeigt sie mit „Erneut versuchen“, auch nach Neustart (`DeviceTalkUITests`).
+- Offen: VoiceOver und Haptik am Gerät (im Simulator nur Bedienungsbaum und Apples Prüfung); Merge wartet auf das Bündel nach `bundle/2026-12-27-c7c51871` (dessen Mac-Lauf stand am 28.12. 03:35 noch aus); kein TestFlight.
+
 ## 28.12.2026 – Nacharbeit Leiste und Sprechtaste (`622FE789`, f-83ad1a15)
 
 - Behoben: Rohschlüssel `talk.recording` während der Aufnahme; „Nicht gesendet“ trotz gelungener Sendung nach Neustart; Halten wird angesagt; Haptik während der Aufnahme erlaubt; gleiche Zustimmungs-Taste; „Automatisch“ als Liste; Creme in den Einstellungen; Projektname bei größter Schrift.

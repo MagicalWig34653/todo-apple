@@ -245,7 +245,9 @@
 - Die Zustimmung zur Sprachnachricht nutzt am iPhone und iPad dieselbe schwarze bzw. weiße Haupttaste wie die zum Gespräch; am Mac unverändert.
 - Die Aufnahme erlaubt Haptik (`setAllowHapticsAndSystemSoundsDuringRecording`). Grund: iOS unterdrückt sie sonst während der Aufnahme.
 - Darstellung heißt „Automatisch“ (wie Web-App und Linos Wort), am iPhone und iPad als Liste mit Haken statt Vierer-Schalter. Grund: „Automatisch“ war im Schalter abgeschnitten.
-- Bei Bedienungshilfen-Schriftgrößen rollt der Kopf der Projektseite in einem eigenen Bereich. Grund: er wurde sonst unter die obere Leiste gedrückt und angeschnitten.
+- Bei Bedienungshilfen-Schriftgrößen rollen Name und Beschreibung der Projektseite in einem eigenen Bereich; die Reiter Aufgaben/Chat/Deploy und Liste/Board stehen darunter fest. Grund: sonst wird der Kopf unter die obere Leiste gedrückt, oder die Reiter liegen außerhalb des Bildschirms (Deploy war nicht erreichbar, 28.12., f-f78ee11d).
+- Die Reiter stehen bei diesen Größen nebeneinander (brechen bei Platzmangel um) statt untereinander und wachsen nur bis zur zweiten Bedienungshilfen-Stufe; langes Drücken zeigt das Wort groß. Grund: untereinander füllten sie die halbe Seite; Apple deckelt seine Leisten ebenso.
+- VoiceOver sagt an, was aus einer Sprachnachricht wurde (gesendet, nicht gesendet, verworfen, zu kurz). Grund: die Zeile neben der Taste liest sonst niemand vor.
 - Suche in der Leiste bleibt, wie Apples `TabView` sie setzt (Lino 27.12.: Leiste nicht nachbauen).
 - Durchscheinen hinter der Tagesanzeige (B1) wird nicht doppelt gebaut: PR 190/201 (Karte 17A4E197) behebt es und steckt im Bündel `bundle/2026-12-27-c7c51871`.
 - Auf der schwarzen bzw. weißen Haupttaste nie `onBrand` setzen. Grund: dunkle Schrift auf Schwarz war unlesbar („Einverstanden“, „Nochmal“, „Schreiben“, „Fertig“, „Ja“).

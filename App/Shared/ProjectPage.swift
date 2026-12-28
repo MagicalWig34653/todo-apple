@@ -122,6 +122,8 @@ struct ProjectView: View {
     /// Page margin and reading width of the parts above the list.
     private func column(@ViewBuilder _ parts: () -> some View) -> some View {
         let content = VStack(alignment: .leading, spacing: Space.xs) { parts() }
+            // Parts narrower than the page (the tabs at large text) start under the title, not in the middle.
+            .frame(maxWidth: .infinity, alignment: .leading)
             // Same page margin as the list rows below, so the title lines up with the row content.
             .pageMargins().padding(.top, Space.s)
         // List mode uses the readable column; the board keeps its full width and starts at the same margin.

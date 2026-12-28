@@ -205,6 +205,60 @@ final class DeviceLookUITests: XCTestCase {
         try await helper("/size/large")
     }
 
+    /// The views changed in this card as VoiceOver gets them, with "Reduce Motion" on: every control has a name and the
+    /// selected one says so. The order of the elements is attached as text (VoiceOver itself does not run in a simulator).
+    func testNamesAndStatesWithReducedMotion() async throws {
+        try await helper("/appearance/light")
+        try await helper("/reduce_motion/on")
+        do {
+            launch()
+            let talk = app.buttons["phone.entry"]
+            XCTAssertTrue(talk.waitForExistence(timeout: 10), "talk key")
+            XCTAssertEqual(talk.label, "Mit dem Brain sprechen")
+            let meter = app.descendants(matching: .any)["day.meter"].firstMatch
+            XCTAssertEqual(meter.label, "Heute")
+            try walk("for-you")
+
+            openProject(projectName)
+            let tasks = app.buttons["project.tab.tasks"]
+            XCTAssertTrue(tasks.waitForExistence(timeout: 10), "project tabs")
+            XCTAssertEqual(["tasks", "chat", "deploy"].map { app.buttons["project.tab.\($0)"].label }, ["Aufgaben", "Chat", "Deploy"])
+            XCTAssertTrue(tasks.isSelected, "the open area says it is selected")
+            try walk("project")
+
+            app.tabBars.buttons["Projekte"].tap()
+            let avatar = app.buttons["accountMenu"]
+            if !avatar.waitForExistence(timeout: 3) { app.tabBars.buttons["Projekte"].tap() }
+            XCTAssertTrue(avatar.waitForExistence(timeout: 10), "account menu")
+            avatar.tap()
+            app.buttons["Einstellungen"].tap()
+            let automatic = app.buttons["Automatisch"]
+            XCTAssertTrue(automatic.waitForExistence(timeout: 10), "appearance")
+            XCTAssertTrue(automatic.isSelected, "the chosen appearance says it is selected")
+            for choice in ["Hellgrau", "Creme", "Dunkel"] { XCTAssertTrue(app.buttons[choice].exists, choice) }
+            try walk("settings")
+            try await attach("60-reduced-motion-settings")
+        } catch {
+            XCTFail("\(error)")
+        }
+        try await helper("/reduce_motion/off")
+    }
+
+    /// Apple's audit of names, traits and touch areas, and the elements in reading order, both as attachments.
+    private func walk(_ screen: String) throws {
+        var issues: [String] = []
+        try app.performAccessibilityAudit(for: [.sufficientElementDescription, .trait, .elementDetection, .hitRegion]) { issue in
+            issues.append("\(issue.compactDescription): \(issue.element?.debugDescription.prefix(200) ?? "-")")
+            return true
+        }
+        for (name, text) in [("audit-\(screen)", issues.joined(separator: "\n")), ("tree-\(screen)", app.debugDescription)] {
+            let attachment = XCTAttachment(string: text)
+            attachment.name = name
+            attachment.lifetime = .keepAlways
+            add(attachment)
+        }
+    }
+
     private func titles(_ project: String, prefix: String) async throws {
         app?.terminate()
         launch()
