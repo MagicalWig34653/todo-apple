@@ -86,13 +86,6 @@ struct PhoneFailureSheet: View {
     }
 }
 
-private struct Breathing: ViewModifier {
-    let active: Bool
-    func body(content: Content) -> some View {
-        if #available(iOS 18, *) { content.symbolEffect(.breathe.plain, isActive: active) } else { content }
-    }
-}
-
 struct PhoneCallView: View {
     let call: PhoneCall
     var onStartFailure: (PhoneFailure) -> Void = { _ in }

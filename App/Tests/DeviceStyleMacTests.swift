@@ -31,6 +31,31 @@ import XCTest
         XCTAssertEqual(session.allowed, true)
     }
 
+    /// VoiceOver sees nothing of the row under the finger: what became of a voice message is spoken.
+    func testWhatBecameOfAVoiceMessageIsAnnounced() {
+        let app = AppModel(), brain = BrainModel()
+        var said: [String] = []
+        app.announce = { said.append($0) }
+        XCTAssertEqual(brain.reportDelivery(sent: true, app), "talk.sent")
+        XCTAssertEqual(brain.reportDelivery(sent: false, app), "talk.failed")
+        brain.show(hint: "brain.hint.cancelled", app)
+        brain.show(hint: "brain.hint.tooShort", app)
+        XCTAssertEqual(brain.hintKey, "brain.hint.tooShort")
+        let german = ["talk.sent", "talk.failed", "brain.hint.cancelled", "brain.hint.tooShort"].map { german($0) }
+        XCTAssertEqual(said, german)
+    }
+
+    /// "Reduce Motion": the glyph of a live call holds still.
+    func testCallGlyphHoldsStillWithReducedMotion() {
+        XCTAssertTrue(Breathing.runs(active: true, reduceMotion: false))
+        XCTAssertFalse(Breathing.runs(active: true, reduceMotion: true))
+        XCTAssertFalse(Breathing.runs(active: false, reduceMotion: false))
+    }
+
+    private func german(_ key: String) -> String {
+        Bundle.main.path(forResource: "de", ofType: "lproj").flatMap(Bundle.init(path:))?.localizedString(forKey: key, value: nil, table: nil) ?? ""
+    }
+
     /// The same word as in the web app (`appearance.mode.system`).
     func testFollowingTheDeviceIsCalledAutomatic() throws {
         let path = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj"))

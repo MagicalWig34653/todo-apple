@@ -274,6 +274,16 @@ final class BrainModel {
         await deliver(item.id, app)
     }
 
+    /// The short line after a voice message.
+    func show(hint key: String, _ app: AppModel) {
+        hintKey = key
+    }
+
+    /// Whether a voice message from the bar got through; returns the key of the line shown.
+    func reportDelivery(sent: Bool, _ app: AppModel) -> String {
+        sent ? "talk.sent" : "talk.failed"
+    }
+
     /// VoiceOver has no "hold": the default action starts, the next one sends.
     func toggleForAccessibility(_ app: AppModel) async {
         if recorder.isRecording { await endHold(cancelled: false, app) } else { await beginHold(app) }
