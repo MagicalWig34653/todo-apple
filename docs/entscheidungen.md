@@ -248,4 +248,4 @@
 - Bei Bedienungshilfen-Schriftgrößen rollt der Kopf der Projektseite in einem eigenen Bereich. Grund: er wurde sonst unter die obere Leiste gedrückt und angeschnitten.
 - Suche in der Leiste bleibt, wie Apples `TabView` sie setzt (Lino 27.12.: Leiste nicht nachbauen).
 - Durchscheinen hinter der Tagesanzeige (B1) wird nicht doppelt gebaut: PR 190/201 (Karte 17A4E197) behebt es und steckt im Bündel `bundle/2026-12-27-c7c51871`.
-
+- Auf der schwarzen bzw. weißen Haupttaste nie `onBrand` setzen. Grund: dunkle Schrift auf Schwarz war unlesbar („Einverstanden“, „Nochmal“, „Schreiben“, „Fertig“, „Ja“).

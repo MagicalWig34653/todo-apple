@@ -5,6 +5,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 28.12.2026 – Nacharbeit Leiste und Sprechtaste (`622FE789`, f-83ad1a15)
 
 - Behoben: Rohschlüssel `talk.recording` während der Aufnahme; „Nicht gesendet“ trotz gelungener Sendung nach Neustart; Halten wird angesagt; Haptik während der Aufnahme erlaubt; gleiche Zustimmungs-Taste; „Automatisch“ als Liste; Creme in den Einstellungen; Projektname bei größter Schrift.
+- Behoben auch: dunkle, unlesbare Schrift auf der schwarzen Haupttaste der Gesprächsansichten. PR 219; Mac- und iPhone-Lauf kommt mit dem nächsten Bündel, erst danach Merge.
 - B1 (Durchscheinen hinter der Tagesanzeige) gilt auf main noch auf „Aufgaben“, Projektseiten und Einstellungen; behoben durch PR 190/201 im Bündel `bundle/2026-12-27-c7c51871`.
 - Zusammenführen mit dem Bündel: ein Konflikt in `App/Shared/TalkAccessory.swift` (beide ändern den `DayMeter`-Aufruf; `loading:` und `?? holdHint` behalten).
 - PR 205 (Entwurf) baut die iPhone-Einstellungen neu: dort Creme-Grund und Darstellungsliste mitnehmen.
