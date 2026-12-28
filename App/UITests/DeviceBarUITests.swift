@@ -69,6 +69,20 @@ final class DeviceBarUITests: XCTestCase {
         shot(app, "tap-consent-key")
         XCTAssertLessThan(try colourSpread(tapped), 40, "the tap consent has a neutral key")
         XCTAssertLessThan(heldSpread, 40, "and so has the hold consent")
+        XCTAssertGreaterThan(try brightest(tapped), 200, "white words on the black key, not dark ones")
+    }
+
+    /// The lightest pixel in the middle of the element: the words on a dark key.
+    private func brightest(_ element: XCUIElement) throws -> Int {
+        let image = try XCTUnwrap(element.screenshot().image.cgImage)
+        let middle = try XCTUnwrap(image.cropping(to: CGRect(x: image.width / 4, y: image.height / 4,
+                                                             width: image.width / 2, height: image.height / 2)))
+        var pixels = [UInt8](repeating: 0, count: middle.width * middle.height * 4)
+        let context = try XCTUnwrap(CGContext(data: &pixels, width: middle.width, height: middle.height, bitsPerComponent: 8,
+                                              bytesPerRow: middle.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+        context.draw(middle, in: CGRect(x: 0, y: 0, width: middle.width, height: middle.height))
+        return stride(from: 0, to: pixels.count, by: 4).map { Int(pixels[$0 + 1]) }.max() ?? 0
     }
 
     /// Difference between the strongest and weakest channel of the element's average colour: 0 for black, white and grey.
