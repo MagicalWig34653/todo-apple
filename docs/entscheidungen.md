@@ -238,3 +238,9 @@
 - Rot ist geteilt: Text `DueOverdue` `#8c0f20` / `#ff7a80` (sRGB), gefüllte Flächen und Punkte `StatusAlarm` `#a30f22` / `#d4213a`. Zeichen auf Alarmrot sind in beiden Modi weiß (`OnStatus`).
 - Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
 - Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).
+
+## CI-Zeit kleiner iPhone-Änderungen (28.12.2026, Karte 670699E0, f-f2def26a)
+
+- Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.
+- Kein gleichzeitiges Bauen beim Simulatorstart. Grund: gemessen langsamer (Lauf 52237009038).
+- Gruppe `main` nicht geteilt. Grund: bringt das 10-Minuten-Ziel nicht und belegt einen Mac mehr, während Läufe schon über eine Stunde auf einen Mac warten.

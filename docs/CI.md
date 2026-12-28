@@ -38,3 +38,7 @@ Der Name des Urteils sagt, was lief: `test-scope (full)` nur mit allen iPhone-Be
 - `scripts/test_level.py`: Auswahl und Urteil; Tests in `scripts/test_level_test.py`.
 - Von Hand: `pictures.yml` (Review-Bilder).
 - Images werden hier keine gebaut.
+
+## Bau wiederverwenden (28.12.2026)
+
+Jeder Job mit iPhone-Oberflächentests braucht TodoCore samt Tests, um die Testdaten anzulegen (Bau 5 bis 9 Minuten). `TodoCore/.build` liegt darum im Actions-Cache, Schlüssel aus Xcode-Build und den Quellen von TodoCore; nur ein genauer Treffer wird benutzt (`TODO_UITEST_SEED_PREBUILT=1`, kein erneuter Bau). Caches von `main` (Nachtlauf) sehen alle Zweige.
