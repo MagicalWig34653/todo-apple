@@ -3,11 +3,9 @@
 
     RUNS=<json> OUT=<dir> ci-ui-run.py
 
-Every call of scripts/ui-tests.sh gets its own booted simulator; the first one boots while the app and the seed tool
-build. A red call does not stop the next one; the exit
+Every call of scripts/ui-tests.sh gets its own booted simulator. A red call does not stop the next one; the exit
 code is 1 if any call failed. The result of each call is appended to $GITHUB_STEP_SUMMARY.
 """
-import concurrent.futures
 import json
 import os
 import pathlib
@@ -80,15 +78,6 @@ class Simulators:
             self.run("delete", self.template)
 
 
-def prebuild(devices, run=subprocess.run):
-    """Builds app and seed tool while the first simulator boots; returns that simulator."""
-    with concurrent.futures.ThreadPoolExecutor(1) as pool:
-        first = pool.submit(devices.take)
-        # A red build is not judged here: the first test call builds again and reports it.
-        run([DEFAULT_SCRIPT], env={**os.environ, "TODO_UITEST_BUILD_ONLY": "1"})
-        return first.result()
-
-
 def main():
     out = os.environ["OUT"]
     base = {**os.environ, "TODO_TOUR_OUT": out, "TEST_RUNNER_TODO_TOUR_OUT": out,
@@ -97,17 +86,10 @@ def main():
                for command, env in calls(run, pathlib.Path("App/UITests"))]
     devices = Simulators(sum(command[0] == DEFAULT_SCRIPT for _, command, _ in planned))
     results = []
-    ready = ""
-    if any(command[0] == DEFAULT_SCRIPT for _, command, _ in planned):
-        print("::group::Build while the simulator boots", flush=True)
-        ready = prebuild(devices)
-        print("::endgroup::", flush=True)
     for run, command, env in planned:
         label = " ".join(arg.removeprefix("-only-testing:Todo-iOS-UITests/") for arg in command[1:]) or run["tests"]
         print(f"::group::{label}", flush=True)
-        sim = ""
-        if command[0] == DEFAULT_SCRIPT:
-            sim, ready = ready or devices.take(), ""
+        sim = devices.take() if command[0] == DEFAULT_SCRIPT else ""
         code = subprocess.run(command, env={**base, **env, **({"TODO_UITEST_DEVICE": sim} if sim else {})}).returncode
         if sim:
             devices.drop(sim)

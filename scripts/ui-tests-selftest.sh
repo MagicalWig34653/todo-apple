@@ -24,7 +24,7 @@ S
 chmod +x "$work/App"
 # Stubbed tools: log calls; xcodebuild fails like a red test run; the seed step (swift test) succeeds and writes a token.
 for t in xcodegen xcrun; do printf '#!/usr/bin/env bash\necho "%s $*" >>"$STUB_LOG"\n[[ "%s" == xcrun && "$2" == create ]] && echo STUB-SIM\nexit 0\n' "$t" "$t" >"$work/bin/$t"; done
-printf '#!/usr/bin/env bash\necho "swift $*" >>"$STUB_LOG"\necho "{\\"token\\":\\"stub-token\\"}" >"${TODO_LIVE_SEED_OUT:-/dev/null}"\n' >"$work/bin/swift"
+printf '#!/usr/bin/env bash\necho "swift $*" >>"$STUB_LOG"\necho "{\\"token\\":\\"stub-token\\"}" >"$TODO_LIVE_SEED_OUT"\n' >"$work/bin/swift"
 printf '#!/usr/bin/env bash\necho "xcodebuild $* server=$TEST_RUNNER_TODO_UITEST_SERVER token=$TEST_RUNNER_TODO_UITEST_TOKEN" >>"$STUB_LOG"\nexit 7\n' >"$work/bin/xcodebuild"
 chmod +x "$work"/bin/*
 
@@ -37,15 +37,6 @@ check "port busy: exit != 0" '[[ $code -ne 0 ]]'
 check "port busy: message names the port" 'grep -q "$port" "$work/out1"'
 check "port busy: foreign listener still alive" 'kill -0 $holder 2>/dev/null'
 kill $holder; wait $holder 2>/dev/null; holder=
-
-# Build only (ahead of the simulator): TodoCore tests and the app are built, nothing is started.
-: >"$work/calls.log"
-PATH="$work/bin:$PATH" TODO_UITEST_BUILD_ONLY=1 TODO_BACKEND_BIN=/nonexistent scripts/ui-tests.sh >"$work/out0" 2>&1; code=$?
-check "build only: xcodebuild exit code passed on" '[[ $code -eq 7 ]]'
-check "build only: seed tool built" 'grep -q "swift build --package-path TodoCore --build-tests" "$work/calls.log"'
-check "build only: app and UI tests built" 'grep -q "xcodebuild build-for-testing .*-scheme Todo-iOS" "$work/calls.log"'
-check "build only: no device, no seed" '! grep -qE "xcrun|swift test" "$work/calls.log"'
-: >"$work/calls.log"
 
 PATH="$work/bin:$PATH" scripts/ui-tests.sh >"$work/out2" 2>&1; code=$?
 check "failing run: exit code 7 passed on" '[[ $code -eq 7 ]]'
