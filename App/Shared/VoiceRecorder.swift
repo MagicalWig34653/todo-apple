@@ -48,7 +48,10 @@ final class VoiceRecorder: NSObject {
         return await AVAudioApplication.requestRecordPermission()
     }
 
-    static func keepHaptics(_ session: some HapticCapableSession) {}
+    /// iOS mutes haptics while the microphone records; the key and the "discard" detent must still be felt.
+    static func keepHaptics(_ session: some HapticCapableSession) {
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
+    }
 
     /// Starts recording. Throws when the audio session or the recorder cannot start (no input, interrupted by a call).
     func start() throws {
@@ -67,6 +70,7 @@ final class VoiceRecorder: NSObject {
         var options: AVAudioSession.CategoryOptions = [.defaultToSpeaker]
         if #available(iOS 26, *) { options.insert(.allowBluetoothHFP) } else { options.insert(.allowBluetooth) }
         try session.setCategory(.playAndRecord, mode: .default, options: options)
+        Self.keepHaptics(session)
         try session.setActive(true)
         #endif
         let url = FileManager.default.temporaryDirectory.appending(path: "voice-\(UUID().uuidString.lowercased()).m4a")

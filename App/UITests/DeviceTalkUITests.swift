@@ -58,6 +58,14 @@ final class DeviceTalkUITests: XCTestCase {
         XCTAssertTrue(note("Nicht gesendet. Die Aufnahme liegt im Brain.").waitForExistence(timeout: 15), "not sent")
         shot("talk-failed-\(look)")
         try await rules("{}")
+
+        // That recording still waits in #brain; after a restart the next one goes through and must be called sent.
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any)["day.meter"].firstMatch.waitForExistence(timeout: 30))
+        Thread.sleep(forTimeInterval: 3)
+        key.press(forDuration: 2)
+        XCTAssertTrue(note("An das Brain gesendet").waitForExistence(timeout: 15), "sent, although an older one waits")
         try await appearance("light")
     }
 

@@ -98,7 +98,7 @@ final class DeviceLookUITests: XCTestCase {
         // Back to the standard, so later tests on this account do not inherit cream.
         app.tabBars.buttons["Projekte"].tap()
         if !scheme.waitForExistence(timeout: 3) { app.tabBars.buttons["Projekte"].tap() }
-        if scheme.waitForExistence(timeout: 5) { scheme.buttons["System"].tap() }
+        if scheme.waitForExistence(timeout: 5) { scheme.buttons["Automatisch"].tap() }
         try await Task.sleep(for: .seconds(2))
     }
 
