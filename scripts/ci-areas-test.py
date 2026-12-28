@@ -3,6 +3,8 @@
 import importlib.util
 import os
 import pathlib
+import threading
+import types
 
 spec = importlib.util.spec_from_file_location("ci_areas", pathlib.Path(__file__).with_name("ci-areas.py"))
 areas = importlib.util.module_from_spec(spec)
@@ -85,4 +87,24 @@ single = runner.Simulators(1, fake_simctl)
 single.take()
 single.close()
 assert [entry[0] for entry in log] == ["create", "bootstatus"], log
+# Prebuild: the first device boots while the app and the seed tool build, so a job pays only the longer of the two.
+booting = threading.Event()
+log.clear()
+
+
+def booting_device(*args):
+    if args[0] == "bootstatus":
+        booting.set()
+    return fake_simctl(*args)
+
+
+def fake_build(command, env):
+    assert command == ["scripts/ui-tests.sh"], command
+    assert env["TODO_UITEST_BUILD_ONLY"] == "1"
+    assert booting.wait(5), "the device does not boot while the build runs"
+    return types.SimpleNamespace(returncode=1)
+
+
+ready = runner.prebuild(runner.Simulators(2, booting_device), fake_build)
+assert ready.startswith("udid") and log[-1] == ("bootstatus", ready, "-b"), (ready, log)  # a red build does not stop the calls
 print("ok")
