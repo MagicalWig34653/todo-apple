@@ -118,7 +118,9 @@ final class PhoneForYouUITests: XCTestCase {
         }
         func belowOption(_ identifier: String) throws -> XCUIElement {
             let all = app.descendants(matching: .any).matching(identifier: identifier).allElementsBoundByIndex
-            return try XCTUnwrap(all.first { $0.frame.minY > option.frame.maxY }, "\(identifier) of the question")
+            // Elements outside the screen report an infinite frame.
+            let below = all.filter { $0.frame.minY.isFinite && $0.frame.minY > option.frame.maxY }
+            return try XCTUnwrap(below.min { $0.frame.minY < $1.frame.minY }, "\(identifier) of the question")
         }
         let own = try belowOption("question.answer")
         own.tap()

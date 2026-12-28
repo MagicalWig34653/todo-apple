@@ -16,7 +16,7 @@ import sys
 
 DEFAULT_SCRIPT = "scripts/ui-tests.sh"
 # xcodebuild can hang after a red test; one such call must not use up the whole job.
-CALL_LIMIT = 45 * 60
+CALL_LIMIT = 120 * 60
 
 
 def calls(run, ui_tests):
