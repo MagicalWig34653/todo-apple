@@ -88,6 +88,9 @@ final class OverviewNowModel {
 
     enum Category: String { case waiting, active, quiet }
 
+    /// The iPhone page folds every project away like the web app does under its block "Jetzt".
+    var foldedByDefault = false
+
     /// The key includes the category: a choice made while a project was quiet must not hide the open question that
     /// moves it to the top later.
     private func key(_ id: UUID, _ category: Category) -> String { "pref.now.expanded.\(id.uuidString).\(category.rawValue)" }
@@ -95,7 +98,7 @@ final class OverviewNowModel {
     func isExpanded(_ id: UUID, _ category: Category) -> Bool {
         let k = key(id, category)
         if defaults.object(forKey: k) != nil { return defaults.bool(forKey: k) }
-        return category != .quiet
+        return category != .quiet && !(foldedByDefault && data?.now != nil)
     }
 
     func setExpanded(_ value: Bool, _ id: UUID, _ category: Category) { defaults.set(value, forKey: key(id, category)) }

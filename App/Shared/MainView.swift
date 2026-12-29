@@ -269,7 +269,7 @@ private struct DetailInspector: ViewModifier {
 /// The four iPhone tabs, in the order of the PWA (design/app-wie-pwa/konzept.md, step 1): Für dich, Aufgaben, Projekte,
 /// Suche. "Jetzt", Überblick, Aktivität and Brain are "Weitere Ansichten" at the end of "Für dich"; account, teams and
 /// agents sit behind the avatar menu.
-enum PhoneTab: Hashable { case forYou, tasks, projects, search }
+enum PhoneTab: Hashable { case start, forYou, tasks, projects, search }
 
 /// Segments of the list view of "Aufgaben", in the order of the PWA (Heute, Anstehend, Als Nächstes, Eingang).
 enum PlanSection: String, CaseIterable, Identifiable {
@@ -291,6 +291,7 @@ enum PlanMode: String, CaseIterable, Identifiable {
 enum PhoneRouting {
     static func tab(for item: SidebarItem) -> PhoneTab? {
         switch item {
+        case .start: .start
         case .feed, .commandCenter, .brain, .now, .activity: .forYou
         case .projects, .project, .projectCommandCenter: .projects
         case .tasks, .today, .upcoming, .inbox, .labels, .label, .calendar: .tasks
@@ -302,7 +303,7 @@ enum PhoneRouting {
     /// Items that are the root screen of their tab (no push).
     static func isRoot(_ item: SidebarItem) -> Bool {
         switch item {
-        case .feed, .projects, .tasks, .today, .upcoming, .inbox, .calendar, .search: true
+        case .start, .feed, .projects, .tasks, .today, .upcoming, .inbox, .calendar, .search: true
         default: false
         }
     }
@@ -329,6 +330,7 @@ struct PhoneTabs: View {
 
     private func rootItem(_ t: PhoneTab) -> SidebarItem {
         switch t {
+        case .start: .start
         case .forYou: .feed
         case .tasks: .tasks
         case .projects: .projects
@@ -342,7 +344,7 @@ struct PhoneTabs: View {
             SyncStatusBar()
         }
         #if os(iOS)
-        .background(TabBadgeColors(colors: [0: .signal, 1: .signal, 2: .signal], text: .signalInk,
+        .background(TabBadgeColors(colors: [0: .signal, 1: .signal, 2: .signal, 3: .signal], text: .signalInk,
                                    refresh: "\(model.attentionMark.tabBadge ?? "") \(tab) \(model.today.count + meta.overdue.count) \(model.chatUnread?.total ?? 0)"))
         #endif
         .onAppear { syncFromSelection(model.selection) }
@@ -383,6 +385,8 @@ struct PhoneTabs: View {
     @ViewBuilder private var tabView: some View {
         if #available(iOS 18, macOS 15, *) {
             TabView(selection: $tab) {
+                // Card 0D43EA32: the web app's phone bar starts with "Übersicht"; iPad and Mac keep theirs.
+                if phoneLook { startTab }
                 spokenTab(.forYou, "view.feed", "tab.foryou")
                 spokenTab(.tasks, "view.plan", "tab.tasks")
                 spokenTab(.projects, "view.projects", "tab.projects")
@@ -390,12 +394,19 @@ struct PhoneTabs: View {
             }
         } else {
             TabView(selection: $tab) {
+                if phoneLook { screen(.start).tabItem { Label("start.title", systemImage: "rectangle.3.group") }.tag(PhoneTab.start) }
                 itemTab(.forYou, "view.feed", "tab.foryou")
                 itemTab(.tasks, "view.plan", "tab.tasks")
                 itemTab(.projects, "view.projects", "tab.projects")
                 itemTab(.search, "view.search", "tab.search")
             }
         }
+    }
+
+    /// The web app marks "Übersicht" with a dashboard glyph; the system symbol is the same shape.
+    @available(iOS 18, macOS 15, *)
+    private var startTab: some TabContent<PhoneTab> {
+        Tab("start.title", systemImage: "rectangle.3.group", value: PhoneTab.start) { screen(.start) }
     }
 
     @available(iOS 18, macOS 15, *)
@@ -412,6 +423,12 @@ struct PhoneTabs: View {
 
     @ViewBuilder private func screen(_ t: PhoneTab) -> some View {
         switch t {
+        case .start:
+            #if os(iOS)
+            stack(t, bar: false) { PhoneStartPage() }
+            #else
+            EmptyView()
+            #endif
         case .forYou: stack(t, bar: !phoneLook) { FeedView(showsAgentOverview: true, showsSystemStatus: true, phoneLook: phoneLook) }
         case .tasks: stack(t) { PlanView() }
         case .projects: stack(t) { ProjectsHome() }
@@ -423,6 +440,7 @@ struct PhoneTabs: View {
         let number: String? = switch t {
         case .forYou: model.attentionMark.tabBadge
         // Card 59C7CAC4: the iPhone counts like the web app, which has no number at "Aufgaben" (the day meter has it).
+        case .start: nil
         case .tasks: !phoneLook && model.today.count + meta.overdue.count > 0 ? (model.today.count + meta.overdue.count).formatted() : nil
         case .projects: model.chatUnread?.tabBadge
         case .search: nil
@@ -435,7 +453,7 @@ struct PhoneTabs: View {
         switch t {
         case .forYou: model.attentionMark.count > 0 ? AttentionBadges.words(model.attentionMark, total: true) : nil
         case .projects: ChatWording.newLabel(model.chatUnread?.total ?? 0)
-        case .tasks, .search: nil
+        case .start, .tasks, .search: nil
         }
     }
 

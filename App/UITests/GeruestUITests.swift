@@ -26,11 +26,11 @@ final class GeruestUITests: XCTestCase {
 
     // MARK: iPhone
 
-    func testPhoneHasFourTabsWithPlusAndAvatarOnTop() throws {
+    func testPhoneHasFiveTabsWithPlusAndAvatarOnTop() throws {
         try XCTSkipIf(isPad, "iPhone tab bar")
         let tabs = app.tabBars.buttons
-        XCTAssertEqual(tabs.allElementsBoundByIndex.map(\.label), ["Für dich", "Aufgaben", "Projekte", "Suche"])
-        for name in ["Für dich", "Aufgaben", "Projekte", "Suche"] {
+        XCTAssertEqual(tabs.allElementsBoundByIndex.map(\.label), ["Übersicht", "Für dich", "Aufgaben", "Projekte", "Suche"])
+        for name in ["Übersicht", "Für dich", "Aufgaben", "Projekte", "Suche"] {
             tabs[name].tap()
             let plus = app.buttons["quickAddButton"], avatar = app.buttons["accountMenu"]
             XCTAssertTrue(plus.waitForExistence(timeout: 10), "\(name): +")

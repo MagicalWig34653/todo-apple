@@ -61,9 +61,7 @@ struct PhoneWidget: View {
         if widget.id == .openTasks, let n = model.numbers, n.open + n.done > 0 {
             PhoneLegend()
         } else if widget.id == .forYou, !openNeeds.isEmpty {
-            Text(verbatim: String(openNeeds.count)).font(PWA.mono(12)).foregroundStyle(PWA.signalInk)
-                .frame(minWidth: 24, minHeight: 24).padding(.horizontal, 2)
-                .background(PWA.signal, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            PhoneWarnBadge(Text(verbatim: String(openNeeds.count)))
         }
     }
 
@@ -148,9 +146,7 @@ struct PhoneWidget: View {
                             summary: String(localized: "start.chart.summary \(chart.total) \(word) \(chart.late.reduce(0, +)) \(chart.planned.reduce(0, +))")) {
                 if let change = chart.change, model.range != .year {
                     PWAFlow(spacing: 8) {
-                        Text(verbatim: "\(change < 0 ? "↓" : "↑") \(abs(change)) %").font(PWA.mono(12)).foregroundStyle(PWA.color(0x6e4400, 0xffc81f))
-                            .padding(.horizontal, 8).padding(.vertical, 2)
-                            .background(PWA.signal.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        PhoneWarnBadge(Text(verbatim: "\(change < 0 ? "↓" : "↑") \(abs(change)) %"))
                         Text(model.range == .week ? "start.change.week" : "start.change.month")
                             .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PhoneScreen.ink2)
                     }
@@ -261,7 +257,7 @@ struct PhoneWidget: View {
                 if let at = item.createdAt { Text(verbatim: " · "); Text(at, format: .relative(presentation: .named)) }
             }
             .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
-            Text(verbatim: PreviewText.plain(question ? item.title : item.taskTitle))
+            Text(verbatim: String(MarkdownFormat.attributed(question ? item.title : item.taskTitle).characters))
                 .font(PWA.font(14, .semibold, relativeTo: .subheadline)).lineLimit(3)
             if question {
                 if !item.options.isEmpty, item.options.count <= 3 {
@@ -462,9 +458,7 @@ struct PhoneWidget: View {
                     }
                 }
                 if flow.mine > 0 {
-                    Text("start.flow.mine \(flow.mine)").font(PWA.mono(12)).foregroundStyle(PWA.color(0x6e4400, 0xffc81f))
-                        .padding(.horizontal, 8).padding(.vertical, 2)
-                        .background(PWA.signal.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    PhoneWarnBadge(Text("start.flow.mine \(flow.mine)"))
                 }
             }
         } else if model.seatsFailed {
@@ -510,6 +504,17 @@ struct PhoneDottedRule: View {
 }
 
 /// `status.svelte` for the two states `PWAStatus` does not have: in progress and done.
+/// The web app's `Badge variant="warning"`: cream with brown writing, also on the dark screen in light mode.
+struct PhoneWarnBadge: View {
+    let text: Text
+    init(_ text: Text) { self.text = text }
+    var body: some View {
+        text.font(PWA.mono(12)).foregroundStyle(PWA.color(0x6e4400, 0xffc81f))
+            .frame(minWidth: 24, minHeight: 24).padding(.horizontal, 6)
+            .background(PWA.color(0xfff1c6, 0x3d3008), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+}
+
 struct PhoneStateChip: View {
     let symbol: String
     let tint: Color

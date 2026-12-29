@@ -33,7 +33,8 @@ GROUPS = [
      "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", FOR_YOU)]},
     {"group": "for-you", "runs": [
         seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
-        seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
+        seeded("SidebarAttentionUITests", "SIDEBAR", each=True),
+        tests("PhoneStartUITests", env={"TODO_UITEST_SEEDS": FOR_YOU, "TODO_UITEST_DASHBOARD": "1"})]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
@@ -105,6 +106,7 @@ RULES = [
     (r"App/Shared/(ForMe|ChatForYou)", {"for-you", "pairs", "chat", "main"}),
     (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
     (r"App/Shared/Assistant", {"assistant", "main"}),
+    (r"App/Shared/Phone(Now|Seats)", {"phone", "for-you", "main", "system"}),
     (r"App/Shared/(Phone|Call|Voice)", {"phone", "for-you", "main"}),
     (r"App/Shared/Push", {"push", "decide", "for-you", "main"}),
     (r"App/Shared/(OverviewFilter|CommandCenter)", {"overview", "main"}),

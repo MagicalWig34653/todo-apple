@@ -12,6 +12,8 @@ enum SidebarItem: Hashable {
     case brain
     /// "Jetzt": what runs, waits and reports in all projects right now.
     case now
+    /// "Übersicht", the first tab of the web app's phone bar (card 0D43EA32). iPhone only.
+    case start
     /// Calendar (card 8CECAD24): planned start, duration and all-day of cards; entry under "Planen".
     case calendar
     /// Project overview (root of the iPhone "Projekte" tab).

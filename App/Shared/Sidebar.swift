@@ -454,7 +454,18 @@ struct SidebarScreen: View {
         case .activity: ActivityView()
         case .brain: BrainView()
         case .commandCenter: CommandCenterView(projectID: nil)
-        case .now: OverviewNowView()
+        case .now:
+            #if os(iOS)
+            if UIDevice.current.userInterfaceIdiom == .phone { PhoneNowPage() } else { OverviewNowView() }
+            #else
+            OverviewNowView()
+            #endif
+        case .start:
+            #if os(iOS)
+            PhoneStartPage()
+            #else
+            EmptyView()
+            #endif
         case .projectCommandCenter(let id): CommandCenterView(projectID: id).id(id)
         case .project(let id): ProjectView(projectID: id).id(id)
         }

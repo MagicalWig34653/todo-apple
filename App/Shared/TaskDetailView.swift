@@ -1198,30 +1198,32 @@ struct TaskDetailView: View {
 }
 
 /// Literal keys so the string catalog resolves them; unknown kinds from newer servers show the raw kind.
-@ViewBuilder func activityText(_ kind: String) -> some View {
+func activityWords(_ kind: String) -> Text {
     switch kind {
-    case "task.created": Text("activity.task_created")
-    case "task.updated": Text("activity.task_updated")
-    case "task.status_changed": Text("activity.task_status_changed")
-    case "task.moved": Text("activity.task_moved")
-    case "task.planning_updated": Text("activity.task_planning_updated")
-    case "comment.created": Text("activity.comment_created")
-    case "comment.updated": Text("activity.comment_updated")
-    case "comment.deleted": Text("activity.comment_deleted")
-    case "agent.claimed": Text("activity.agent_claimed")
-    case "agent.answered": Text("activity.agent_answered")
-    case "agent.released": Text("activity.agent_released")
-    case "criterion.created": Text("activity.criterion_created")
-    case "criterion.updated": Text("activity.criterion_updated")
-    case "criterion.deleted": Text("activity.criterion_deleted")
-    case "plan.written": Text("activity.plan_written")
-    case "plan.approved": Text("activity.plan_approved")
-    case "plan.changes_requested": Text("activity.plan_changes_requested")
-    case "pipeline.step": Text("activity.pipeline_step")
-    case "pipeline.execution": Text("activity.pipeline_execution")
-    default: Text(verbatim: kind)
+    case "task.created": return Text("activity.task_created")
+    case "task.updated": return Text("activity.task_updated")
+    case "task.status_changed": return Text("activity.task_status_changed")
+    case "task.moved": return Text("activity.task_moved")
+    case "task.planning_updated": return Text("activity.task_planning_updated")
+    case "comment.created": return Text("activity.comment_created")
+    case "comment.updated": return Text("activity.comment_updated")
+    case "comment.deleted": return Text("activity.comment_deleted")
+    case "agent.claimed": return Text("activity.agent_claimed")
+    case "agent.answered": return Text("activity.agent_answered")
+    case "agent.released": return Text("activity.agent_released")
+    case "criterion.created": return Text("activity.criterion_created")
+    case "criterion.updated": return Text("activity.criterion_updated")
+    case "criterion.deleted": return Text("activity.criterion_deleted")
+    case "plan.written": return Text("activity.plan_written")
+    case "plan.approved": return Text("activity.plan_approved")
+    case "plan.changes_requested": return Text("activity.plan_changes_requested")
+    case "pipeline.step": return Text("activity.pipeline_step")
+    case "pipeline.execution": return Text("activity.pipeline_execution")
+    default: return Text(verbatim: kind)
     }
 }
+
+func activityText(_ kind: String) -> some View { activityWords(kind) }
 
 #if DEBUG
 @MainActor private func detailPreview() -> some View {

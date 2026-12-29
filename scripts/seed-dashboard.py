@@ -12,6 +12,7 @@ import json
 import random
 import sqlite3
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
@@ -37,7 +38,12 @@ garden = call("POST", "/v1/projects", {"name": "Garten"})
 
 
 def card(project, title):
-    return call("POST", "/v1/tasks", {"projectID": project["id"], "title": title, "description": ""})
+    try:
+        return call("POST", "/v1/tasks", {"projectID": project["id"], "title": title, "description": ""})
+    except urllib.error.HTTPError as error:
+        if error.code != 403 or project is garden:
+            raise
+        return card(garden, title)  # other seeds add projects the account may only read
 
 
 def at(days, hours=0):
