@@ -7,20 +7,23 @@ const { chromium } = require('@playwright/test');
 const { TODO_UITEST_SERVER: base, TODO_UITEST_TOKEN: token, OUT: out } = process.env;
 
 const browser = await chromium.launch();
-for (const colorScheme of ['light', 'dark']) {
+// "large" doubles the root font size, the web app's side of the largest text in the app.
+for (const look of ['light', 'dark', 'large']) {
+  const colorScheme = look === 'dark' ? 'dark' : 'light';
   const context = await browser.newContext({
     viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme,
     locale: 'de-DE', timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone, extraHTTPHeaders: { Authorization: `Bearer ${token}` },
   });
   await context.addInitScript(() => localStorage.setItem('todo.hadSession', '1'));
+  if (look === 'large') await context.addInitScript(() => addEventListener('DOMContentLoaded', () => { document.documentElement.style.fontSize = '200%'; }));
   const page = await context.newPage();
   const shoot = async (name) => {
     await page.waitForTimeout(2500);
-    await page.screenshot({ path: `${out}/pwa-${colorScheme}-${name}.png` });
+    await page.screenshot({ path: `${out}/pwa-${look}-${name}.png` });
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.setViewportSize({ width: 402, height: Math.max(874, Math.min(height, 5000)) });
     await page.waitForTimeout(800);
-    await page.screenshot({ path: `${out}/pwa-${colorScheme}-${name}-full.png` });
+    await page.screenshot({ path: `${out}/pwa-${look}-${name}-full.png` });
     await page.setViewportSize({ width: 402, height: 874 });
   };
   for (const [name, path] of [['today', '/tasks'], ['upcoming', '/tasks/upcoming'], ['upnext', '/tasks/up-next'], ['inbox', '/tasks/inbox'], ['calendar', '/tasks/calendar'], ['search', '/search']]) {
@@ -38,7 +41,8 @@ for (const colorScheme of ['light', 'dark']) {
   await shoot('search-none');
   await page.goto(`${base}/tasks`);
   await page.waitForTimeout(2500);
-  await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).first().click();
+  // Dispatched: at 200% text the page overlaps the button for a pointer.
+    await page.getByRole('button', { name: 'Neue Aufgabe', exact: true }).first().dispatchEvent('click');
   await shoot('create');
   await page.close();
   await context.close();

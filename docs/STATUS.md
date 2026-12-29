@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 29.12.2026 – iPhone „Aufgaben“, „Suche“: Stand f-245da5d8 (`90421CDE`)
+
+- `origin/main` eingearbeitet; Bildvergleiche in `docs/screenshots/iphone-tasks-search/` (hell, dunkel, große Schrift; `anlegen-grosse-schrift` zeigt noch den Stand vor dem Umbruch-Fix der Knöpfe).
+- Lokal (iPhone-Simulator, Server-Image `sha-63779b1`): Bild-Tests und Filter/Labels grün; **rot** `testSegmentsCreateAndSearch`: eine unter „Heute“ per „+“ angelegte Aufgabe steht danach nicht in „Heute“ (Ursache noch offen: Vorwahl der Fälligkeit oder Neuladen der Agenda).
+- Offen: diesen Fehler beheben, Tempo (`InstantUITests/testTasksAndSearchOpen`, Vergleich mit `origin/main`), grüne CI, TestFlight nach Upload-Tor.
+
 ## 26.12.2026 – iPhone „Aufgaben“, „Suche“, „Neue Aufgabe“ wie die Handy-Web-App (`90421CDE`, f-890d85e3)
 
 - Neu (nur iPhone): `App/Shared/PhoneTasks.swift`, `PhoneSearch.swift`, `PhoneNewTask.swift`, `PhonePageParts.swift`; TodoCore kann gespeicherte Filter ändern und ausführen.

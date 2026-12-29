@@ -251,6 +251,8 @@ Vorlage: Web-App `origin/main` `0bb704a62`. Nur iPhone; iPad und Mac unveränder
 - Nur in der App und deshalb behalten: „Überfällige neu planen“, Schnellwahl der Fälligkeit und Erkennung von Datum im Titel beim Anlegen.
 - Ein Tipp auf ein Label sucht danach; umbenennen über langes Drücken, entfernen über das Kreuz.
 - Symbole sind SF Symbols, das Datum wählt der iOS-Datumswähler.
+- (29.12.) Anlegen bei größter Schrift: „Abbrechen“ und „Anlegen“ untereinander, gedeckelt bei `accessibility2` (Titelfeld `accessibility1`). Grund: Wörter brachen mitten durch.
+- (29.12.) Projektfarbe ohne gewählte Farbe bleibt die der App (weicht von der Web-App ab, gilt auch iPad/Mac). „Zuständig“ erscheint wie bisher nur, wo die App zuweisen lässt.
 
 ## CI-Zeit kleiner iPhone-Änderungen (28.12.2026, Karte 670699E0, f-f2def26a)
 

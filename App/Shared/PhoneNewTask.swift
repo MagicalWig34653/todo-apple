@@ -31,8 +31,8 @@ extension QuickAddSheet {
             ScrollView { phoneFields.padding(16) }
                 .scrollDismissesKeyboard(.interactively)
             Divider().overlay(PWA.line)
-            HStack(spacing: 12) {
-                Spacer()
+            // Large text: one below the other, so no word breaks; capped like other bar chrome.
+            DynamicStack(spacing: 12) {
                 Button("cancel") { dismiss() }.buttonStyle(.plain).font(PWA.font(14, .semibold, relativeTo: .subheadline)).frame(minHeight: 44)
                 Button(saving ? "pwa.create.creating" : "pwa.create.submit") { save() }
                     .buttonStyle(PWAKey(primary: true, height: 40, radius: 10, fill: false))
@@ -40,6 +40,8 @@ extension QuickAddSheet {
                     .keyboardShortcut(.return, modifiers: .command)
                     .accessibilityIdentifier("quickAddSave")
             }
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            .frame(maxWidth: .infinity, alignment: .trailing)
             .padding(.horizontal, 16).padding(.vertical, 10)
         }
         .foregroundStyle(PWA.text)
@@ -71,6 +73,7 @@ extension QuickAddSheet {
                         applyParse(new)
                     }
                     .accessibilityIdentifier("quickAddTitle")
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 if !recognized.isEmpty {
                     (Text("quickAdd.recognized") + Text(verbatim: " " + recognized.joined(separator: " · ")).fontWeight(.semibold))
                         .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
