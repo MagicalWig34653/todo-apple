@@ -7,6 +7,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Neuer erster Reiter „Übersicht“ (acht Kacheln, Anpassen) und neue iPhone-Seite „Jetzt“ (Plätze, Zahlen, Läuft, Wartet, Fertig, Projekte). iPad und Mac unverändert.
 - Tests: `PhoneStartUITests` (4), `SeatsPageTests` und `DashboardTests` (12). Web-Bilder daneben: `scripts/pwa-start-shots.mjs`.
 - Offen: Rechner-Seite und Zeitleiste gibt es am iPhone nicht.
+- Stand 29.12. 13:58: PR #223 nicht gemergt. Offen: `NowBlockUITests/testTwoScreenshotsOfOneBuildBothShow` (Projektkarte im Test noch nicht aufgeklappt), UI-Jobs der CI, Bild „Jetzt“ mit großer Schrift, Tempomessung, TestFlight. `ProjectsTabUITests`, `PhoneEntryUITests`, `PipelineUITests`, `AccountSwitchUITests`, `DeviceBarUITests` lokal nicht gelaufen.
 
 ## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
 
