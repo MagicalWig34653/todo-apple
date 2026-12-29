@@ -85,7 +85,10 @@ final class ShareMenuUITests: XCTestCase {
         app.launch()
         let banner = app.buttons["shareQueueBanner"]
         XCTAssertTrue(banner.waitForExistence(timeout: 60), "nothing shown as waiting")
-        XCTAssertGreaterThanOrEqual(app.buttons["accountMenu"].frame.minY, banner.frame.maxY, "banner covers the navigation bar")
+        // On the iPad the account menu sits in the collapsed sidebar; the bar is then told by its add button.
+        let account = app.buttons["accountMenu"]
+        let barButton = account.exists ? account : app.buttons["quickAddButton"].firstMatch
+        XCTAssertGreaterThanOrEqual(barButton.frame.minY, banner.frame.maxY, "banner covers the navigation bar")
         XCTAssertFalse(app.staticTexts["Änderungen warten auf Übertragung"].exists, "shared item counted twice")
         shot("offline-wartet-hell")
         banner.tap()
