@@ -18,7 +18,7 @@ import subprocess
 GROUPS = [
     {"group": "pairs", "only": "PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", "web": "1"},
     {"group": "for-you",
-     "only": "PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests"},
+     "only": "PhoneForYouUITests PhoneTasksSearchUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests"},
     {"group": "chat", "only": ""},
     {"group": "main", "only": "TodoUITests"},
     {"group": "speed", "only": "InstantUITests", "load": "1"},

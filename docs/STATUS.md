@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – iPhone „Aufgaben“, „Suche“, „Neue Aufgabe“ wie die Handy-Web-App (`90421CDE`, f-890d85e3)
+
+- Neu (nur iPhone): `App/Shared/PhoneTasks.swift`, `PhoneSearch.swift`, `PhoneNewTask.swift`, `PhonePageParts.swift`; TodoCore kann gespeicherte Filter ändern und ausführen.
+- Abweichungen von der Web-App: `docs/entscheidungen.md` (26.12.). Bilder: `docs/screenshots/iphone-tasks-search/`.
+- Tests: `PhoneTasksSearchUITests` (Gruppe `for-you`, Zusatzdaten `scripts/seed-tasks-search.py`).
+
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 
 - Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.

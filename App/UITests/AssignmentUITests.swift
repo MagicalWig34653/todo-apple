@@ -276,7 +276,7 @@ final class AssignmentUITests: XCTestCase {
             // Cold: during launch. Warm: with the app already on another screen.
             for warm in [false, true] {
                 let app = launch(seed.anna, select: warm ? "search" : nil, push: payload(kind, target), delay: warm ? 10 : 0)
-                if warm { XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30)) }
+                if warm { XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30)) }
                 let title = element(app, "task.title")
                 XCTAssertTrue(title.waitForExistence(timeout: 45), "\(kind) \(warm): the card is open")
                 wait(title, NSPredicate(format: "value == %@", target.title), "\(kind): title of the pushed card")

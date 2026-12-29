@@ -275,7 +275,7 @@ final class DeployCompareUITests: XCTestCase {
         // The reminder, with the app running on another screen; the plan is slow to arrive.
         try delay(["deploy-plan": 6])
         app = tap(first, title: "Deploy wartet noch", warm: true)
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30), "on the search screen before the tap")
         try shot(app, "mitteilung-erinnerung-vorher", scheme)
         XCTAssertTrue(app.descendants(matching: .any)["deploy.plan.loading"].waitForExistence(timeout: 30), "loading indicator")
         try shot(app, "mitteilung-erinnerung-laedt", scheme)

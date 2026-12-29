@@ -119,6 +119,8 @@ jobs:
             seeds="FEED STATE BOARD W3 CHAT"
             # "Nur an mich" of the For-you pictures and tests needs own entries (card 59C7CAC4).
             [[ "$GROUP" == for-you || "$GROUP" == pairs ]] && seeds+=" MINE"
+            # Made-up data of "Aufgaben" and "Suche" (card 90421CDE).
+            [[ "$GROUP" != for-you ]] || export TODO_UITEST_SEED_CMD="python3 -I scripts/seed-tasks-search.py"
             TODO_UITEST_SEEDS="$seeds" TODO_TOUR_OUT="$RUNNER_TEMP/out" TEST_RUNNER_TODO_TOUR_OUT="$RUNNER_TEMP/out" scripts/ui-tests.sh "${args[@]}"
           fi
       - uses: actions/upload-artifact@v4

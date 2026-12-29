@@ -413,9 +413,14 @@ struct PhoneTabs: View {
     @ViewBuilder private func screen(_ t: PhoneTab) -> some View {
         switch t {
         case .forYou: stack(t, bar: !phoneLook) { FeedView(showsAgentOverview: true, showsSystemStatus: true, phoneLook: phoneLook) }
-        case .tasks: stack(t) { PlanView() }
+        case .tasks: stack(t, bar: !(phoneLook && model.planMode == .list)) { PlanView() }
         case .projects: stack(t) { ProjectsHome() }
-        case .search: stack(t) { SearchView() }
+        case .search:
+            #if os(iOS)
+            if phoneLook { stack(t, bar: false) { PhoneSearchView() } } else { stack(t) { SearchView() } }
+            #else
+            stack(t) { SearchView() }
+            #endif
         }
     }
 
@@ -509,20 +514,42 @@ struct PlanView: View {
             switch model.planMode {
             case .calendar: CalendarScreen()
             case .list:
+                #if os(iOS)
+                if PhonePage.isPhone { PhoneTasksView() } else { list }
+                #else
+                list
+                #endif
+            }
+        }
+        // Liste: the controls sit in the list, under the title "Aufgaben" (like the PWA). Kalender has no list header, so they stay on top.
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if model.planMode == .calendar { calendarControls }
+        }
+    }
+
+    @ViewBuilder private var calendarControls: some View {
+        #if os(iOS)
+        if PhonePage.isPhone {
+            PhoneModeSwitch().padding(.horizontal, 16).padding(.vertical, 8).background(Color.canvas)
+        } else {
+            planControls
+        }
+        #else
+        planControls
+        #endif
+    }
+
+    private var planControls: some View {
+        PlanControls().pageMargins().padding(.vertical, Space.s).readableWidth().background(Color.canvas)
+    }
+
+    @ViewBuilder private var list: some View {
                 switch model.planSection {
                 case .today: TodayView()
                 case .upcoming: UpcomingView()
                 case .upNext: UpNextView()
                 case .inbox: InboxView()
                 }
-            }
-        }
-        // Liste: the controls sit in the list, under the title "Aufgaben" (like the PWA). Kalender has no list header, so they stay on top.
-        .safeAreaInset(edge: .top, spacing: 0) {
-            if model.planMode == .calendar {
-                PlanControls().pageMargins().padding(.vertical, Space.s).readableWidth().background(Color.canvas)
-            }
-        }
     }
 }
 

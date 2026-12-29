@@ -54,7 +54,7 @@ final class PushDeepLinkUITests: XCTestCase {
         assertDestination(app, .chat, target, shot: "kalt-chat-dunkel")
         app.terminate()
         app = launch(payload(.chat, target), delay: 10, dark: false, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30))
         settleAndShoot("warm-chat-vorher-hell")
         assertDestination(app, .chat, target, shot: "warm-chat-hell")
         app.terminate()
@@ -73,7 +73,7 @@ final class PushDeepLinkUITests: XCTestCase {
             _ = try post("/v1/projects/\(projectID.lowercased())/comments", ["body": Self.chatMessage])
             try control(proxy, ["project-comments": ["delay": 8]])
             let app = launch(chatPayload(projectID.uppercased()), delay: 10, dark: dark, server: proxy, select: "search")
-            XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+            XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30), "on the search screen before the tap")
             settleAndShoot("laden-chat-vorher-\(look(dark))")
             let loading = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'werden geladen'")).firstMatch
             XCTAssertTrue(loading.waitForExistence(timeout: 30), "loading indicator while the messages are fetched")
@@ -133,7 +133,7 @@ final class PushDeepLinkUITests: XCTestCase {
         addTeardownBlock { [self] in try control(proxy, [:]) }
         let file = NSTemporaryDirectory() + "push-\(UUID().uuidString).json"
         let app = launch("@" + file, delay: 14, dark: false, server: proxy, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "app up")
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30), "app up")
         Thread.sleep(forTimeInterval: 4)   // the first sync is through, the next one is 30 s away
         let name = "Neu vom Agenten \(UUID().uuidString.prefix(4))"
         let projectID = try XCTUnwrap(post("/v1/projects", ["name": name])["id"] as? String)
@@ -152,7 +152,7 @@ final class PushDeepLinkUITests: XCTestCase {
         let id = try XCTUnwrap(created["id"] as? String)
         let target = Target(taskID: id, taskTitle: title, projectID: seeded.projectID, projectName: seeded.projectName)
         let app = launch(payload(.reminder, target), delay: 10, dark: false, select: "search", action: "TODO_DONE")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "app up")
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30), "app up")
         let probe = app.otherElements["debug.pushProbe"]
         expectation(for: NSPredicate(format: "label CONTAINS 'didReceive'"), evaluatedWith: probe)
         waitForExpectations(timeout: 25)
@@ -180,7 +180,7 @@ final class PushDeepLinkUITests: XCTestCase {
         app.terminate()
         // Warm: the app is up on another screen ("Suche") when the tap arrives.
         app = launch(payload(kind, target, subject: request?.id ?? target.subjectID), delay: 10, dark: true, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30), "on the search screen before the tap")
         XCTAssertFalse(app.textFields["task.title"].exists, "no task open before the tap")
         if kind == .chat { settleAndShoot("warm-chat-vorher-dunkel") }
         assertDestination(app, kind, target, summary: request?.summary, shot: "warm-\(kind.rawValue)-dunkel")

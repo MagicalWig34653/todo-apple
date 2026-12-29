@@ -134,6 +134,7 @@ public struct SavedFilter: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
+private struct FilterReplacement: Encodable { let name: String; let criteria: SavedFilterCriteria; let version: Int }
 private struct FilterBody: Encodable { let name: String; let criteria: SavedFilterCriteria }
 
 extension APIClient {
@@ -144,6 +145,18 @@ extension APIClient {
 
     public func createFilter(name: String, criteria: SavedFilterCriteria) async throws -> SavedFilter {
         try await send("POST", "v1/filters", body: FilterBody(name: name, criteria: criteria))
+    }
+
+    /// Replaces name and criteria; `APIError.versionConflict` when the filter changed meanwhile.
+    public func updateFilter(_ filter: SavedFilter, name: String? = nil, criteria: SavedFilterCriteria? = nil) async throws -> SavedFilter {
+        try await send("PATCH", "v1/filters/\(filter.id.uuidString)",
+                       body: FilterReplacement(name: name ?? filter.name, criteria: criteria ?? filter.criteria, version: filter.version))
+    }
+
+    /// The hits of a saved filter, evaluated by the server (it also knows assignee, milestone and due).
+    public func filterResults(_ id: UUID, limit: Int? = nil, cursor: String? = nil, timeZone: TimeZone = .current) async throws -> Page<SearchHit> {
+        try await send("GET", "v1/filters/\(id.uuidString)/results",
+                       query: Self.paging(limit, cursor) + [.init(name: "timeZone", value: timeZone.identifier)])
     }
 
     public func deleteFilter(_ id: UUID) async throws {

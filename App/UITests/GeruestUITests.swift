@@ -60,17 +60,16 @@ final class GeruestUITests: XCTestCase {
             app.tabBars.buttons["Aufgaben"].tap()                                   // Tipp 1
             XCTAssertTrue(app.buttons["Liste"].waitForExistence(timeout: 10), "Liste / Kalender umschalten")
             if mode == "Kalender" { app.buttons["Kalender"].tap() } else { app.buttons["Liste"].tap() }
-            if mode == "Liste" { app.segmentedControls["planSection"].buttons[segment].tap() }   // Tipp 2
+            if mode == "Liste" { app.descendants(matching: .any)["planSection"].buttons[segment].tap() }   // Tipp 2
             if mode == "Liste" {
-                XCTAssertTrue(app.segmentedControls["planSection"].buttons[segment].isSelected, "\(segment) selected")
+                XCTAssertTrue(app.descendants(matching: .any)["planSection"].buttons[segment].isSelected, "\(segment) selected")
             } else {
                 XCTAssertTrue(app.buttons["Kalender"].isSelected, "Kalender selected")
             }
         }
         home()
-        app.tabBars.buttons["Aufgaben"].tap()
-        app.buttons["plan.labels"].tap()
-        XCTAssertTrue(app.navigationBars["Filter und Etiketten"].waitForExistence(timeout: 10), "Etiketten in 2 taps")
+        app.tabBars.buttons["Suche"].tap()
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 10), "Suche, with the labels, in 1 tap")
         for (item, title) in [("Einstellungen", "Einstellungen"), ("Teams", "Teams"), ("Agenten & Runner", "Agenten & Runner")] {
             home()
             app.buttons["accountMenu"].tap()                                        // Tipp 1
@@ -109,8 +108,8 @@ final class GeruestUITests: XCTestCase {
         app.buttons["Kalender"].tap()
         XCTAssertTrue(app.buttons["Kalender"].isSelected, "Kalender in 2 taps")
         app.buttons["Liste"].tap()
-        app.segmentedControls["planSection"].buttons["Eingang"].tap()
-        XCTAssertTrue(app.segmentedControls["planSection"].buttons["Eingang"].isSelected, "Eingang in 3 taps at most from the sidebar")
+        app.descendants(matching: .any)["planSection"].buttons["Eingang"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["planSection"].buttons["Eingang"].isSelected, "Eingang in 3 taps at most from the sidebar")
         for (item, title) in [("Einstellungen", "Einstellungen"), ("Teams", "Teams"), ("Agenten & Runner", "Agenten & Runner")] {
             avatar.tap()
             app.buttons[item].firstMatch.tap()
@@ -125,7 +124,7 @@ final class GeruestUITests: XCTestCase {
     func testTasksHasUpNextAndKeepsItsTitle() throws {
         openArea("Aufgaben", "sidebar.tasks")
         app.buttons["Liste"].tap()
-        let segments = app.segmentedControls["planSection"].buttons
+        let segments = app.descendants(matching: .any)["planSection"].buttons
         XCTAssertEqual(segments.allElementsBoundByIndex.map(\.label), ["Heute", "Anstehend", "Als Nächstes", "Eingang"])
         for name in ["Heute", "Anstehend", "Als Nächstes", "Eingang"] {
             segments[name].tap()
@@ -134,11 +133,11 @@ final class GeruestUITests: XCTestCase {
         }
         segments["Als Nächstes"].tap()
         XCTAssertTrue(app.staticTexts["Offen und nicht blockiert, nach Priorität und Fälligkeit."].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 15), "seeded open tasks listed")
+        XCTAssertTrue(taskRow.waitForExistence(timeout: 15), "seeded open tasks listed")
         XCTAssertFalse(app.staticTexts["Nichts offen, das nicht blockiert ist."].exists, "not the empty state")
         attach("aufgaben-als-naechstes")
-        // B8: labels and filters are named, not only a tag symbol.
-        XCTAssertGreaterThan(app.buttons["plan.labels"].frame.width, 70, "Etiketten with its word")
+        // B8: labels and filters are named, not only a tag symbol (the iPhone has them on "Suche", like the web app).
+        if isPad { XCTAssertGreaterThan(app.buttons["plan.labels"].frame.width, 70, "Etiketten with its word") }
     }
 
     /// B2: one destination, one name.
@@ -229,7 +228,7 @@ final class GeruestUITests: XCTestCase {
             openArea("Aufgaben", "sidebar.tasks")
             if app.buttons["Liste"].waitForExistence(timeout: 10) { app.buttons["Liste"].tap() }
             for (name, segment) in [("anstehend", "Anstehend"), ("als-naechstes", "Als Nächstes"), ("eingang", "Eingang")] {
-                app.segmentedControls["planSection"].buttons[segment].tap(); try shot("aufgaben-\(name)")
+                app.descendants(matching: .any)["planSection"].buttons[segment].tap(); try shot("aufgaben-\(name)")
             }
             app.buttons["Kalender"].tap(); try shot("aufgaben-kalender")
             app.buttons["accountMenu"].tap(); try shot("avatar-menue")
@@ -341,15 +340,19 @@ final class PlanControlsUITests: XCTestCase {
         XCTAssertTrue(mode.isHittable, "Liste/Kalender reachable")
         XCTAssertGreaterThan(mode.frame.width, 120, "not a sliver")
         XCTAssertGreaterThan(mode.frame.height, 40, "not a sliver")
-        XCTAssertTrue(labels.exists && labels.isHittable, "Filter und Etiketten reachable")
-        XCTAssertFalse(mode.frame.intersects(labels.frame), "the two do not overlap")
-        // The floating call bar must not cover the link (card 152847DF), and tapping it opens the screen.
-        let bar = app.buttons["phone.entry"]
-        if !isPad { XCTAssertLessThanOrEqual(labels.frame.maxY, bar.frame.minY, "call bar does not cover Filter und Etiketten") }
-        labels.tap()
-        XCTAssertTrue(app.navigationBars["Filter und Etiketten"].waitForExistence(timeout: 10), "Filter und Etiketten opens")
-        app.navigationBars.buttons.firstMatch.tap()
-        XCTAssertTrue(mode.waitForExistence(timeout: 10))
+        if isPad {
+            XCTAssertTrue(labels.exists && labels.isHittable, "Filter und Etiketten reachable")
+            XCTAssertFalse(mode.frame.intersects(labels.frame), "the two do not overlap")
+        }
+        if isPad {
+            // The floating call bar must not cover the link (card 152847DF), and tapping it opens the screen.
+            let bar = app.buttons["phone.entry"]
+            if !isPad { XCTAssertLessThanOrEqual(labels.frame.maxY, bar.frame.minY, "call bar does not cover Filter und Etiketten") }
+            labels.tap()
+            XCTAssertTrue(app.navigationBars["Filter und Etiketten"].waitForExistence(timeout: 10), "Filter und Etiketten opens")
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(mode.waitForExistence(timeout: 10))
+        }
         mode.tap()
         let calendar = app.buttons["Kalender"]
         XCTAssertTrue(calendar.waitForExistence(timeout: 5), "Kalender is offered")
@@ -383,29 +386,33 @@ final class PlanControlsUITests: XCTestCase {
         launch(); openTasks()
         let mode = app.buttons["Liste"]
         if mode.waitForExistence(timeout: 5) { mode.tap() }
-        app.segmentedControls["planSection"].buttons["Als Nächstes"].tap()
-        XCTAssertTrue(app.staticTexts["„Als Nächstes“ konnte nicht geladen werden"].waitForExistence(timeout: 20), "error state")
+        app.descendants(matching: .any)["planSection"].buttons["Als Nächstes"].tap()
+        XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "error state")
         XCTAssertFalse(app.staticTexts["Nichts offen, das nicht blockiert ist."].exists, "not the empty state")
-        let reload = app.buttons["Neu laden"]
+        let reload = app.buttons[reloadTitle]
         XCTAssertTrue(reload.exists && reload.isHittable, "Neu laden")
         if let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] {
             try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(out)/\(isPad ? "ipad" : "iphone")-aufgaben-als-naechstes-fehler.png"))
         }
         try rules([:])
         reload.tap()
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "the list is there after reloading")
-        XCTAssertFalse(app.staticTexts["„Als Nächstes“ konnte nicht geladen werden"].exists)
+        XCTAssertTrue(taskRow.waitForExistence(timeout: 20), "the list is there after reloading")
+        XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists)
     }
 
     // MARK: "Als Nächstes": the error state goes away (Nachforderung Build 40)
 
-    private let upNextErrorTitle = "„Als Nächstes“ konnte nicht geladen werden"
+    /// The iPhone says it in the words of the web app.
+    private var upNextErrorTitle: String { isPad ? "„Als Nächstes“ konnte nicht geladen werden" : "Konnte nicht geladen werden." }
+    private var reloadTitle: String { isPad ? "Neu laden" : "Erneut versuchen" }
+    /// The iPhone page is a list with its head in rows, so a cell alone says nothing about tasks.
+    private var taskRow: XCUIElement { isPad ? app.cells.firstMatch : app.buttons["phone.task"].firstMatch }
     private let upNextEmptyTitle = "Nichts offen, das nicht blockiert ist."
 
     private func openUpNext() {
         let mode = app.buttons["Liste"]
         if mode.waitForExistence(timeout: 5) { mode.tap() }
-        let section = app.segmentedControls["planSection"].buttons["Als Nächstes"]
+        let section = app.descendants(matching: .any)["planSection"].buttons["Als Nächstes"]
         XCTAssertTrue(section.waitForExistence(timeout: 15), "segment Als Nächstes")
         section.tap()
     }
@@ -419,7 +426,7 @@ final class PlanControlsUITests: XCTestCase {
     /// Before / during / after: the list, then the error state, then the list again after "Neu laden"; the error is gone.
     func testUpNextErrorGoesAwayAfterReloadBeforeDuringAfter() throws {
         launch(); openTasks(); openUpNext()
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "before: the list")
+        XCTAssertTrue(taskRow.waitForExistence(timeout: 20), "before: the list")
         XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists, "before: no error")
         try shoot("vorher")
         app.terminate()
@@ -429,10 +436,10 @@ final class PlanControlsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "during: not the empty state")
         try shoot("fehler")
         try rules([:])
-        app.buttons["Neu laden"].tap()
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "after: the list is back")
+        app.buttons[reloadTitle].tap()
+        XCTAssertTrue(taskRow.waitForExistence(timeout: 20), "after: the list is back")
         XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "after: the error is gone")
-        XCTAssertFalse(app.buttons["Neu laden"].exists, "after: no \"Neu laden\" left")
+        XCTAssertFalse(app.buttons[reloadTitle].exists, "after: no \"Neu laden\" left")
         try shoot("nachher")
     }
 
@@ -442,10 +449,10 @@ final class PlanControlsUITests: XCTestCase {
         launch(); openTasks(); openUpNext()
         XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "error state")
         try rules(["up-next": ["status": 200, "body": [Any]()]])
-        app.buttons["Neu laden"].tap()
+        app.buttons[reloadTitle].tap()
         XCTAssertTrue(app.staticTexts[upNextEmptyTitle].waitForExistence(timeout: 20), "the empty answer says \"Nichts offen\"")
         XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "the error is gone")
-        XCTAssertFalse(app.buttons["Neu laden"].exists, "no \"Neu laden\" for an answered request")
+        XCTAssertFalse(app.buttons[reloadTitle].exists, "no \"Neu laden\" for an answered request")
     }
 
     /// Abbruch: the request breaks off without an answer. The error stays (no "Nichts offen"), "Neu laden" works again after.
@@ -454,14 +461,14 @@ final class PlanControlsUITests: XCTestCase {
         launch(); openTasks(); openUpNext()
         XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForExistence(timeout: 20), "error state")
         try rules(["up-next": ["drop": true]])
-        app.buttons["Neu laden"].tap()
+        app.buttons[reloadTitle].tap()
         Thread.sleep(forTimeInterval: 4)
         XCTAssertTrue(app.staticTexts[upNextErrorTitle].exists, "still the error after a broken-off request")
         XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "not \"Nichts offen\"")
-        XCTAssertTrue(app.buttons["Neu laden"].exists && app.buttons["Neu laden"].isHittable, "\"Neu laden\" is offered again")
+        XCTAssertTrue(app.buttons[reloadTitle].exists && app.buttons[reloadTitle].isHittable, "\"Neu laden\" is offered again")
         try rules([:])
-        app.buttons["Neu laden"].tap()
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 20), "the list after the next answer")
+        app.buttons[reloadTitle].tap()
+        XCTAssertTrue(taskRow.waitForExistence(timeout: 20), "the list after the next answer")
         XCTAssertTrue(app.staticTexts[upNextErrorTitle].waitForNonExistence(timeout: 10), "the error is gone")
     }
 
@@ -470,14 +477,14 @@ final class PlanControlsUITests: XCTestCase {
     func testUpNextLeavingWhileLoadingShowsNoErrorAndTheListComesAfterwards() throws {
         try rules(["up-next": ["hold": true]])
         launch(); openTasks(); openUpNext()
-        app.segmentedControls["planSection"].buttons["Heute"].tap()
+        app.descendants(matching: .any)["planSection"].buttons["Heute"].tap()
         Thread.sleep(forTimeInterval: 1)
-        app.segmentedControls["planSection"].buttons["Als Nächstes"].tap()
+        app.descendants(matching: .any)["planSection"].buttons["Als Nächstes"].tap()
         Thread.sleep(forTimeInterval: 3)
         XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists, "a cancelled load is no error")
         XCTAssertFalse(app.staticTexts[upNextEmptyTitle].exists, "and no \"Nichts offen\" while nothing was answered")
         try rules([:])
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 30), "the list comes once the answer does")
+        XCTAssertTrue(taskRow.waitForExistence(timeout: 30), "the list comes once the answer does")
         XCTAssertFalse(app.staticTexts[upNextErrorTitle].exists)
     }
 

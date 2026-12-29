@@ -11,6 +11,10 @@ Globale Planung bleibt ausschließlich im Hauptrepository. Dieser Checkpoint bes
 
 Entscheidung aus dem Auftrag: keine echte HTTP-Anbindung vor Festlegung des parallel entwickelten Serververtrags. Lokale Pfade werden nicht an `RunnerServer` übergeben. Bei unklarer Prozessidentität nach Neustart keine PID-Signale und kein automatischer Neustart; expliziter Abgleich bleibt erforderlich.
 
+## 26.12.2026 Karte 90421CDE: iPhone „Aufgaben“, „Suche“, „Neue Aufgabe“ wie die Web-App
+
+- [ ] Umsetzung, Tests, Bildvergleich, PR, interner TestFlight-Build (f-890d85e3)
+
 ## B381F508 – grüne Schrift hell (24.12.2026)
 
 - [x] App und Toddler-Katalog
