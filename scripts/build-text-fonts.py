@@ -12,7 +12,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 root, out = sys.argv[1], sys.argv[2]
-FACES = {"geist": ("TodolinoGeist", {400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold"}),
+FACES = {"geist": ("TodolinoGeist", {200: "ExtraLight", 300: "Light", 400: "Regular", 500: "Medium", 600: "SemiBold", 700: "Bold"}),
          "geist-mono": ("TodolinoGeistMono", {400: "Regular", 500: "Medium"})}
 
 for package, (family, weights) in FACES.items():

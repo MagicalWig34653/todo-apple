@@ -19,6 +19,8 @@ final class TaskMeta {
     /// Subtask progress per parent task and the ids of tasks that are subtasks (from the command-center list).
     private(set) var subtaskProgress: [UUID: (done: Int, total: Int)] = [:]
     private(set) var subtaskIDs: Set<UUID> = []
+    /// Progress the server derived per card (criteria, subtasks, agent); absent when it knows nothing.
+    private(set) var cardPercent: [UUID: Int] = [:]
     func isSubtask(_ id: UUID) -> Bool { subtaskIDs.contains(id) }
     /// Command-center lane per task (question, review, running ...); the source for the agent state in rows and cards.
     private(set) var lanes: [UUID: String] = [:]
@@ -127,14 +129,16 @@ final class TaskMeta {
         if let cards = try? await client.commandCenter(overview).items {
             var progress: [UUID: (done: Int, total: Int)] = [:]
             var children: Set<UUID> = []
+            var percent: [UUID: Int] = [:]
             var laneMap: [UUID: String] = [:]
             for card in cards {
                 laneMap[card.id] = card.lane
                 for sub in card.subtasks where laneMap[sub.id] == nil { laneMap[sub.id] = sub.lane }
                 if card.parentTaskID != nil { children.insert(card.id) }
+                if card.progress.source != "none" { percent[card.id] = card.progress.percent }
                 if !card.subtasks.isEmpty { progress[card.id] = (card.subtasks.filter { $0.status == "done" }.count, card.subtasks.count) }
             }
-            subtaskProgress = progress; subtaskIDs = children; lanes = laneMap
+            subtaskProgress = progress; subtaskIDs = children; lanes = laneMap; cardPercent = percent
         }
         if !fromFeed, let labels = try? await client.labels(limit: 100).items {
             var map: [UUID: [TaskLabel]] = [:]
