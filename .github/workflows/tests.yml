@@ -219,7 +219,27 @@ jobs:
           key: backend-xcode-27.3-${{ hashFiles('backend/Package.resolved') }}
       - name: Tools
         run: brew install xcodegen
+      # The seed tool (TodoCore with its tests) takes minutes to build and does not change with the app: an exact hit on
+      # its sources and the Xcode build is reused, anything else is built here.
+      - name: Xcode build number
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: seed-cache
+        with:
+          path: TodoCore/.build
+          key: seed-tool-${{ steps.xcode.outputs.build }}-${{ hashFiles('TodoCore/Package.swift', 'TodoCore/Sources/**', 'TodoCore/Tests/**') }}
+      - name: Seed tool
+        if: steps.seed-cache.outputs.cache-hit != 'true'
+        run: swift build --package-path TodoCore --build-tests
+      - uses: actions/cache/save@v4
+        if: steps.seed-cache.outputs.cache-hit != 'true'
+        with:
+          path: TodoCore/.build
+          key: seed-tool-${{ steps.xcode.outputs.build }}-${{ hashFiles('TodoCore/Package.swift', 'TodoCore/Sources/**', 'TodoCore/Tests/**') }}
       - name: UI tests
+        env:
+          TODO_UITEST_SEED_PREBUILT: '1'
         run: |
           mkdir -p "$RUNNER_TEMP/shots"
           # The newest plain iOS runtime of this image (no device-specific one); the script's default names the local Mac's.
@@ -297,8 +317,27 @@ jobs:
           npm ci
           npm run build
           npx playwright install chromium
+      # The seed tool (TodoCore with its tests) takes minutes to build and does not change with the app: an exact hit on
+      # its sources and the Xcode build is reused, anything else is built here.
+      - name: Xcode build number
+        id: xcode
+        run: echo "build=$(xcodebuild -version | awk '/Build version/{print $3}')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: seed-cache
+        with:
+          path: TodoCore/.build
+          key: seed-tool-${{ steps.xcode.outputs.build }}-${{ hashFiles('TodoCore/Package.swift', 'TodoCore/Sources/**', 'TodoCore/Tests/**') }}
+      - name: Seed tool
+        if: steps.seed-cache.outputs.cache-hit != 'true'
+        run: swift build --package-path TodoCore --build-tests
+      - uses: actions/cache/save@v4
+        if: steps.seed-cache.outputs.cache-hit != 'true'
+        with:
+          path: TodoCore/.build
+          key: seed-tool-${{ steps.xcode.outputs.build }}-${{ hashFiles('TodoCore/Package.swift', 'TodoCore/Sources/**', 'TodoCore/Tests/**') }}
       - name: UI tests
         env:
+          TODO_UITEST_SEED_PREBUILT: '1'
           RUNS: ${{ matrix.runs }}
           WEB: ${{ matrix.web }}
           RUNNER_TESTS: ${{ matrix.runner }}

@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 29.12.2026 | Stufe 2 je Bildschirm (670699E0, f-ae4577b0, Lino 28.12. „klein höchstens 10 Minuten“): Die Zuordnung steht als Liste `SCREENS` in `scripts/ci-areas.py` (Bildschirmdatei → Tests je Gruppe), nicht als Ableitung aus Dateinamen oder Kennungen. Nur Dateien, die schon als „Klein“ gelten, werden verengt; die Risiko-Regeln bleiben. Reine iPhone-Dateien fahren keine Mac-Tests. Nachts und von Hand läuft alles. | Ein Bereich zog `main` (41 min) und weitere Gruppen mit. `ci-areas-test.py` macht die Liste rot, wenn ein genannter Test verschwindet. |
 | 27.12.2026 | UI-Läufe (L-357d, f-33e2d2c1): Ein Job mit mehreren Testaufrufen bootet einen Vorlage-Simulator und klont ihn je Aufruf (`scripts/ci-ui-run.py`), statt je Aufruf ein neues Gerät erstmals zu booten. Jeder Aufruf behält sein eigenes leeres Gerät. Der Backend-Cache wird direkt nach dem Bau gespeichert. | Lauf 52037687117, Gruppe chat: 147 min Job, davon 17 min Testfälle; je Aufruf rund 5 min Erststart. Rote Jobs speicherten den Cache nicht (Backend-Bau 6–7 min statt 1). |
 | 26.12.2026 | Bündel `bundle/2026-12-26-3` (f-4a437b3e) wird von `main` gebaut und enthält nur den CI-Umbau (#192 samt #191, #198, #200, gebündelte Mac-Läufe). #201, #202, #196, #190 und #189 aus PR #203 bleiben draußen. Der alte Zweig `brain/bundled-mac-runs-dcdf05fc` wird nicht gemergt, weil er auf PR #203 aufsetzt. | Sichtbare Änderungen dürfen nur mit Abnahme „ja“ und Upload-Tor nach `main`; beides fehlt für die fünf. |
 | 27.12.2026 | Urteilsname nach gelaufenem Umfang (DCDF05FC, f-4a437b3e, Abnahme-Befund 2): `test-scope (full)` heißt nur ein Lauf mit allen iPhone-Bereichen (nachts, von Hand, oder wenn die Änderung alle trifft). Ein Risiko-Bündel mit einem Teil davon heißt `test-scope (small)`. Welche Tests laufen, bleibt unverändert (582B1D5A). | `validiere.py --release` wertete ein Bündel mit 1 von 16 iPhone-Gruppen als release-tauglich. |
@@ -262,3 +263,9 @@
 - Damit die Erweiterung am Mac die Anmeldung lesen kann, liegt sie jetzt im geschützten Schlüsselbund (Data Protection, Gruppe der App). Eine vorhandene Anmeldung wird beim nächsten Start umgezogen, ohne Abmelden; ohne die Berechtigung (unsignierte Baustände) bleibt der bisherige Ort.
 - Die App-Gruppe `group.de.linolaske.todo` steht seit dem 29.12. in den automatisch erzeugten Profilen (`-allowProvisioningUpdates`); die Sperre für den Merge von PR #163 entfällt.
 - Abmelden wartet nicht auf `setBadgeCount`: der Aufruf dauerte im Simulator 21 s und kam einmal gar nicht zurück, die App blieb dabei sichtbar angemeldet.
+
+## CI-Zeit kleiner iPhone-Änderungen (28.12.2026, Karte 670699E0, f-f2def26a)
+
+- Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.
+- Kein gleichzeitiges Bauen beim Simulatorstart. Grund: gemessen langsamer (Lauf 52237009038).
+- Gruppe `main` nicht geteilt. Grund: bringt das 10-Minuten-Ziel nicht und belegt einen Mac mehr, während Läufe schon über eine Stunde auf einen Mac warten.
