@@ -132,6 +132,38 @@ final class ShareMenuUITests: XCTestCase {
         shot("foto-karte-hell")
     }
 
+    /// Anything that is not a photo or a PDF keeps its own bytes. Needs a GIF added to the simulator last
+    /// (`simctl addmedia`), a server that takes other files, and TEST_RUNNER_TODO_UITEST_GIF=1.
+    func testSharedFileOfAnotherTypeIsAttachedAsItIs() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["TODO_UITEST_GIF"] == "1", "needs a GIF in Photos")
+        try call(helper + "/appearance/light")
+        signIn()
+        sharePhoto(newest: true)
+        let save = photos.buttons["shareSave"]
+        XCTAssertTrue(save.waitForExistence(timeout: 30), photos.debugDescription)
+        let title = "Anleitung als Bild"
+        let field = photos.textViews["shareTitle"].exists ? photos.textViews["shareTitle"] : photos.textFields["shareTitle"]
+        field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 60) + title)
+        shot("datei-formular-hell")
+        save.tap()
+        XCTAssertTrue(photos.staticTexts["shareResult"].waitForExistence(timeout: 60), photos.debugDescription)
+        let task = try XCTUnwrap(waitForTask(title), "task not on the server")
+        var files: [Attachment] = []
+        for _ in 0..<20 where files.first?.status != "complete" {
+            files = try get("/v1/tasks/\(task.id)/attachments")
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertEqual(files.map(\.status), ["complete"])
+        XCTAssertEqual(files.first?.mediaType, "application/octet-stream")
+        XCTAssertEqual(files.first?.filename.lowercased().hasSuffix(".gif"), true, files.first?.filename ?? "")
+        app.terminate()
+        app.launchEnvironment["TODO_DEBUG_SELECT"] = "task:\(title)"
+        app.launch()
+        Thread.sleep(forTimeInterval: 8)
+        shot("datei-karte-hell")
+    }
+
     func testRefusedProjectLabelsDarkAndLargeText() throws {
         try call(helper + "/appearance/light")
         signIn()
@@ -209,15 +241,17 @@ final class ShareMenuUITests: XCTestCase {
 
     // MARK: Safari and the share sheet
 
-    private func sharePhoto() {
+    private func sharePhoto(newest: Bool = false) {
         // An earlier test may have left Photos on a single picture; tapping there would hide the share button.
         photos.terminate()
         photos.launch()
         for label in ["Fortfahren", "Continue", "Weiter"] where photos.buttons[label].waitForExistence(timeout: 3) { photos.buttons[label].tap() }
         let share = photos.buttons.matching(NSPredicate(format: "label == 'Teilen' OR label == 'Share'")).firstMatch
-        if !share.waitForExistence(timeout: 5) {
+        if newest || !share.waitForExistence(timeout: 5) {
             // The thumbnails of the library grid; other images on the screen are chrome.
-            let picture = photos.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+            let grid = photos.images.matching(identifier: "PXGGridLayout-Info")
+            XCTAssertTrue(grid.firstMatch.waitForExistence(timeout: 30), photos.debugDescription)
+            let picture = newest ? grid.element(boundBy: grid.count - 1) : grid.firstMatch
             XCTAssertTrue(picture.waitForExistence(timeout: 30), photos.debugDescription)
             picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
@@ -272,7 +306,7 @@ final class ShareMenuUITests: XCTestCase {
 
     private struct Project: Decodable { let id: String; let name: String }
     private struct Task_: Decodable { let id: String; let title: String; let projectID: String; let description: String? }
-    private struct Attachment: Decodable { let status: String }
+    private struct Attachment: Decodable { let status: String; let filename: String; let mediaType: String }
     private struct Labels: Decodable { struct Item: Decodable { let name: String }; let items: [Item] }
 
     private func projects() throws -> [Project] { try get("/v1/projects") }

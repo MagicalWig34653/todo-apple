@@ -219,9 +219,14 @@ final class ShareModel {
 
     private func finish(_ outcome: Outcome) async {
         phase = .done(outcome)
-        UIAccessibility.post(notification: .announcement, argument: message(outcome))
+        AccessibilityNotification.Announcement(message(outcome)).post()
         // The good news closes by itself; anything to read stays until "Fertig".
-        guard outcome == .sent, !UIAccessibility.isVoiceOverRunning else { return }
+        #if os(iOS)
+        let voiceOver = UIAccessibility.isVoiceOverRunning
+        #else
+        let voiceOver = NSWorkspace.shared.isVoiceOverEnabled
+        #endif
+        guard outcome == .sent, !voiceOver else { return }
         try? await Task.sleep(for: .seconds(1.2))
         close()
     }

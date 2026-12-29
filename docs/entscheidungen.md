@@ -252,8 +252,12 @@
 - Lino hat das Konzept ohne Anmerkung angenommen (22.12. 16:58): es gelten die Empfehlungen (alle Dateiarten, kurzes Formular, 10 MB).
 - Gebaut: iPhone und iPad. Jedes Teilen wird zuerst als Paket in der App-Gruppe `group.<Bundle-ID>` abgelegt (`TodoCore/ShareBox.swift`) und dann gesendet; Aufgaben- und Änderungs-IDs stehen im Paket, deshalb legt Wiederholen nichts doppelt an. Die App sendet Liegengebliebenes bei jedem `syncNow`.
 - Die Erweiterung liest die Sitzung der App über deren eigene Keychain-Gruppe. Grund: kein Umzug des vorhandenen Tokens nötig (anders als im Konzept angenommen).
-- Noch nicht dabei: andere Dateiarten als Fotos und PDF (der Server nimmt sie nicht an; eigene Server-Änderung nötig), Mac-Erweiterung. Beim Teilen wird eine andere Dateiart benannt („geht noch nicht“), der Rest wird gespeichert.
 - 23.12. (Abnahme): Das Formular hat „Labels“ (vorhandene Labels wählen), wie im Konzept-Mockup; die frühere Begründung, das Mockup verlange sie nicht, war falsch. Abgelehnte Dateien lassen sich erneut senden oder weglassen, die übrigen gehen trotzdem hoch. Ein abgelehntes Teilen kann in ein beliebiges Projekt gelegt werden (ersetzt „In den Eingang legen“).
-- 23.12.: Andere Dateiarten und die Mac-Erweiterung sind gegenüber dem angenommenen Konzept noch offen; ob nachbauen oder eigene Karte entscheidet das Brain.
 - 23.12., PR #163 bleibt offen, bis die App-Gruppe `group.de.linolaske.todo` im Apple-Entwicklerkonto angelegt und den App-IDs `de.linolaske.todo` und `de.linolaske.todo.share` zugewiesen ist. Grund: Ohne sie scheitert jedes signierte iOS-Archiv (Build 97: Profile mit leerer Gruppenliste), ein Merge würde also auch die TestFlight-Builds anderer Karten aus `main` blockieren.
 
+## 29.12.2026: Teilen-Menü fertig wie angenommen (Karte 2ED1127F, f-7ea402c7)
+
+- Alle Dateiarten: Fotos und PDF wie bisher, alles andere als `application/octet-stream` (nur Herunterladen/Öffnen). Braucht den Server-Stand aus todo#444; bis zu dessen Einspielen meldet das Teilen-Fenster die Datei als nicht angekommen, die Aufgabe bleibt erhalten und die Datei lässt sich erneut senden. HEIC und TIFF werden wie bisher zu JPEG.
+- Mac: eigene Teilen-Erweiterung (`Todo-macOS-Share`) mit derselben Ansicht und demselben Postfach.
+- Damit die Erweiterung am Mac die Anmeldung lesen kann, liegt sie jetzt im geschützten Schlüsselbund (Data Protection, Gruppe der App). Eine vorhandene Anmeldung wird beim nächsten Start umgezogen, ohne Abmelden; ohne die Berechtigung (unsignierte Baustände) bleibt der bisherige Ort.
+- Die App-Gruppe `group.de.linolaske.todo` steht seit dem 29.12. in den automatisch erzeugten Profilen (`-allowProvisioningUpdates`); die Sperre für den Merge von PR #163 entfällt.

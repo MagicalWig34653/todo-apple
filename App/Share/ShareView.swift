@@ -1,3 +1,4 @@
+import ImageIO
 import SwiftUI
 import TodoCore
 
@@ -6,24 +7,43 @@ struct ShareView: View {
 
     var body: some View {
         NavigationStack {
+            #if os(iOS)
             content
                 .navigationTitle(Text("share.navigation"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    if model.phase == .form || model.phase == .reading || model.phase == .empty {
-                        ToolbarItem(placement: .cancellationAction) {
-                            Button("cancel") { model.cancel() }.accessibilityIdentifier("shareCancel")
-                        }
-                    }
-                    if model.phase == .form || model.phase == .reading {
-                        ToolbarItem(placement: .confirmationAction) {
-                            Button("share.save") { Task { await model.save() } }
-                                .disabled(!model.canSave).accessibilityIdentifier("shareSave")
-                        }
-                    }
+                    if cancellable { ToolbarItem(placement: .cancellationAction) { cancelButton } }
+                    if saving { ToolbarItem(placement: .confirmationAction) { saveButton } }
                 }
+            #else
+            // The share window of the Mac has no toolbar of its own: title on top, actions at the bottom.
+            VStack(spacing: 0) {
+                Text("share.navigation").font(.headline).padding(Space.m)
+                Divider()
+                content.frame(maxWidth: .infinity, maxHeight: .infinity)
+                if cancellable {
+                    Divider()
+                    HStack {
+                        Spacer()
+                        cancelButton.keyboardShortcut(.cancelAction)
+                        if saving { saveButton.keyboardShortcut(.return, modifiers: .command).buttonStyle(.borderedProminent) }
+                    }
+                    .padding(Space.m)
+                }
+            }
+            #endif
         }
         .tint(Color("Brand"))
+    }
+
+    private var cancellable: Bool { model.phase == .form || model.phase == .reading || model.phase == .empty }
+    private var saving: Bool { model.phase == .form || model.phase == .reading }
+    private var cancelButton: some View {
+        Button("cancel") { model.cancel() }.accessibilityIdentifier("shareCancel")
+    }
+    private var saveButton: some View {
+        Button("share.save") { Task { await model.save() } }
+            .disabled(!model.canSave).accessibilityIdentifier("shareSave")
     }
 
     @ViewBuilder private var content: some View {
@@ -136,9 +156,28 @@ private struct ShareForm: View {
                             Text(verbatim: String(repeating: "  ", count: project.depth) + project.name).tag(UUID?.some(project.id))
                         }
                     }
+                    #if os(iOS)
                     .pickerStyle(.navigationLink)
+                    #endif
                     .accessibilityIdentifier("shareProject")
                 }
+                #if os(macOS)
+                if !model.labels.isEmpty {
+                    LabeledContent("task.labels") {
+                        Menu {
+                            ForEach(model.labels) { label in
+                                Toggle(isOn: Binding(get: { model.labelIDs.contains(label.id) },
+                                                     set: { if $0 { model.labelIDs.insert(label.id) } else { model.labelIDs.remove(label.id) } })) {
+                                    Text(verbatim: label.name)
+                                }
+                            }
+                        } label: {
+                            Text(verbatim: model.labels.filter { model.labelIDs.contains($0.id) }.map(\.name).joined(separator: ", "))
+                        }
+                        .accessibilityIdentifier("shareLabels")
+                    }
+                }
+                #else
                 if !model.labels.isEmpty {
                     NavigationLink {
                         LabelChoice(model: model)
@@ -149,14 +188,18 @@ private struct ShareForm: View {
                     }
                     .accessibilityIdentifier("shareLabels")
                 }
+                #endif
             }
         }
+        #if os(macOS)
+        .formStyle(.grouped)
+        #endif
     }
 
     private func fileRow(_ file: ShareModel.File) -> some View {
         HStack(spacing: Space.m) {
-            if file.mediaType.hasPrefix("image/"), let image = UIImage(data: file.data)?.preparingThumbnail(of: CGSize(width: 88, height: 88)) {
-                Image(uiImage: image).resizable().scaledToFill().frame(width: 44, height: 44)
+            if file.mediaType.hasPrefix("image/"), let image = Self.thumbnail(file.data) {
+                Image(decorative: image, scale: 2).resizable().scaledToFill().frame(width: 44, height: 44)
                     .clipShape(RoundedRectangle(cornerRadius: Space.s)).accessibilityHidden(true)
             } else {
                 Image(systemName: "doc").frame(width: 44, height: 44).accessibilityHidden(true)
@@ -167,6 +210,14 @@ private struct ShareForm: View {
                 .buttonStyle(.borderless).foregroundStyle(.secondary)
                 .accessibilityLabel(Text("share.removeFile \(file.name)"))
         }
+    }
+
+    /// ImageIO scales while decoding: extensions have little memory.
+    private static func thumbnail(_ data: Data) -> CGImage? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceThumbnailMaxPixelSize: 88] as CFDictionary
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options)
     }
 
     private func chip(_ preset: DuePreset) -> some View {
