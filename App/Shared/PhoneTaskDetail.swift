@@ -304,8 +304,9 @@ extension TaskDetailView {
                         Button { setPriority(v) } label: { checkedPriority(v, p == v) }
                     }
                 } label: {
-                    phoneKey(priorityName(p))
+                    priorityName(p)
                 }
+                .menuStyle(.button).buttonStyle(PhoneSelectKey())
                 .accessibilityIdentifier("task.priority.menu")
             }
         }
@@ -324,20 +325,6 @@ extension TaskDetailView {
         Label { priorityName(v) } icon: { Image(systemName: on ? "checkmark" : "flag") }
     }
 
-    /// The raised select key of the web app.
-    private func phoneKey(_ title: Text) -> some View {
-        HStack {
-            title.multilineTextAlignment(.leading)
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.down").font(.caption)
-        }
-        .font(PWA.font(16, relativeTo: .body)).foregroundStyle(PWA.text)
-        .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44)
-        .background(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 12))
-        .background(PWA.keyRim, in: RoundedRectangle(cornerRadius: 12).offset(y: 3))
-        .padding(.bottom, 3)
-    }
-
     private var phoneAssignee: some View {
         let current = model.responsible
         let projectID = model.task.projectID
@@ -354,8 +341,9 @@ extension TaskDetailView {
                         }
                     }
                 } label: {
-                    phoneKey(Text(verbatim: name))
+                    Text(verbatim: name)
                 }
+                .menuStyle(.button).buttonStyle(PhoneSelectKey())
                 .disabled(model.assigning)
                 .accessibilityIdentifier("assign.field")
             } else {

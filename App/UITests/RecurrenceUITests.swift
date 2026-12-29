@@ -227,7 +227,7 @@ final class RecurrenceUITests: XCTestCase {
         openCard(card.title)
         XCTAssertTrue(weekday(2).waitForExistence(timeout: 10))
         XCTAssertTrue(weekday(2).isSelected && weekday(5).isSelected)
-        pick("task.priority.menu", "Priorität 1")
+        pick("task.priority.menu", UIDevice.current.userInterfaceIdiom == .phone ? "P1 · Hoch" : "Priorität 1")
         for _ in 0..<40 {
             if try await storedPlanning(card.id)["priority"] as? Int == 3 { break }
             try await Task.sleep(for: .milliseconds(500))

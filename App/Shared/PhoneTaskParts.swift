@@ -27,11 +27,14 @@ struct PhoneField<Accessory: View>: View {
                     Text(placeholder).foregroundStyle(PWA.muted).fixedSize(horizontal: false, vertical: true)
                         .allowsHitTesting(false).accessibilityHidden(true)
                 }
+                // As high as the wrapped placeholder, so the whole of it opens the keyboard.
                 TextField("", text: $text, axis: .vertical)
                     .foregroundStyle(PWA.text).tint(PWA.text).lineLimit(1...6)
+                    .frame(maxHeight: .infinity)
                     .accessibilityLabel(Text(placeholder))
                     .accessibilityIdentifier(fieldID)
             }
+            .fixedSize(horizontal: false, vertical: true)
             .font(PWA.font(16))
             .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
             .padding(.vertical, 2)
@@ -59,6 +62,23 @@ extension PhoneField where Accessory == EmptyView {
          fieldID: String = "pwa.field", sendID: String = "pwa.send", emptyAllowed: Bool = false, send: @escaping () -> Void) {
         self.init(placeholder: placeholder, text: text, busy: busy, sendLabel: sendLabel, fieldID: fieldID, sendID: sendID,
                   emptyAllowed: emptyAllowed, accessory: { EmptyView() }, send: send)
+    }
+}
+
+/// The select of the web app's card for a `propertyRow` value: a raised key across the row, all of it opens the menu.
+struct PhoneSelectKey: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack {
+            configuration.label.multilineTextAlignment(.leading)
+            Spacer(minLength: 8)
+            Image(systemName: "chevron.down").font(.caption).accessibilityHidden(true)
+        }
+        .font(PWA.font(16, relativeTo: .body)).foregroundStyle(PWA.text)
+        .padding(.horizontal, 14).frame(maxWidth: .infinity, minHeight: 44)
+        .background(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 12))
+        .background(PWA.keyRim, in: RoundedRectangle(cornerRadius: 12).offset(y: configuration.isPressed ? 1 : 3))
+        .padding(.bottom, 3)
+        .contentShape(Rectangle())
     }
 }
 

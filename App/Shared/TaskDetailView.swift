@@ -891,7 +891,9 @@ struct TaskDetailView: View {
                         Text(label).foregroundStyle(Color.primary)
                         Spacer(minLength: Space.s)
                     }
-                    valueView.multilineTextAlignment(.leading)
+                    #if os(iOS)
+                    valueView.menuStyle(.button).buttonStyle(PhoneSelectKey()).multilineTextAlignment(.leading)
+                    #endif
                 }
             } else if stacked {
                 ViewThatFits(in: .horizontal) {
