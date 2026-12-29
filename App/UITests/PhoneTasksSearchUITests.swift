@@ -47,9 +47,12 @@ final class PhoneTasksSearchUITests: XCTestCase {
         dragUp(until: priority)
         priority.tap()
         app.buttons["Hoch"].firstMatch.tap()
+        shoot("segments-filled")
         app.buttons["quickAddSave"].tap()
         XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 10), "form closed")
-        XCTAssertTrue(scrolled(text(title)), "due today, because the form was opened on Heute")
+        let listed = scrolled(text(title))
+        shoot("segments-saved")
+        XCTAssertTrue(listed, "due today, because the form was opened on Heute")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'Hoch'", title)).firstMatch.exists, "with its priority")
 
         openTab("Suche")
