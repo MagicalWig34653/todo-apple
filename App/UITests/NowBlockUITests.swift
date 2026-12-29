@@ -117,7 +117,8 @@ final class NowBlockUITests: XCTestCase {
         XCTAssertTrue(element("now.block.running.empty").waitForExistence(timeout: 10), "Läuft gerade says nothing runs")
         XCTAssertTrue(heading("Zuletzt fertig").waitForExistence(timeout: 5), "Zuletzt fertig")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "now.block.done.item").count, 2)
-        XCTAssertFalse(heading("Wartet auf dich").exists, "no waiting group without entries")
+        // The phone page names "Wartet auf dich" on its number tile too, so ask for the group itself.
+        XCTAssertFalse(element("now.block.waiting").exists, "no waiting group without entries")
         let silent = element("now.block.silent")
         XCTAssertTrue(silent.waitForExistence(timeout: 5), "Ohne Lebenszeichen")
         XCTAssertTrue(silent.label.contains("Ohne Lebenszeichen (3)"), "count in the heading: \(silent.label)")
@@ -161,7 +162,19 @@ final class NowBlockUITests: XCTestCase {
 
         launch()
         openNow()
-        // The new project has no open question and is freshly active, so its card sits with the active ones and starts open.
+        // The new project has no open question and is freshly active, so its card sits with the active ones: open on iPad, folded on iPhone.
+        if !isPad {
+            let card = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+            // Clear of the voice bar and the tab bar, which would swallow the tap.
+            let clear = app.windows.firstMatch.frame.height * 0.75
+            for _ in 0..<15 where !(card.exists && card.isHittable && card.frame.maxY < clear) { app.swipeUp(velocity: .slow) }
+            XCTAssertTrue(card.exists, "project card")
+            Thread.sleep(forTimeInterval: 2)  // a tap during the scroll only stops it
+            let folded = card.value as? String
+            card.tap()
+            Thread.sleep(forTimeInterval: 1)
+            XCTAssertNotEqual(card.value as? String, folded, "card opens, frame \(card.frame)")
+        }
         // BuildRow combines its children into one accessibility element, so it is not a static text.
         func rows(_ label: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)) }
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", labels[0], labels[1])).firstMatch

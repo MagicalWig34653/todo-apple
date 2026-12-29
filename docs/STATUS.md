@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 29.12.2026 – „Übersicht“ und „Jetzt“ am iPhone wie die PWA (`0D43EA32`, f-c46955e1)
+
+- Neuer erster Reiter „Übersicht“ (acht Kacheln, Anpassen) und neue iPhone-Seite „Jetzt“ (Plätze, Zahlen, Läuft, Wartet, Fertig, Projekte). iPad und Mac unverändert.
+- Tests: `PhoneStartUITests` (4), `SeatsPageTests` und `DashboardTests` (12). Web-Bilder daneben: `scripts/pwa-start-shots.mjs`.
+- Offen: Rechner-Seite und Zeitleiste gibt es am iPhone nicht.
+
 ## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
 
 - Eine kleine Änderung an einem Bildschirm aus `SCREENS` (`scripts/ci-areas.py`) fährt vor dem Merge nur dessen Tests; reine iPhone-Dateien keine Mac-Tests. Nachts und von Hand alles. In `main` mit `c51fc4d` nach grünem Bündel 52469945171.
