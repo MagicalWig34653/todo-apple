@@ -12,8 +12,8 @@ struct ShareView: View {
                 .navigationTitle(Text("share.navigation"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    if cancellable { ToolbarItem(placement: .cancellationAction) { cancelButton } }
-                    if saving { ToolbarItem(placement: .confirmationAction) { saveButton } }
+                    if editing { ToolbarItem(placement: .cancellationAction) { cancelButton } }
+                    if editing { ToolbarItem(placement: .confirmationAction) { saveButton } }
                 }
             #else
             // The share window of the Mac has no toolbar of its own: title on top, actions at the bottom.
@@ -21,12 +21,12 @@ struct ShareView: View {
                 Text("share.navigation").font(.headline).padding(Space.m)
                 Divider()
                 content.frame(maxWidth: .infinity, maxHeight: .infinity)
-                if cancellable {
+                if editing {
                     Divider()
                     HStack {
                         Spacer()
                         cancelButton.keyboardShortcut(.cancelAction)
-                        if saving { saveButton.keyboardShortcut(.return, modifiers: .command).buttonStyle(.borderedProminent) }
+                        saveButton.keyboardShortcut(.return, modifiers: .command).buttonStyle(.borderedProminent)
                     }
                     .padding(Space.m)
                 }
@@ -36,8 +36,8 @@ struct ShareView: View {
         .tint(Color("Brand"))
     }
 
-    private var cancellable: Bool { model.phase == .form || model.phase == .reading || model.phase == .empty }
-    private var saving: Bool { model.phase == .form || model.phase == .reading }
+    /// The empty sheet has its own close button, so no second one in the bar.
+    private var editing: Bool { model.phase == .form || model.phase == .reading }
     private var cancelButton: some View {
         Button("cancel") { model.cancel() }.accessibilityIdentifier("shareCancel")
     }
@@ -56,7 +56,7 @@ struct ShareView: View {
             } description: {
                 Text("share.empty.text")
             } actions: {
-                prominent("share.close") { model.cancel() }
+                prominent("share.close") { model.cancel() }.keyboardShortcut(.cancelAction)
             }
         case .form:
             ShareForm(model: model)
