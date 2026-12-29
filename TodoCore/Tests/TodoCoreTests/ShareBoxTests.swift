@@ -246,7 +246,15 @@ final class ShareBoxTests: XCTestCase {
         guard case .ready(_, let smallType, let small) = ShareFiles.prepare(name: "big.png", data: huge) else { return XCTFail("big") }
         XCTAssertEqual(smallType, "image/jpeg")
         XCTAssertLessThanOrEqual(small.count, AttachmentRules.maxSize)
-        XCTAssertEqual(ShareFiles.prepare(name: "list.zip", data: Data("PK\u{3}\u{4}".utf8)), .unsupported(name: "list.zip"))
+        // Any other file goes along as it is and is only ever downloaded.
+        for name in ["list.zip", "offer.docx", "clip.mov", "notes.txt"] {
+            let data = Data("PK\u{3}\u{4} \(name)".utf8)
+            XCTAssertEqual(ShareFiles.prepare(name: name, data: data), .ready(name: name, mediaType: "application/octet-stream", data: data))
+        }
+        let gif = picture(.gif, side: 16)
+        XCTAssertEqual(ShareFiles.prepare(name: "a.gif", data: gif), .ready(name: "a.gif", mediaType: "application/octet-stream", data: gif))
+        XCTAssertEqual(ShareFiles.prepare(name: "empty.txt", data: Data()), .unsupported(name: "empty.txt"))
+        XCTAssertEqual(ShareFiles.prepare(name: "big.zip", data: Data(count: AttachmentRules.maxSize + 1)), .tooLarge(name: "big.zip"))
         XCTAssertEqual(ShareFiles.prepare(name: "big.pdf", data: Data("%PDF-".utf8) + Data(count: AttachmentRules.maxSize)), .tooLarge(name: "big.pdf"))
     }
 }

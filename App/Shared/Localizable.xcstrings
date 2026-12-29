@@ -20273,7 +20273,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Markiere Text oder teile eine Seite, ein Foto oder ein PDF."
+            "value": "Markiere Text oder teile eine Seite, ein Foto oder eine Datei."
           }
         }
       }
@@ -20333,7 +20333,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%@“: Diese Dateiart geht noch nicht. Fotos und PDF kommen mit."
+            "value": "„%@“ konnte nicht gelesen werden und kommt nicht mit."
           }
         }
       }

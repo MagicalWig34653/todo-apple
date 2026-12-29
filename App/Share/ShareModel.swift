@@ -98,7 +98,7 @@ final class ShareModel {
         case .files(let count): String(localized: "share.title.files \(count) \(Self.today)")
         }
         notes = draft.notes
-        // A file the server does not take still makes a task, so the reason is shown in the form.
+        // A file that cannot go along still makes a task, so the reason is shown in the form.
         phase = draft.isEmpty && tooLarge.isEmpty && unsupported.isEmpty ? .empty : .form
     }
 
@@ -111,7 +111,8 @@ final class ShareModel {
         if provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             return types.first { !$0.conforms(to: .url) }?.identifier ?? UTType.data.identifier
         }
-        return types.first { $0.conforms(to: .data) && !$0.conforms(to: .url) && !$0.conforms(to: .plainText) }?.identifier
+        let named = provider.suggestedName.map { !($0 as NSString).pathExtension.isEmpty } ?? false
+        return types.first { $0.conforms(to: .data) && !$0.conforms(to: .url) && (named || !$0.conforms(to: .plainText)) }?.identifier
     }
 
     private func readFile(_ provider: NSItemProvider, type: String) async {

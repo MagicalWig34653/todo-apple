@@ -292,13 +292,21 @@ public enum ShareFiles {
     }
 
     public static func prepare(name: String, data: Data) -> Result {
+        guard !data.isEmpty else { return .unsupported(name: name) }
         let type = AttachmentRules.sniffMediaType(data)
         if let type, data.count <= AttachmentRules.maxSize { return .ready(name: name, mediaType: type, data: data) }
-        // Too large or HEIC and friends: a smaller JPEG. PDFs cannot be shrunk here.
-        if type != "application/pdf", let jpeg = jpeg(data) {
+        // Photos the server does not take as they are (HEIC, TIFF) and pictures that are too large: a smaller JPEG.
+        if type.map({ $0.hasPrefix("image/") }) ?? isCameraPicture(data), let jpeg = jpeg(data) {
             return .ready(name: (name as NSString).deletingPathExtension + ".jpg", mediaType: "image/jpeg", data: jpeg)
         }
-        return type == nil ? .unsupported(name: name) : .tooLarge(name: name)
+        guard data.count <= AttachmentRules.maxSize else { return .tooLarge(name: name) }
+        return .ready(name: name, mediaType: AttachmentRules.anyFileType, data: data)
+    }
+
+    private static func isCameraPicture(_ data: Data) -> Bool {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil), let id = CGImageSourceGetType(source),
+              let type = UTType(id as String) else { return false }
+        return [UTType.heic, .heif, .tiff].contains { type.conforms(to: $0) }
     }
 
     private static func jpeg(_ data: Data) -> Data? {
