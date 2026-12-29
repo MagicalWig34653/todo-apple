@@ -21,6 +21,8 @@ targets:
     platform: iOS
     deploymentTarget: "17.0"
     sources:
+      # The archive scripts name the app icon for every target, so the extension needs the catalog too.
+      - path: App/Icon/Assets.xcassets
       - path: App/Share
         excludes: [Info.plist, Share.entitlements, Share-macOS.entitlements]
       - App/Shared/SharedBasics.swift
@@ -33,6 +35,8 @@ targets:
     platform: macOS
     deploymentTarget: "14.0"
     sources:
+      # The archive scripts name the app icon for every target, so the extension needs the catalog too.
+      - path: App/Icon/Assets.xcassets
       - path: App/Share
         excludes: [Info.plist, Share.entitlements, Share-macOS.entitlements]
       - App/Shared/SharedBasics.swift
