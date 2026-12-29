@@ -289,7 +289,7 @@ struct PhoneForYouPage<Decision: View>: View {
 // MARK: Header
 
 /// Logo, speaker holes and the three keys (assistant, new task, account) like the phone view's device head.
-private struct PhoneHeader: View {
+struct PhoneHeader: View {
     @Environment(AppModel.self) private var app
     @Environment(\.quickAddBox) private var quickAddBox
     @State private var adding = false
