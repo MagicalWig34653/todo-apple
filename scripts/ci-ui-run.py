@@ -27,8 +27,8 @@ def calls(run, ui_tests):
     if script != DEFAULT_SCRIPT:
         return [([script], env)]
     if run.get("each"):
-        names = [f"{name}/{test}" for name in names
-                 for test in re.findall(r"func (test\w+)\(", (ui_tests / f"{name}.swift").read_text())]
+        names = [f"{name}/{test}" if test else name for name in names for test in
+                 ([""] if "/" in name else re.findall(r"func (test\w+)\(", (ui_tests / f"{name}.swift").read_text()))]
         return [([script, f"-only-testing:Todo-iOS-UITests/{name}"], env) for name in names]
     return [([script, *(f"-only-testing:Todo-iOS-UITests/{name}" for name in names)], env)]
 
