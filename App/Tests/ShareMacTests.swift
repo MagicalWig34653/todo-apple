@@ -46,12 +46,12 @@ final class ShareMacTests: XCTestCase {
         XCTAssertEqual(model.notes, "https://example.org/dachrinne")
         XCTAssertEqual(model.files.map(\.name), ["Angebot.docx"])
         XCTAssertEqual(model.files.map(\.mediaType), ["application/octet-stream"])
-        try render(model, "mac-formular")
+        try await render(model, "mac-formular")
         await model.save()
         XCTAssertNotEqual(model.phase, .done(.sent))
         XCTAssertEqual(box.items().map(\.title), ["example.org"])
         XCTAssertEqual(box.items().first?.files.map(\.name), ["Angebot.docx"])
-        try render(model, "mac-gemerkt")
+        try await render(model, "mac-gemerkt")
     }
 
     /// Real server: TEST_RUNNER_TODO_SHARE_SERVER and TEST_RUNNER_TODO_SHARE_TOKEN (a session of a throw-away backend).
@@ -88,37 +88,40 @@ final class ShareMacTests: XCTestCase {
         let model = try await model([link(), try file("Angebot.docx", Data("PK".utf8)),
                                      try file("Video.mov", Data(count: AttachmentRules.maxSize + 1))])
         XCTAssertEqual(model.tooLarge, ["Video.mov"])
-        try render(model, "mac-dateien")
+        try await render(model, "mac-dateien")
         model.refusedProject = "Verein"
-        try render(model, "mac-kein-schreibrecht")
+        try await render(model, "mac-kein-schreibrecht")
         model.refusedProject = nil
         model.phase = .sending
         model.progress = (2, 3)
-        try render(model, "mac-senden")
+        try await render(model, "mac-senden")
         model.phase = .done(.signedOut)
-        try render(model, "mac-anmelden")
-        model.phase = .done(.fileMissing)
-        try render(model, "mac-datei-fehlt")
+        try await render(model, "mac-anmelden")
         let empty = try await self.model([])
         XCTAssertEqual(empty.phase, .empty)
-        try render(empty, "mac-leer")
+        try await render(empty, "mac-leer")
     }
 
-    /// Light and dark pictures into TEST_RUNNER_TODO_TOUR_OUT; does nothing without it.
-    private func render(_ model: ShareModel, _ name: String) throws {
-        guard let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] else { return }
+    /// Light and dark pictures as test attachments (the test host is sandboxed): TEST_RUNNER_TODO_TOUR_OUT set, then
+    /// `xcrun xcresulttool export attachments`.
+    private func render(_ model: ShareModel, _ name: String) async throws {
+        guard ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] != nil else { return }
         for (look, appearance) in [("hell", NSAppearance.Name.aqua), ("dunkel", .darkAqua)] {
-            let host = NSHostingView(rootView: ShareView(model: model).environment(\.locale, Locale(identifier: "de_DE")))
+            let host = NSHostingView(rootView: ShareView(model: model).environment(\.locale, Locale(identifier: "de_DE"))
+                .background(Color(nsColor: .windowBackgroundColor)))
             let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 440, height: 560), styleMask: [.titled],
                                   backing: .buffered, defer: false)
             window.appearance = NSAppearance(named: appearance)
             window.contentView = host
-            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            try await Task.sleep(for: .seconds(1))
             host.layoutSubtreeIfNeeded()
             let image = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
             host.cacheDisplay(in: host.bounds, to: image)
-            try XCTUnwrap(image.representation(using: .png, properties: [:]))
-                .write(to: URL(fileURLWithPath: "\(out)/\(name)-\(look).png"))
+            let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
+            let attachment = XCTAttachment(data: png, uniformTypeIdentifier: UTType.png.identifier)
+            attachment.name = "\(name)-\(look)"
+            attachment.lifetime = .keepAlways
+            add(attachment)
         }
     }
 }

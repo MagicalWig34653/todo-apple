@@ -261,3 +261,4 @@
 - Mac: eigene Teilen-Erweiterung (`Todo-macOS-Share`) mit derselben Ansicht und demselben Postfach.
 - Damit die Erweiterung am Mac die Anmeldung lesen kann, liegt sie jetzt im geschützten Schlüsselbund (Data Protection, Gruppe der App). Eine vorhandene Anmeldung wird beim nächsten Start umgezogen, ohne Abmelden; ohne die Berechtigung (unsignierte Baustände) bleibt der bisherige Ort.
 - Die App-Gruppe `group.de.linolaske.todo` steht seit dem 29.12. in den automatisch erzeugten Profilen (`-allowProvisioningUpdates`); die Sperre für den Merge von PR #163 entfällt.
+- Abmelden wartet nicht auf `setBadgeCount`: der Aufruf dauerte im Simulator 21 s und kam einmal gar nicht zurück, die App blieb dabei sichtbar angemeldet.

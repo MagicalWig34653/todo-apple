@@ -143,7 +143,11 @@ final class ShareMenuUITests: XCTestCase {
         XCTAssertTrue(save.waitForExistence(timeout: 30), photos.debugDescription)
         let title = "Anleitung als Bild"
         let field = photos.textViews["shareTitle"].exists ? photos.textViews["shareTitle"] : photos.textFields["shareTitle"]
-        field.tap()
+        // At the right edge, so the cursor is behind the old title and all of it is deleted.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.98, dy: 0.5)).tap()
+        // A new simulator explains slide typing over the keyboard once.
+        let tip = photos.buttons["Continue"]
+        if tip.waitForExistence(timeout: 3) { tip.tap() }
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 60) + title)
         shot("datei-formular-hell")
         save.tap()
@@ -166,6 +170,13 @@ final class ShareMenuUITests: XCTestCase {
 
     func testRefusedProjectLabelsDarkAndLargeText() throws {
         try call(helper + "/appearance/light")
+        // The seed has no label of this name; a second run answers "already exists", which is fine.
+        var create = URLRequest(url: try XCTUnwrap(URL(string: server + "/v1/labels")))
+        create.httpMethod = "POST"
+        create.httpBody = Data(#"{"name":"dringend"}"#.utf8)
+        create.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        create.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        try load(create)
         signIn()
         let title = "Angebot Fenster"
         openShareSheet(title: title)
@@ -247,6 +258,8 @@ final class ShareMenuUITests: XCTestCase {
         photos.launch()
         for label in ["Fortfahren", "Continue", "Weiter"] where photos.buttons[label].waitForExistence(timeout: 3) { photos.buttons[label].tap() }
         let share = photos.buttons.matching(NSPredicate(format: "label == 'Teilen' OR label == 'Share'")).firstMatch
+        // Photos reopens on the picture it showed last; the newest one is only found from the grid.
+        if newest, photos.buttons["BackButton"].waitForExistence(timeout: 3) { photos.buttons["BackButton"].tap() }
         if newest || !share.waitForExistence(timeout: 5) {
             // The thumbnails of the library grid; other images on the screen are chrome.
             let grid = photos.images.matching(identifier: "PXGGridLayout-Info")

@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 29.12.2026 – Teilen-Menü an iPhone, iPad und Mac (`2ED1127F`, f-7ea402c7, PR #163)
+
+- Fertig wie angenommen: alle Dateiarten, Labels, Datei erneut senden, Senden/Lesen/abgelehnt, Mac-Erweiterung `Todo-macOS-Share`.
+- Andere Dateiarten als Fotos und PDF brauchen den Server-Stand aus todo#444; bis Lino ihn einspielt, meldet das Fenster „kam nicht beim Server an“.
+- Abmelden wartet nicht mehr auf das Zurücksetzen der Zahl am App-Symbol (hing im Simulator bis über 40 s).
+- Tests: `ShareMenuUITests` (lokal über `scripts/ui-tests.sh`, nicht bei GitHub), `ShareMacTests` (Mac; Teilen-Menü des Systems selbst nicht gefahren, Modell und Ansicht schon).
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
