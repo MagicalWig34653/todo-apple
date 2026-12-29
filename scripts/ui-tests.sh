@@ -35,6 +35,7 @@
 #                      28098), for IncomingCallUITests' answered-call conversation
 #   TODO_UITEST_POST_CMD  shell command run after xcodebuild against the same backend (env TODO_UITEST_SERVER/TOKEN); its exit code is reported, not returned
 #   TODO_UITEST_TMP    scratch directory (default mktemp); TODO_UITEST_KEEP=1 keeps it
+#   TODO_UITEST_SEED_PREBUILT=1  the TodoCore tests (the seed tool) are built already: do not build them again (CI cache)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 port="${TODO_UITEST_PORT:-28080}"
@@ -96,8 +97,9 @@ if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then
 fi
 env TODO_LIVE_BASE_URL="$base" TODO_LIVE_RP_ORIGIN="$RP_ORIGIN" TODO_LIVE_SEED_OUT="$scratch/seed.json" "${seeds[@]}" \
   TODO_LIVE_SEED_GROUPS_OUT="$scratch/seed.json" TODO_LIVE_SEED_ACCESS_OUT="$scratch/seed.json" \
-  swift test --package-path TodoCore --filter "$seed_filter" >"$scratch/seed.log" 2>&1 \
+  swift test --package-path TodoCore ${TODO_UITEST_SEED_PREBUILT:+--skip-build} --filter "$seed_filter" >"$scratch/seed.log" 2>&1 \
   || { tail -30 "$scratch/seed.log" >&2; die "seeding failed"; }
+echo "ui-tests: seeded after ${SECONDS}s"
 if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then token="$(cat "$scratch/token")"
   # The database refuses to update one comment request: bulk deciding reports it as server_error (server card DCF70AB8).
   sqlite3 "$DB_NAME" "CREATE TRIGGER broken BEFORE UPDATE ON action_requests WHEN OLD.rowid = (SELECT MIN(rowid) FROM action_requests WHERE tool = 'delete_comment') BEGIN SELECT RAISE(ABORT, 'broken row'); END"
