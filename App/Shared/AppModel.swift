@@ -577,7 +577,6 @@ final class AppModel {
 
     func publish(_ snap: SyncSnapshot) {
         projects = snap.projects
-        publishShareContext()
         tasks = snap.tasks
         columns = snap.columns
         pendingChanges = snap.pending
@@ -587,6 +586,8 @@ final class AppModel {
             if feedPlanning != snap.planning { feedPlanning = snap.planning }
             if feedLabels != snap.labels { feedLabels = snap.labels }
         }
+        // After the labels: the extension offers projects and labels.
+        publishShareContext()
     }
 
     private func selectDefaultIfNeeded() {

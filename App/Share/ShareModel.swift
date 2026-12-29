@@ -26,6 +26,13 @@ final class ShareModel {
     var priority = 0
     var projectID: UUID?
     var files: [File] = []
+    var labelIDs: Set<UUID> = []
+    /// "File 2 of 3" while sending.
+    var progress: (file: Int, count: Int)?
+    /// Files the server refused, and the stored share they belong to.
+    private(set) var missing: [String] = []
+    private var missingItem: UUID?
+    private var closed = false
     /// Names that cannot go along, with the reason.
     var tooLarge: [String] = []
     var unsupported: [String] = []
@@ -34,14 +41,15 @@ final class ShareModel {
 
     let context: ShareContext?
     private let box: ShareBox?
-    private let close: () -> Void
+    private let onClose: () -> Void
 
     var projects: [ShareContext.ProjectChoice] { context?.projects ?? [] }
+    var labels: [TaskLabel] { context?.labels ?? [] }
     var projectName: String { projects.first { $0.id == projectID }?.name ?? ShareBox.inboxName }
     var canSave: Bool { phase == .form && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
     init(inputs: [NSExtensionItem], close: @escaping () -> Void) {
-        self.close = close
+        onClose = close
         box = ShareBox.appGroup()
         context = box?.context()
         projectID = context?.projects.first { $0.name == ShareBox.inboxName }?.id ?? context?.projects.first?.id
@@ -49,6 +57,12 @@ final class ShareModel {
     }
 
     func cancel() { close() }
+
+    private func close() {
+        guard !closed else { return }
+        closed = true
+        onClose()
+    }
 
     func remove(_ file: File) { files.removeAll { $0.id == file.id } }
 
@@ -141,51 +155,73 @@ final class ShareModel {
         guard canSave, let box else { phase = .done(.failed); return }
         phase = .sending
         refusedProject = nil
-        let item = SharedItem(
+        var item = SharedItem(
             server: context?.server ?? "", userID: context?.userID, projectID: projectID,
             title: title.trimmingCharacters(in: .whitespacesAndNewlines), notes: notes, dueAt: due, priority: priority)
+        item.labelIDs = labels.map(\.id).filter(labelIDs.contains)
         guard (try? box.add(item, files: files.map { ($0.name, $0.mediaType, $0.data) })) != nil else {
             phase = .done(.failed); return
         }
-        guard let context, let url = URL(string: context.server) else { await finish(.signedOut); return }
+        await send(item.id)
+    }
+
+    /// The refused files once more.
+    func retryFiles() async {
+        guard let id = missingItem, let box else { return }
+        phase = .sending
+        try? box.retry(id)
+        await send(id)
+    }
+
+    func finishWithoutFiles() {
+        if let id = missingItem { box?.remove(id) }
+        close()
+    }
+
+    private func send(_ id: UUID) async {
+        guard let box, let context, let url = URL(string: context.server) else { await finish(.signedOut); return }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.httpCookieStorage = nil
         configuration.timeoutIntervalForRequest = 15
         let client = APIClient(baseURL: url, session: URLSession(configuration: configuration),
                                tokenStore: SessionStores.forServer(ServerIdentity.origin(url)))
-        switch await box.send(item.id, client: client, server: context.server, userID: context.userID) {
+        progress = nil
+        let result = await box.send(id, client: client, server: context.server, userID: context.userID) { file, count in
+            Task { @MainActor [weak self] in self?.progress = (file, count) }
+        }
+        switch result {
         case .sent: await finish(.sent)
         case .waiting, .skipped: await finish(.waiting)
         case .rejected:
-            if box.item(item.id)?.problem == .refused {
+            if box.item(id)?.problem == .refused {
                 // Nothing was created: back to the form to pick another project.
-                box.remove(item.id)
+                box.remove(id)
                 refusedProject = projectName
                 phase = .form
             } else {
+                missing = box.item(id)?.files.map(\.name) ?? []
+                missingItem = id
                 await finish(.fileMissing)
             }
         }
     }
 
+    func message(_ outcome: Outcome) -> String {
+        switch outcome {
+        case .sent: String(localized: "share.done.sent")
+        case .waiting: String(localized: "share.done.waiting")
+        case .signedOut: String(localized: "share.done.signedOut")
+        case .fileMissing: String(localized: "share.done.fileMissing \(missing.formatted(.list(type: .and)))")
+        case .failed: String(localized: "share.done.failed")
+        }
+    }
+
     private func finish(_ outcome: Outcome) async {
         phase = .done(outcome)
-        UIAccessibility.post(notification: .announcement, argument: String(localized: outcome.message))
+        UIAccessibility.post(notification: .announcement, argument: message(outcome))
         // The good news closes by itself; anything to read stays until "Fertig".
         guard outcome == .sent, !UIAccessibility.isVoiceOverRunning else { return }
         try? await Task.sleep(for: .seconds(1.2))
         close()
-    }
-}
-
-extension ShareModel.Outcome {
-    var message: String.LocalizationValue {
-        switch self {
-        case .sent: "share.done.sent"
-        case .waiting: "share.done.waiting"
-        case .signedOut: "share.done.signedOut"
-        case .fileMissing: "share.done.fileMissing"
-        case .failed: "share.done.failed"
-        }
     }
 }

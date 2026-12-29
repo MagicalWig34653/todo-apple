@@ -9,7 +9,8 @@ extension AppModel {
         func walk(_ nodes: [ProjectNode], _ depth: Int) -> [ShareContext.ProjectChoice] {
             nodes.flatMap { [.init(id: $0.project.id, name: $0.project.name, depth: depth)] + walk($0.children ?? [], depth + 1) }
         }
-        box.saveContext(ShareContext(server: serverURL, userID: user.id, projects: walk(tree, 0)))
+        box.saveContext(ShareContext(server: serverURL, userID: user.id, projects: walk(tree, 0),
+                                     labels: feedLabels.map { TaskLabel(id: $0.id, name: $0.name, version: $0.version) }))
     }
 
     func refreshShareQueue() {
@@ -27,7 +28,12 @@ extension AppModel {
     func sendShared(_ item: SharedItem) async {
         guard let user else { return }
         if item.userID == nil { try? shareBox?.claim(item.id, server: serverURL, userID: user.id) }
-        if item.problem == .refused { try? shareBox?.moveToInbox(item.id) }
+        if item.problem == .fileRefused { try? shareBox?.retry(item.id) }
+        await syncNow()
+    }
+
+    func moveShared(_ item: SharedItem, to project: UUID) async {
+        try? shareBox?.move(item.id, to: project)
         await syncNow()
     }
 

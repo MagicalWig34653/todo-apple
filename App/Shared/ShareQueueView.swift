@@ -11,7 +11,10 @@ struct ShareQueueBanner: ViewModifier {
         VStack(spacing: 0) {
             if !model.shareItems.isEmpty {
                 Button { showing = true } label: {
-                    Label("share.queue.banner \(model.shareItems.count)", systemImage: "tray.and.arrow.up")
+                    HStack(spacing: Space.s) {
+                        Label("share.queue.banner \(model.shareItems.count)", systemImage: "tray.and.arrow.up")
+                        Image(systemName: "chevron.forward").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
+                    }
                         .font(.footnote.weight(.medium)).foregroundStyle(Color.primary)
                         .frame(maxWidth: .infinity, minHeight: TapTarget.minimum)
                         .background(Color.canvasRaised)
@@ -36,14 +39,26 @@ private struct ShareQueueSheet: View {
                 ForEach(model.shareItems) { item in
                     VStack(alignment: .leading, spacing: Space.s) {
                         Text(verbatim: item.title).font(.body.weight(.semibold))
-                        Text(status(item)).font(.footnote).foregroundStyle(Color.textSecondary)
-                        HStack(spacing: Space.l) {
+                        status(item).font(.footnote).foregroundStyle(Color.textSecondary)
+                        VStack(alignment: .leading, spacing: 0) {
                             if item.userID == nil {
-                                Button("share.queue.send") { Task { await model.sendShared(item) } }
+                                Button("share.queue.send") { Task { await model.sendShared(item) } }.frame(minHeight: TapTarget.minimum)
                             } else if item.problem == .refused {
-                                Button("share.queue.toInbox") { Task { await model.sendShared(item) } }
+                                Menu("share.queue.toProject") {
+                                    ForEach(projects) { choice in
+                                        Button { Task { await model.moveShared(item, to: choice.id) } } label: { Text(verbatim: choice.name) }
+                                    }
+                                }
+                                .frame(minHeight: TapTarget.minimum)
+                            } else if item.problem == .fileRefused {
+                                Button("share.file.retry") { Task { await model.sendShared(item) } }.frame(minHeight: TapTarget.minimum)
                             }
-                            Button("share.queue.discard", role: .destructive) { discarding = item }
+                            if item.problem == .fileRefused {
+                                // The task is on the server; only the refused copy goes away.
+                                Button("share.file.skip") { model.discardShared(item) }.frame(minHeight: TapTarget.minimum)
+                            } else {
+                                Button("share.queue.discard", role: .destructive) { discarding = item }.frame(minHeight: TapTarget.minimum)
+                            }
                         }
                         .buttonStyle(.borderless)
                     }
@@ -59,12 +74,14 @@ private struct ShareQueueSheet: View {
         .onChange(of: model.shareItems.isEmpty) { _, empty in if empty { dismiss() } }
     }
 
-    private func status(_ item: SharedItem) -> LocalizedStringKey {
-        if item.userID == nil { return "share.queue.unassigned" }
+    private var projects: [Project] { model.projects.sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending } }
+
+    private func status(_ item: SharedItem) -> Text {
+        if item.userID == nil { return Text("share.queue.unassigned") }
         switch item.problem {
-        case .refused: return "share.queue.refused"
-        case .fileRefused: return "share.queue.fileRefused"
-        case nil: return "share.queue.waiting"
+        case .refused: return Text("share.queue.refused")
+        case .fileRefused: return Text("share.done.fileMissing \(item.files.map(\.name).formatted(.list(type: .and)))")
+        case nil: return Text("share.queue.waiting")
         }
     }
 }

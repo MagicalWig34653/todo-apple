@@ -53,8 +53,9 @@ final class ShareMenuUITests: XCTestCase {
         shot("teilen-formular-dunkel")
         try call(helper + "/appearance/light")
         safari.buttons["shareSave"].tap()
-        XCTAssertTrue(safari.staticTexts["shareResult"].waitForExistence(timeout: 30))
-        shot("teilen-gespeichert-hell")
+        // The confirmation closes itself after a moment, so a slow machine may miss it; the server is the proof.
+        if safari.staticTexts["shareResult"].waitForExistence(timeout: 30) { shot("teilen-gespeichert-hell") }
+        XCTAssertTrue(safari.buttons["shareSave"].waitForNonExistence(timeout: 30), "the form is still open")
         let task = try XCTUnwrap(waitForTask(title), "task not on the server")
         XCTAssertEqual(task.projectID, project.id)
         XCTAssertTrue(task.description?.contains("http://127.0.0.1:28099") == true, task.description ?? "no description")
@@ -100,22 +101,19 @@ final class ShareMenuUITests: XCTestCase {
         app.activate()
         XCTAssertTrue(banner.waitForNonExistence(timeout: 60), "still waiting")
         XCTAssertEqual(try tasks().filter { $0.title == title }.count, 1)
+        app.terminate()
+        app.launchEnvironment["TODO_DEBUG_SELECT"] = "task:\(title)"
+        app.launch()
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", title, title))
+            .firstMatch.waitForExistence(timeout: 60), "the sent task does not open")
+        Thread.sleep(forTimeInterval: 5)
         shot("offline-nachgesendet-hell")
     }
 
     func testSharePhotoFromPhotosAttachesIt() throws {
         try call(helper + "/appearance/light")
         signIn()
-        photos.launch()
-        for label in ["Fortfahren", "Continue", "Weiter"] where photos.buttons[label].waitForExistence(timeout: 3) { photos.buttons[label].tap() }
-        // The thumbnails of the library grid; other images on the screen are chrome.
-        let picture = photos.images.matching(identifier: "PXGGridLayout-Info").firstMatch
-        XCTAssertTrue(picture.waitForExistence(timeout: 30), photos.debugDescription)
-        picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        let share = photos.buttons.matching(NSPredicate(format: "label == 'Teilen' OR label == 'Share'")).firstMatch
-        XCTAssertTrue(share.waitForExistence(timeout: 15), photos.debugDescription)
-        share.tap()
-        chooseTodolino(in: photos)
+        sharePhoto()
         let save = photos.buttons["shareSave"]
         XCTAssertTrue(save.waitForExistence(timeout: 30), photos.debugDescription)
         let title = try XCTUnwrap(photos.textViews["shareTitle"].exists ? photos.textViews["shareTitle"].value as? String
@@ -134,7 +132,99 @@ final class ShareMenuUITests: XCTestCase {
         shot("foto-karte-hell")
     }
 
+    func testRefusedProjectLabelsDarkAndLargeText() throws {
+        try call(helper + "/appearance/light")
+        signIn()
+        let title = "Angebot Fenster"
+        openShareSheet(title: title)
+        let project = try XCTUnwrap(try projects().first { $0.name != "Eingang" }, "seeded project")
+        chooseProject(project.name)
+        let labels = safari.buttons["shareLabels"]
+        for _ in 0..<4 where !(labels.exists && labels.isHittable) { safari.collectionViews.firstMatch.swipeUp() }
+        labels.tap()
+        let label = safari.buttons.matching(NSPredicate(format: "label == 'dringend'")).firstMatch
+        XCTAssertTrue(label.waitForExistence(timeout: 10), safari.debugDescription)
+        label.tap()
+        Thread.sleep(forTimeInterval: 1)
+        shot("labels-hell")
+        safari.navigationBars["Labels"].buttons.element(boundBy: 0).tap()
+        try call(proxy + "/__control", body: #"{"mutations":{"status":403}}"#)
+        safari.buttons["shareSave"].tap()
+        XCTAssertTrue(safari.descendants(matching: .any).matching(identifier: "shareRefused").firstMatch.waitForExistence(timeout: 40))
+        Thread.sleep(forTimeInterval: 2)
+        shot("kein-schreibrecht-hell")
+        try call(helper + "/appearance/dark")
+        Thread.sleep(forTimeInterval: 2)
+        shot("kein-schreibrecht-dunkel")
+        try call(helper + "/appearance/light")
+        try call(helper + "/size/accessibility-extra-extra-extra-large")
+        Thread.sleep(forTimeInterval: 3)
+        shot("formular-groesste-schrift-hell")
+        try call(helper + "/size/large")
+        Thread.sleep(forTimeInterval: 2)
+        // A slow server: the sheet says what it does and can be left.
+        try call(proxy + "/__control", body: #"{"mutations":{"delay":12}}"#)
+        safari.buttons["shareSave"].tap()
+        XCTAssertTrue(safari.buttons["shareSendLater"].waitForExistence(timeout: 10))
+        shot("senden-hell")
+        try call(helper + "/appearance/dark")
+        Thread.sleep(forTimeInterval: 2)
+        shot("senden-dunkel")
+        try call(helper + "/appearance/light")
+        let task = try XCTUnwrap(waitForTask(title, seconds: 60), "task not on the server")
+        var names: [String] = []
+        for _ in 0..<40 where names.isEmpty {
+            names = (try get("/v1/tasks/\(task.id)/labels") as Labels).items.map(\.name)
+            Thread.sleep(forTimeInterval: 1)
+        }
+        XCTAssertEqual(names, ["dringend"])
+    }
+
+    func testRefusedFileCanBeSentAgain() throws {
+        try call(helper + "/appearance/light")
+        signIn()
+        try call(proxy + "/__control", body: #"{"attachment-begin":{"status":422,"body":{"error":true,"reason":"invalid_size"}}}"#)
+        sharePhoto()
+        XCTAssertTrue(photos.buttons["shareSave"].waitForExistence(timeout: 30), photos.debugDescription)
+        photos.buttons["shareSave"].tap()
+        XCTAssertTrue(photos.buttons["shareRetryFile"].waitForExistence(timeout: 60), photos.debugDescription)
+        shot("datei-fehlt-hell")
+        try call(helper + "/appearance/dark")
+        Thread.sleep(forTimeInterval: 2)
+        shot("datei-fehlt-dunkel")
+        try call(helper + "/appearance/light")
+        app.terminate()
+        app.launch()
+        let banner = app.buttons["shareQueueBanner"]
+        XCTAssertTrue(banner.waitForExistence(timeout: 60))
+        banner.tap()
+        let again = app.buttons["Datei erneut senden"]
+        XCTAssertTrue(again.waitForExistence(timeout: 10), app.debugDescription)
+        XCTAssertTrue(app.buttons["Ohne diese Datei fertig"].exists)
+        shot("datei-fehlt-liste-hell")
+        try call(proxy + "/__control", body: "{}")
+        again.tap()
+        XCTAssertTrue(banner.waitForNonExistence(timeout: 60), "still waiting")
+    }
+
     // MARK: Safari and the share sheet
+
+    private func sharePhoto() {
+        // An earlier test may have left Photos on a single picture; tapping there would hide the share button.
+        photos.terminate()
+        photos.launch()
+        for label in ["Fortfahren", "Continue", "Weiter"] where photos.buttons[label].waitForExistence(timeout: 3) { photos.buttons[label].tap() }
+        let share = photos.buttons.matching(NSPredicate(format: "label == 'Teilen' OR label == 'Share'")).firstMatch
+        if !share.waitForExistence(timeout: 5) {
+            // The thumbnails of the library grid; other images on the screen are chrome.
+            let picture = photos.images.matching(identifier: "PXGGridLayout-Info").firstMatch
+            XCTAssertTrue(picture.waitForExistence(timeout: 30), photos.debugDescription)
+            picture.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(share.waitForExistence(timeout: 15), photos.debugDescription)
+        share.tap()
+        chooseTodolino(in: photos)
+    }
 
     private func openShareSheet(title: String) {
         page.title = title
@@ -159,6 +249,8 @@ final class ShareMenuUITests: XCTestCase {
         if !entry.waitForExistence(timeout: 15) {
             // Not in the first row yet: swipe the app row to its end and open "Mehr".
             let row = host.cells.firstMatch
+            // The sheet's content comes from another process and can take long on a busy machine.
+            XCTAssertTrue(row.waitForExistence(timeout: 60), host.debugDescription)
             for _ in 0..<4 where !entry.exists { row.swipeLeft() }
         }
         XCTAssertTrue(entry.waitForExistence(timeout: 10), host.debugDescription)
@@ -181,12 +273,13 @@ final class ShareMenuUITests: XCTestCase {
     private struct Project: Decodable { let id: String; let name: String }
     private struct Task_: Decodable { let id: String; let title: String; let projectID: String; let description: String? }
     private struct Attachment: Decodable { let status: String }
+    private struct Labels: Decodable { struct Item: Decodable { let name: String }; let items: [Item] }
 
     private func projects() throws -> [Project] { try get("/v1/projects") }
     private func tasks() throws -> [Task_] { try projects().flatMap { try get("/v1/tasks?projectID=\($0.id)") as [Task_] } }
 
-    private func waitForTask(_ title: String) -> Task_? {
-        for _ in 0..<20 {
+    private func waitForTask(_ title: String, seconds: Int = 20) -> Task_? {
+        for _ in 0..<seconds {
             if let task = try? tasks().first(where: { $0.title == title }) { return task }
             Thread.sleep(forTimeInterval: 1)
         }

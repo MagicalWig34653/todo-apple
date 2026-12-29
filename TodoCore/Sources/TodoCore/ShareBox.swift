@@ -15,8 +15,10 @@ public struct ShareContext: Codable, Sendable, Equatable {
     public let server: String
     public let userID: UUID
     public let projects: [ProjectChoice]
-    public init(server: String, userID: UUID, projects: [ProjectChoice]) {
-        self.server = server; self.userID = userID; self.projects = projects
+    /// Optional so a context written by an older app still reads.
+    public var labels: [TaskLabel]?
+    public init(server: String, userID: UUID, projects: [ProjectChoice], labels: [TaskLabel] = []) {
+        self.server = server; self.userID = userID; self.projects = projects; self.labels = labels
     }
 }
 
@@ -42,6 +44,8 @@ public struct SharedItem: Codable, Sendable, Equatable, Identifiable {
     public var notes: String
     public var dueAt: Date?
     public var priority: Int
+    /// Still to be set on the task.
+    public var labelIDs: [UUID]?
     public var files: [File] = []
     public var taskCreated = false
     public var problem: Problem?
@@ -132,11 +136,18 @@ public struct ShareBox: Sendable {
         try write(item)
     }
 
-    /// New chance for a refused item: the inbox instead of the chosen project.
-    public func moveToInbox(_ id: UUID) throws {
+    /// New chance for a refused item in another project; nil: the inbox.
+    public func move(_ id: UUID, to project: UUID?) throws {
         guard var item = item(id) else { return }
-        item.projectID = nil; item.problem = nil
+        item.projectID = project; item.problem = nil
         item.createMutationID = UUID(); item.planningMutationID = UUID()
+        try write(item)
+    }
+
+    /// Sends the refused files once more.
+    public func retry(_ id: UUID) throws {
+        guard var item = item(id), item.problem == .fileRefused else { return }
+        item.problem = nil
         try write(item)
     }
 
@@ -152,7 +163,9 @@ public struct ShareBox: Sendable {
         }
     }
 
-    public func send(_ id: UUID, client: APIClient, server: String, userID: UUID) async -> ShareSendResult {
+    /// `progress` reports "file 2 of 3" before each file.
+    public func send(_ id: UUID, client: APIClient, server: String, userID: UUID,
+                     progress: (@Sendable (Int, Int) -> Void)? = nil) async -> ShareSendResult {
         // App and extension never send the same item at the same time; the lock falls with the process.
         let descriptor = open(folder(id).appending(path: "lock").path, O_CREAT | O_RDWR, 0o600)
         guard descriptor >= 0 else { return .skipped }
@@ -182,13 +195,32 @@ public struct ShareBox: Sendable {
                 item.dueAt = nil; item.priority = 0
                 try write(item)
             }
+            while let label = item.labelIDs?.first {
+                // A label deleted in the meantime must not hold the task back.
+                do { try await client.addLabel(label, toTask: item.id) } catch { guard Self.isFinal(error) else { throw error } }
+                item.labelIDs?.removeFirst()
+                try write(item)
+            }
             if !item.files.isEmpty {
                 // An earlier try may have got some files through before the connection broke off.
                 var there = Set(try await client.attachments(taskID: item.id).filter { $0.status == "complete" }.map(\.checksum))
-                for file in item.files {
+                var refused: [SharedItem.File] = []
+                for (index, file) in item.files.enumerated() {
+                    progress?(index + 1, item.files.count)
                     let data = try data(of: file, in: item)
                     guard there.insert(AttachmentRules.sha256Hex(data)).inserted else { continue }
-                    _ = try await client.uploadAttachment(taskID: item.id, filename: file.name, mediaType: file.mediaType, data: data)
+                    do {
+                        _ = try await client.uploadAttachment(taskID: item.id, filename: file.name, mediaType: file.mediaType, data: data)
+                    } catch {
+                        // One refused file does not stop the others.
+                        guard Self.isFinal(error) else { throw error }
+                        refused.append(file)
+                    }
+                }
+                if !refused.isEmpty {
+                    item.files = refused; item.problem = .fileRefused
+                    try write(item)
+                    return .rejected
                 }
             }
             remove(item.id)

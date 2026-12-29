@@ -36,7 +36,8 @@ final class ShareBoxTests: XCTestCase {
             .map { (try! JSONSerialization.jsonObject(with: $0.httpBody!)) as! [String: Any] }
     }
 
-    private func answer(mutation status: Int = 201, attachments: String = "[]", begin: Int = 200) {
+    private func answer(mutation status: Int = 201, attachments: String = "[]", begin: Int = 200,
+                        label: Int = 204, refusedFile: String? = nil) {
         let inbox = inbox, other = other, png = png
         MockURLProtocol.handler = { r in
             let path = r.url!.path, aid = UUID()
@@ -50,7 +51,11 @@ final class ShareBoxTests: XCTestCase {
                 return (status, Data(#"{"mutationID":"\#(body["mutationID"]!)","type":"\#(body["type"]!)","id":"\#(body["id"]!)","deleted":false,"cursor":"c1"}"#.utf8))
             }
             if path.hasSuffix("/attachments") { return (200, Data(attachments.utf8)) }
+            if path.contains("/labels/") { return (label, label < 300 ? Data() : Data(#"{"reason":"not_found","error":true}"#.utf8)) }
             if path == "/v1/attachments/begin" {
+                if let refusedFile, String(decoding: r.httpBody!, as: UTF8.self).contains(refusedFile) {
+                    return (422, Data(#"{"reason":"attachment_too_large","error":true}"#.utf8))
+                }
                 guard begin < 300 else { return (begin, Data(#"{"reason":"attachment_too_large","error":true}"#.utf8)) }
                 return (200, Data(#"{"attachmentID":"\#(aid)","uploadURL":"/v1/attachments/\#(aid)/upload","token":"cap","expiresAt":"2026-12-23T10:15:00Z"}"#.utf8))
             }
@@ -117,7 +122,7 @@ final class ShareBoxTests: XCTestCase {
         XCTAssertTrue(MockURLProtocol.seen.isEmpty)
         // "Move to the inbox" gives it a new chance.
         answer()
-        try box.moveToInbox(stored.id)
+        try box.move(stored.id, to: nil)
         await box.flush(client: client, server: server, userID: user)
         XCTAssertTrue(box.items().isEmpty)
         XCTAssertEqual(mutations.first?["projectID"] as? String, inbox.uuidString)
@@ -157,6 +162,50 @@ final class ShareBoxTests: XCTestCase {
         XCTAssertEqual(box.context(), context)
         box.saveContext(nil)
         XCTAssertNil(box.context())
+    }
+
+    func testLabelsAreSetAndAVanishedOneIsSkipped() async throws {
+        answer()
+        let label = UUID()
+        var shared = item(user: user)
+        shared.labelIDs = [label]
+        let stored = try box.add(shared, files: [])
+        let result = await box.send(stored.id, client: client, server: server, userID: user)
+        XCTAssertEqual(result, .sent)
+        XCTAssertTrue(requests.contains("PUT /v1/tasks/\(stored.id.uuidString)/labels/\(label.uuidString)"))
+        answer(label: 404)
+        let again = try box.add(shared, files: [])
+        let second = await box.send(again.id, client: client, server: server, userID: user)
+        XCTAssertEqual(second, .sent, "a deleted label must not keep the task waiting")
+    }
+
+    func testARefusedFileLetsTheOthersThroughAndCanBeRetried() async throws {
+        answer(refusedFile: "bad.png")
+        let second = png + Data([9])
+        let stored = try box.add(item(user: user), files: [("bad.png", "image/png", png), ("good.png", "image/png", second)])
+        let recorder = Recorder()
+        let result = await box.send(stored.id, client: client, server: server, userID: user) { recorder.add([$0, $1]) }
+        XCTAssertEqual(result, .rejected)
+        XCTAssertEqual(recorder.values, [[1, 2], [2, 2]])
+        XCTAssertEqual(requests.filter { $0 == "POST /v1/attachments/begin" }.count, 2)
+        XCTAssertEqual(box.item(stored.id)?.files.map(\.name), ["bad.png"])
+        XCTAssertEqual(box.item(stored.id)?.problem, .fileRefused)
+        answer()
+        try box.retry(stored.id)
+        let retried = await box.send(stored.id, client: client, server: server, userID: user)
+        XCTAssertEqual(retried, .sent)
+    }
+
+    func testRefusedItemCanGoToAnotherProject() async throws {
+        answer(mutation: 403)
+        let stored = try box.add(item(project: other, user: user), files: [])
+        _ = await box.send(stored.id, client: client, server: server, userID: user)
+        answer()
+        MockURLProtocol.seen = []
+        try box.move(stored.id, to: inbox)
+        let result = await box.send(stored.id, client: client, server: server, userID: user)
+        XCTAssertEqual(result, .sent)
+        XCTAssertEqual(mutations.first?["projectID"] as? String, inbox.uuidString)
     }
 
     // MARK: what a share turns into
@@ -200,4 +249,11 @@ final class ShareBoxTests: XCTestCase {
         XCTAssertEqual(ShareFiles.prepare(name: "list.zip", data: Data("PK\u{3}\u{4}".utf8)), .unsupported(name: "list.zip"))
         XCTAssertEqual(ShareFiles.prepare(name: "big.pdf", data: Data("%PDF-".utf8) + Data(count: AttachmentRules.maxSize)), .tooLarge(name: "big.pdf"))
     }
+}
+
+private final class Recorder: @unchecked Sendable {
+    private let lock = NSLock()
+    private var list: [[Int]] = []
+    var values: [[Int]] { lock.withLock { list } }
+    func add(_ value: [Int]) { lock.withLock { list.append(value) } }
 }

@@ -219,6 +219,7 @@
 - Gebaut: iPhone und iPad. Jedes Teilen wird zuerst als Paket in der App-Gruppe `group.<Bundle-ID>` abgelegt (`TodoCore/ShareBox.swift`) und dann gesendet; Aufgaben- und Änderungs-IDs stehen im Paket, deshalb legt Wiederholen nichts doppelt an. Die App sendet Liegengebliebenes bei jedem `syncNow`.
 - Die Erweiterung liest die Sitzung der App über deren eigene Keychain-Gruppe. Grund: kein Umzug des vorhandenen Tokens nötig (anders als im Konzept angenommen).
 - Noch nicht dabei: andere Dateiarten als Fotos und PDF (der Server nimmt sie nicht an; eigene Server-Änderung nötig), Mac-Erweiterung. Beim Teilen wird eine andere Dateiart benannt („geht noch nicht“), der Rest wird gespeichert.
-- Etiketten fehlen im Teilen-Formular (im Konzept-Mockup nicht verlangt).
+- 23.12. (Abnahme): Das Formular hat „Labels“ (vorhandene Labels wählen), wie im Konzept-Mockup; die frühere Begründung, das Mockup verlange sie nicht, war falsch. Abgelehnte Dateien lassen sich erneut senden oder weglassen, die übrigen gehen trotzdem hoch. Ein abgelehntes Teilen kann in ein beliebiges Projekt gelegt werden (ersetzt „In den Eingang legen“).
+- 23.12.: Andere Dateiarten und die Mac-Erweiterung sind gegenüber dem angenommenen Konzept noch offen; ob nachbauen oder eigene Karte entscheidet das Brain.
 - 23.12., PR #163 bleibt offen, bis die App-Gruppe `group.de.linolaske.todo` im Apple-Entwicklerkonto angelegt und den App-IDs `de.linolaske.todo` und `de.linolaske.todo.share` zugewiesen ist. Grund: Ohne sie scheitert jedes signierte iOS-Archiv (Build 97: Profile mit leerer Gruppenliste), ein Merge würde also auch die TestFlight-Builds anderer Karten aus `main` blockieren.
 

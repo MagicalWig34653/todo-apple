@@ -20061,16 +20061,6 @@
         }
       }
     },
-    "share.done.fileMissing": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufgabe gespeichert, aber eine Datei kam nicht an. Du findest den Hinweis in Todolino."
-          }
-        }
-      }
-    },
     "share.done.failed": {
       "localizations": {
         "de": {
@@ -20121,16 +20111,6 @@
         }
       }
     },
-    "share.queue.fileRefused": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Die Aufgabe ist angelegt, eine Datei wurde abgelehnt."
-          }
-        }
-      }
-    },
     "share.queue.unassigned": {
       "localizations": {
         "de": {
@@ -20151,16 +20131,6 @@
         }
       }
     },
-    "share.queue.toInbox": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In den Eingang legen"
-          }
-        }
-      }
-    },
     "share.queue.discard": {
       "localizations": {
         "de": {
@@ -20177,6 +20147,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicht gesendetes Geteiltes verwerfen?"
+          }
+        }
+      }
+    },
+    "share.sendingFile %lld %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei %1$lld von %2$lld wird gesendet"
+          }
+        }
+      }
+    },
+    "share.sending.hint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst das Fenster schließen. Der Rest wird gesendet, sobald du Todolino öffnest."
+          }
+        }
+      }
+    },
+    "share.sendLater": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Später senden"
+          }
+        }
+      }
+    },
+    "share.done.fileMissing %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe gespeichert, aber „%@“ kam nicht beim Server an."
+          }
+        }
+      }
+    },
+    "share.file.retry": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei erneut senden"
+          }
+        }
+      }
+    },
+    "share.file.skip": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne diese Datei fertig"
+          }
+        }
+      }
+    },
+    "share.queue.toProject": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In anderes Projekt legen"
           }
         }
       }
