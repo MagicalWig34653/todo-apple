@@ -34,7 +34,8 @@ final class PhoneTasksSearchUITests: XCTestCase {
         XCTAssertTrue(scrolled(text("Regenrinne planen")), "a task without date")
         XCTAssertTrue(scrolled(sections, up: true))
         sections.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Heute'")).firstMatch.tap()
-        XCTAssertTrue(text("Holzschutz kaufen").waitForExistence(timeout: 10), "due today")
+        XCTAssertTrue(scrolled(text("Holzschutz kaufen")), "due today")
+        XCTAssertTrue(scrolled(app.buttons["quickAddButton"], up: true), "\"+\" in the head")
 
         let title = "Dachlatten zählen \(Int(Date().timeIntervalSince1970) % 100_000)"
         app.buttons["quickAddButton"].tap()
@@ -48,7 +49,7 @@ final class PhoneTasksSearchUITests: XCTestCase {
         app.buttons["Hoch"].firstMatch.tap()
         app.buttons["quickAddSave"].tap()
         XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 10), "form closed")
-        XCTAssertTrue(text(title).waitForExistence(timeout: 20), "due today, because the form was opened on Heute")
+        XCTAssertTrue(scrolled(text(title)), "due today, because the form was opened on Heute")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'Hoch'", title)).firstMatch.exists, "with its priority")
 
         openTab("Suche")
