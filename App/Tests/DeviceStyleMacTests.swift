@@ -62,6 +62,76 @@ import XCTest
         }
     }
 
+    /// Toddler colours with Display P3 (card B381F508). Red text and the talk key rim stay in sRGB.
+    func testToddlerColoursUseTheApprovedValues() throws {
+        func check(_ name: String, dark: Bool, _ space: NSColorSpace, _ expected: [Double]) throws {
+            let color = try XCTUnwrap(NSColor(named: name), name)
+            var actual: [Double] = []
+            NSAppearance(named: dark ? .darkAqua : .aqua)!.performAsCurrentDrawingAppearance {
+                XCTAssertEqual(color.usingType(.componentBased)?.colorSpace, space, "colour space of \(name) dark=\(dark)")
+                let c = color.usingColorSpace(space)!
+                actual = [c.redComponent, c.greenComponent, c.blueComponent].map { Double($0) }
+            }
+            for (a, e) in zip(actual, expected) { XCTAssertEqual(a, e, accuracy: 0.002, "\(name) dark=\(dark): \(actual)") }
+        }
+        func p3(_ name: String, dark: Bool, _ r: Double, _ g: Double, _ b: Double) throws {
+            try check(name, dark: dark, .displayP3, [r, g, b])
+        }
+        func srgb(_ name: String, dark: Bool, _ hex: Int) throws {
+            try check(name, dark: dark, .sRGB, [hex >> 16, hex >> 8 & 0xFF, hex & 0xFF].map { Double($0) / 255 })
+        }
+        for dark in [false, true] {
+            try p3("Brand", dark: dark, 0.979, 0.401, 0.006)
+            try p3("AccentColor", dark: dark, 0.979, 0.401, 0.006)
+            try p3("TalkTop", dark: dark, 1.000, 0.549, 0.251)
+            try p3("TalkBottom", dark: dark, 0.917, 0.326, 0.005)
+            try srgb("TalkRim", dark: dark, 0x9A3603)
+            try p3("Signal", dark: dark, 0.994, 0.783, 0.008)
+        }
+        try p3("StatusDone", dark: false, 0.195, 0.516, 0.290)
+        try p3("StatusDone", dark: true, 0.303, 0.693, 0.423)
+        try p3("StatusWaiting", dark: true, 0.994, 0.783, 0.008)
+        try p3("DueToday", dark: true, 0.994, 0.783, 0.008)
+        try p3("StatusAlarm", dark: false, 0.622, 0.003, 0.112)
+        try p3("StatusAlarm", dark: true, 0.819, 0.008, 0.193)
+        try srgb("DueOverdue", dark: false, 0x8C0F20)
+        try srgb("DueOverdue", dark: true, 0xFF7A80)
+        // The ink on alarm red surfaces.
+        for dark in [false, true] {
+            XCTAssertGreaterThanOrEqual(ratio(try rgb("OnStatus", dark: dark), try rgb("StatusAlarm", dark: dark)), 4.5)
+            for surface in ["Canvas", "CanvasRaised"] {
+                XCTAssertGreaterThanOrEqual(ratio(try rgb("DueOverdue", dark: dark), try rgb(surface, dark: dark)), 4.5, "red text on \(surface) dark=\(dark)")
+            }
+        }
+    }
+
+    /// Green writing in the light designs is the dark green of the web app (`--ok`, card B381F508). Dots, marks and the dark
+    /// design keep the Toddler green.
+    func testGreenWritingIsDarkInTheLightDesigns() throws {
+        let web = [0x0C, 0x5C, 0x30].map { Double($0) / 255 }
+        for (a, e) in zip(try rgb("DoneText", dark: false), web) { XCTAssertEqual(a, e, accuracy: 0.002) }
+        XCTAssertEqual(try rgb("DoneText", dark: true), try rgb("StatusDone", dark: true), "dark stays as approved")
+        for (suffix, dark) in [("", false), ("Cream", false), ("", true)] {
+            for surface in ["Canvas", "CanvasRaised"] {
+                let ground = try rgb(surface + suffix, dark: dark)
+                // Status chips and banners write on a light tint (10-11 %) of the dot colour.
+                let tint = zip(try rgb("StatusDone", dark: dark), ground).map { 0.11 * $0 + 0.89 * $1 }
+                for (name, under) in [("surface", ground), ("tint", tint)] {
+                    let value = ratio(try rgb("DoneText", dark: dark), under)
+                    print("contrast DoneText on \(name) \(surface)\(suffix) dark=\(dark): \(String(format: "%.2f", value))")
+                    XCTAssertGreaterThanOrEqual(value, 4.5, "green writing on \(name) \(surface)\(suffix) dark=\(dark)")
+                }
+            }
+        }
+        XCTAssertEqual(Color.statusDone.asText, .doneText)
+        XCTAssertEqual(Color.dueOverdue.asText, .dueOverdue)
+    }
+
+    func testRedStatusDotsUseAlarmRed() {
+        XCTAssertEqual(Color.dueOverdue.asDot, .statusAlarm)
+        XCTAssertEqual(Color.statusDone.asDot, .statusDone)
+    }
+
     func testCreamSwitchesTheSurfaces() {
         let model = AppModel()
         let old = model.colorScheme

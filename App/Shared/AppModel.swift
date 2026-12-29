@@ -66,6 +66,23 @@ final class AppModel {
     /// Host of the configured server, used in error texts.
     var serverHost: String { URL(string: serverURL)?.host ?? serverURL }
     var busy = false
+    /// Remembered server answers of the signed-in account (`AppModel+Instant`).
+    @ObservationIgnored var cache: ResponseCache?
+    /// Questions, reviews and requests the person has dealt with, hidden in every list.
+    var settled: Set<String> = []
+    /// When an item was dealt with in this run (see `reconcile`).
+    @ObservationIgnored var settledAt: [String: Date] = [:]
+    var countCaps: [CountedKind: CountCap] = [:]
+    @ObservationIgnored var prefetched: Set<UUID> = []
+    @ObservationIgnored let prefetchSlots = Slots(1)
+    @ObservationIgnored let thumbnailSlots = Slots(4)
+    /// Started picture downloads by attachment: rows asking again join them.
+    @ObservationIgnored var thumbnailDownloads: [UUID: Task<Data?, Never>] = [:]
+    /// The command-center screens of this session, already decoded.
+    @ObservationIgnored var commandSnapshots: [CommandCenterOptions: CommandSnapshot] = [:]
+    /// Text of an answer given in this session, by question: shown as answered at once, and back in the field if the send failed.
+    var sentAnswers: [UUID: String] = [:]
+    var sentDecisions: [UUID: ReviewDecision] = [:]
     /// Changes whenever a session starts or ends (sign-in, sign-out, other server). Work that belongs to the previous
     /// value is thrown away; `client` hands out clients that are bound to it.
     var sessionGeneration = UUID() { didSet { fence.current = sessionGeneration } }
@@ -252,7 +269,9 @@ final class AppModel {
     var client: APIClient? {
         guard signOutsRunning == 0, let client = unboundClient else { return nil }
         let generation = sessionGeneration, fence = fence
-        return client.bound { fence.current == generation }
+        var bound = client.bound { fence.current == generation }
+        if phase == .signedIn { bound.cache = cache }
+        return bound
     }
 
     private var unboundClient: APIClient? {
@@ -297,6 +316,13 @@ final class AppModel {
         #endif
         guard let client, client.hasStoredSession() else { phase = .signedOut; await refreshCapabilities(); return }
         let generation = sessionGeneration
+        // A known account opens from the local store at once; the server confirms the session meanwhile.
+        if let cached = cachedUser {
+            async let check: Void = confirmSession(client, cached: cached, generation: generation)
+            await openSession(cached, signingIn: false)
+            await check
+            return
+        }
         do {
             let result = try await client.me()
             guard generation == sessionGeneration else { return }
@@ -310,14 +336,21 @@ final class AppModel {
             await refreshCapabilities()
         } catch {
             guard generation == sessionGeneration else { return }
-            if let cached = cachedUser {
-                // Offline at launch with a stored session: work from the local store, sync when the server is back.
-                await openSession(cached, signingIn: false)
-            } else {
-                phase = .signedOut
-                errorKey = error is CancellationError ? nil : "error.network"
-            }
+            phase = .signedOut
+            errorKey = error is CancellationError ? nil : "error.network"
         }
+    }
+
+    /// Checks a session that was opened from the local store. Offline: keep working, sync when the server is back.
+    private func confirmSession(_ client: APIClient, cached: User, generation: UUID) async {
+        do {
+            let result = try await client.me()
+            guard generation == sessionGeneration else { return }
+            if result.id == cached.id { user = result; cachedUser = result } else { await openSession(result) }
+        } catch APIError.unauthorized {
+            guard generation == sessionGeneration else { return }
+            await logout(preservingLocalData: true); errorKey = "error.sessionExpired"
+        } catch {}
     }
 
     func refreshCapabilities() async {
@@ -375,6 +408,7 @@ final class AppModel {
         UserDefaults.standard.set(identity, forKey: Self.lastAccountKey)
         user = account
         cachedUser = account
+        openCache(for: account)
         refreshShareQueue()
         phase = .signedIn
         await beginSync()
@@ -486,6 +520,10 @@ final class AppModel {
         let oldMetaCacheURL = metaCacheURL
         let oldEngine = engine, oldOutbox = outbox
         engine = nil; outbox = nil
+        let oldCache = cache
+        cache = nil; settled = []; sentAnswers = [:]; sentDecisions = [:]; settledAt = [:]; commandSnapshots = [:]; countCaps = [:]; prefetched = []; thumbnailDownloads = [:]
+        // First thing: nothing of the account stays on disk, even if a later step of the sign-out hangs.
+        if !preservingLocalData { oldCache?.remove() }
         await oldEngine?.invalidate()
         await oldOutbox?.invalidate()
         initialDataLoaded = false
@@ -528,8 +566,7 @@ final class AppModel {
         else { return nil }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         // One database per server and account; a different account never sees another one's cache.
-        let server = serverURL.unicodeScalars.map { $0.properties.isAlphabetic || $0.properties.numericType != nil ? Character($0) : "_" }
-        return dir.appendingPathComponent("sync-\(String(server))-\(user.id.uuidString).sqlite").path
+        return dir.appendingPathComponent("sync-\(Self.fileSafe(serverURL))-\(user.id.uuidString).sqlite").path
     }
 
     /// Opens the local store, shows what is cached right away, then syncs and keeps syncing in the background.
@@ -559,6 +596,8 @@ final class AppModel {
         // A cache that already holds feed planning (contract 1.4.0) serves chips and due dates offline right away.
         metaFromFeed = !cached.planning.isEmpty
         publish(cached)
+        await showRemembered()
+        guard generation == sessionGeneration, self.engine === engine else { return }
         // A cached project is enough to open a tapped notification right away, also without network.
         openPendingPushLink()
         await syncNow()
@@ -566,6 +605,7 @@ final class AppModel {
         selectDefaultIfNeeded()
         initialDataLoaded = true
         openPendingPushLink()
+        Task { await preload() }
         syncLoop = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: Self.syncInterval)
@@ -578,6 +618,7 @@ final class AppModel {
     func publish(_ snap: SyncSnapshot) {
         projects = snap.projects
         tasks = snap.tasks
+        overlayAgenda()
         columns = snap.columns
         pendingChanges = snap.pending
         conflict = snap.conflicts.first
@@ -901,6 +942,7 @@ final class AppModel {
         if let t = result.0 { today = t }
         if let u = result.1 { upcoming = u }
         if let next { upNext = next }
+        overlayAgenda()
         upNextFailed = nextOutcome.failed(previous: upNextFailed)
         agendaLoaded = true
     }
@@ -913,7 +955,7 @@ final class AppModel {
 
     /// Open questions, pending reviews, role requests and waiting deploys across the account (badge on the command-center entry).
     var commandSummary: CommandSummary?
-    var attentionCount: Int { (commandSummary?.waitingForMe ?? 0) + waitingDeploys().count }
+    var attentionCount: Int { (commandSummary.map(shown)?.waitingForMe ?? 0) + waitingDeploys().count }
 
     /// The last review decision that can still be taken back (bar at the bottom while the server's undo window lasts).
     var reviewUndo: ReviewUndoOffer?
@@ -937,7 +979,14 @@ final class AppModel {
     /// "Für dich" as a whole: everything that waits, with the blocking questions among it, and the conversations with news.
     var attentionMark: AttentionMark {
         let blocking = commandSummary?.attentionByProject.values.reduce(0) { $0 + $1.blocking } ?? 0
-        return .forYou(attention: attentionCount, blocking: blocking, unread: chatUnread)
+        var attention = attentionCount
+#if os(iOS)
+        // The iPhone page is the phone view of the web app, so its mark counts the same things.
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            attention = (commandSummary.map(shown)?.waitingForMeAsWeb ?? 0) + waitingDeploys().count
+        }
+#endif
+        return .forYou(attention: attention, blocking: blocking, unread: chatUnread)
     }
 
     /// The last reload of `commandSummary` failed: the sidebar marks may be out of date.
@@ -961,10 +1010,8 @@ final class AppModel {
     func refreshCommandSummary() async {
         guard let client else { return }
         let generation = sessionGeneration
-        var options = CommandCenterOptions(view: .kanban)
-        options.laneLimit = 3; options.updatesLimit = 0
         do {
-            let center = try await client.commandCenter(options)
+            let center = try await client.commandCenter(Self.summaryOptions)
             guard generation == sessionGeneration else { return }
             commandSummary = center.summary
             attentionStale = false

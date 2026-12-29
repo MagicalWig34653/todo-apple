@@ -14,7 +14,16 @@ extension Color {
     /// Text and links in the accent's place: orange is never small text on a light ground.
     static let brandText = Color.primary
     static let statusDone = Color("StatusDone")
+    /// Green writing: the dark green of the web app in the light designs; dots and marks keep `statusDone`.
+    static let doneText = Color("DoneText")
+    /// A status colour as writing.
+    var asText: Color { self == .statusDone ? .doneText : self }
     static let statusWaiting = Color("StatusWaiting")
+    /// Alarm red for filled surfaces and dots; red text uses `dueOverdue`.
+    static let statusAlarm = Color("StatusAlarm")
+    static let onStatus = Color("OnStatus")
+    /// A status colour as a filled dot: red text colour becomes alarm red.
+    var asDot: Color { self == .dueOverdue ? .statusAlarm : self }
     static let checkRim = Color("CheckRim")
     static let signal = Color("Signal")
     static let signalInk = Color("SignalInk")
@@ -39,7 +48,7 @@ struct DeviceKeyStyle: ButtonStyle {
             let colors: [Color] = switch kind {
             case .primary: [Color("PrimaryKeyTop"), Color("PrimaryKeyBottom")]
             case .secondary: [Color("KeyTop"), Color("KeyBottom")]
-            case .destructive: [Color.dueOverdue, Color.dueOverdue]
+            case .destructive: [Color.statusAlarm, Color.statusAlarm]
             }
             return LinearGradient(colors: colors, startPoint: .top, endPoint: .bottom)
         }
@@ -48,7 +57,7 @@ struct DeviceKeyStyle: ButtonStyle {
             switch kind {
             case .primary: Color("PrimaryKeyText")
             case .secondary: .primary
-            case .destructive: Color("OnStatus")
+            case .destructive: .onStatus
             }
         }
 

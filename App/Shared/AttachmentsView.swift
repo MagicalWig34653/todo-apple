@@ -128,7 +128,8 @@ struct AttachmentsSection: View {
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
+        // Lazy: with dozens of pictures only the rows on screen ask for theirs.
+        LazyVStack(alignment: .leading, spacing: Space.s) {
             Text("task.attachments").font(.sectionTitle)
             let groups = AttachmentGroups(attachments, named: named)
             ForEach(groups.valid) { row($0) }
@@ -245,16 +246,20 @@ private struct FoldSection<Content: View>: View {
     }
 }
 
-/// Image attachments load their original through the authenticated preview route (AsyncImage cannot send the Bearer token).
+/// Image attachments load their original through the authenticated preview route (AsyncImage cannot send the Bearer token);
+/// only a small copy is kept.
 private struct AttachmentThumbnail: View {
     @Environment(AppModel.self) private var app
     let attachment: TaskAttachment
     @State private var image: Image?
+    @State private var failed = false
 
     var body: some View {
         Group {
             if let image {
                 image.resizable().scaledToFill()
+            } else if attachment.isImage, !failed {
+                ProgressView().controlSize(.small)
             } else {
                 Image(systemName: attachment.isImage ? "photo" : "doc.richtext").foregroundStyle(Color.textSecondary)
             }
@@ -262,11 +267,14 @@ private struct AttachmentThumbnail: View {
         .scaledSquare(TapTarget.minimum)
         .clipShape(RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
         .accessibilityHidden(true)
+        // Before the first frame: a picture seen before is there at once.
+        .onAppear { if image == nil, let kept = app.keptThumbnail(attachment.id) { image = Self.image(from: kept) } }
         .task(id: attachment.id) {
-            guard attachment.isImage, let client = app.client,
-                let data = try? await client.previewAttachment(attachment.id)
-            else { return }
-            image = Self.image(from: data)
+            guard attachment.isImage, image == nil else { return }
+            let data = await app.thumbnail(attachment.id)
+            guard !Task.isCancelled else { return }
+            image = data.flatMap(Self.image(from:))
+            failed = image == nil
         }
     }
 
@@ -276,6 +284,56 @@ private struct AttachmentThumbnail: View {
         #else
         NSImage(data: data).map { Image(nsImage: $0) }
         #endif
+    }
+}
+
+extension AppModel {
+    func keptThumbnail(_ id: UUID) -> Data? { cache?.data(for: "thumbnail:\(id.uuidString)") }
+
+    /// The small picture of an attachment: kept per account (removed on sign-out), a few downloads at a time.
+    func thumbnail(_ id: UUID) async -> Data? {
+        if let kept = keptThumbnail(id) { return kept }
+        if let running = thumbnailDownloads[id] { return await running.value }
+        await thumbnailSlots.acquire()
+        // Scrolled away while waiting: the next row is more important.
+        guard !Task.isCancelled, let client, thumbnailDownloads[id] == nil, keptThumbnail(id) == nil else {
+            thumbnailSlots.release()
+            if let running = thumbnailDownloads[id] { return await running.value }
+            return keptThumbnail(id)
+        }
+        let target = cache
+        // Its own task: a row scrolling away does not throw away a started download.
+        let download = Task<Data?, Never> {
+            defer { thumbnailSlots.release(); thumbnailDownloads[id] = nil }
+            guard let original = try? await client.previewAttachment(id),
+                  let small = await Self.downscaled(original) else { return nil }
+            target?.store(small, for: "thumbnail:\(id.uuidString)")
+            return small
+        }
+        thumbnailDownloads[id] = download
+        return await download.value
+    }
+
+    /// The first pictures of a card are fetched as soon as its list is known, before their rows ask.
+    func warmThumbnails(_ files: [TaskAttachment], named: [UUID] = []) {
+        // The rows the list shows first: the same content only once, a review's files ahead.
+        let first = AttachmentGroups(files, named: named).valid.filter(\.isImage).prefix(12).filter { keptThumbnail($0.id) == nil }
+        // Waiting downloads are served newest first, so the top row goes last into the queue.
+        for file in first.reversed() { Task { _ = await thumbnail(file.id) } }
+    }
+
+    /// JPEG with at most `side` pixels on the long edge, decoded off the main thread.
+    nonisolated static func downscaled(_ data: Data, side: Int = 180) async -> Data? {
+        await Task.detached(priority: .utility) {
+            let options = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                           kCGImageSourceThumbnailMaxPixelSize: side] as CFDictionary
+            guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+                  let picture = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil as Data? }
+            let out = NSMutableData()
+            guard let sink = CGImageDestinationCreateWithData(out, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+            CGImageDestinationAddImage(sink, picture, nil)
+            return CGImageDestinationFinalize(sink) ? out as Data : nil
+        }.value
     }
 }
 

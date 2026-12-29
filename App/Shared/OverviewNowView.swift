@@ -62,7 +62,7 @@ struct OverviewNowView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                if model.loading { ProgressView().controlSize(.small) }
+                if model.loading, model.data == nil { ProgressView().controlSize(.small) }
             }
             Text("now.hint").font(.subheadline).foregroundStyle(Color.textSecondary)
             if let at = model.fetchedAt {
@@ -221,6 +221,7 @@ private struct StatBadge: View {
 // MARK: Details
 
 private struct OverviewProjectDetails: View {
+    @Environment(AppModel.self) private var app
     let project: OverviewProject
     let now: Date
     let open: (UUID) -> Void
@@ -244,8 +245,8 @@ private struct OverviewProjectDetails: View {
             }
             if project.hasOpenItems {
                 OverviewSection("now.section.waiting") {
-                    ForEach(project.openQuestions, id: \.listID) { OpenItemRow(item: $0, isQuestion: true, now: now, open: open) }
-                    ForEach(project.pendingReviews, id: \.listID) { OpenItemRow(item: $0, isQuestion: false, now: now, open: open) }
+                    ForEach(project.openQuestions.filter { !app.isSettled($0.id) }, id: \.listID) { OpenItemRow(item: $0, isQuestion: true, now: now, open: open) }
+                    ForEach(project.pendingReviews.filter { !app.isSettled($0.id) }, id: \.listID) { OpenItemRow(item: $0, isQuestion: false, now: now, open: open) }
                 }
             }
             if !project.builds.isEmpty {

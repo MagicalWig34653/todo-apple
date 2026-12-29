@@ -38,12 +38,12 @@ final class DeleteConfirmationMacTests: XCTestCase {
         let window = show(TaskRow(task: task))
         let question = String(localized: "delete.confirm.task \(task.title)")
         try await answer(window, question, with: "cancel") { try await self.pressRowDelete(window) }
-        XCTAssertFalse(DeployStub.asked(tid.uuidString), "Abbrechen sends nothing")
+        XCTAssertFalse(DeployStub.asked("DELETE \(tid.uuidString)"), "Abbrechen sends nothing")
         XCTAssertEqual(app.tasks.map(\.id), [tid], "Abbrechen keeps the task")
 
         DeployStub.answer(tid.uuidString, "", status: 204)
         try await answer(window, question, with: "delete.confirm.button") { try await self.pressRowDelete(window) }
-        try await wait("task deleted") { DeployStub.asked(self.tid.uuidString) && self.app.tasks.isEmpty }
+        try await wait("task deleted") { DeployStub.asked("DELETE \(self.tid.uuidString)") && self.app.tasks.isEmpty }
     }
 
     func testProjectQuestionNamesTheProjectAndCancelKeepsIt() async throws {

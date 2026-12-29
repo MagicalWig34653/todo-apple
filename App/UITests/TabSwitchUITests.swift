@@ -46,8 +46,8 @@ final class TabSwitchUITests: XCTestCase {
 
         // The Steuerzentrale, pushed from "Für dich", the same way.
         try control(["command-center": ["delay": 8]])
-        let overview = app.buttons["forYou.commandCenter"]
-        XCTAssertTrue(overview.waitForExistence(timeout: 20), "agent overview")
+        let overview = app.buttons["moreViews.overview"]
+        XCTAssertTrue(overview.waitForExistence(timeout: 20), "Für dich loaded")
         shot(app, "4-zentrale-vorher-\(look)")
         overview.tap()
         Thread.sleep(forTimeInterval: 2)
@@ -63,19 +63,21 @@ final class TabSwitchUITests: XCTestCase {
         shot(app, "6-zentrale-nachher-\(look)")
     }
 
-    /// Counter-check: a real server error is still reported, and the spinner ends with it.
-    func testRealServerErrorIsStillReportedAndEndsTheSpinner() throws {
+    /// A real server error on a screen seen before keeps the last state and leaves no spinner behind (card C5E985D4:
+    /// the Steuerzentrale is fetched ahead, so it has content at the tap).
+    func testServerErrorKeepsTheLastStateWithoutSpinner() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
         let app = launch(look: "hell")
-        try control(["command-center": ["delay": 6, "status": 500]])
-        app.buttons["forYou.commandCenter"].tap()
-        XCTAssertTrue(app.activityIndicators.firstMatch.waitForExistence(timeout: 5), "spinner while the request is on the way")
+        Thread.sleep(forTimeInterval: 5)  // the screens are fetched ahead after the start
+        try control(["command-center": ["delay": 3, "status": 500]])
+        app.buttons["moreViews.overview"].tap()
+        XCTAssertTrue(app.segmentedControls.firstMatch.waitForExistence(timeout: 5), "content at once")
+        XCTAssertEqual(app.activityIndicators.count, 0, "no spinner over known content")
         shot(app, "7-fehler-waehrend-hell")
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 20), "the error is reported")
-        shot(app, "8-fehler-meldung-hell")
-        app.alerts.buttons.firstMatch.tap()
-        XCTAssertTrue(app.activityIndicators.firstMatch.waitForNonExistence(timeout: 10), "spinner gone after the error")
-        shot(app, "9-fehler-nachher-hell")
+        Thread.sleep(forTimeInterval: 6)
+        XCTAssertTrue(app.segmentedControls.firstMatch.exists, "the last state stays")
+        XCTAssertEqual(app.activityIndicators.count, 0)
+        shot(app, "8-fehler-nachher-hell")
     }
 
     private func launch(look: String) -> XCUIApplication {
@@ -87,8 +89,11 @@ final class TabSwitchUITests: XCTestCase {
                                "-appearance.colorScheme", look == "dunkel" ? "dark" : "light"]
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["Für dich"].waitForExistence(timeout: 30), "signed in, tab bar")
+        // "today" is applied after the first reload; a tap made before that would be undone.
+        let applied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "selected == true"), object: app.tabBars.buttons["Aufgaben"])
+        XCTAssertEqual(XCTWaiter.wait(for: [applied], timeout: 30), .completed, "start view applied")
         app.tabBars.buttons["Für dich"].tap()
-        XCTAssertTrue(app.buttons["forYou.commandCenter"].waitForExistence(timeout: 30), "agent overview")
+        XCTAssertTrue(app.buttons["moreViews.overview"].waitForExistence(timeout: 30), "Für dich loaded")
         return app
     }
 

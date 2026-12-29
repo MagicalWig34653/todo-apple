@@ -33,6 +33,8 @@ Vor Übergabe, Kontextwechsel oder Sessionende einen konsistenten Checkpoint sch
 
 ## Umsetzung und Abnahme
 
+**CI in drei Stufen, Macs gebündelt (Lino 25./26.12.2026, `docs/CI.md`):** Ein Push auf einen Arbeitszweig startet nur den Linux-Check; `linux-check (<Stufe>)` heißt: Mac-Tests stehen noch aus. Sie laufen nach einem Push auf `bundle/**` (Stufe aller Änderungen seit `main`), nachts und vor einem Release; Urteil ist allein `test-scope (<Stufe>)`. Keinen Volllauf tagsüber von Hand starten. `scripts/test_level.py` wählt `docs`, `small` oder `full`. Jede neue Testklasse muss in eine Gruppe von `scripts/ci-areas.py` (oder mit Grund in `NOT_ON_CI`), sonst ist `ci-areas-test.py` rot.
+
 Zuerst ausführbaren vertikalen Schnitt herstellen. Relevante Änderungen mit passenden Tests prüfen; unnötige Tests und unbelegte Erfolgsaussagen vermeiden. Bei Backendänderungen Linux/MariaDB und bei nativen Änderungen betroffene Apple-Targets berücksichtigen. Fehlende Geräte-/Infrastrukturprüfungen offen nennen.
 
 Vor Übergabe festhalten: Ziel, tatsächliche Änderungen, Branch/Commit, Vertrags-/Migrationsfolgen, ausgeführte Prüfungen, offene Fehler, laufende Jobs und nächster Schritt. Status und Arbeitsplan im selben Arbeitsschritt aktualisieren. Wesentliche Architekturänderungen als ADR begründen.

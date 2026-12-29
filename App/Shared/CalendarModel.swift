@@ -118,6 +118,15 @@ final class CalendarModel {
         }
         if !quiet || state == .idle { state = .loading }
         let window = self.window
+        // The days seen before, while the server is asked.
+        if state == .loading, entries.isEmpty, let old = app.rememberedClient,
+           let response = try? await old.schedule(from: window.from, to: window.to), let open = try? await old.unscheduled(), entries.isEmpty {
+            let roles = await editableProjects(of: response.items, open: open, client: old)
+            entries = response.items
+            unscheduled = open.map { ScheduleEntry(unscheduled: $0, canEdit: roles[$0.task.projectID] ?? false) }
+            projectNames = Dictionary(app.projects.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+            state = .loaded
+        }
         do {
             let response = try await client.schedule(from: window.from, to: window.to)
             guard !Task.isCancelled else { return }

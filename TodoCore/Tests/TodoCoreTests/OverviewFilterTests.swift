@@ -24,6 +24,16 @@ final class OverviewFilterTests: XCTestCase {
         XCTAssertFalse(OverviewFilter(text: "  ").isActive)
     }
 
+    /// The number on the phone's "Filter" button counts the five menus (like the PWA); the search text is visible in its own field.
+    func testMenuCountCountsTheFiveMenusButNotTheText() {
+        XCTAssertEqual(OverviewFilter().menuCount, 0)
+        XCTAssertEqual(OverviewFilter(text: "login").menuCount, 0)
+        var f = OverviewFilter(status: "open", labelID: label, text: "x")
+        XCTAssertEqual(f.menuCount, 2)
+        f.who = .nobody; f.milestoneID = milestone; f.due = .week
+        XCTAssertEqual(f.menuCount, 5)
+    }
+
     func testResponsibility() {
         var f = OverviewFilter()
         f.who = .mine
@@ -110,15 +120,21 @@ final class OverviewFilterTests: XCTestCase {
 
     // MARK: Saved filters
 
-    func testSavingKeepsOnlyWhatTheServerStores() {
-        let project = UUID()
-        var f = OverviewFilter(status: "open", labelID: label, milestoneID: milestone, due: .today, text: " Login ")
-        f.who = .mine
-        XCTAssertEqual(f.savableCriteria(projectID: project), SavedFilterCriteria(q: "Login", projectID: project, labelID: label, status: "open"))
-        XCTAssertEqual(f.unsavedDimensions, [.who, .milestone, .due])
-        XCTAssertNil(OverviewFilter(due: .today).savableCriteria(projectID: project), "nothing the server could keep")
-        let applied = OverviewFilter(SavedFilterCriteria(q: "Login", projectID: project, labelID: label, status: "open"))
-        XCTAssertEqual(applied, OverviewFilter(status: "open", labelID: label, text: "Login"))
+    /// Same keys and values as the web app (contracts/discovery.yaml 1.2.0, `overviewFilter.ts`).
+    func testSavingKeepsEveryDimension() throws {
+        let project = UUID(), person = UUID()
+        let f = OverviewFilter(who: .mine, status: "open", labelID: label, milestoneID: milestone, due: .today, text: " Login ")
+        let saved = try XCTUnwrap(f.savableCriteria(projectID: project))
+        XCTAssertEqual(saved, SavedFilterCriteria(q: "Login", projectID: project, labelID: label, status: "open",
+                                                  assignee: "me", milestoneID: milestone, due: "today"))
+        XCTAssertEqual(OverviewFilter(saved), OverviewFilter(who: .mine, status: "open", labelID: label, milestoneID: milestone,
+                                                             due: .today, text: "Login"))
+        for (who, assignee) in [(OverviewFilter.Who.nobody, "none"), (.person(person), person.uuidString), (.agent("Claude"), "Claude")] {
+            XCTAssertEqual(OverviewFilter(who: who).savableCriteria(projectID: project)?.assignee, assignee)
+            XCTAssertEqual(OverviewFilter(SavedFilterCriteria(assignee: assignee)).who, who)
+        }
+        XCTAssertEqual(OverviewFilter(due: .week).savableCriteria(projectID: project)?.due, "week", "a single menu is enough")
+        XCTAssertNil(OverviewFilter(text: "  ").savableCriteria(projectID: project), "nothing set")
     }
 
     // MARK: Speed

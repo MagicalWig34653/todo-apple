@@ -351,7 +351,7 @@ struct AccountMenuButton: View {
                 .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
                 .overlay(alignment: .topTrailing) {
                     if !model.teamInvitations.isEmpty {
-                        Circle().fill(Color.dueOverdue).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                        Circle().fill(Color.statusAlarm).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                     }
                 }
         }

@@ -391,14 +391,14 @@ struct BrainComposer: View {
 
     private var micButton: some View {
         ZStack {
-            Circle().fill(recording ? Color.dueOverdue : Color.brand)
+            Circle().fill(recording ? Color.statusAlarm : Color.brand)
             if recording {
-                Circle().stroke(Color.onBrand.opacity(0.5), lineWidth: Space.xs)
+                Circle().stroke(Color.onStatus.opacity(0.5), lineWidth: Space.xs)
                     .scaleEffect(1 + CGFloat(model.recorder.level) * 0.35)
                     .opacity(0.8)
             }
             Image(systemName: recording && model.cancelArmed ? "trash" : "mic.fill")
-                .font(.title3.weight(.semibold)).foregroundStyle(Color.onBrand)
+                .font(.title3.weight(.semibold)).foregroundStyle(recording ? Color.onStatus : Color.onBrand)
         }
         .frame(width: micSide, height: micSide)
         .scaleEffect(recording ? 1.15 : 1)

@@ -185,7 +185,17 @@ extension Color {
 /// Raised surface with a hairline border and a soft shadow (cards, grouped property blocks).
 struct CardSurface: ViewModifier {
     var radius: CGFloat = Radius.l
+    /// The iPhone "Für dich" page: shared cards take the web app's moulded surface there.
+    @Environment(\.pwaLook) private var pwa
     func body(content: Content) -> some View {
+        #if os(iOS)
+        if pwa { content.pwaModule() } else { plain(content) }
+        #else
+        plain(content)
+        #endif
+    }
+
+    private func plain(_ content: Content) -> some View {
         content
             .background(Color.canvasRaised, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.hairline.opacity(0.6), lineWidth: 0.5))
@@ -287,7 +297,7 @@ struct CountBadge: View {
         let selected = prominence == .increased
         Text(verbatim: String(count))
             .font(.caption.weight(.semibold)).monospacedDigit()
-            .foregroundStyle(selected ? Color.white : tint)
+            .foregroundStyle(selected ? Color.white : tint.asText)
             .padding(.horizontal, Space.s).padding(.vertical, Space.xxs)
             .background(selected ? Color.white.opacity(0.22) : tint.opacity(0.10), in: Capsule())
     }

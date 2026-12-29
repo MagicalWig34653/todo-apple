@@ -35,6 +35,7 @@ final class ConversationModel {
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.refresh(app) }
+        if !loaded, let old = try? await app.rememberedClient?.comments(taskID: taskID, thread: thread), !loaded { items = old; loaded = true }
         do {
             adopt(try await client.comments(taskID: taskID, thread: thread), app)
             failed = false

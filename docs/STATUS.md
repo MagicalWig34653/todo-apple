@@ -2,6 +2,152 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
+
+- `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
+- Nicht dabei: die App-Änderungen aus PR #203 (#201, #202, #196, #190, #189). Ihre neuen Testklassen (`BarReadabilityUITests`, `SecurityAlarmUITests`, `PushSpeedUITests`) und `instant.yml` kommen mit ihnen; jede neue Klasse braucht dann eine Gruppe in `scripts/ci-areas.py`, sonst ist `ci-areas-test.py` rot.
+- Erster Volllauf 51996539777: alle iPhone-Gruppen grün (auch `main`, laut #198 rot; der alte Lauf war noch ohne deutsche Testsprache). Rot nur `DeployCompareMacTests.testCompare…`: die Dateizeile lag unterhalb des 760-pt-Testfensters, Fenster jetzt 1600 pt. Diese Klasse lief vorher nie bei GitHub.
+- **Ergebnis (27.12., 01:10):** Volllauf 52017026578 auf `ace64b3` mit `test-scope (full)` grün; PR #207 nach `main` gemergt (`29ff1fc`). #191, #192, #198 gemergt, #200 als enthalten geschlossen.
+- Arbeitszweig ohne Mac-Job belegt: Lauf 52029471773 (`linux-check (small)`).
+- **Nachzuholen, gebündelt:** die abgebrochenen Mac-Läufe von #204 (`bundle/2026-12-26-2`), #205, #206, #201 und #202. Diese Zweige brauchen vorher `main` (neuer Workflow).
+- Offen (Orchestrator): `validiere.py` findet auf dem Merge-Commit keinen Lauf (nach dem Merge läuft nichts), und ein späterer Push desselben Commits auf einen Arbeitszweig verdeckt den Bündel-Lauf.
+- **Nachtrag nach der Abnahme (27.12.):** kleine Änderung im Bündel belegt (#209, Lauf 52068152323: nur Mac-Runner, `test-scope (small)`, 5,5 min). `test-scope (full)` heißt nur noch ein Lauf mit allen iPhone-Bereichen (#211, Lauf 52068786283: Risiko-Bündel heißt `test-scope (small)`; 2 h 24 min, meist Warten auf Macs). Das Bündel #207 (`ace64b3`, vor dieser Änderung `full`) ist kein Release-Beleg.
+- **Volllauf auf `main` (52037687117) ist fertig und rot** (27.12., 18:22; 16 h, meist Warten auf Macs). Der Lauf hat den Befund selbst als Kommentar an [#212](https://github.com/MagicalWig34653/todo-apple/issues/212) gemeldet. Die Behebung läuft in PR #215; `selection` braucht zusätzlich die Laufzeit-Variable in `scripts/ui-tests-selection.sh`. Bis grün kein Release.
+
+
+## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
+
+- `tests.yml` + `scripts/test_level.py` (Test: `scripts/test_level_test.py`), Sammel-Job `test-scope (docs|small|full)`, `nightly.yml`, `pictures.yml`, `cache.yml`. Baut auf PR #192 (enthält #191) auf, beide sind damit abgelöst.
+- Bekannt rot: iPhone-Gruppe `main` (`TodoUITests`, schon auf PR #192, Lauf 51776686458). Sie läuft vor dem Merge bei gemeinsamen oder unbekannten Dateien und jede Nacht.
+- 26.12. (f-db7492eb): `main` mit #188 eingearbeitet (`ios-ui.yml` bleibt gelöscht, Seed `MINE` steht jetzt in `scripts/ci-areas.py`), Mac-Tests laufen auf Deutsch.
+- Offen: iPhone-Gruppen dauern über 10 Minuten; eine kleine Änderung an einem Bereich mit Oberflächentest verfehlt das Ziel.
+
+Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #200 Doku; #199 und #200 bauen auf #198 auf):
+
+- Doku-Stufe belegt: Lauf 51922980924 grün, `test-scope (docs)`, längster Job 15 s.
+- Klein: Lauf 51922974311 wartet auf einen Mac (Job „Mac runner“).
+- Voll: Lauf 51922893347 (#198); Linux-Jobs grün, sieben Mac-Jobs warten (davor kontoweit 36).
+- Nicht zusammengeführt. Nachtlauf von Hand geht erst, wenn `nightly.yml` auf `main` liegt.
+- Nächster Schritt (ab 15:00): Läufe lesen; bei Rot nur in `UI (main)` Linos Antwort abwarten, anderes Rot beheben; nach dem Merge #200 auf `main` umhängen, #199 schließen, `gh workflow run nightly.yml`, #192 und #191 schließen.
+
+## 25.12.2026 – iPhone-Oberflächentests nachts alle, im PR nur geänderte Bereiche (`582B1D5A`, f-539bbed2)
+
+- `ios-ui.yml`: Zeitplan 22:17 UTC + von Hand (alle Gruppen), PR „Ready for review“ (betroffene Bereiche), Meldung roter Nachtläufe als Issue. Gruppen und Aufrufe: `scripts/ci-areas.py`, `scripts/ci-ui-run.py`, `scripts/ci-nightly-report.sh`.
+- Enthält PR #191. Der Zeitplan wirkt erst auf `main`.
+- 26.12. (f-0f417b45): `main` (PR #188, #194) und PR #191 eingearbeitet, Selbsttest läuft mit `PhoneForYouUITests`, Gruppe `tours` neu, Meldung roter Nachtläufe nur noch mit Testgruppen auf Deutsch. PR #198 (Teststufen) enthält PR #192 und ersetzt `ios-ui.yml`; nach dem Merge von #192 dort `main` einarbeiten.
+- Offen: erste Nachtläufe werden voraussichtlich rot (frühere Teil-Läufe waren es); Fehler einzeln nachziehen. `DeployCompareUITests` laufen nicht auf GitHub.
+
+## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
+
+- Code durchsucht: keine Reiterleiste mit Unterlinie oder beigen Zählern. Kein Code geändert.
+- Belege hell und dunkel: `docs/screenshots/view-switchers-11F45981/` (vorhandene Bilder; dunkler Überblick Stand 15.12.). Nicht im Bild: Deploy-Blatt, „Aufgaben“-Segmente, Chat-Filter (nur im Code geprüft).
+- Offen: Die Projekt-Reiter sind eckiger als das System-Segment (Liste/Board, Überblick). Ob angeglichen wird, entscheidet Lino.
+
+## 24.12.2026 – Neues App-Symbol: Upload vorbereitet, wartet auf das Upload-Tor (`37259666`, f-d1478a72, PR #181)
+
+- `origin/main` eingemischt (`18468af`), Buildnummer 104 reserviert (`06ea44d`); App-Quellen gegenüber `cf13ef4` sonst unverändert.
+- Icon-Bilder (iPhone, iPad, Mac, Watch, Browser) und Nachweise: `orchestrator/runtime/nachweise/f-d1478a72/`, `todolino-apple-104.json`, `todolino-apple-mac-104.json`.
+- **Kein Archiv 104:** die Build-Warteschlange (`sparsam`) war dreimal länger als 20 Minuten belegt (zuletzt 21:25 bis 21:46). CI auf `06ea44d` (Lauf 51648753815) stand um 22:19 noch in der GitHub-Warteschlange. `f-d1478a72/upload-befehl.sh` baut es nach, prüft das Tor und lädt hoch.
+- Nächster Schritt: Brain sichtet die Bilder, PR #181 zusammenführen, dann `upload-befehl.sh`. iOS-Build 103 ist durch 104 ersetzt und wird nicht mehr hochgeladen.
+
+## 24.12.2026 – „Für dich“ am iPhone wie die PWA (`59C7CAC4`, Teil 1, f-91d1a1ea)
+
+- Vorlage: `todo` origin/main `a1181bbdbb04343a4b2b564ff5f204ebbdc0cce7`. Neu: `App/Shared/PhoneForYou.swift`, `PWALook.swift`, Geist-Schriften (`scripts/build-text-fonts.py`), Logo `PWALogo`.
+- Daten, Sync und Aktionen unverändert. iPad/Mac unverändert. Start/„Übersicht“ und die übrigen Reiter sind Teil 2.
+- Abnahme-Befunde bearbeitet (Stand 24.12. abends): große Schrift, eigene Antwort und Anordnung der Antworten, zweiter Bestätigungsschritt, Zugriffsanfrage, eigene Pläne, Zähler am iPhone wie die Web-App, Chat-Karte, orange „Jemand anderem geben“ im Dunkeln. Bildpaare der ganzen Seite aus demselben Datenstand, Abweichungen, Inventar: `docs/screenshots/iphone-for-you/`.
+- GitHub-Workflow „iOS UI“ (`.github/workflows/ios-ui.yml`, Image `xcode-27`, Start per Push auf `ci/ios-ui/**`).
+- Vergleichslauf ohne die Änderung (51565797968): dort scheitern schon neun `TodoUITests` (Konto-Menü, Detail, Projekte, Schnellerfassung), `ChatForYouUITests` hell/dunkel, `TabSwitchUITests`, `test6PushTap…` und `testVisitedPagesShowContentAtOnce` (Grenze 1,8 s auf den GitHub-Macs nie eingehalten).
+- Stand 25.12. (GitHub): „iOS UI“ 51663227568 (`2d3ef38`): for-you und pairs grün, chat mit denselben zwei Fehlern wie ohne die Änderung. 51715667709 (`43e8068`): `TodoUITests` komplett grün (auch die neun, die ohne die Änderung scheitern: Die Debug-Startansicht warf frühe Tipps zurück), Zuständigkeit bis auf `test6PushTap…` (scheitert auch ohne die Änderung) grün. Konten-Gruppe (`AccountSwitchUITests`) seit 05:16 ohne Mac in der Warteschlange; im Lauf davor verschluckter Tipp auf „Aufgaben“.
+- Tempo (`InstantUITests`, Median „erneut öffnen“): ohne Änderung 2,5 s und 3,25 s, mit 3,6 s und 3,5 s; erster Aufruf 3,35/6,3 s gegen 4,8/5,0 s. Die Streuung zwischen zwei Läufen desselben Stands ist größer als der Abstand; „nicht langsamer“ ist damit nicht belegt. Die besuchten Seiten (Projekt, Karte, Steuerzentrale, Jetzt) ändert dieser Zweig nicht.
+- 25.12. abends (zweite Abnahme): Ladefehler am iPhone in den Worten der Web-App ohne Hinweisfenster; Testdaten und Test für eigene Einträge und zweiten Löschschritt. Lokal nur Syntaxprüfung (Mac-Last bis 460, Simulator durch eine Nachtaufzeichnung belegt), Tests auf den GitHub-Macs ausstehend.
+- GitHub (25.12. 17:30, noch in der Warteschlange): „iOS UI“ auf diesem Zweig (for-you, pairs, speed, main, assignments, accounts), rot mit altem Code auf `test-red/59c7cac4` (51814588057, for-you), Tempo ohne die Änderung auf `test-base/59c7cac4` (51814664695, nur die neue Messung `testForYouOpensAgain`). Beide Hilfszweige nach der Auswertung löschen.
+- Offen: Ergebnisse der GitHub-Prüfung ansehen (neue Tests, Bilder, Tempo; „Für dich“ selbst hat noch keinen Messwert), dann PR #188 mergen, sobald die PR-Prüfung zum Zusammenführungsstand grün ist; TestFlight-Build 105 nach dem Upload-Tor (`orchestrator/runtime/nachweise/todolino-apple-105.json`, `f-91d1a1ea/upload-befehl.sh`).
+
+## 24.12.2026 – macOS-Warteschlange bei GitHub entlastet (f-bfdaaa95)
+
+- `App`: Plan-Job auf Linux wählt die Bereiche, ein gemeinsamer Mac-Job statt zwei kurzer, Simulator-Jobs nur bei PRs (Entwurf: betroffen, fertig: alle).
+- `iOS UI` auf main (bisher nur auf `ci/ios-ui/**`-Branches): Abbrechen veralteter Läufe, höchstens 3 Jobs gleichzeitig, Push testet nur betroffene Bereiche, manuell alles.
+- Offen: Branch `brain/iphone-for-you-59c7cac4` bringt eine eigene `ios-ui.yml` mit; beim Zusammenführen die Fassung von main nehmen (Gruppen stehen in `scripts/ci-areas.py`).
+
+## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
+
+- Karte: bis Anhänge, Verlauf und Aktivität da sind, stehen Platzhalter statt leerer Abschnitte. Bekanntes Konto öffnet beim Start sofort, ohne auf den Server zu warten. „Für dich“ und „Überblick“ zeigen beim Laden keine Nullen mehr. Begonnene Vorschaubild-Downloads laufen zu Ende, die ersten zwölf werden vorab geholt.
+- Gemessen (Sekunden erster/zweiter Besuch, großer Bestand, Last 150–320), 0,3 s: Projekt 2,0/0,9, Karte 1,0/0,6, Überblick 1,3/1,0, Jetzt 1,0/1,0. 2 s: Projekt 0,7/0,9, Karte (vorab geholt) 5,0/0,6, Überblick 1,4/0,8, Jetzt 1,1/1,0.
+- Karten mit 50 und 200 Anhängen, 2 s: nie geöffnet 7–10 s Platzhalter, alle sichtbaren Bilder nach 19–21 s; zweites Öffnen Inhalt nach 1,0–1,1 s, Bilder nach 11–17 s gemessen (samt Scrollen des Tests), höchstens 3 noch fehlende Downloads. Die Grenze liegt bei vier Server-Anfragen nacheinander zu je 2 s; die Vorschau liefert zudem das Original (Karte 0192C7E4).
+- Ersetzt die Angabe „0,5–0,9 s bis zum Anhang-Abschnitt“ vom 23.12.: gemessen war nur die Überschrift.
+- Geprüft: macOS-Tests 193, 0 Fehler (Stand `2322d5c`; danach nur `build-for-testing`, der Testlauf hängt beim Start, wenn die DerivedData auf der SSD liegt). `InstantUITests` im Simulator grün. CI (Workflow „App“, Lauf 51544888172 auf `296d221`): TodoCore-Tests und zwei Filter-Jobs grün; „filtering and saving“ durch einen neueren `main`-Push abgebrochen.
+- Offen: Größe des Vorschaubild-Speichers unbegrenzt; iPad und Mac nicht angesehen; Installation auf echtem Gerät.
+- iOS-Build 103 (Stand `91452ed`) ist archiviert und wartet auf das Upload-Tor. Build 100 nicht mehr hochladen.
+
+## 24.12.2026 – Gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab, PR #174)
+
+- Nach dem Merge von PR 88 gefunden: die PWA speichert seit dem 19.12. auch Zuständigkeit, Meilenstein und Frist; die App ließ sie beim Speichern und Anwenden fallen. Behoben, Hinweistext „werden noch nicht mitgespeichert“ entfernt.
+- Tests laufen auf GitHub-Macs (Workflow „App“); vor dem Merge alle grün (Lauf 51519954990), darunter die am 24.12. offen gebliebenen `OverviewFilterUITests` und `OverviewFilterStatesMacTests`.
+- Build 102 (iOS und macOS, Stand `62afe75`) ist seit 24.12. auf TestFlight: `VALID`, Gruppe „intern“, deutsches „Was testen“ gesetzt, extern zuweisbar (`READY_FOR_BETA_SUBMISSION`).
+
+## 24.12.2026 – Überblick-Filter gemergt (PR 88, `5B836055`, f-1ec4fe17)
+
+- `origin/main` eingemergt; einziger Konflikt `docs/entscheidungen.md` (beide Einträge behalten). Kein neuer Code, kein Deploy, kein Release.
+- Geprüft auf `b18e06f`: TodoCore 947/0 (52 übersprungen), CI „Runner“ grün; iPhone-Simulator nur `testDeletedMilestoneIsNamedAndCanBeRemoved` bis zum Bild (`docs/screenshots/ueberblick-filter-5b836055/merge-b18e06f-iphone-hell-meilenstein-weg.png`).
+- Damals offen (übrige `OverviewFilterUITests`, `OverviewFilterStatesMacTests`): inzwischen auf GitHub-Macs grün (Workflow „App“, Lauf 51565033100 auf `main` `a0b9ef6`, enthält `3c0af0e`).
+
+## 24.12.2026 – Agenten-Büro: E2E auf GitHub-Macs, Bild der wartenden Figur (`7BBD6482`, f-916ef955)
+
+- `.github/workflows/office.yml`: `scripts/mac-office-e2e.sh` mit `scripts/fixtures/office-report.json` (echte Meldung, alle Namen und IDs erfunden, Sätze wörtlich). Artefakt `office-mac-pictures`, darin `echt-wartet-hell/dunkel.png` (Figur angeklickt).
+- `todolino://office` öffnet das Büro: `testTheWindowOpensAndLeadsIntoTheMainWindow` grün; ohne die Büro-Zeile in `TodoApp.swift` rot („waited for office window from todolino://office“, Actions-Lauf 51519220355). Der echte Klick auf Linos Mac ist offen.
+- Das Skript baut mit eigener Bundle-ID (`de.linolaske.todo.officeshots`) und testet auf Deutsch. Lokal gehört DerivedData auf die interne Platte.
+- Nebenfund: Die App hat nur deutsche Texte; auf einem englisch eingestellten Gerät erscheinen die Textschlüssel (z. B. `office.state.stuck`).
+
+## 24.12.2026 – Grüne Schrift im Hellen dunkelgrün (`B381F508`)
+
+- Neue Textfarbe `DoneText` (#0C5C30, wie `--ok` der Web-App) für grüne Wörter und Zahlen; Punkte, Häkchen, Flächen, `TileGreen` und Dunkel unverändert. Kontrast vorher/nachher: grau 3,95 → 6,74, creme 3,63 → 6,20.
+- Geprüft: `DeviceStyleMacTests` (rot ohne die Änderung) und `DeviceLookUITests/testGreenStatusColours` vorher/nachher. Toddler-Katalog gleich (design-languages PR #1, `1df5151`).
+- Build 101 (iOS) enthält auch den Stand von Build 100; Build 100 nicht mehr hochladen.
+- Mac-Testläufe: die unsignierte Test-App hängt beim Start, wenn die DerivedData auf der externen SSD liegt (`open()`).
+
+## 24.12.2026 – Icon mit neuem Orange, helle Fassung hellgrau (`37259666`, f-d2e4cda6)
+
+- App-Icon (iPhone, iPad, Mac, Watch) und Anmelde-Logo aus dem Hauptrepo `design/icon/apple`; alle PNG mit Display-P3-Profil, das Logo ist jetzt PNG (1x–3x) statt SVG.
+- `scripts/check-icon.py` prüft Profil, Orange und hellen Grund: erst rot (5), dann 0 Fehler.
+
+## 23.12.2026 – Nachbesserung nach der Abnahme (`C5E985D4`)
+
+- Karte: Agent-Block, Verknüpfungen und Ablauf werden mit den übrigen Feldern zugleich geholt; sichtbare Kartenzeilen holen ihren Inhalt vorab (eine Karte zur Zeit, höchstens drei Anfragen, damit der Tipp nicht wartet).
+- Anhänge: nur ein kleines Vorschaubild je Bild wird gemerkt (je Konto, beim Abmelden gelöscht), höchstens vier Downloads zugleich, Zeilen entstehen erst beim Sichtbarwerden. Die Originalgröße der Server-Vorschau bleibt offen (Server, Karte 0192C7E4).
+- Zähler „Fragen“/„Reviews“ und die Marke sinken beim Tipp; 10 s lang hebt eine ältere Antwort sie nicht wieder an.
+- Abmelden löscht den Merkspeicher als Erstes (vorher hinter dem Push-Abbau, der im Simulator hängt; das Hängen selbst besteht weiter).
+- Großer Messfall: `TODO_SEED_BIG=1` (1.500 Karten, 900 erledigt, Karten mit 50 und 200 Anhängen), Test `InstantUITests/testCardsWithManyAttachments`.
+- Gemessen (Sekunden erster/zweiter Besuch, großer Bestand, Last 260–540), 2 s Verzögerung, vorher → nachher: Überblick 4,7/3,5 → 0,9/1,5, Jetzt 3,6/3,2 → 0,8/0,9. Anhang-Karten: nachher 0,5–0,9 s bis zum Anhang-Abschnitt, Vorschaubilder werden nicht erneut geladen.
+- Offen: Projekt und Karte bei 2 s mit großem Bestand sind auf dem Endstand nicht gemessen (Test bricht dort beim Antippen von „Jetzt“ bzw. an der Zeitgrenze ab; Maschine überlastet, interne Platte 13 GB frei).
+
+## 23.12.2026 – Toddler-Farben mit Display P3 (`B381F508`, f-9db01394, f-e86b3e5f), Stand 20:15
+
+- Neue Werte im Asset-Katalog (`display-p3`), neues `StatusAlarm` für gefüllte rote Flächen und Punkte (`Color.asDot`), rote Schrift in `DueOverdue`. Werte, Regeln und gemeldete Kontraste: `docs/entscheidungen.md`. Gilt durch den gemeinsamen Katalog auch für iPad und Mac.
+- TestFlight: iOS-Build 99 (Stand `ae6164c`) verarbeitet, interne Gruppe „intern“, extern zuweisbar (nicht zugewiesen, nicht eingereicht), „Was testen“ de-DE gegengelesen, ohne Exportbeschränkung.
+- Achtung: Das für iOS-Build 100 (`C5E985D4`) gebaute Archiv ist ohne diese Farben. Vor dessen Upload von `main` mit neuer Nummer neu archivieren.
+- Offen: Kontraste entscheidet Lino; Ansehen am echten iPhone.
+
+## 23.12.2026 – Agenten-Büro in der Mac-App (`7BBD6482`, f-b0930e90)
+
+- Eigenes Fenster „Agenten-Büro“: je Platz eine Figur mit Name, Projekt, Karte und Zustand; Klick zeigt die Angaben, „Karte öffnen“ und „Chat öffnen“. Zugang: Menü „Fenster“, Knopf auf „Dieser Mac“, `todolino://office`.
+- Daten: `GET /v1/seats` (`TodoCore/Sources/TodoCore/Office.swift`), Ansicht `App/Shared/OfficeView.swift`.
+- Tests: `OfficeTests`, `AgentOfficeMacTests`, echter Lauf gegen ein lokales Backend: `scripts/mac-office-e2e.sh <Meldung.json>`.
+- Abnahme Runde 2: Der Hinweis zu Plätzen ohne Figur nennt die Zahlen der Kopfzeile. Offen, nicht in der App lösbar: Grenze von 24 Plätzen (Meldung und Server), Menüleisten-Eintrag (todolino-waechter#12).
+- TestFlight: Mac-Build 99 am 23.12.2026 hochgeladen, interne Gruppe. PR #162 noch nicht gemergt.
+- Abnahme f-b0930e90 (Needs changes) behoben: Dauer ab Zustand, gezählte Plätze erklärt, Claude/Codex an der Figur, Sperrgrund in Worten (auch Schlüsseltext behoben), Ladeansicht und Kontrast, Test für Öffnen des Fensters und Sprung zu Karte und Chat.
+
+## 23.12.2026 – iPhone ohne Laden und Springen (`C5E985D4`, f-486944e5)
+
+- Gemerkte Serverantworten je Server und Konto (`TodoCore/ResponseCache`), jede Ansicht zeigt zuerst den letzten Stand; Nachbarseiten und wartende Karten werden nach dem ersten Abgleich vorgeladen (`App/Shared/AppModel+Instant.swift`).
+- Beantwortetes und Entschiedenes verschwindet beim Tipp; zurück nur bei Fehler (mit Meldung und getipptem Text). Ältere Antworten werden verworfen. Abgehakte Karten springen in den Datumslisten nicht zurück.
+- Messung mit 30 Projekten, 600 Karten (`scripts/seed-load.py`), erneutes Öffnen bei 2 s Verzögerung, vorher → nachher: Überblick 2,8 → 0,9 s, Jetzt 2,7 → 0,8 s, Projekt 0,9 → 0,9 s, Karte 6,4 → 0,6 s (Grundzeit des Testwerkzeugs ca. 0,5–0,9 s). Beide Antwort-Tests (`InstantUITests`) vorher rot, nachher grün.
+- Lauf: `TODO_UITEST_LOAD=1 TODO_TOUR_OUT=<ordner> scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/InstantUITests`.
+- Unter `TODO_DEBUG_TOKEN` (Testläufe) startet die App mit leerem Merkspeicher.
+- Überblick: beim erneuten Öffnen blitzt kein Platzhalter mehr auf (`commandSnapshots`, im Video vor der Korrektur gesehen).
+- Karte beim ersten Besuch: vorgeladen sind nur die ersten 8 wartenden Karten; bei den übrigen steht der Titel sofort, Frage und Chat kommen erst mit der Serverantwort.
+- Nebenfund (auch auf `main` rot): `LogoutUnsentUITests.testNothingUnsentSignsOutAtOnce`; „Abmelden“ hängt im Simulator in `PushCoordinator.accountWillSignOut`, bevor der Server gefragt wird.
+- Offen: echtes Gerät, iPad; Größe des Merkspeichers ist bis zum Abmelden nicht begrenzt; volle UI-Suite nicht komplett gelaufen (betroffene 12 Klassen).
+
 ## 23.12.2026 – Teilen-Menü auf iPhone und iPad (`2ED1127F`, f-68796b79)
 
 - Neu: Share-Erweiterung `App/Share/` (Target `Todo-Share`), Ablage und Senden in `TodoCore/ShareBox.swift`, App-Seite `App/Shared/AppModel+Share.swift` und `ShareQueueView.swift` (Hinweiszeile nur, solange etwas nicht gesendet ist). `DuePreset`/`DueFormat`/`Space`/`FlowLayout` liegen jetzt in `App/Shared/SharedBasics.swift`.
@@ -17,7 +163,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
 - Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), auf `dc23922` (mit Geräte-Look) 4/4 grün; `DisclosureStateUITests` (iPhone-Simulator, lokales Backend) 2/2 grün.
-- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159. TestFlight: siehe `docs/TESTFLIGHT.md`.
+- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159 gemergt (`7b328da`). TestFlight: macOS 98 enthält die Korrektur, iOS 98 ist offen (`docs/TESTFLIGHT.md`).
 
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
@@ -41,6 +187,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `scripts/lib/test-server.sh` startet und stoppt den Wegwerf-Server für `mac-{window,push,foryou,link-shots,link-handover}*.sh`. `mac-review-files-e2e.sh` entfällt: `scripts/mac-window-e2e.sh --review-files <App>`.
 - Vorher/nachher gleich (Backend aus todo `d2ba0f1c`, ein Debug-Build): push 14 Zustellungen + 2 Kaltstarts/0 Fehler, foryou 22 Bilder/0 Fehler, link-shots 18 Bilder, link-handover 5 Schritte OK, review-files 5 Dateien. window schlägt vorher wie nachher mit denselben 10 Meldungen fehl (dunkle Seitenleiste `#6C6C6E`), offen.
 - Die zwei Link-Läufe nie gleichzeitig: beide benutzen die App-Kennung `de.linolaske.todo.linkshots`.
+## 24.12.2026 – `1EFDA6B6` gegen `main` geprüft (f-10302caf)
+
+- Nichts zu bauen: alle vier Stellen nutzen weiter `DuePreset`; Build 96 ist für iOS und macOS auf TestFlight.
+- Lauf auf heutigem `main` (nach der Abnahme): `DuePresetsEverywhereUITests` 1/1, alle vier Stellen hell und dunkel, jede Wahl nach Neustart am Task. Bilder: `orchestrator/runtime/nachweise/todolino-apple-96/f-10302caf/`.
+
 ## 22.12.2026 – Fälligkeits-Vorwahlen nur einmal (`1EFDA6B6`, f-6dd0944d)
 
 - `DuePreset` (`Theme.swift`) ist die einzige Liste; Dialog, Kontextmenü, Aufgabenfenster und Schnell-Hinzufügen bauen daraus. Neu sichtbar: „Nächste Woche“ beim Schnell-Hinzufügen, Chips brechen um.
@@ -53,7 +204,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Avatar-Menü, Einstellungen, Mac-Einstellungsfenster und „diese Sitzung“ rufen `requestLogout`; Rückfrage `App/Shared/LogoutQuestion.swift`. Abgelaufene Sitzung unverändert.
 - `AccountSwitchTests` (macOS, 30): neuer Test rot in `4783627`, dann grün. E2E `App/UITests/LogoutUnsentUITests.swift` über `scripts/ui-tests.sh` (Proxy-Regel `mutations`).
-- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). **Mac 96 fehlt noch** (Archiv wartete an der `sparsam`-Warteschlange); Rest: `runtime/nachweise/todolino-apple-96/upload-befehl.sh`.
+- PR #146 in `main` (`196c7cb`). TestFlight-Build 94 ist überholt (enthält B1–B3, **nicht hochladen**); Nachfolger ist Build 96: iOS seit 22.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt). Mac 96 seit 23.12. auf TestFlight (VALID, interne Gruppe, extern READY_FOR_BETA_SUBMISSION, „Was testen“ de-DE gesetzt und zurückgelesen).
 - Nicht angesehen: iPad, Mac-Fenster.
 - Mac-Tests nur mit `-derivedDataPath` auf der internen Platte: von der externen Platte hing der Test-Host beim Laden. `INFOPLIST_KEY_LSBackgroundOnly=YES` hält ihn unsichtbar.
 
@@ -286,6 +437,14 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - Mac-Bild: Im Bildlauf (`scripts/mac-review-files-e2e.sh`) war „Wählen“ grau, weil das nie aktive Offscreen-Fenster alle Knöpfe im Inaktiv-Stil zeichnet. Die App selbst ist nicht betroffen. `TODO_DEBUG_WINDOW_ACTIVE=1` setzt `controlActiveState` auf `.key` (nur Debug-Aufnahme); danach ist „Wählen“ rot (hell) bzw. korall (dunkel) lesbar.
 - Pille „1 von 2“ im geöffneten PDF: gehört zur Quick-Look-Vorschau des Systems (`quickLookPreview`), die App zeichnet sie nicht und kann sie nicht verschieben. Entscheidung: nicht änderbar, kein eigener PDF-Betrachter (Eintrag in `docs/entscheidungen.md`, Review-Dateien). Das Test-PDF hat deshalb einen oberen Seitenrand wie echte Dokumente; ein PDF ganz ohne Rand wird an der Kante von der Pille überdeckt.
 - Mac-Nachweis Build 65: neue Bilder und `tests/mac-suite.log` (115/0), Distribution-Signierung in `tests/archive-checks-mac.txt`.
+
+## 15.12.2026: Überblick-Filter an den PWA-Stand angeglichen (Karte `5B836055`, f-05d6ac3f; Nachforderung Runde 1 erledigt)
+
+- Soll/Ist gegen PWA (`origin/main` 6746bb65): gleich sind Zuständigkeit (Mir/Niemandem/Person/Agent), Status, Label, Meilenstein, Frist, Freitext, „Alle zurücksetzen“, Leerzustand. Behoben: (1) Handy klappt die Menüs hinter „Filter“ mit Zahl; (2) „Gespeichert“ bleibt am Handy neben der Trefferzahl sichtbar (wie PWA); (3) Hinweis „Label/Meilenstein gibt es nicht mehr“ + „Filter entfernen“; (4) aufgeklappt umbrechen die Menüs statt zu scrollen, alle gesetzten sind sichtbar; (5) Zahl am Knopf in `onBrand` (dunkel lesbar).
+- Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
+- Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
+- Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
+
 
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 

@@ -34,7 +34,7 @@ extension AppModel {
     func undoReviewDecision(_ offer: ReviewUndoOffer) async {
         guard let client else { return }
         do {
-            _ = try await client.undoReviewDecision(taskID: offer.taskID)
+            unsettle(try await client.undoReviewDecision(taskID: offer.taskID).id)
             reviewUndoClosed.insert(offer.taskID)
             if reviewUndo == offer { reviewUndo = nil }
             Haptics.success()
