@@ -3,8 +3,9 @@
 
 docs: only texts, no Mac. small: only the tests of the changed area. full: everything that gates a merge; anything that
 is not clearly harmless is full (login, rights, secrets, encryption, migrations, deleting, deploy, CI and test tools,
-dependencies, shared code, unknown files). Before a merge the iPhone UI tests are those of the changed areas, every night
-all of them (card 582B1D5A, scripts/ci-areas.py).
+dependencies, shared code, unknown files). Before a merge the iPhone UI tests are those of the changed areas, in a small
+change to screens with tests of their own only those (card 670699E0), every night all of them (card 582B1D5A,
+scripts/ci-areas.py).
 
 Macs are bundled (Lino 26.12.): only a push to bundle/** and a started run (nightly, before a release) take them. Any other
 push gets the Linux check; where Mac tests are still owed it is named `linux-check`, not `test-scope`.
@@ -49,12 +50,29 @@ def _mac_classes():
     return sorted(f.stem for f in (ROOT / "App/Tests").glob("*.swift") if "XCTestCase" in f.read_text())
 
 
+def _iphone_only(path):
+    """The whole file is compiled for iOS alone, so no Mac build or test can see it."""
+    file = ROOT / path
+    lines = [line.strip() for line in file.read_text().splitlines()] if file.is_file() else []
+    lines = [line for line in lines if line and not line.startswith("//")]
+    if not lines or lines[0] != "#if os(iOS)":
+        return False
+    depth = 0
+    for number, line in enumerate(lines):
+        depth += line.startswith("#if ") - line.startswith("#endif")
+        if depth == 1 and line.startswith("#else") or depth == 0:
+            return number == len(lines) - 1
+    return False
+
+
 def _small(path):
     """What a harmless file needs ({"mac": classes, "core": bool, "runner": bool, "office": bool}), or None = full."""
     if is_docs(path):
         return {}
     source = re.fullmatch(r"App/Shared/(\w+)(?:\+\w+)?\.swift", path)
     if source and source[1].startswith(FEATURES) and not RISKY_NAME.search(source[1]):
+        if _iphone_only(path):
+            return {}
         feature = next(f for f in FEATURES if source[1].startswith(f))
         classes = [c for c in _mac_classes() if c.startswith(feature)]
         # Without a Mac test class of its own the whole bundle runs: the app has to build and pass.
@@ -73,7 +91,7 @@ def _small(path):
     return None
 
 
-def _outputs(level, *, core=False, mac="", runner=False, office=False, names=()):
+def _outputs(level, *, core=False, mac="", runner=False, office=False, names=(), only=None):
     classes = {f.stem for f in (ROOT / "App/UITests").glob("*.swift")}
     flag = {True: "true", False: "false"}
     # The gate job is named by `scope`: `full` is release proof for the brain, so it needs every iPhone area.
@@ -81,7 +99,7 @@ def _outputs(level, *, core=False, mac="", runner=False, office=False, names=())
     return {"level": level, "scope": scope, "core": flag[core], "mac": mac, "runner": flag[runner], "office": flag[office],
             "overview": flag["overview" in names],
             # The overview filter has its own jobs, so it is not part of the matrix.
-            "matrix": json.dumps(areas.matrix(set(names) - {"overview"}, classes), separators=(",", ":"))}
+            "matrix": json.dumps(areas.matrix(set(names) - {"overview"}, classes, only), separators=(",", ":"))}
 
 
 def select(paths):
@@ -94,9 +112,10 @@ def select(paths):
         return _outputs("docs")
     mac = sorted({c for need in found for c in need.get("mac", [])})
     ui = [p for p in paths if p.startswith(("App/Shared/", "App/UITests/")) and not is_docs(p)]
+    only = areas.screen_tests(ui)
     return _outputs("small", core=any(n.get("core") for n in found), mac="all" if "all" in mac else " ".join(mac),
                     runner=any(n.get("runner") for n in found), office=any(n.get("office") for n in found),
-                    names=areas.affected(ui))
+                    names=areas.affected(ui) if only is None else set(only), only=only)
 
 
 def manual(wanted):
