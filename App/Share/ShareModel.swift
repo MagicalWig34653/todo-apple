@@ -48,9 +48,9 @@ final class ShareModel {
     var projectName: String { projects.first { $0.id == projectID }?.name ?? ShareBox.inboxName }
     var canSave: Bool { phase == .form && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 
-    init(inputs: [NSExtensionItem], close: @escaping () -> Void) {
+    init(inputs: [NSExtensionItem], box: ShareBox? = ShareBox.appGroup(), close: @escaping () -> Void) {
         onClose = close
-        box = ShareBox.appGroup()
+        self.box = box
         context = box?.context()
         projectID = context?.projects.first { $0.name == ShareBox.inboxName }?.id ?? context?.projects.first?.id
         Task { await read(inputs) }
@@ -118,11 +118,16 @@ final class ShareModel {
     private func readFile(_ provider: NSItemProvider, type: String) async {
         guard files.count < ShareBox.maxFiles else { return }
         let fallback = provider.suggestedName ?? String(localized: "share.file")
+        // Finder also hands over the file's address. Without it the representation is named after its type.
+        let original: String? = await withCheckedContinuation { done in
+            guard provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) else { return done.resume(returning: nil) }
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in done.resume(returning: url?.lastPathComponent) }
+        }
         let loaded: (name: String, data: Data)? = await withCheckedContinuation { done in
             _ = provider.loadFileRepresentation(forTypeIdentifier: type) { url, _ in
                 // The file only exists inside this callback.
                 guard let url, let data = try? Data(contentsOf: url, options: .mappedIfSafe) else { done.resume(returning: nil); return }
-                done.resume(returning: (url.lastPathComponent, data))
+                done.resume(returning: (original ?? url.lastPathComponent, data))
             }
         }
         guard let loaded else { unsupported.append(fallback); return }

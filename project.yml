@@ -51,7 +51,8 @@ targets:
     type: bundle.unit-test
     platform: macOS
     deploymentTarget: "14.0"
-    sources: [App/Tests, App/UITests/InkGaps.swift]
+    # The share extension's model and views are compiled into the tests: a Mac extension cannot be driven headless.
+    sources: [App/Tests, App/UITests/InkGaps.swift, App/Share/ShareModel.swift, App/Share/ShareView.swift, App/Shared/SharedBasics.swift]
     dependencies: [{ target: Todo-macOS }, { package: TodoCore }]
     settings: { base: { GENERATE_INFOPLIST_FILE: YES, PRODUCT_BUNDLE_IDENTIFIER: de.linolaske.todo.reviewtests } }
   Todo-macOS:
