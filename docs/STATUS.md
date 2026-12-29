@@ -2,6 +2,20 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
+
+- Eine kleine Änderung an einem Bildschirm aus `SCREENS` (`scripts/ci-areas.py`) fährt vor dem Merge nur dessen Tests; reine iPhone-Dateien keine Mac-Tests. Nachts und von Hand alles. In `main` mit `c51fc4d` nach grünem Bündel 52469945171.
+- Probe (Logo auf „Für dich“ verkleinert, 6 Tests): GitHub 36 min Job, 63 min mit Warten (Lauf 52469919349); Linos Mac 9:42 und 8:29 min. Bei GitHub bleibt es über 10 Minuten.
+- **Rot, nicht von dieser Änderung:** `PhoneForYouUITests/testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` („the answered question leaves the list“), bei GitHub und lokal, auch ohne Probeänderung und mit der Testkorrektur aus #215. Server-Stand der lokalen Läufe: todo `63779b1`.
+- Offen: lokales Rezept für todo-apple in `config/mac_queue.json` (Orchestrator); `PlanControlsUITests` (in `GeruestUITests.swift`) steht in keiner CI-Gruppe und läuft bei GitHub nie.
+
+## 28.12.2026 – Kleine iPhone-Änderung in 10 Minuten (`670699E0`, f-f2def26a): Ziel nicht erreichbar, Werkzeug-Bau wird wiederverwendet
+
+- Gemessen, Job `UI (main)` (Lauf 52131670456, 41 min): Aufbau 3,5 · erster Start des Simulators 5 · Testdaten-Werkzeug bauen und befüllen 5,3 · App und Tests bauen 6,4 · 27 Tests 20,6 (davon 9 übersprungene iPad-Tests gut 3).
+- Versucht und zurückgenommen: bauen, während der Simulator startet (Lauf 52237009038): bis zum ersten Test 20,6 statt 16,7 min; die Macs mit 3 Kernen bremsen sich gegenseitig.
+- Geändert: das gebaute Testdaten-Werkzeug (`TodoCore/.build`) kommt aus dem Zwischenspeicher, solange `TodoCore` und Xcode gleich bleiben. Kein Test geändert, der volle Lauf bleibt voll.
+- Warum nicht 10 min: schon Aufbau ohne einen Test braucht über 10 min; die Gruppe `for-you` 53 min, `chat` über 100 min. Dazu Wartezeit auf einen Mac (28.12.: 63 min).
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
