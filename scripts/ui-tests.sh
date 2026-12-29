@@ -95,6 +95,7 @@ if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then
   export TEST_RUNNER_TODO_UITEST_DECIDE=1 TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}" TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}"
 fi
 env TODO_LIVE_BASE_URL="$base" TODO_LIVE_RP_ORIGIN="$RP_ORIGIN" TODO_LIVE_SEED_OUT="$scratch/seed.json" "${seeds[@]}" \
+  TODO_LIVE_SEED_GROUPS_OUT="$scratch/seed.json" TODO_LIVE_SEED_ACCESS_OUT="$scratch/seed.json" \
   swift test --package-path TodoCore --filter "$seed_filter" >"$scratch/seed.log" 2>&1 \
   || { tail -30 "$scratch/seed.log" >&2; die "seeding failed"; }
 if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then token="$(cat "$scratch/token")"
