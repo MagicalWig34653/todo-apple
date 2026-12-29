@@ -23,7 +23,7 @@ final class AttachmentsModel {
     #endif
     var openingID: UUID?
 
-    private static let previewDirectory = FileManager.default.temporaryDirectory.appending(path: "attachment-preview", directoryHint: .isDirectory)
+    static let previewDirectory = FileManager.default.temporaryDirectory.appending(path: "attachment-preview", directoryHint: .isDirectory)
 
     func upload(
         data: Data, filename: String, taskID: UUID, list: Binding<[TaskAttachment]>, _ app: AppModel
@@ -248,7 +248,7 @@ private struct FoldSection<Content: View>: View {
 
 /// Image attachments load their original through the authenticated preview route (AsyncImage cannot send the Bearer token);
 /// only a small copy is kept.
-private struct AttachmentThumbnail: View {
+struct AttachmentThumbnail: View {
     @Environment(AppModel.self) private var app
     let attachment: TaskAttachment
     @State private var image: Image?

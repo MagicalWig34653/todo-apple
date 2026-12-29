@@ -1,5 +1,6 @@
 #if os(iOS)
 import PhotosUI
+import QuickLook
 import SwiftUI
 import TodoCore
 import UniformTypeIdentifiers
@@ -232,6 +233,116 @@ struct PhoneThreadConversation: View {
     var body: some View {
         PhoneConversation(model: model, title: title, attached: attached)
             .task { await model.load(app) }
+    }
+}
+
+/// A card text block by block like the web app: bullets, and bold in the bold cut of the app's own typeface.
+struct PhoneMarkdown: View {
+    let source: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(PlanMarkdown.blocks(source, keepLineBreaks: true).enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .paragraph(let text) where !ChatRefs.hasReferences(text):
+                    inline(text)
+                case .bullet(let text, let indent) where !ChatRefs.hasReferences(text):
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(verbatim: indent == 0 ? "•" : "◦").accessibilityHidden(true)
+                        inline(text)
+                    }
+                    .padding(.leading, 8 + CGFloat(indent) * 16)
+                default:
+                    MarkdownBlockView(block: block)
+                }
+            }
+        }
+    }
+
+    private func inline(_ text: String) -> some View {
+        var styled = MarkdownFormat.attributed(text)
+        for (intent, range) in styled.runs[\.inlinePresentationIntent] where intent?.contains(.stronglyEmphasized) == true {
+            styled[range].font = PWA.font(15, .semibold)
+        }
+        return Text(styled).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// "Bilder und Screenshots" of the web app's card (`ImageGallery.svelte`): one picture large, small ones to choose from.
+struct PhoneGallery: View {
+    @Environment(AppModel.self) private var app
+    let pictures: [TaskAttachment]
+    @State private var model = AttachmentsModel()
+    @State private var chosen: UUID?
+    @State private var shown: (id: UUID, image: UIImage)?
+
+    private var current: TaskAttachment { pictures.first { $0.id == chosen } ?? pictures[0] }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            PWALabel(text: Text("phone.task.gallery"))
+            Button { Task { await model.open(current, app) } } label: {
+                Group {
+                    if let shown, shown.id == current.id {
+                        Image(uiImage: shown.image).resizable().scaledToFit()
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 192, maxHeight: 420)
+                .pwaWell(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: current.filename))
+            .accessibilityHint(Text("attachment.open"))
+            FlowLayout(spacing: 8) {
+                Text(verbatim: current.filename).foregroundStyle(PWA.muted)
+                if pictures.count > 1, let index = pictures.firstIndex(where: { $0.id == current.id }) {
+                    Text("phone.task.gallery.count \(index + 1) \(pictures.count)").foregroundStyle(PWA.muted)
+                }
+                Button { Task { await model.open(current, app) } } label: {
+                    Label("phone.task.gallery.enlarge", systemImage: "arrow.up.left.and.arrow.down.right")
+                }
+                .buttonStyle(PWAKey(height: 36, radius: 10, fontSize: 13))
+                .fixedSize()
+            }
+            .font(PWA.font(12, relativeTo: .caption))
+            if pictures.count > 1 {
+                ScrollView(.horizontal) {
+                    HStack(spacing: 8) {
+                        ForEach(pictures) { picture in
+                            Button { chosen = picture.id } label: {
+                                AttachmentThumbnail(attachment: picture)
+                                    .overlay {
+                                        if picture.id == current.id {
+                                            RoundedRectangle(cornerRadius: 8).strokeBorder(PWA.signal, lineWidth: 2)
+                                        }
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text(verbatim: picture.filename))
+                            .accessibilityAddTraits(picture.id == current.id ? .isSelected : [])
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+            if let key = model.errorKey { Text(LocalizedStringKey(key)).foregroundStyle(PWA.bad) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("task.gallery")
+        .task(id: current.id) {
+            guard let client = app.client, shown?.id != current.id else { return }
+            let id = current.id
+            guard let file = try? await client.downloadAttachmentFile(current, into: AttachmentsModel.previewDirectory),
+                  let image = UIImage(contentsOfFile: file.path), !Task.isCancelled else { return }
+            shown = (id, image)
+        }
+        .quickLookPreview($model.previewURL)
+        .fullScreenCover(item: $model.picture) { ImageViewer(picture: $0) }
     }
 }
 

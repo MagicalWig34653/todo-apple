@@ -39,6 +39,8 @@ extension TaskDetailView {
             .tint(PWA.text)
         }
         .hardTopEdge()
+        .toolbarBackground(Self.phonePageColor, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .scrollDismissesKeyboard(.interactively)
         .background(Self.phonePageColor)
     }
@@ -381,6 +383,8 @@ extension TaskDetailView {
         }
         phoneDescription
         if let builds = model.context?.builds, !builds.isEmpty { BuildStrip(builds: builds, total: builds.count) }
+        let pictures = model.attachments.filter { $0.isImage && $0.supersededAt == nil }
+        if !pictures.isEmpty { PhoneGallery(pictures: pictures) }
         phoneSubtasks
         if model.loaded, management || !model.criteria.isEmpty {
             PhoneCriteria(criteria: model.criteria, busy: model.criteriaBusy,
@@ -464,7 +468,7 @@ extension TaskDetailView {
                     .accessibilityIdentifier("task.description")
             } else {
                 // Formatted like the web app until tapped, then the plain text to edit.
-                MarkdownText(text)
+                PhoneMarkdown(source: text)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture { editingDescription = true; descriptionFocused = true }
@@ -519,7 +523,7 @@ extension TaskDetailView {
     private func phoneNoteHead(_ note: ProgressNote, title: Bool) -> some View {
         FlowLayout(spacing: 6) {
             if title { Text("phone.task.latestNote") }
-            if let who = note.actorLabel { Text(verbatim: who) }
+            Text(verbatim: note.actorLabel ?? String(localized: "phone.task.someone"))
             AuditTimeText(date: note.createdAt, identifier: "audit.note")
             if let percent = note.percent { Text(verbatim: "\(percent) %") }
         }
@@ -527,6 +531,18 @@ extension TaskDetailView {
     }
 
     // MARK: History
+
+    private func phoneOpenInHistory(_ q: Question) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            FlowLayout(spacing: 6) {
+                if let who = q.askerDisplay { Text(verbatim: who) }
+                AuditTimeText(date: q.createdAt, label: "time.asked", identifier: "audit.asked")
+            }
+            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            MarkdownText(q.prompt).font(PWA.font(14, .semibold, relativeTo: .subheadline))
+            Text("phone.task.questions.open").foregroundStyle(PWA.text2)
+        }
+    }
 
     private var phoneHistory: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -539,8 +555,14 @@ extension TaskDetailView {
                     }
                 }
             }
-            ForEach(answeredInHistory) { q in phoneAnswered(q) }
-            PWALabel(text: Text("task.activity"))
+            let open = (model.context?.questions ?? []).filter(\.isOpen)
+            if !open.isEmpty || !answeredInHistory.isEmpty {
+                PWALabel(text: Text("phone.task.questions"))
+                ForEach(open) { q in phoneOpenInHistory(q) }
+                ForEach(answeredInHistory) { q in phoneAnswered(q) }
+            }
+            PWALabel(text: Text("phone.task.events"))
+            Text("phone.task.events.hint").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
             if model.activity.isEmpty {
                 Text("phone.task.noActivity").foregroundStyle(PWA.muted)
             }

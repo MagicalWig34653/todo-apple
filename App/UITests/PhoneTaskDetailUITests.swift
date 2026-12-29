@@ -70,6 +70,8 @@ final class PhoneTaskDetailUITests: XCTestCase {
         XCTAssertTrue(app.buttons["card.moreFields"].exists, "further fields wait behind one key")
         XCTAssertFalse(app.descendants(matching: .any)["task.repeat.menu"].exists, "repeat only behind \"Weitere Felder\"")
         XCTAssertTrue(app.buttons["question.withdraw"].exists, "a waiting question can be withdrawn")
+        XCTAssertTrue(app.descendants(matching: .any)["task.gallery"].firstMatch.exists, "the pictures, large, like the web app")
+        XCTAssertTrue(app.staticTexts["Jemand"].exists, "who reported the latest note")
         // What VoiceOver would not be able to name is listed in the log.
         try app.performAccessibilityAudit(for: .sufficientElementDescription) { issue in
             print("AUDIT \(issue.compactDescription): \(issue.element?.debugDescription.prefix(200) ?? "?")")
@@ -91,6 +93,9 @@ final class PhoneTaskDetailUITests: XCTestCase {
         XCTAssertTrue(history.isSelected)
         let raw = app.staticTexts.matching(NSPredicate(format: "label MATCHES %@", "(task|question|review|progress|criterion|agent|comment)\\.[a-z_]+"))
         XCTAssertEqual(raw.count, 0, "the history says what happened in words")
+        for heading in ["Fragen und Antworten", "Offen, noch keine Antwort.", "Ereignisse der Karte"] {
+            XCTAssertTrue(app.staticTexts[heading].exists, heading)
+        }
         try await pages("app-light-rich-history", 2)
     }
 
