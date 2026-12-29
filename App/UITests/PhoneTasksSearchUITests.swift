@@ -4,6 +4,7 @@ import XCTest
 /// Runs against the local backend of `scripts/ui-tests.sh` with the extra data of `scripts/seed-tasks-search.py`
 /// (`TODO_UITEST_SEED_CMD="python3 -I scripts/seed-tasks-search.py"`). Pictures in light, dark and with the largest
 /// text go to `TODO_TOUR_OUT`.
+@MainActor
 final class PhoneTasksSearchUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -30,7 +31,8 @@ final class PhoneTasksSearchUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars["Aufgaben"].exists, "the page brings its own head")
         sections.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Eingang'")).firstMatch.tap()
         XCTAssertTrue(app.staticTexts["Offene Aufgaben ohne Fälligkeit aus allen Projekten."].waitForExistence(timeout: 10))
-        XCTAssertTrue(text("Regenrinne planen").waitForExistence(timeout: 10), "a task without date")
+        XCTAssertTrue(scrolled(text("Regenrinne planen")), "a task without date")
+        XCTAssertTrue(scrolled(sections, up: true))
         sections.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Heute'")).firstMatch.tap()
         XCTAssertTrue(text("Holzschutz kaufen").waitForExistence(timeout: 10), "due today")
 
@@ -39,9 +41,15 @@ final class PhoneTasksSearchUITests: XCTestCase {
         let field = app.textFields["quickAddTitle"].exists ? app.textFields["quickAddTitle"] : app.textViews["quickAddTitle"]
         XCTAssertTrue(field.waitForExistence(timeout: 10), "the new task form")
         field.typeText(title)
+        // The fields below the keyboard are reachable and belong to the new task.
+        let priority = app.buttons["create.priority"]
+        dragUp(until: priority)
+        priority.tap()
+        app.buttons["Hoch"].firstMatch.tap()
         app.buttons["quickAddSave"].tap()
         XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 10), "form closed")
         XCTAssertTrue(text(title).waitForExistence(timeout: 20), "due today, because the form was opened on Heute")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'Hoch'", title)).firstMatch.exists, "with its priority")
 
         openTab("Suche")
         let search = app.textFields["search.field"]
@@ -115,9 +123,10 @@ final class PhoneTasksSearchUITests: XCTestCase {
         try await Task.sleep(for: .seconds(2))
         shoot("app-\(suffix)-create")
         try assertNothingOffTheSides("create")
-        app.swipeUp()
+        dragUp(until: app.buttons["create.priority"])
         try await Task.sleep(for: .seconds(1))
         shoot("app-\(suffix)-create-2")
+        try assertNothingOffTheSides("create-2")
     }
 
     // MARK: Helpers
@@ -136,6 +145,16 @@ final class PhoneTasksSearchUITests: XCTestCase {
         _ = element.waitForExistence(timeout: 5)
         for _ in 0..<10 where !(element.exists && element.isHittable) { up ? app.swipeDown() : app.swipeUp() }
         return element.exists && element.isHittable
+    }
+
+    /// A short drag above the keyboard; `swipeUp` starts on the keyboard or the footer and moves nothing.
+    private func dragUp(until element: XCUIElement) {
+        let screen = app.windows.firstMatch
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                .press(forDuration: 0.05, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "\(element) reachable")
     }
 
     private func assertNothingOffTheSides(_ where_: String) throws {

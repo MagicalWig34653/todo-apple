@@ -33,11 +33,31 @@ struct PhonePageList<Content: View>: View {
             .listStyle(.plain)
             .listRowSpacing(0)
             .scrollContentBackground(.hidden)
-            .background(LinearGradient(colors: [PWA.deviceTop, PWA.deviceBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
             .environment(\.defaultMinListRowHeight, 1)
             .foregroundStyle(PWA.text)
             .font(PWA.font(15))
+            .modifier(PhonePageGround())
+    }
+}
+
+/// The device surface of the web app without a navigation bar; "Für dich", "Aufgaben" and "Suche" stand on it.
+struct PhonePageGround: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(LinearGradient(colors: [PWA.deviceTop, PWA.deviceBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            // Card text must not show through the talk bar and the tabs: the ground below the page is opaque there.
+            .overlay {
+                GeometryReader { page in
+                    PWA.deviceBottom.frame(height: page.safeAreaInsets.bottom)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                        .ignoresSafeArea(edges: .bottom)
+                }
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+            // The head scrolls away with the page like in the web app; the status bar keeps its own ground.
+            .overlay(alignment: .top) { PWA.deviceTop.frame(height: 0).ignoresSafeArea(edges: .top) }
     }
 }
 
@@ -154,7 +174,7 @@ struct PhoneTaskLine: View {
     private var priority: Int { planned && !task.isDone ? planning?.priority ?? 0 : 0 }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
+        HStack(alignment: .top, spacing: 6) {
             Button { toggle() } label: {
                 ZStack {
                     Circle().fill(task.isDone ? PWA.text : PWA.well)
@@ -162,8 +182,10 @@ struct PhoneTaskLine: View {
                     if task.isDone { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(PWA.raised) }
                 }
                 .frame(width: 22, height: 22)
-                .frame(width: 32, height: 44, alignment: .top)
+                .frame(width: 44, height: 44, alignment: .top)
                 .contentShape(Rectangle())
+                // 44 pt to hit, 28 pt of the line: title and chips get the width they have in the web app.
+                .padding(.horizontal, -8)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(Text(task.isDone ? "task.markOpen" : "task.markDone"))
@@ -175,7 +197,8 @@ struct PhoneTaskLine: View {
 
             Menu { actions } label: {
                 Image(systemName: "ellipsis").font(.system(size: 15, weight: .semibold))
-                    .frame(width: 36, height: 44, alignment: .top).padding(.top, 2).contentShape(Rectangle())
+                    .frame(width: 44, height: 44, alignment: .top).padding(.top, 2).contentShape(Rectangle())
+                    .padding(.leading, -10).padding(.trailing, -2)
             }
             .accessibilityLabel(Text("pwa.taskMenu"))
         }
@@ -250,7 +273,10 @@ struct PhoneTaskLine: View {
 
     private var hasChips: Bool { project != nil || (planned && (planning?.dueAt != nil || planning?.plannedAt != nil)) || task.assigneeName != nil }
 
-    private func stamp(_ date: Date) -> String { date.formatted(date: .numeric, time: .shortened) }
+    /// "27.12.2026, 09:01" like the web app.
+    private func stamp(_ date: Date) -> String {
+        date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().hour(.twoDigits(amPM: .abbreviated)).minute(.twoDigits))
+    }
 
     private func state(_ symbol: String, _ title: LocalizedStringKey, _ ink: Color) -> some View {
         Label(title, systemImage: symbol).font(PWA.font(12, .medium, relativeTo: .caption)).foregroundStyle(ink)

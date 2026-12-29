@@ -7,6 +7,8 @@ import XCTest
 final class GeruestUITests: XCTestCase {
     private var app: XCUIApplication!
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    /// The iPhone page is a list with its head in rows, so a cell alone says nothing about tasks.
+    private var taskRow: XCUIElement { isPad ? app.cells.firstMatch : app.buttons["phone.task"].firstMatch }
 
     override func setUpWithError() throws {
         continueAfterFailure = false
