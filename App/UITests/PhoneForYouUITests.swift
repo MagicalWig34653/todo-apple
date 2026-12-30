@@ -25,7 +25,7 @@ final class PhoneForYouUITests: XCTestCase {
         XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
         XCTAssertTrue(app.staticTexts["Was dich braucht und was in deinen Projekten passiert."].waitForExistence(timeout: 20), "hint of the PWA")
         XCTAssertFalse(app.navigationBars["Für dich"].exists, "the page brings its own head")
-        XCTAssertEqual(app.tabBars.buttons.allElementsBoundByIndex.map(\.label), ["Für dich", "Aufgaben", "Projekte", "Suche"], "Apple's bar stays")
+        XCTAssertEqual(app.tabBars.buttons.allElementsBoundByIndex.map(\.label), ["Übersicht", "Für dich", "Aufgaben", "Projekte", "Suche"], "Apple's bar stays")
         let keys = ["assistant.open", "quickAddButton", "accountMenu"].map { app.buttons[$0] }
         for key in keys { XCTAssertTrue(key.isHittable, "\(key.identifier) in the head") }
         XCTAssertLessThan(keys[0].frame.maxX, keys[1].frame.minX)

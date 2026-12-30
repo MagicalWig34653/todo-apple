@@ -2,6 +2,16 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 30.12.2026 – Aktivität in Klartext, „Heute“ im Diagramm (`0D43EA32`, f-b7b12447)
+
+- Beim Bildvergleich gefunden: unter „Aktivität“ stand `question.answered`. Der App fehlten 29 Ereignisarten der Web-App; sie sind ergänzt (Wortlaut der Web-App, unbekannte heißen „Ereignis“). Diagramm: „Heute“ statt „heute“.
+- Test: `AppWordingTests/testActivityReadsLikeThePWAAndNeverShowsAnInternalKind` (vorher rot), mit `DashboardTests` 11 Tests grün.
+- Die Karten-Wörter, die die App schon hatte (z. B. „Aufgabe erstellt“, Web: „Aufgabe angelegt“), bleiben.
+- Neuer Test `PhoneStartUITests/testLoadingAndFailureSayWhatHappens`: „Übersicht“ und „Jetzt“ sagen, dass sie laden bzw. nicht laden konnten, „Erneut versuchen“ holt den Inhalt (Simulator grün).
+- Offen: am iPhone fehlen Rechner-Seite und Zeitleiste; Mac-Bündel `bundle/urgent-2026-12-30-0d43ea32`, danach Merge von PR #223 und TestFlight.
+- `PhoneEntryUITests` wechselt den Reiter jetzt über den Namen (Stelle 1 ist seit „Übersicht“ der Reiter „Für dich“). `GeruestUITests`, `PhoneEntryUITests` und die beiden Reiter-Tests aus `TodoUITests`: 13 grün, 4 nur iPad übersprungen.
+- `main` ist im vollen Lauf rot (37 UI-Tests, Lauf 52626337039, Fix-PR #215 offen). Darum noch kein Merge und kein TestFlight; die roten Tests des eigenen Laufs sind gegen diese Liste zu vergleichen.
+
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
 - Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
@@ -9,6 +19,22 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Echter Durchlauf, Probe PR #228 (Logo auf „Für dich“ 46 → 40 pt, nicht gemergt, 6 Tests grün): Push 11:50, Warteschlange startet nach 2 min, Ergebnis am PR nach 15 min. Lauf 13 min, davon knapp 5 min Warten auf den Simulator hinter einer anderen Sitzung. **10 Minuten nicht erreicht:** die Tests allein brauchen 7 min (`testForYouReadsLikeThePhoneViewOfTheWebApp` 4 min).
 - Lauf der Testkorrektur (PR #227): 26 min, davon rund 11 min Warten; ein Test lief doppelt, das ist im Rezept behoben.
 - Offen: `PlanControlsUITests` (in `GeruestUITests.swift`) steht in keiner CI-Gruppe.
+
+## 30.12.2026 – Karten auf „Jetzt“ klappen beim Tipp auf (`0D43EA32`, f-b6b60b36)
+
+- App-Fehler behoben: Der Klappzustand lag nur in `UserDefaults`, SwiftUI beobachtet das nicht. Ein Tipp speicherte, die Karte zeichnete sich erst beim nächsten Laden neu. Jetzt sofort (`OverviewNowModel.expansionChanges`).
+- UI-Tests: Tipps erst, wenn das Ziel über Sprech- und Reiterleiste steht (`tapClearOfBars`); `PipelineUITests` klappt am iPhone die Projektkarte auf.
+- Lokal grün (iPhone-Simulator): `NowBlockUITests`, `PipelineUITests`, `ProjectsTabUITests`, `DeviceBarUITests`, `PhoneEntryUITests`, `PhoneStartUITests`, `AccountSwitchUITests` (hell), `PhoneForYouUITests` 4 von 5.
+- Rot auch auf `origin/main` `1eb111af`: `PhoneForYouUITests/testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote`.
+- Tempo (großes Konto, mit und ohne Änderung) gleich im Rahmen der Schwankung: `orchestrator/runtime/nachweise/f-b6b60b36/tempo.md`, dort auch die Bilder neben der Web-App.
+- Offen: Merge von PR #223 (Bündel erst, wenn der rote Test auf `main` behoben ist), danach TestFlight. Kleine Abweichung: im Diagramm „heute“, in der Web-App „Heute“.
+
+## 29.12.2026 – „Übersicht“ und „Jetzt“ am iPhone wie die PWA (`0D43EA32`, f-c46955e1)
+
+- Neuer erster Reiter „Übersicht“ (acht Kacheln, Anpassen) und neue iPhone-Seite „Jetzt“ (Plätze, Zahlen, Läuft, Wartet, Fertig, Projekte). iPad und Mac unverändert.
+- Tests: `PhoneStartUITests` (4), `SeatsPageTests` und `DashboardTests` (12). Web-Bilder daneben: `scripts/pwa-start-shots.mjs`.
+- Offen: Rechner-Seite und Zeitleiste gibt es am iPhone nicht.
+- Stand 29.12. 13:58: PR #223 nicht gemergt. Offen: `NowBlockUITests/testTwoScreenshotsOfOneBuildBothShow` (Projektkarte im Test noch nicht aufgeklappt), UI-Jobs der CI, Bild „Jetzt“ mit großer Schrift, Tempomessung, TestFlight. `ProjectsTabUITests`, `PhoneEntryUITests`, `PipelineUITests`, `AccountSwitchUITests`, `DeviceBarUITests` lokal nicht gelaufen.
 
 ## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
 

@@ -57,13 +57,14 @@ extension APIClient {
     /// Full-text search over visible projects and tasks, optionally narrowed by project, label and status.
     public func search(
         _ q: String? = nil, projectID: UUID? = nil, labelID: UUID? = nil, status: TaskStatus? = nil,
-        limit: Int? = nil, cursor: String? = nil
+        limit: Int? = nil, cursor: String? = nil, sort: String? = nil
     ) async throws -> Page<SearchHit> {
         var query = Self.paging(limit, cursor)
         if let q, !q.isEmpty { query.append(.init(name: "q", value: q)) }
         if let projectID { query.append(.init(name: "projectID", value: projectID.uuidString)) }
         if let labelID { query.append(.init(name: "labelID", value: labelID.uuidString)) }
         if let status { query.append(.init(name: "status", value: status.rawValue)) }
+        if let sort { query.append(.init(name: "sort", value: sort)) }
         return try await send("GET", "v1/search", query: query)
     }
 

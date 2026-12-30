@@ -137,7 +137,7 @@ struct OverviewNowView: View {
     }
 }
 
-private extension OverviewProject {
+extension OverviewProject {
     /// Best known title of a task from the project's own lists (placeholder until the detail loads the real task).
     func title(of taskID: UUID) -> String? {
         runningTasks.first { $0.taskID == taskID }?.title
@@ -220,7 +220,7 @@ private struct StatBadge: View {
 
 // MARK: Details
 
-private struct OverviewProjectDetails: View {
+struct OverviewProjectDetails: View {
     @Environment(AppModel.self) private var app
     let project: OverviewProject
     let now: Date

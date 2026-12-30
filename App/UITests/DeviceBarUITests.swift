@@ -22,7 +22,7 @@ final class DeviceBarUITests: XCTestCase {
         let app = launch()
         let talk = app.buttons["phone.entry"]
         XCTAssertTrue(talk.waitForExistence(timeout: 30))
-        for name in ["Für dich", "Aufgaben", "Projekte", "Suche"] {
+        for name in ["Übersicht", "Für dich", "Aufgaben", "Projekte", "Suche"] {
             XCTAssertTrue(app.buttons[name].firstMatch.exists, name)
         }
         XCTAssertTrue(app.descendants(matching: .any)["day.meter"].firstMatch.exists, "today's progress sits above the bar")

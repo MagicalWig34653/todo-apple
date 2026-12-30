@@ -63,9 +63,7 @@ final class NowBlockUITests: XCTestCase {
         else { openForYouTab() }
         let row = app.buttons["moreViews.now"]
         _ = row.waitForExistence(timeout: 30)
-        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }  // lazy stack: the row exists once scrolled near
-        XCTAssertTrue(row.exists && row.isHittable, "row Jetzt under Weitere Ansichten")
-        row.tap()
+        tapClearOfBars(app, row, "row Jetzt under Weitere Ansichten")
         XCTAssertTrue(element("now.screen").waitForExistence(timeout: 20), "Jetzt screen appears")
     }
 
@@ -117,7 +115,8 @@ final class NowBlockUITests: XCTestCase {
         XCTAssertTrue(element("now.block.running.empty").waitForExistence(timeout: 10), "Läuft gerade says nothing runs")
         XCTAssertTrue(heading("Zuletzt fertig").waitForExistence(timeout: 5), "Zuletzt fertig")
         XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "now.block.done.item").count, 2)
-        XCTAssertFalse(heading("Wartet auf dich").exists, "no waiting group without entries")
+        // The phone page names "Wartet auf dich" on its number tile too, so ask for the group itself.
+        XCTAssertFalse(element("now.block.waiting").exists, "no waiting group without entries")
         let silent = element("now.block.silent")
         XCTAssertTrue(silent.waitForExistence(timeout: 5), "Ohne Lebenszeichen")
         XCTAssertTrue(silent.label.contains("Ohne Lebenszeichen (3)"), "count in the heading: \(silent.label)")
@@ -161,7 +160,8 @@ final class NowBlockUITests: XCTestCase {
 
         launch()
         openNow()
-        // The new project has no open question and is freshly active, so its card sits with the active ones and starts open.
+        // The new project has no open question and is freshly active, so its card sits with the active ones: open on iPad, folded on iPhone.
+        if !isPad { await unfoldProjectCard(app, name) }
         // BuildRow combines its children into one accessibility element, so it is not a static text.
         func rows(_ label: String) -> XCUIElementQuery { app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", label)) }
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR label CONTAINS %@", labels[0], labels[1])).firstMatch
@@ -207,5 +207,28 @@ final class NowBlockUITests: XCTestCase {
         _ = try await request("PUT", "/v1/projects/\(projectID)/session-status", body: ["sessionName": session, "ended": true])
         app.swipeDown()
         XCTAssertTrue(app.staticTexts[session].waitForNonExistence(timeout: 15), "ended session disappears after a refresh")
+    }
+}
+
+extension XCTestCase {
+    /// Scrolls until the element ends well above the voice bar and the tab bar, which swallow a tap, then taps it.
+    /// Lazy stacks create the element only once it is scrolled near.
+    @MainActor func tapClearOfBars(_ app: XCUIApplication, _ target: XCUIElement, _ what: String) {
+        let clear = app.windows.firstMatch.frame.height * 0.75
+        for _ in 0..<30 where !(target.exists && target.isHittable && target.frame.maxY < clear) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(target.exists && target.isHittable, what)
+        Thread.sleep(forTimeInterval: 2)  // a tap during the scroll only stops it
+        target.tap()
+    }
+
+    /// iPhone: project cards on "Jetzt" start folded. Opens the card of `project` and waits until it says so.
+    @MainActor func unfoldProjectCard(_ app: XCUIApplication, _ project: String) async {
+        let card = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", project)).firstMatch
+        let clear = app.windows.firstMatch.frame.height * 0.75
+        for _ in 0..<30 where !(card.exists && card.isHittable && card.frame.maxY < clear) { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(card.exists, "project card \(project)")
+        let folded = card.value as? String ?? ""
+        tapClearOfBars(app, card, "project card \(project)")
+        await fulfillment(of: [expectation(for: NSPredicate(format: "value != %@", folded), evaluatedWith: card)], timeout: 20)
     }
 }

@@ -519,17 +519,17 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 10), "the audit examined the detail, which is still open")
     }
 
-    // MARK: Navigation variant A (four tabs)
+    // MARK: Navigation variant A
 
     private func tab(_ name: String) -> XCUIElement { app.tabBars.buttons[name] }
 
-    /// iPhone: exactly Für dich, Aufgaben, Projekte, Suche (like the PWA, step 1 of card 1B8D2CE0); the former Todoist tabs are gone from the bar.
-    func testTabBarHasFourTabs() throws {
+    /// iPhone: exactly Übersicht, Für dich, Aufgaben, Projekte, Suche (like the PWA, step 1 of card 1B8D2CE0); the former Todoist tabs are gone from the bar.
+    func testTabBarHasFiveTabs() throws {
         try XCTSkipIf(isPad(), "iPhone tab bar")
-        for name in ["Für dich", "Aufgaben", "Projekte", "Suche"] {
+        for name in ["Übersicht", "Für dich", "Aufgaben", "Projekte", "Suche"] {
             XCTAssertTrue(tab(name).waitForExistence(timeout: 5), "tab \(name)")
         }
-        XCTAssertEqual(app.tabBars.buttons.count, 4)
+        XCTAssertEqual(app.tabBars.buttons.count, 5)
         for gone in ["Eingang", "Anstehend", "Durchsuchen", "Heute"] {
             XCTAssertFalse(tab(gone).exists, "no tab \(gone)")
         }

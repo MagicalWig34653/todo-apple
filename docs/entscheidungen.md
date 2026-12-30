@@ -2,6 +2,7 @@
 
 | Datum | Entscheidung | Grund |
 |---|---|---|
+| 29.12.2026 | iPhone-Seiten wie die Handy-Ansicht der PWA (0D43EA32, f-c46955e1): Apples Leiste hat fünf Reiter, „Übersicht“ steht vorn wie in der PWA; gestartet wird weiter in „Für dich“. „Jetzt“ bleibt unter „Weitere Ansichten“ und sieht nur am iPhone neu aus, iPad und Mac unverändert. Plätze zeigen dort wie in der PWA nur Belegt/Frei/Gesperrt, „Zuletzt fertig“ die neuesten fünf. Nicht übernommen: Knopf „Rechner“ und Reiter „Zeitleiste“, die App hat dafür am iPhone keine Seite. | Auftrag „Handy-Ansicht 1:1“, Apples Leiste bleibt (mehr als fünf Reiter ergäbe „Mehr“). Start in „Für dich“, weil Mitteilungen und bestehende Wege dort beginnen; auf Wunsch ein Einzeiler. |
 | 30.12.2026 | Kleine iPhone-Änderungen prüft Linos Mac zuerst (670699E0, f-f3d652b9): Ein Bündel, dessen Auswahl nur iPhone-Oberflächentests verlangt, startet die Warteschlange des Orchestrators (`tools/mac_queue.py`, Rezept `config/mac_local/todo-apple*`) sofort lokal; das Ergebnis steht am PR. Mac-, Runner-, Büro- und Überblick-Tests, Stufe 3, belegter Mac oder ein nicht zustande gekommener Lauf gehen zu GitHub. Das Rezept ist an den Stand von `tests.yml` auf `main` gebunden: ändert sich die Datei, rechnet GitHub, bis das Rezept nachgezogen ist. | GitHub braucht dafür 36 min (Lauf 52469919349), der Mac unter 10; die 15 Minuten Warten der anderen Repos hätten das Ziel schon verbraucht. |
 | 29.12.2026 | Stufe 2 je Bildschirm (670699E0, f-ae4577b0, Lino 28.12. „klein höchstens 10 Minuten“): Die Zuordnung steht als Liste `SCREENS` in `scripts/ci-areas.py` (Bildschirmdatei → Tests je Gruppe), nicht als Ableitung aus Dateinamen oder Kennungen. Nur Dateien, die schon als „Klein“ gelten, werden verengt; die Risiko-Regeln bleiben. Reine iPhone-Dateien fahren keine Mac-Tests. Nachts und von Hand läuft alles. | Ein Bereich zog `main` (41 min) und weitere Gruppen mit. `ci-areas-test.py` macht die Liste rot, wenn ein genannter Test verschwindet. |
 | 27.12.2026 | UI-Läufe (L-357d, f-33e2d2c1): Ein Job mit mehreren Testaufrufen bootet einen Vorlage-Simulator und klont ihn je Aufruf (`scripts/ci-ui-run.py`), statt je Aufruf ein neues Gerät erstmals zu booten. Jeder Aufruf behält sein eigenes leeres Gerät. Der Backend-Cache wird direkt nach dem Bau gespeichert. | Lauf 52037687117, Gruppe chat: 147 min Job, davon 17 min Testfälle; je Aufruf rund 5 min Erststart. Rote Jobs speicherten den Cache nicht (Backend-Bau 6–7 min statt 1). |
@@ -246,3 +247,12 @@
 - Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.
 - Kein gleichzeitiges Bauen beim Simulatorstart. Grund: gemessen langsamer (Lauf 52237009038).
 - Gruppe `main` nicht geteilt. Grund: bringt das 10-Minuten-Ziel nicht und belegt einen Mac mehr, während Läufe schon über eine Stunde auf einen Mac warten.
+
+## Klappen auf „Jetzt“ (30.12.2026, Karte 0D43EA32, f-b6b60b36)
+
+- Der Klappzustand bleibt in `UserDefaults`; ein beobachteter Zähler zeichnet die Karte beim Tipp neu. Grund: kleinste Änderung, gespeicherte Zustände bleiben gültig.
+
+## Mac-Lauf vorgezogen (30.12.2026, Karte 0D43EA32, f-b7b12447)
+
+- Das Bündel heißt `bundle/urgent-2026-12-30-0d43ea32` (Freigabe vom Brain), damit die Warteschlange es zuerst startet. Andere Bündel werden weder angehalten noch angefasst. Gemerged wird nur nach grünem Lauf.
+- TestFlight erst nach dem Merge von PR #223, kein Build vom Zweig; gemerged wird nur grün (Antwort vom Brain). Grund: ungetesteter Stand soll nicht zu den Testern.

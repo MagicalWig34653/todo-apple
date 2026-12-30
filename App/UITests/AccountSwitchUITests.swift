@@ -186,7 +186,7 @@ final class AccountSwitchUITests: XCTestCase {
     /// Walks through the tabs: no text of `owner` anywhere, the current account's project is there.
     private func assertNothing(of owner: String, present: String, pictures: String?, file: StaticString = #filePath, line: UInt = #line) {
         let foreign = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", owner, owner))
-        for tab in ["Für dich", "Aufgaben", "Projekte", "Suche"] {
+        for tab in ["Übersicht", "Für dich", "Aufgaben", "Projekte", "Suche"] {
             openTab(tab)
             if tab == "Projekte" { XCTAssertTrue(text(present).waitForExistence(timeout: 30), present, file: file, line: line) }
             Thread.sleep(forTimeInterval: 2)

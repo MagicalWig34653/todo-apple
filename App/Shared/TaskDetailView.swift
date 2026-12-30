@@ -1197,31 +1197,63 @@ struct TaskDetailView: View {
     private func saveText() { Task { await model.saveText(title: title, description: text, app) } }
 }
 
-/// Literal keys so the string catalog resolves them; unknown kinds from newer servers show the raw kind.
-@ViewBuilder func activityText(_ kind: String) -> some View {
+/// Literal keys so the string catalog resolves them, worded like the PWA's `activity.kind.*`; a kind from a newer server
+/// reads as a plain event, never as its internal name.
+func activityWords(_ kind: String) -> Text {
     switch kind {
-    case "task.created": Text("activity.task_created")
-    case "task.updated": Text("activity.task_updated")
-    case "task.status_changed": Text("activity.task_status_changed")
-    case "task.moved": Text("activity.task_moved")
-    case "task.planning_updated": Text("activity.task_planning_updated")
-    case "comment.created": Text("activity.comment_created")
-    case "comment.updated": Text("activity.comment_updated")
-    case "comment.deleted": Text("activity.comment_deleted")
-    case "agent.claimed": Text("activity.agent_claimed")
-    case "agent.answered": Text("activity.agent_answered")
-    case "agent.released": Text("activity.agent_released")
-    case "criterion.created": Text("activity.criterion_created")
-    case "criterion.updated": Text("activity.criterion_updated")
-    case "criterion.deleted": Text("activity.criterion_deleted")
-    case "plan.written": Text("activity.plan_written")
-    case "plan.approved": Text("activity.plan_approved")
-    case "plan.changes_requested": Text("activity.plan_changes_requested")
-    case "pipeline.step": Text("activity.pipeline_step")
-    case "pipeline.execution": Text("activity.pipeline_execution")
-    default: Text(verbatim: kind)
+    case "task.created": return Text("activity.task_created")
+    case "task.updated": return Text("activity.task_updated")
+    case "task.status_changed": return Text("activity.task_status_changed")
+    case "task.moved": return Text("activity.task_moved")
+    case "task.planning_updated": return Text("activity.task_planning_updated")
+    case "comment.created": return Text("activity.comment_created")
+    case "comment.updated": return Text("activity.comment_updated")
+    case "comment.deleted": return Text("activity.comment_deleted")
+    case "agent.claimed": return Text("activity.agent_claimed")
+    case "agent.answered": return Text("activity.agent_answered")
+    case "agent.released": return Text("activity.agent_released")
+    case "criterion.created": return Text("activity.criterion_created")
+    case "criterion.updated": return Text("activity.criterion_updated")
+    case "criterion.deleted": return Text("activity.criterion_deleted")
+    case "plan.written": return Text("activity.plan_written")
+    case "plan.approved": return Text("activity.plan_approved")
+    case "plan.changes_requested": return Text("activity.plan_changes_requested")
+    case "pipeline.step": return Text("activity.pipeline_step")
+    case "pipeline.execution": return Text("activity.pipeline_execution")
+    case "task.scheduled": return Text("activity.task_scheduled")
+    case "agent.question": return Text("activity.agent_question")
+    case "agent.resume": return Text("activity.agent_resume")
+    case "agent.submit": return Text("activity.agent_submit")
+    case "agent.stop": return Text("activity.agent_stop")
+    case "agent.fail": return Text("activity.agent_fail")
+    case "agent.accept": return Text("activity.agent_accept")
+    case "agent.request_changes": return Text("activity.agent_request_changes")
+    case "task.claimed": return Text("activity.task_claimed")
+    case "task.assigned": return Text("activity.task_assigned")
+    case "question.assigned": return Text("activity.question_assigned")
+    case "review.assigned": return Text("activity.review_assigned")
+    case "task.released": return Text("activity.task_released")
+    case "task.blocked": return Text("activity.task_blocked")
+    case "task.unblocked": return Text("activity.task_unblocked")
+    case "task.dependency_added": return Text("activity.task_dependency_added")
+    case "task.dependency_removed": return Text("activity.task_dependency_removed")
+    case "build.status_changed": return Text("activity.build_status_changed")
+    case "build.added": return Text("activity.build_added")
+    case "attachment.deleted": return Text("activity.attachment_deleted")
+    case "progress.posted": return Text("activity.progress_posted")
+    case "question.asked": return Text("activity.question_asked")
+    case "question.answered": return Text("activity.question_answered")
+    case "question.withdrawn": return Text("activity.question_withdrawn")
+    case "review.requested": return Text("activity.review_requested")
+    case "review.accepted": return Text("activity.review_accepted")
+    case "review.changes_requested": return Text("activity.review_changes_requested")
+    case "review.undone": return Text("activity.review_undone")
+    case "review.withdrawn": return Text("activity.review_withdrawn")
+    default: return Text("activity.unknown")
     }
 }
+
+func activityText(_ kind: String) -> some View { activityWords(kind) }
 
 #if DEBUG
 @MainActor private func detailPreview() -> some View {

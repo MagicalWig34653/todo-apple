@@ -9,6 +9,7 @@
 #   TODO_UITEST_CONFIRMATIONS=1  also seed three pending confirmation requests (push tap on action_request)
 #   TODO_UITEST_LOAD=1  after the seed, fill the account with a lot of data (scripts/seed-load.py: 30 projects, 600 cards)
 #   TODO_UITEST_PORT   default 28080 (the app's default server); a taken port is refused, never killed
+#   TODO_UITEST_DASHBOARD=1  after the seed, add the start page data (scripts/seed-dashboard.py)
 #   TODO_UITEST_SEEDS  space-separated TODO_LIVE_SEED_* switches, default "FEED STATE BOARD W3" (all set to 1)
 #   TODO_UITEST_RUNTIME simulator runtime id, default com.apple.CoreSimulator.SimRuntime.iOS-27-3
 #   TODO_UITEST_BUNDLES=1  seed bundled deletion requests instead of the demo data (DeletionBundleUITests) and make the database
@@ -104,6 +105,10 @@ if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then token="$(cat "$scratch/token")
   sqlite3 "$DB_NAME" "CREATE TRIGGER broken BEFORE UPDATE ON action_requests WHEN OLD.rowid = (SELECT MIN(rowid) FROM action_requests WHERE tool = 'delete_comment') BEGIN SELECT RAISE(ABORT, 'broken row'); END"
 else token="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$scratch/seed.json")"; fi
 
+if [[ "${TODO_UITEST_DASHBOARD:-0}" == "1" ]]; then
+  python3 -I scripts/seed-dashboard.py "$base" "$token" "$DB_NAME" >"$scratch/dashboard.log" 2>&1 || { tail -20 "$scratch/dashboard.log" >&2; die "dashboard seed failed"; }
+  export TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}"
+fi
 if [[ "${TODO_UITEST_LOAD:-0}" == "1" ]]; then
   python3 -I scripts/seed-load.py "$base" "$token" >"$scratch/load.log" 2>&1 || { tail -20 "$scratch/load.log" >&2; die "load seed failed"; }
   export TEST_RUNNER_TODO_SEED_BIG="${TODO_SEED_BIG:-0}" TEST_RUNNER_TODO_UITEST_LOAD=1 TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}" TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}"

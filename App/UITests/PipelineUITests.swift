@@ -214,10 +214,12 @@ final class PipelineUITests: XCTestCase {
         else { openForYouTab() }
         let row = app.buttons["moreViews.now"]
         _ = row.waitForExistence(timeout: 30)
-        for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }  // lazy stack: the row exists once scrolled near
-        XCTAssertTrue(row.exists && row.isHittable, "row Jetzt under Weitere Ansichten")
-        row.tap()
+        tapClearOfBars(app, row, "row Jetzt under Weitere Ansichten")
         XCTAssertTrue(element("now.screen").waitForExistence(timeout: 20))
+        if !isPad {
+            let projects = try await request("GET", "/v1/projects")["items"] as? [[String: Any]] ?? []
+            await unfoldProjectCard(app, try XCTUnwrap(projects.first?["name"] as? String, "seeded project"))
+        }
         let named = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Plan freigegeben: \(card.title)")).firstMatch
         for _ in 0..<25 where !named.exists { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(named.exists, "the overview names plan.approved")
