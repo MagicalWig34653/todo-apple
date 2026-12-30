@@ -152,6 +152,7 @@ final class DecisionStackModel {
                 self.modes[id] = nil
             } catch {
                 self.state.didFail(id)
+                self.note = nil
                 if let settled { app.unsettle(settled) }
                 if let variant = ReviewVariantError(error) { app.noticeKey = AppModel.key(for: variant) }
                 else { await app.handle(error) }
@@ -169,7 +170,8 @@ final class DecisionStackModel {
     private func fire(_ id: String) async {
         guard let hold = holds.removeValue(forKey: id) else { return }
         hold.timer.cancel()
-        await hold.run()
+        // Its own task: when the timer fires, this runs inside the task just cancelled, which would cancel the request.
+        await Task { await hold.run() }.value
     }
 
     /// Sends everything that still waits (the app goes to the background, or the page is left).

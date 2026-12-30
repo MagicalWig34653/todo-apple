@@ -84,7 +84,10 @@ final class DecisionStackUITests: XCTestCase {
         XCTAssertTrue(card(colour).waitForExistence(timeout: 5))
         app.buttons["Grau"].tap()
         XCTAssertTrue(card(paving).waitForExistence(timeout: 5))
-        card(paving).staticTexts.firstMatch.swipeRight(velocity: .slow)
+        // A real drag across the card: a swipe on one label moves only that label's width.
+        let title = card(paving).staticTexts.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5))
+        title.press(forDuration: 0.05, thenDragTo: title.withOffset(CGVector(dx: 260, dy: 0)))
+        XCTAssertTrue(card(paving).waitForNonExistence(timeout: 5), "the swipe answers the card")
         try await Task.sleep(for: .seconds(11))
         try await assertAnswer(colour, "Grau")
         try await assertAnswer(paving, "Ja")
@@ -103,6 +106,9 @@ final class DecisionStackUITests: XCTestCase {
         let toggle = app.switches["forMe.stackSwitch"].firstMatch
         toggle.switches.firstMatch.tap()
         XCTAssertTrue(card(paving).waitForNonExistence(timeout: 5), "the list replaces the pile")
+        // With own entries the list starts on "Nur an mich".
+        let team = app.buttons["Ganzes Team"]
+        if team.waitForExistence(timeout: 3) { team.tap() }
         let prompt = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Terrasse gefliest")).firstMatch
         XCTAssertTrue(prompt.waitForExistence(timeout: 5), "the question is in the list")
         shoot("stack-off-light")
@@ -238,11 +244,21 @@ final class DecisionStackUITests: XCTestCase {
         return attachment
     }
 
+    /// Polls: the request follows the hold time, on a slow simulator some seconds later.
     private func assertState(_ task: String, review state: String) async throws {
         var request = URLRequest(url: try XCTUnwrap(URL(string: "\(server)/v1/reviews?state=\(state)&limit=100")))
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        let (data, _) = try await URLSession.shared.data(for: request)
-        XCTAssertTrue(String(decoding: data, as: UTF8.self).lowercased().contains(task), "review of \(task) is \(state)")
+        let started = Date()
+        while Date().timeIntervalSince(started) < 20 {
+            let (data, _) = try await URLSession.shared.data(for: request)
+            if String(decoding: data, as: UTF8.self).lowercased().contains(task) {
+                print("review \(state) after another \(Date().timeIntervalSince(started)) s")
+                return
+            }
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        shoot("stack-state-missing")
+        XCTFail("review of \(task) is not \(state)")
     }
 
     private func assertAnswer(_ entry: String, _ answer: String) async throws {

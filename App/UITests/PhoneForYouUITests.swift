@@ -113,13 +113,14 @@ final class PhoneForYouUITests: XCTestCase {
             app.terminate(); app.launch()
             XCTAssertTrue(card.waitForExistence(timeout: 30), "decision stack")
             try await Task.sleep(for: .seconds(3))
-            var missing = ["Soll ich den großen Saal reservieren?", "Der Flyer ist fertig gesetzt."]
+            // An access request (Codex) has keys of its own and is an entry of the pile, too.
+            var missing = ["Soll ich den großen Saal reservieren?", "Der Flyer ist fertig gesetzt.", "Codex"]
             for _ in 0..<30 where !missing.isEmpty {
                 missing.removeAll { text($0).exists }
                 if !missing.isEmpty { next() }
             }
             XCTAssertEqual(missing, [], "decisions in the stack")
-            var below = ["Codex", "Newsletter verschicken", "Steuerunterlagen abgeben"]
+            var below = ["Newsletter verschicken", "Steuerunterlagen abgeben"]
             for _ in 0..<16 where !below.isEmpty {
                 below.removeAll { text($0).exists }
                 if !below.isEmpty { app.swipeUp(velocity: .slow) }

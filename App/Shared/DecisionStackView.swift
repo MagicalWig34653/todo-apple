@@ -419,7 +419,8 @@ private struct DecisionCardView: View {
                     .buttonStyle(PWAKey()).accessibilityIdentifier("decision.no")
             } else if item.kind != .question {
                 Button("cc.review.requestChanges") { model.pin(item.id); model.modes[item.id] = mode == .changes ? nil : .changes }
-                    .buttonStyle(PWAKey()).accessibilityIdentifier("decision.changes")
+                    // Narrow padding: a third of an iPhone card must hold "Änderungen" in one piece.
+                    .buttonStyle(PWAKey(horizontalPadding: 4)).accessibilityIdentifier("decision.changes")
             }
             Button(action: later) { Text("stack.later") }
                 .buttonStyle(PWAKey()).accessibilityIdentifier("decision.later")
