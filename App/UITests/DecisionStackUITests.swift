@@ -52,6 +52,9 @@ final class DecisionStackUITests: XCTestCase {
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "the system offers to undo")
         shoot("stack-shake")
         confirm.tap()
+        // A fresh simulator explains the three finger gesture once, on top of the page.
+        let tip = app.buttons["OK"]
+        if tip.waitForExistence(timeout: 3) { tip.tap() }
         XCTAssertTrue(card(flyer.review).waitForExistence(timeout: 5), "shake brings the postponed card to the front")
 
         // Seen again after another tab: newest first.
@@ -205,7 +208,7 @@ final class DecisionStackUITests: XCTestCase {
     /// The id of the stack entry.
     private func question(_ project: String, task title: String, prompt: String, options: [String]) async throws -> String {
         let task = try await task(project, title)
-        let reply = try await api("POST", "v1/tasks/\(task)/questions", ["prompt": prompt, "options": options, "agentName": "Claude"])
+        let reply = try await api("POST", "v1/tasks/\(task)/questions", ["prompt": prompt, "options": options, "agentName": "Claude", "harmless": true])
         return "question:\(try id(reply).uppercased())"
     }
 
