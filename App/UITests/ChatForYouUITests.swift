@@ -186,7 +186,11 @@ final class ChatForYouUITests: XCTestCase {
         guard !pad else { return app.descendants(matching: .any)["sidebar.forYou"].tap() }
         let tab = app.tabBars.buttons["Für dich"]
         // Scrolling down minimizes the tab bar to the selected tab; scrolling back up brings the others back.
-        for _ in 0..<8 where !tab.exists { app.swipeDown() }
+        for _ in 0..<2 where !tab.exists { app.swipeDown() }
+        // A conversation opened in "Projekte" stays at its newest message and cannot be scrolled up: like a person, tap
+        // the one remaining tab, which opens the bar again.
+        if !tab.exists { app.tabBars.buttons.firstMatch.tap() }
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "the tab bar shows all tabs again")
         tab.tap()
     }
 

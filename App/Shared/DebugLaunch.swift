@@ -550,6 +550,7 @@ enum DebugLaunch {
     static func navigate(model: AppModel) async {
         guard let target = env["TODO_DEBUG_SELECT"] else { return }
         for _ in 0..<50 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
+        let (selection, project, path) = (model.selection, model.selectedProjectID, model.path)
         await model.reload()
         await model.reloadTeams()
         defer { Task { await runActions(model: model) } }
@@ -558,6 +559,8 @@ enum DebugLaunch {
             if mode == "granted" { store.save(VoiceConsentRecord(version: VoiceConsent.currentVersion, acceptedAt: Date()), account: id, server: model.serverURL) }
             else { store.revoke(account: id, server: model.serverURL) }
         }
+        // The loads above take long on a slow machine; whoever navigated meanwhile (a UI test) must not be thrown back.
+        guard (model.selection, model.selectedProjectID, model.path) == (selection, project, path) else { return }
         switch target {
         case "feed": model.selection = .feed
         case "projects", "browse": model.selection = .projects

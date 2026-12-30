@@ -130,7 +130,8 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         let date = Calendar.current.date(byAdding: .day, value: days, to: Date())!
         let format = DateFormatter()
         format.locale = Locale(identifier: "de_DE")
-        format.dateFormat = days < 7 ? "EEEE" : "d. MMM"
+        // Like the app: a date in another year carries the year (next week across New Year).
+        format.dateFormat = days < 7 ? "EEEE" : Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year) ? "d. MMM" : "d. MMM yyyy"
         let day = days == 0 ? "Heute" : days == 1 ? "Morgen" : format.string(from: date)
         return "\(day) \(time)"
     }

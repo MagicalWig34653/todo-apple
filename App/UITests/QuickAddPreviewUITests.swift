@@ -122,8 +122,12 @@ final class QuickAddPreviewUITests: XCTestCase {
                 XCTAssertTrue(row.waitForExistence(timeout: 10), "the task is listed under Demnächst")
                 // Scroll the row clear of the call button and tab bar, so the picture shows it with its day.
                 if row.frame.maxY > app.frame.height * 0.6 { app.swipeUp(velocity: .slow) }
-                // On a Sunday next Monday is "Morgen".
-                let day = Calendar.current.component(.weekday, from: Date()) == 1 ? "Morgen 09:00" : "Montag"
+                // On a Sunday next Monday is "Morgen", on a Monday it is a week away and shown as a date.
+                let weekday = Calendar.current.component(.weekday, from: Date())
+                let format = DateFormatter()
+                format.locale = Locale(identifier: "de_DE")
+                format.dateFormat = "d. MMM"
+                let day = weekday == 1 ? "Morgen 09:00" : weekday == 2 ? format.string(from: Date().addingTimeInterval(7 * 86_400)) : "Montag"
                 let monday = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", day)).firstMatch
                 XCTAssertTrue(monday.waitForExistence(timeout: 10), "the saved task is due on Monday")
                 shot("quickadd-nextweek-\(name)-2-gespeichert")
