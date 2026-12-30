@@ -39,7 +39,7 @@ GROUPS = [
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
     {"group": "cards", "runs": [seeded(
         "AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
-        "LabelManagementUITests QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
+        "LabelManagementUITests PhoneProjectUITests QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
     {"group": "system", "runs": [seeded(
         "BrainUITests DeployAllowListUITests DeviceLookUITests LogoutUnsentUITests NowBlockUITests PipelineUITests "
         "PipelineExecutionUITests ProjectsTabUITests", DEMO)]},
@@ -107,6 +107,9 @@ SCREENS = {
     "PhoneCallView": {"phone": "PhoneCallUITests"},
     "PhoneEntry": {"for-you": "PhoneEntryUITests"},
     "PhoneForYou": {"for-you": "PhoneForYouUITests GeruestUITests/testForYouUsesTheNamesOfThePWA"},
+    "PhoneProject": {"cards": "PhoneProjectUITests"},
+    "PhoneProjectBoard": {"cards": "PhoneProjectUITests"},
+    "PhoneProjectList": {"cards": "PhoneProjectUITests"},
     "PipelineCard": {"system": "PipelineUITests PipelineExecutionUITests"},
     "PipelineExecutionView": {"system": "PipelineExecutionUITests"},
     "ProjectChatView": {"chat": "ChatTabUITests"},
@@ -123,6 +126,7 @@ RULES = [
     (r"App/Shared/(ForMe|ChatForYou)", {"for-you", "pairs", "chat", "main"}),
     (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
     (r"App/Shared/Assistant", {"assistant", "main"}),
+    (r"App/Shared/PhoneProject", {"cards", "main"}),
     (r"App/Shared/(Phone|Call|Voice)", {"phone", "for-you", "main"}),
     (r"App/Shared/Push", {"push", "decide", "for-you", "main"}),
     (r"App/Shared/(OverviewFilter|CommandCenter)", {"overview", "main"}),
