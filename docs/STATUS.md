@@ -9,6 +9,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Vier Tests erwarteten noch Navigationsleisten oder den „Datum“-Knopf; einer hakte über den Rund-Knopf die falsche Aufgabe ab. Angepasst, lokal grün.
 - Tempo `testTasksAndSearchOpen`, abwechselnd auf demselben Mac, Median aus 5 (Zweig / `main`): „Aufgaben“ erster Tipp 2,53 und 2,45 / 2,53 und 2,55 s; „Suche“ 2,20 und 2,25 / 2,27 und 2,27 s. Nicht schlechter.
 - Mac-Lauf: `bundle/2026-12-30-90421CDE` (Lauf 52824589859). Der volle Lauf von `main` ist selbst rot (PR #215 offen).
+- Stand 30.12. 23:20, **nicht gemergt**: rot `UI (main)` (`testAccessibilityAuditToday`: „element detection“ ohne Element, lokal nicht nachgestellt), `UI (for-you)` (`testPicturesDark`: Suchfeld ohne Tastaturfokus; `SidebarAttentionUITests` wie auf `main`), `UI (push)` (`test3PermissionRegistrationAndSignOut`, „2 statt 1“). Die übrigen Gruppen liefen noch.
+- Offen: diese drei Gruppen, Merge, Upload-Tor, TestFlight.
 
 ## 29.12.2026 – iPhone „Aufgaben“, „Suche“: Stand f-245da5d8 (`90421CDE`)
 
