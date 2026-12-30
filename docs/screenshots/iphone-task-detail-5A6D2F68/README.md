@@ -1,11 +1,17 @@
 # Aufgaben-Detail am iPhone neben der Handy-Web-App (5A6D2F68)
 
-Testdaten sind erfunden. Stand 26.12.2026, iPhone-Simulator und Chromium in Handygröße.
+Testdaten sind erfunden. Stand 30.12.2026, iPhone-Simulator und Chromium in Handygröße. In jedem Bild links die Web-App, rechts die iPhone-App. Lange Seiten stehen Bildschirm für Bildschirm untereinander (mit Überlappung).
 
-| Bild | Von links nach rechts | Hier prüfen |
-|---|---|---|
-| `web-vs-app-light-dark-large.png` | hell: Web, App · dunkel: Web, App · große Schrift: Web, App | Kopf, Rückfrage und Felder sehen gleich aus. |
-| `web-vs-app-review-bare-more-history.png` | Prüfung: Web, App oben, App gescrollt · leere Karte: Web, App · App „Weitere Felder“ · App „Verlauf“ | Reihenfolge wie im Web; Review-Block unter „Übersicht“. |
-| `app-scrolled-light.png` | App hell, von oben nach unten | Beschreibung, Unteraufgaben, Kriterien, Anhänge, Unterhaltung sind erreichbar. |
+| Zustand | hell | dunkel | größte Schrift | Hier prüfen |
+|---|---|---|---|---|
+| Aufgabe mit Rückfrage, Übersicht | `rich-light.png` | `rich-dark.png` | `rich-large.png` | Kopf, Rückfrage, Felder, Beschreibung, Bilder, Unteraufgaben, Kriterien, Anhänge, Unterhaltung |
+| „Weitere Felder“ offen | `rich-more-light.png` | `rich-more-dark.png` | `rich-more-large.png` | Projekt, Labels, Erinnerung, Wiederholung, Status |
+| Reiter „Verlauf“ | `rich-history-light.png` | `rich-history-dark.png` | `rich-history-large.png` | Fragen und Antworten, Ereignisse |
+| Karte zur Prüfung | `review-light.png` | `review-dark.png` | `review-large.png` | Review-Block unter „Übersicht“ |
+| Leere Karte | `bare-light.png` | `bare-dark.png` | `bare-large.png` | Leere Zustände und Eingabefelder |
 
-Bekannte Abweichungen: „Frage zurückziehen“ fehlt in der App; keine Pfeile zur vorigen/nächsten Karte; Auswahlfelder sind Apple-Menüs.
+`ipad-before-after.png`: iPad vorher und nachher (Aufbau unverändert).
+
+Die Bilder zur größten Schrift unter „Weitere Felder“ stammen von vor dem Fix der Zeile „Status“ (Wert steht jetzt unter der Bezeichnung).
+
+Abweichungen: keine Pfeile zur vorigen/nächsten Karte; Auswahlfelder sind Apple-Menüs; Anhänge im App-Aufbau; in der App fehlen (wie bisher) der Schalter „automatisch beginnen“, das Anlegen von Abhängigkeiten/Meilensteinen und die Zeile „Typ“.

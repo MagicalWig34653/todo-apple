@@ -100,6 +100,8 @@ final class RecurrenceUITests: XCTestCase {
             more.tap()
         }
         XCTAssertTrue(element("task.repeat.menu").waitForExistence(timeout: 15), "detail with the repeat row")
+        // The weekday rows are built only once they are near the screen.
+        if UIDevice.current.userInterfaceIdiom == .phone { reveal(element("task.repeat.menu")) }
     }
 
     /// Opens a menu of the detail and picks an entry; long menus (day of the month) are scrolled until the entry is there.

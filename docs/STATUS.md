@@ -51,13 +51,14 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - 26.12. (f-0f417b45): `main` (PR #188, #194) und PR #191 eingearbeitet, Selbsttest läuft mit `PhoneForYouUITests`, Gruppe `tours` neu, Meldung roter Nachtläufe nur noch mit Testgruppen auf Deutsch. PR #198 (Teststufen) enthält PR #192 und ersetzt `ios-ui.yml`; nach dem Merge von #192 dort `main` einarbeiten.
 - Offen: erste Nachtläufe werden voraussichtlich rot (frühere Teil-Läufe waren es); Fehler einzeln nachziehen. `DeployCompareUITests` laufen nicht auf GitHub.
 
-## 26.12.2026 – Aufgaben-Detail am iPhone wie die Handy-Web-App (`5A6D2F68`, f-52614ee2)
+## 30.12.2026 – Aufgaben-Detail am iPhone wie die Handy-Web-App (`5A6D2F68`, f-52614ee2 → f-f0d62dbd, PR #206)
 
-- Neu `App/Shared/PhoneTaskDetail.swift`: Kopf, Rückfrage, Felder, Reiter Übersicht/Verlauf wie im Web. iPad und Mac unverändert (Mac nicht lokal gebaut).
-- Geprüft: `PhoneTaskDetailUITests` 3/3 grün; Bildvergleich in `docs/screenshots/iphone-task-detail-5A6D2F68/`.
-- Offen: Lauf von `RecurrenceUITests`/`DisclosureStateUITests` (angepasst), Tempomessung, TestFlight-Build samt Upload-Tor.
-- Fehlt gegenüber dem Web: „Frage zurückziehen“.
-- Nebenfund (schon vorher so): Die Aktivität zeigt teils Rohkürzel wie `task.assigned` und `progress.posted`.
+- `App/Shared/PhoneTaskDetail.swift`: Kopf, Rückfrage (samt „Frage zurückziehen“), Felder, Bildergalerie, formatierte Beschreibung, Reiter Übersicht/Verlauf mit offenen Fragen. iPad und Mac unverändert (Mac nicht lokal gebaut).
+- Lokal grün (iPhone 18 Pro Simulator): `PhoneTaskDetailUITests` 5/5 (Stand `ac050a53`). Tempo beim erneuten Öffnen: Median 1,92 s gegen 1,93 s auf `main` (8 Öffnungen).
+- Bildvergleich Web neben App (hell, dunkel, größte Schrift) und iPad vorher/nachher: `docs/screenshots/iphone-task-detail-5A6D2F68/`.
+- Offen: grüner Mac-Lauf (in `bundle/2026-12-30-648eaa28`), Merge von PR #206, Bildsichtung durchs Brain, Upload-Tor, TestFlight-Build.
+- Abweichungen zum Web: keine Pfeile zur vorigen/nächsten Karte, Auswahlfelder sind Apple-Menüs, Anhänge im App-Aufbau, kein Schalter „automatisch beginnen“, keine Abhängigkeiten/Meilensteine anlegen, keine Zeile „Typ“.
+- Nebenfunde (schon vorher so): iPad zeigt `**` in der Beschreibung roh; ohne Verbindung steht die gespeicherte Karte ohne Hinweis da.
 
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 

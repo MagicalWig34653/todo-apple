@@ -886,10 +886,12 @@ struct TaskDetailView: View {
         return Group {
             if isPhone {
                 // The web app's card names the field in the section title: no icon tile, and no second label under its own title.
-                HStack(spacing: Space.m) {
+                // At accessibility sizes the value goes below the label; beside it, it wraps letter by letter.
+                let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.m))
+                row {
                     if !["flag.fill", "tag.fill", "bell.fill", "arrow.triangle.2.circlepath"].contains(icon) {
                         Text(label).foregroundStyle(Color.primary)
-                        Spacer(minLength: Space.s)
+                        if !stacked { Spacer(minLength: Space.s) }
                     }
                     #if os(iOS)
                     valueView.menuStyle(.button).buttonStyle(PhoneSelectKey()).multilineTextAlignment(.leading)

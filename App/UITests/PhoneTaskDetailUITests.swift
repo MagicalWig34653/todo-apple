@@ -169,6 +169,16 @@ final class PhoneTaskDetailUITests: XCTestCase {
         try await appearance("light")
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         open("Einladungen")
+        // "Details": the status key goes below its label instead of breaking "Offen" letter by letter.
+        let more = app.buttons["card.moreFields"]
+        scroll(to: more)
+        more.tap()
+        let status = app.staticTexts["Status"]
+        scroll(to: status)
+        let value = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Offen'"))
+            .allElementsBoundByIndex.first { $0.frame.minY >= status.frame.minY - 4 && $0.frame.minY < status.frame.maxY + 120 }
+        let statusKey = try XCTUnwrap(value, "status key")
+        XCTAssertGreaterThanOrEqual(statusKey.frame.minY, status.frame.maxY - 1, "status below its label")
         // The paper clips of the chats carry the same words.
         func key(_ label: String) -> XCUIElement {
             app.buttons.matching(NSPredicate(format: "label == %@ AND NOT identifier BEGINSWITH 'chat.'", label)).firstMatch
