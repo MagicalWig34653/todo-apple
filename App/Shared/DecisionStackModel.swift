@@ -9,7 +9,7 @@ extension EnvironmentValues {
     @Entry var decisionStackVisit: Int = 0
 }
 
-/// State of one decision stack (card 8D7100AF): "Für dich" for everything, the overview of a project for that project.
+/// State of the decision stack on "Für dich" (card 8D7100AF).
 /// A decision is held for `holdTime` before it is sent, so "Rückgängig" costs no request. "Später" never leaves the view.
 @MainActor @Observable
 final class DecisionStackModel {
@@ -22,6 +22,8 @@ final class DecisionStackModel {
     private(set) var failed = false
     /// The server has no stack yet: the page keeps its lists.
     private(set) var unsupported = false
+    /// Stack or the former list (card 2D66CC0A): the account's choice, remembered on the device for offline starts.
+    private(set) var asStack = true
     private(set) var state = DecisionStackState()
     /// The card in front once the person works on it: a newer one must not slide under a finger or a half written answer.
     private(set) var pinned: String?
@@ -46,6 +48,37 @@ final class DecisionStackModel {
         items.filter { !app.isSettled($0.questionID) && !app.isSettled($0.reviewID) }
     }
 
+    private static func choiceKey(_ app: AppModel) -> String { "decisionStack.\(app.serverURL)|\(app.user?.id.uuidString ?? "-")" }
+
+    /// The switch on "Für dich". What still waits is sent: the list has no "Rückgängig" for it.
+    func show(asStack on: Bool, _ app: AppModel) async {
+        asStack = on
+        pinned = nil
+        note = nil
+        if !on { flush() }
+        let key = Self.choiceKey(app)
+        UserDefaults.standard.set(on, forKey: key)
+        UserDefaults.standard.set(true, forKey: key + ".unsent")
+        await sendChoice(app)
+    }
+
+    private func sendChoice(_ app: AppModel) async {
+        let key = Self.choiceKey(app), on = asStack
+        // Offline or failed: kept as unsent and tried again with the next load.
+        guard let client = app.client, (try? await client.saveDecisionStack(on)) != nil, asStack == on else { return }
+        UserDefaults.standard.removeObject(forKey: key + ".unsent")
+    }
+
+    /// Another device, the web app or an agent may have changed it.
+    private func loadChoice(_ app: AppModel) async {
+        let key = Self.choiceKey(app)
+        asStack = UserDefaults.standard.object(forKey: key) as? Bool ?? true
+        if UserDefaults.standard.bool(forKey: key + ".unsent") { return await sendChoice(app) }
+        guard let prefs = try? await app.client?.preferences(), !UserDefaults.standard.bool(forKey: key + ".unsent") else { return }
+        asStack = prefs.showsDecisionStack
+        UserDefaults.standard.set(asStack, forKey: key)
+    }
+
     func load(_ app: AppModel, projectID: UUID?) async {
         self.projectID = projectID
         guard let client = app.client else { return }
@@ -54,6 +87,7 @@ final class DecisionStackModel {
         LiveHub.shared.subscribe(self) { [weak self] in
             if let self { await self.load(app, projectID: self.projectID) }
         }
+        await loadChoice(app)
         sequence += 1
         let mine = sequence
         do {

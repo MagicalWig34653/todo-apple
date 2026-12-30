@@ -87,6 +87,31 @@ final class DecisionStackUITests: XCTestCase {
         try await assertAnswer(paving, "Ja")
     }
 
+    /// Card 2D66CC0A: the stack can be switched off right on "Für dich"; the choice is the account's.
+    func testSwitchingToTheListIsKeptOnTheAccount() async throws {
+        try await appearance("light")
+        let project = try await seedProject()
+        let paving = try await question(project, task: "Terrasse", prompt: "Soll die Terrasse gefliest werden?", options: ["Ja", "Nein"])
+        addTeardownBlock { try await self.stackChoice(true) }
+        try await stackChoice(true)
+
+        app.launch()
+        XCTAssertTrue(card(paving).waitForExistence(timeout: 30))
+        let toggle = app.switches["forMe.stackSwitch"].firstMatch
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(card(paving).waitForNonExistence(timeout: 5), "the list replaces the pile")
+        let prompt = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Terrasse gefliest")).firstMatch
+        XCTAssertTrue(prompt.waitForExistence(timeout: 5), "the question is in the list")
+        shoot("stack-off-light")
+        try await assertStackChoice(false)
+
+        // Changed elsewhere (web, another device): seen at the next start.
+        app.terminate()
+        try await stackChoice(true)
+        app.launch()
+        XCTAssertTrue(card(paving).waitForExistence(timeout: 30), "the account's choice wins")
+    }
+
     /// Light, dark and the largest text, with a picture on the card.
     func testPictures() async throws {
         let project = try await seedProject()
@@ -151,6 +176,23 @@ final class DecisionStackUITests: XCTestCase {
     }
 
     private func id(_ reply: [String: Any]) throws -> String { try XCTUnwrap(reply["id"] as? String).lowercased() }
+
+    private func stackChoice(_ on: Bool) async throws {
+        var document = try await api("GET", "v1/me/preferences")
+        document["revision"] = nil
+        document["updatedAt"] = nil
+        _ = try await api("PUT", "v1/me/preferences", ["version": document["version"] ?? 1, "appearance": document["appearance"] ?? [:],
+                                                       "forYou": ["decisionStack": on]])
+    }
+
+    private func assertStackChoice(_ on: Bool) async throws {
+        for _ in 0..<20 {
+            let forYou = try await api("GET", "v1/me/preferences")["forYou"] as? [String: Any]
+            if forYou?["decisionStack"] as? Bool == on { return }
+            try await Task.sleep(for: .milliseconds(250))
+        }
+        XCTFail("the account still says \(!on)")
+    }
 
     private func seedProject() async throws -> String {
         try id(try await api("POST", "v1/projects", ["name": "Gartenverein \(Int.random(in: 100...999))"]))

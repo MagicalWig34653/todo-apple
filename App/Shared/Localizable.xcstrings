@@ -295,6 +295,23 @@
         }
       }
     },
+    "stack.switch": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Stapel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As a stack"
+          }
+        }
+      }
+    },
     "stack.tapOnly": {
       "extractionState": "manual",
       "localizations": {

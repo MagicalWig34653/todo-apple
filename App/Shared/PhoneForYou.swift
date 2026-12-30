@@ -38,13 +38,17 @@ struct PhoneForYouPage<Decision: View>: View {
         model.state.loaded && forMe.shownPhase(app) != .loading && forMe.shownPhase(app) != .failed
             && (mine?.isEmpty ?? true) && needs.isEmpty && model.state.posts.isEmpty && !hasRequests && chat.isEmpty && deploys.isEmpty
             // The stack stays on the page while it still has something to show or to take back.
-            && (stack.unsupported || (stack.loaded && stack.open(app).isEmpty && !stack.state.canTakeBack))
+            && (!showsStack || (stack.loaded && stack.open(app).isEmpty && !stack.state.canTakeBack))
     }
+
+    /// An older server has no stack and no choice.
+    private var showsStack: Bool { stack.asStack && !stack.unsupported }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
             WaitingDeploysSection(items: deploys, opened: $openedDeploy)
+            if !model.unsupported, !stack.unsupported, model.state.loaded || forMe.data != nil { stackSwitch }
             if model.unsupported {
                 emptyCard("feed.unsupported", nil)
                 moreViews
@@ -60,8 +64,8 @@ struct PhoneForYouPage<Decision: View>: View {
             } else {
                 // Own entries are there, the feed is not: say so, or "Ganzes Team" would just look empty.
                 if !model.state.loaded, model.failed { failure(feedFailure, identifier: "feed.failed") { await reload() } }
-                // Card 8D7100AF: the decision stack replaces the lists; an older server keeps them.
-                if stack.unsupported { needsSection } else { stackSection }
+                // Card 8D7100AF: the decision stack replaces the lists, unless the person switched it off.
+                if showsStack { stackSection } else { needsSection }
                 moreViews
                 if !model.state.posts.isEmpty { posts }
             }
@@ -156,6 +160,14 @@ struct PhoneForYouPage<Decision: View>: View {
     }
 
     // MARK: Decision stack
+
+    private var stackSwitch: some View {
+        Toggle("stack.switch", isOn: Binding(get: { stack.asStack }, set: { on in Task { await stack.show(asStack: on, app) } }))
+            .font(PWA.font(14, .semibold, relativeTo: .subheadline))
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityIdentifier("forMe.stackSwitch")
+    }
 
     /// Requests with controls of their own, as entries of the same pile: decided only by their own buttons.
     private var extras: [DecisionStackExtra] {
