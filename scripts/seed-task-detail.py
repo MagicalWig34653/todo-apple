@@ -74,7 +74,14 @@ call("PATCH", f"/v1/me/project-prefs/{project.lower()}", {"revision": 0, "mode":
 rich = task(project, titles["rich"],
             "Die Einladung soll **bis Freitag** in den Druck.\n\n- Datum und Uhrzeit groß\n- Anfahrt auf der Rückseite\n- Helferliste als QR-Code")["id"]
 due = (datetime.now(timezone.utc) + timedelta(days=2)).replace(hour=14, minute=0, second=0, microsecond=0)
-call("PUT", f"/v1/planning/tasks/{rich}", {"priority": 3, "reminders": [], "dueAt": due.strftime("%Y-%m-%dT%H:%M:%SZ")})
+start = due - timedelta(days=1)
+call("PUT", f"/v1/planning/tasks/{rich}", {"priority": 3, "reminders": [], "dueAt": due.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                                           "plannedAt": start.strftime("%Y-%m-%dT%H:%M:%SZ"), "plannedAllDay": False})
+# A paired test Mac with a folder of the project, so the automatic start can be allowed on the card.
+pairing = call("POST", "/v1/agents/devices", {"label": "Test-Mac"})
+call("POST", "/v1/runner/pair", {"code": pairing["code"]})
+call("POST", "/v1/agents/bindings", {"projectID": project, "deviceID": pairing["deviceID"],
+                                     "repositoryKey": "0B0B0B0B-1111-4222-8333-444444444444", "label": "sommerfest"})
 call("PUT", f"/v1/tasks/{rich.lower()}/assignee", {"assigneeID": me})
 for name in ("Druck", "Ehrenamt"):
     label = call("POST", "/v1/labels", {"name": name})
