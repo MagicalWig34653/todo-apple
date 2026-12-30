@@ -102,11 +102,12 @@ struct DeploySyncFileRow: View {
             Button(action: open) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(file.held != nil ? "pwa.deploy.status.held" : webStatus).font(PWA.font(12, .semibold, relativeTo: .caption))
-                        .foregroundStyle(PWA.text2)
+                        .foregroundStyle(file.isConflict ? Color.orange : PWA.text2)
                     Text(verbatim: file.name).font(PWA.font(14, .medium, relativeTo: .subheadline)).underline(file.held == nil)
                     if file.kind == .serverOnly { phoneMeta(Text("pwa.deploy.absentLocally")) }
                     if !file.path.isEmpty, file.path != file.serverPath { phoneMeta(Text("pwa.deploy.repoPath \(file.path)")) }
                     if file.held != nil { phoneMeta(Text("deploy.held")) }
+                    if file.isConflict { phoneMeta(Text("pwa.deploy.conflictHint")) }
                     if let size = file.repoSize ?? file.serverSize { phoneMeta(Text(verbatim: Self.bytes(size))) }
                 }
                 .multilineTextAlignment(.leading)
@@ -120,14 +121,15 @@ struct DeploySyncFileRow: View {
                 Text(verbatim: "—").foregroundStyle(PWA.muted).accessibilityHidden(true)
             } else {
                 PhoneDeploySlider(actions: file.actions, chosen: action, label: String(localized: "deploy.action \(file.serverPath)"),
-                                  identifier: "deploy.action.\(file.serverPath)") { action = $0 }
+                                  identifier: "deploy.action.\(file.serverPath)", conflict: file.isConflict) { action = $0 }
             }
         }
         .padding(.leading, CGFloat(depth) * 12)
     }
 
     private var webStatus: LocalizedStringKey {
-        switch file.kind {
+        if file.isConflict { return "pwa.deploy.status.conflict" }
+        return switch file.kind {
         case .changed: "pwa.deploy.filter.changed"
         case .new: "pwa.deploy.filter.new"
         case .serverOnly: "pwa.deploy.filter.serverOnly"

@@ -247,6 +247,11 @@
 - Deploy zeigt am iPhone gleich das gewählte Ziel, mit Umschalter darüber, statt erst eine Zielliste. Grund: so macht es die Web-App.
 - Nur-App-Funktionen (Geräte-Mitteilungen, Sprache, Runner, Abmelden) liegen auf den passenden Unterseiten.
 
+Nachtrag 30.12.2026 (f-df2b71a2, nach der Abnahme von f-ee0e623e), ersetzt den Satz zu „Server“ und „Zustellung“:
+
+- „Server“ und „Zustellung“ stehen in der Liste und öffnen die Web-App im Browser; ebenso die Web-Abschnitte, die die App nicht hat, als Link auf der Unterseite. Grund: die Liste ist vollständig, ohne eine zweite Verwaltung in der App zu bauen.
+- Die Deploy-Seite am iPhone ist die Web-Seite. Vergleich nach Größe, „Alles hochladen“ und das Quell-Datum (nur App) liegen unter „Stand ändern“. Wer nur lesen darf, sieht statt der Aktion die Sperr-Karte.
+
 ## CI-Zeit kleiner iPhone-Änderungen (28.12.2026, Karte 670699E0, f-f2def26a)
 
 - Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.

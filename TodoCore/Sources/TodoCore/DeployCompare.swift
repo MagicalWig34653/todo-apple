@@ -138,6 +138,9 @@ public struct DeployCompareFile: Decodable, Equatable, Sendable {
     public let serverModified: Date?
     /// Contract 1.9.0 (`secret_name`, `blocked_path`): never uploaded, shown or deleted.
     public let held: String?
+    /// What an upload would meet on the server; "conflict": it was changed there after the repository's state.
+    public let uploadState: String?
+    public var isConflict: Bool { held == nil && uploadState == "conflict" }
 }
 
 public struct DeployCompareSummary: Decodable, Equatable, Sendable {

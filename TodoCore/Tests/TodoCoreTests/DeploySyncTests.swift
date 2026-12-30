@@ -381,3 +381,16 @@ final class DeployPlanListTests: XCTestCase {
         XCTAssertNil(plan.decidedBy)
     }
 }
+
+final class DeployConflictTests: XCTestCase {
+    /// The server was changed after the repository's state (compare `uploadState`): never uploaded by default, as in the web app.
+    func testAConflictIsNotUploadedUnlessChosen() throws {
+        let json = #"{"path":"about.php","serverPath":"about.php","status":"changed","uploadState":"conflict"}"#
+        let file = try JSONDecoder().decode(DeployCompareFile.self, from: Data(json.utf8))
+        XCTAssertTrue(file.isConflict)
+        XCTAssertEqual(file.defaultAction, .skip)
+        XCTAssertTrue(file.actions.contains(.upload), "the person can still choose it")
+        XCTAssertEqual(DeploySelection(files: [file], chosen: [:]).only, [])
+        XCTAssertEqual(DeploySelection(files: [file], chosen: ["about.php": .upload]).only, ["about.php"])
+    }
+}

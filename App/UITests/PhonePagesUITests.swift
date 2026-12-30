@@ -52,6 +52,7 @@ final class PhonePagesUITests: XCTestCase {
         try await shot("\(look)-thread")
         app.buttons["chat.back"].tap()
         let card = app.buttons["chat.row.card"].firstMatch
+        for _ in 0..<4 where !(card.waitForExistence(timeout: 3) && card.frame.midY < app.frame.height - 200) { app.swipeUp() } // large text
         XCTAssertTrue(card.waitForExistence(timeout: 20), "conversation at a card")
         card.tap()
         XCTAssertTrue(app.buttons["chat.openCard"].waitForExistence(timeout: 20), "card conversation")
@@ -60,6 +61,8 @@ final class PhonePagesUITests: XCTestCase {
 
         let deployTab = app.buttons.matching(NSPredicate(format: "label == 'Deploy'")).firstMatch
         if sftpPort != nil { try await deploy(look, deployTab) }
+        // Scrolling folds the tab bar away; scrolling back brings it.
+        for _ in 0..<8 where !app.tabBars.buttons["Projekte"].exists { app.swipeDown() }
 
         // Settings: the list of pages, then the page with the colour scheme.
         app.tabBars.buttons["Projekte"].tap()
@@ -84,7 +87,7 @@ final class PhonePagesUITests: XCTestCase {
         try await shot("\(look)-appearance")
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["settings.page.account"].tap()
-        XCTAssertTrue(app.staticTexts["alice"].firstMatch.waitForExistence(timeout: 20), "account page")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'alice'")).firstMatch.waitForExistence(timeout: 20), "account page")
         try await shot("\(look)-account")
         let data = app.descendants(matching: .any)["settings.web.data"].firstMatch
         for _ in 0..<6 where !(data.exists && data.isHittable) { app.swipeUp() }
@@ -95,6 +98,7 @@ final class PhonePagesUITests: XCTestCase {
         search.tap(); search.typeText("zzz")
         XCTAssertTrue(app.staticTexts["Keine passende Einstellung gefunden."].waitForExistence(timeout: 10), "empty search")
         try await shot("\(look)-settings-empty")
+        app.navigationBars.buttons.firstMatch.tap() // out of the settings, with the keyboard of the search
 
         // Empty states: a project without messages and without a target.
         app.tabBars.buttons["Projekte"].tap()
@@ -120,12 +124,19 @@ final class PhonePagesUITests: XCTestCase {
         // The page compares by itself, as in the web app.
         XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "compare result")
         tempo("deploy", start)
-        XCTAssertTrue(app.buttons["Webseite Live · Prod"].exists, "the other target in the picker")
         XCTAssertTrue(app.staticTexts["deploy.server"].label.hasPrefix("Verbunden mit 127.0.0.1/site"), app.staticTexts["deploy.server"].label)
+        // Production is chosen first, as in the web app: the one action asks for approval, the conflict is left out.
         let sync = app.buttons["deploy.sync"]
         XCTAssertTrue(sync.waitForExistence(timeout: 10), "the one action")
+        XCTAssertTrue(sync.label.hasSuffix("zur Freigabe"), sync.label)
+        XCTAssertTrue(app.staticTexts["deploy.selection"].label.contains("1 ungelöster Konflikt"), app.staticTexts["deploy.selection"].label)
+        try await shot("\(look)-deploy-production")
+        // The test target, where a proposal waits.
+        app.buttons["Webseite Test · Test"].tap()
+        XCTAssertTrue(app.staticTexts["1 Vorschlag wartet auf Freigabe"].waitForExistence(timeout: 90)
+                      || app.otherElements["deploy.pending"].exists, "waiting approval")
+        XCTAssertTrue(sync.waitForExistence(timeout: 60), "compared again")
         XCTAssertTrue(sync.label.hasSuffix("mit Webseite Test synchronisieren"), sync.label)
-        XCTAssertTrue(app.otherElements["deploy.pending"].exists || app.staticTexts["1 Vorschlag wartet auf Freigabe"].exists, "waiting approval")
         try await shot("\(look)-deploy")
         // The waiting proposal opens its plan and leads back.
         start = Date()
@@ -133,6 +144,7 @@ final class PhonePagesUITests: XCTestCase {
         XCTAssertTrue(app.buttons["deploy.history.open"].firstMatch.waitForExistence(timeout: 30), "history")
         tempo("deploy-history", start)
         try await shot("\(look)-deploy-history")
+        XCTAssertTrue(app.staticTexts["wartet auf Freigabe"].exists, "the state in words")
         app.navigationBars.buttons.firstMatch.tap()
         let same = app.buttons["deploy.kind.same"]
         XCTAssertTrue(same.waitForExistence(timeout: 10))
@@ -155,12 +167,16 @@ final class PhonePagesUITests: XCTestCase {
                       || app.descendants(matching: .any)["deploy.error"].exists, "the error says what is wrong")
         for _ in 0..<3 where !app.buttons["deploy.retry"].isHittable { app.swipeDown() }
         try await shot("\(look)-deploy-error")
-        app.navigationBars.buttons["Fertig"].tap()
     }
 
     @MainActor private func openProject(_ name: String) {
         let row = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        for _ in 0..<8 where !(row.waitForExistence(timeout: 5) && row.isHittable) { app.swipeUp() }
+        // Clear of the bars at the bottom: a row below them counts as hittable, but the tap goes into the bar.
+        let limit = app.frame.height - 200
+        // The list keeps its scroll position: look further down first, then back up.
+        for i in 0..<16 where !(row.waitForExistence(timeout: 2) && row.isHittable && row.frame.midY < limit) {
+            if i < 8 { app.swipeUp() } else { app.swipeDown() }
+        }
         row.tap()
     }
 

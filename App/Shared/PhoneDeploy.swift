@@ -121,7 +121,7 @@ extension DeployCompareView {
                 }
             }
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { headKeys }
+                HStack(spacing: 8) { headKeys.fixedSize(horizontal: true, vertical: false) }
                 VStack(spacing: 8) { headKeys }
             }
         }
@@ -225,12 +225,20 @@ extension DeployCompareView {
             if planning { ProgressView("deploy.planning") }
         }
         if !uploadable { note(Text("deploy.prod.plain")) }
-        VStack(alignment: .leading, spacing: 0) {
-            Text(verbatim: different.formatted()).font(DisplayFont.font(size: 56, relativeTo: .largeTitle))
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: different.formatted()).font(DisplayFont.font(size: 48, relativeTo: .largeTitle))
             Text(different == 0 ? "pwa.deploy.none" : different == 1 ? "pwa.deploy.differsOne" : "pwa.deploy.differsMany")
-                .font(PWA.font(13, relativeTo: .footnote)).foregroundStyle(PWA.muted)
+                .font(PWA.font(13, relativeTo: .footnote)).opacity(0.75)
+            FlowLayout(spacing: 16) {
+                ForEach(PhoneDeployWords.bars(files), id: \.self) { bar in
+                    Text(verbatim: bar).font(PWA.mono(12, relativeTo: .caption)).opacity(0.75)
+                }
+            }
         }
-        .padding(.horizontal, 4)
+        // The dark screen of the web app, in every appearance.
+        .foregroundStyle(Color.white)
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(.sRGB, white: 0.05), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("deploy.differs")
         PhoneDeployFilters(files: files, filter: $filter)
@@ -335,14 +343,30 @@ enum PhoneDeployWords {
 
     /// "2 hochladen · 1 auf dem Server löschen · 1 übersprungen"; only what is there.
     static func counts(_ selection: DeploySelection, of files: [DeployCompareFile], chosen: [String: DeployFileAction]) -> String {
-        let skipped = files.filter { $0.kind != .same && $0.action(in: chosen) == .skip }.count
+        let unresolved = files.count { $0.isConflict && $0.action(in: chosen) == .skip }
+        let allSkipped = files.filter { $0.kind != .same && $0.action(in: chosen) == .skip }.count
+        let skipped = allSkipped - unresolved
         let parts: [String?] = [
             selection.only.isEmpty ? nil : String(localized: "pwa.deploy.uploadCount \(selection.only.count)"),
             selection.deletes.isEmpty ? nil : String(localized: "pwa.deploy.deleteCount \(selection.deletes.count)"),
             selection.fetch.isEmpty ? nil : String(localized: "pwa.deploy.fetchCount \(selection.fetch.count)"),
+            unresolved == 0 ? nil : String(localized: unresolved == 1 ? "pwa.deploy.conflictOne \(unresolved)" : "pwa.deploy.conflictMany \(unresolved)"),
             skipped == 0 ? nil : String(localized: "pwa.deploy.skippedCount \(skipped)"),
         ]
         return parts.compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// "Neu 1", "Nur Server 2", "Konflikt 1": the differing files by kind, conflicts last.
+    static func bars(_ files: [DeployCompareFile]) -> [String] {
+        let differing = files.filter { $0.kind != .same }
+        func bar(_ title: String.LocalizationValue, _ count: Int) -> String? { count == 0 ? nil : "\(String(localized: title)) \(count)" }
+        return [
+            bar("pwa.deploy.filter.new", differing.count { $0.held == nil && !$0.isConflict && $0.kind == .new }),
+            bar("pwa.deploy.filter.changed", differing.count { $0.held == nil && !$0.isConflict && ($0.kind == .changed || $0.kind == .unverified) }),
+            bar("pwa.deploy.filter.serverOnly", differing.count { $0.held == nil && !$0.isConflict && $0.kind == .serverOnly }),
+            bar("pwa.deploy.status.held", differing.count { $0.held != nil }),
+            bar("pwa.deploy.status.conflict", differing.count { $0.isConflict }),
+        ].compactMap { $0 }
     }
 
     static func transfer(_ selection: DeploySelection, target: String, production: Bool) -> String {
@@ -426,6 +450,8 @@ struct PhoneDeploySlider: View {
     let chosen: DeployFileAction?
     let label: String
     let identifier: String
+    /// Changed on the server after the repository's state: the middle asks for a choice.
+    var conflict = false
     let choose: (DeployFileAction) -> Void
 
     private var slots: [DeployFileAction?] {
@@ -453,6 +479,7 @@ struct PhoneDeploySlider: View {
 
     private var caption: String {
         guard let chosen else { return String(localized: "pwa.deploy.mixed") }
+        if conflict && chosen == .skip { return String(localized: "pwa.deploy.slot.choose") }
         return switch chosen {
         case .upload: String(localized: "pwa.deploy.slot.upload")
         case .fetch: String(localized: "pwa.deploy.slot.fetch")
@@ -468,8 +495,8 @@ struct PhoneDeploySlider: View {
                     if let slot {
                         let on = slot == chosen
                         Button { choose(slot) } label: {
-                            Image(systemName: Self.symbol(slot)).font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(on ? (slot == .delete ? PWA.bad : PWA.text) : PWA.muted)
+                            Image(systemName: conflict && slot == .skip ? "exclamationmark" : Self.symbol(slot)).font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(conflict && slot == .skip ? Color.orange : on ? (slot == .delete ? PWA.bad : PWA.text) : PWA.muted)
                                 .frame(width: 44, height: 44)
                                 .background {
                                     if on {
@@ -573,7 +600,8 @@ struct PhoneDeployHistory: View {
 
     private func state(_ state: String) -> String {
         let known = ["planned", "requested", "rejected", "expired", "superseded", "running", "succeeded", "failed"]
-        return known.contains(state) ? String(localized: String.LocalizationValue("pwa.deploy.state.\(state)")) : state
+        // Not String(localized:): an interpolation there makes the key "pwa.deploy.state.%@".
+        return known.contains(state) ? Bundle.main.localizedString(forKey: "pwa.deploy.state.\(state)", value: state, table: nil) : state
     }
 
     private func people(_ plan: DeployPlan) -> String? {

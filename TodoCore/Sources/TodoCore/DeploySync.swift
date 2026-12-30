@@ -29,9 +29,9 @@ extension DeployCompareFile {
         }
     }
 
-    /// New and changed files are uploaded; a delete is never chosen for the person.
+    /// New and changed files are uploaded; a delete is never chosen for the person, nor the overwrite of a conflict.
     public var defaultAction: DeployFileAction {
-        held == nil && (kind == .new || kind == .changed) ? .upload : .skip
+        held == nil && !isConflict && (kind == .new || kind == .changed) ? .upload : .skip
     }
 }
 
