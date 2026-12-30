@@ -64,15 +64,18 @@ import XCTest
         app.buttons["Aufgabe hinzufügen"].firstMatch.tap()
         let field = app.textFields["board.addTask"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "line for the new task")
+        // The simulator's one-time keyboard tip would hide the line being typed.
+        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
         field.typeText("Dach decken")
         try await shoot("flow-add-2-typing")
         field.typeText("\n")
         try await expectTask("Dach decken") { _ in true }
-        try await shoot("flow-add-3-after")
 
         app.terminate()
         openProject()
         app.buttons["project.view.board"].tap()
+        XCTAssertTrue(app.buttons["Dach decken"].firstMatch.waitForExistence(timeout: 20), "the new card is saved")
+        try await shoot("flow-add-3-after") // after the relaunch, so no keyboard covers the card
         let card = app.buttons["Holz bestellen"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         try await shoot("flow-done-1-before")
