@@ -20,9 +20,15 @@ enum DebugLaunch {
     private static var env: [String: String] { ProcessInfo.processInfo.environment }
 
     static func seedSession(model: AppModel) {
-        guard let server = env["TODO_DEBUG_SERVER"], env["TODO_DEBUG_TOKEN"] != nil else { return }
+        guard let server = env["TODO_DEBUG_SERVER"], let token = env["TODO_DEBUG_TOKEN"] else { return }
         model.serverURL = server
         AppConfig.savedBaseURL = server
+        // A seeded token swaps the account without a sign-out. The user remembered from the last run would then count
+        // as an account switch, which drops a tapped notification.
+        if UserDefaults.standard.string(forKey: "debug.token") != token {
+            UserDefaults.standard.removeObject(forKey: "cachedUser." + server)
+            UserDefaults.standard.set(token, forKey: "debug.token")
+        }
     }
 
     /// `TODO_DEBUG_ACTIONS` (semicolon separated, run after the selection; they call the same model code the UI uses,
