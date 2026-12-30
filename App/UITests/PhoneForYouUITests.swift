@@ -76,6 +76,7 @@ final class PhoneForYouUITests: XCTestCase {
 
     /// A question with options also takes an own answer, short options stand side by side (findings B2, B6), and a
     /// review only sends a change request with a note.
+    @MainActor
     func testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote() async throws {
         try await appearance("light")
         app.launch()
@@ -105,6 +106,7 @@ final class PhoneForYouUITests: XCTestCase {
 
     /// Everything the person can be responsible for (seed MINE) is on the page, in the stack or below it, and the second
     /// step of a deletion, light and dark (acceptance finding B9).
+    @MainActor
     func testOwnEntriesAndTheSecondDeleteStep() async throws {
         for look in ["light", "dark"] {
             try await appearance(look)
@@ -178,6 +180,7 @@ final class PhoneForYouUITests: XCTestCase {
         app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
+    @MainActor
     private func reach(_ element: XCUIElement) {
         for _ in 0..<8 where !element.isHittable { app.swipeUp(velocity: .slow) }
         for _ in 0..<12 where !element.isHittable { app.swipeDown(velocity: .slow) }
@@ -185,12 +188,14 @@ final class PhoneForYouUITests: XCTestCase {
     }
 
     /// Puts the card in front to the back.
+    @MainActor
     private func next() {
         let later = app.buttons["decision.later"].firstMatch
         reach(later)
         later.tap()
     }
 
+    @MainActor
     private func bring(_ name: String, _ found: () -> Bool) {
         for _ in 0..<30 where !found() { next() }
         XCTAssertTrue(found(), name)

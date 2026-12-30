@@ -133,9 +133,11 @@ public struct DecisionStackState: Sendable, Equatable {
     /// The ids of the pile, top first: the one just taken back, then newest first, then "Später" in the order postponed.
     public func order(of entries: [DecisionStackRef]) -> [String] {
         let open = entries.filter { held[$0.id] == nil && !sent.contains($0.id) }
-        let newest = open.sorted { a, b in
-            (a.createdAt ?? .distantPast, a.id) > (b.createdAt ?? .distantPast, b.id)
-        }.map(\.id)
+        // Equal times keep the given order: the server sorted with fractions the wire does not carry (as in the web app).
+        let newest = open.enumerated().sorted { a, b in
+            let x = a.element.createdAt ?? .distantPast, y = b.element.createdAt ?? .distantPast
+            return x == y ? a.offset < b.offset : x > y
+        }.map(\.element.id)
         let ids = Set(newest)
         var result = newest.filter { !later.contains($0) } + later.filter(ids.contains)
         if let front, let index = result.firstIndex(of: front) {

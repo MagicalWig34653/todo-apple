@@ -222,8 +222,8 @@ final class DecisionStackUITests: XCTestCase {
 
     private func upload(_ data: Data, to task: String) async throws -> String {
         let checksum = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        let begun = try await api("POST", "v1/tasks/\(task)/attachments",
-                                  ["filename": "flyer.png", "role": "reference", "mediaType": "image/png", "size": data.count, "checksum": checksum])
+        let begun = try await api("POST", "v1/attachments/begin",
+                                  ["taskID": task, "filename": "flyer.png", "role": "reference", "mediaType": "image/png", "size": data.count, "checksum": checksum])
         let attachment = try XCTUnwrap(begun["attachmentID"] as? String)
         var put = URLRequest(url: try XCTUnwrap(URL(string: try XCTUnwrap(begun["uploadURL"] as? String), relativeTo: URL(string: server))))
         put.httpMethod = "PUT"

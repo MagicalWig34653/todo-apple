@@ -11,7 +11,9 @@ final class DecisionStackTests: XCTestCase {
     func testNewestIsOnTopAndEntriesWithoutTimeAreLast() {
         let state = DecisionStackState()
         XCTAssertEqual(state.order(of: [ref("old", 1), ref("new", 30), ref("mid", 10)]), ["new", "mid", "old"])
-        XCTAssertEqual(state.order(of: [ref("a", 1), ref("b", 1), ref("z", nil)]), ["b", "a", "z"])
+        // Equal times (the wire has whole seconds only) keep the server's order, as in the web app.
+        XCTAssertEqual(state.order(of: [ref("a", 1), ref("b", 1), ref("z", nil)]), ["a", "b", "z"])
+        XCTAssertEqual(state.order(of: [ref("b", 1), ref("a", 1)]), ["b", "a"])
     }
 
     func testLaterPutsTheCardBehindInTheOrderItWasPostponed() {
