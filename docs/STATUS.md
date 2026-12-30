@@ -8,6 +8,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - UI-Tests: Tipps erst, wenn das Ziel über Sprech- und Reiterleiste steht (`tapClearOfBars`); `PipelineUITests` klappt am iPhone die Projektkarte auf.
 - Lokal grün (iPhone-Simulator): `NowBlockUITests`, `PipelineUITests`, `ProjectsTabUITests`, `DeviceBarUITests`, `PhoneEntryUITests`, `PhoneStartUITests`, `AccountSwitchUITests` (hell), `PhoneForYouUITests` 4 von 5.
 - Rot auch auf `origin/main` `1eb111af`: `PhoneForYouUITests/testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote`.
+- Tempo (großes Konto, mit und ohne Änderung) gleich im Rahmen der Schwankung: `orchestrator/runtime/nachweise/f-b6b60b36/tempo.md`, dort auch die Bilder neben der Web-App.
+- Offen: Merge von PR #223 (Bündel erst, wenn der rote Test auf `main` behoben ist), danach TestFlight. Kleine Abweichung: im Diagramm „heute“, in der Web-App „Heute“.
 
 ## 29.12.2026 – „Übersicht“ und „Jetzt“ am iPhone wie die PWA (`0D43EA32`, f-c46955e1)
 
