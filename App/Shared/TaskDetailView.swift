@@ -1197,7 +1197,8 @@ struct TaskDetailView: View {
     private func saveText() { Task { await model.saveText(title: title, description: text, app) } }
 }
 
-/// Literal keys so the string catalog resolves them; unknown kinds from newer servers show the raw kind.
+/// Literal keys so the string catalog resolves them, worded like the PWA's `activity.kind.*`; a kind from a newer server
+/// reads as a plain event, never as its internal name.
 func activityWords(_ kind: String) -> Text {
     switch kind {
     case "task.created": return Text("activity.task_created")
@@ -1219,7 +1220,36 @@ func activityWords(_ kind: String) -> Text {
     case "plan.changes_requested": return Text("activity.plan_changes_requested")
     case "pipeline.step": return Text("activity.pipeline_step")
     case "pipeline.execution": return Text("activity.pipeline_execution")
-    default: return Text(verbatim: kind)
+    case "task.scheduled": return Text("activity.task_scheduled")
+    case "agent.question": return Text("activity.agent_question")
+    case "agent.resume": return Text("activity.agent_resume")
+    case "agent.submit": return Text("activity.agent_submit")
+    case "agent.stop": return Text("activity.agent_stop")
+    case "agent.fail": return Text("activity.agent_fail")
+    case "agent.accept": return Text("activity.agent_accept")
+    case "agent.request_changes": return Text("activity.agent_request_changes")
+    case "task.claimed": return Text("activity.task_claimed")
+    case "task.assigned": return Text("activity.task_assigned")
+    case "question.assigned": return Text("activity.question_assigned")
+    case "review.assigned": return Text("activity.review_assigned")
+    case "task.released": return Text("activity.task_released")
+    case "task.blocked": return Text("activity.task_blocked")
+    case "task.unblocked": return Text("activity.task_unblocked")
+    case "task.dependency_added": return Text("activity.task_dependency_added")
+    case "task.dependency_removed": return Text("activity.task_dependency_removed")
+    case "build.status_changed": return Text("activity.build_status_changed")
+    case "build.added": return Text("activity.build_added")
+    case "attachment.deleted": return Text("activity.attachment_deleted")
+    case "progress.posted": return Text("activity.progress_posted")
+    case "question.asked": return Text("activity.question_asked")
+    case "question.answered": return Text("activity.question_answered")
+    case "question.withdrawn": return Text("activity.question_withdrawn")
+    case "review.requested": return Text("activity.review_requested")
+    case "review.accepted": return Text("activity.review_accepted")
+    case "review.changes_requested": return Text("activity.review_changes_requested")
+    case "review.undone": return Text("activity.review_undone")
+    case "review.withdrawn": return Text("activity.review_withdrawn")
+    default: return Text("activity.unknown")
     }
 }
 

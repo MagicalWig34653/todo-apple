@@ -22261,7 +22261,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "heute"
+            "value": "Heute"
           }
         },
         "en": {
@@ -23911,6 +23911,306 @@
         }
       },
       "extractionState": "manual"
+    },
+    "activity.task_scheduled": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termin geändert"
+          }
+        }
+      }
+    },
+    "activity.agent_question": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner hat eine Rückfrage gestellt"
+          }
+        }
+      }
+    },
+    "activity.agent_resume": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner hat die Arbeit fortgesetzt"
+          }
+        }
+      }
+    },
+    "activity.agent_submit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Runner hat ein Ergebnis eingereicht"
+          }
+        }
+      }
+    },
+    "activity.agent_stop": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag gestoppt"
+          }
+        }
+      }
+    },
+    "activity.agent_fail": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auftrag fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "activity.agent_accept": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ergebnis abgenommen"
+          }
+        }
+      }
+    },
+    "activity.agent_request_changes": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen am Ergebnis angefordert"
+          }
+        }
+      }
+    },
+    "activity.task_claimed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe übernommen"
+          }
+        }
+      }
+    },
+    "activity.task_assigned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuständigkeit geändert"
+          }
+        }
+      }
+    },
+    "activity.question_assigned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rückfrage zugewiesen"
+          }
+        }
+      }
+    },
+    "activity.review_assigned": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review zugewiesen"
+          }
+        }
+      }
+    },
+    "activity.task_released": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe freigegeben"
+          }
+        }
+      }
+    },
+    "activity.task_blocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe blockiert"
+          }
+        }
+      }
+    },
+    "activity.task_unblocked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blockade aufgehoben"
+          }
+        }
+      }
+    },
+    "activity.task_dependency_added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abhängigkeit hinzugefügt"
+          }
+        }
+      }
+    },
+    "activity.task_dependency_removed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abhängigkeit entfernt"
+          }
+        }
+      }
+    },
+    "activity.build_status_changed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build-Status geändert"
+          }
+        }
+      }
+    },
+    "activity.build_added": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screenshot oder Build hinzugefügt"
+          }
+        }
+      }
+    },
+    "activity.attachment_deleted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhang gelöscht"
+          }
+        }
+      }
+    },
+    "activity.progress_posted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fortschritt gemeldet"
+          }
+        }
+      }
+    },
+    "activity.question_asked": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage gestellt"
+          }
+        }
+      }
+    },
+    "activity.question_answered": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage beantwortet"
+          }
+        }
+      }
+    },
+    "activity.question_withdrawn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Frage zurückgezogen"
+          }
+        }
+      }
+    },
+    "activity.review_requested": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review angefragt"
+          }
+        }
+      }
+    },
+    "activity.review_accepted": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review angenommen"
+          }
+        }
+      }
+    },
+    "activity.review_changes_requested": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderungen angefordert"
+          }
+        }
+      }
+    },
+    "activity.review_undone": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entscheidung zurückgenommen"
+          }
+        }
+      }
+    },
+    "activity.review_withdrawn": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review zurückgezogen"
+          }
+        }
+      }
+    },
+    "activity.unknown": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ereignis"
+          }
+        }
+      }
     }
   }
 }

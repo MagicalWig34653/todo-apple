@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 30.12.2026 – Aktivität in Klartext, „Heute“ im Diagramm (`0D43EA32`, f-b7b12447)
+
+- Beim Bildvergleich gefunden: unter „Aktivität“ stand `question.answered`. Der App fehlten 29 Ereignisarten der Web-App; sie sind ergänzt (Wortlaut der Web-App, unbekannte heißen „Ereignis“). Diagramm: „Heute“ statt „heute“.
+- Test: `AppWordingTests/testActivityReadsLikeThePWAAndNeverShowsAnInternalKind` (vorher rot), mit `DashboardTests` 11 Tests grün.
+- Die Karten-Wörter, die die App schon hatte (z. B. „Aufgabe erstellt“, Web: „Aufgabe angelegt“), bleiben.
+- Offen: am iPhone fehlen Rechner-Seite und Zeitleiste; Mac-Bündel `bundle/2026-12-30-0d43ea32`, danach Merge von PR #223 und TestFlight.
+
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
 - Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
