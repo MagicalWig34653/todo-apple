@@ -56,7 +56,7 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - `App/Shared/PhoneTaskDetail.swift`: Kopf, Rückfrage (samt „Frage zurückziehen“), Felder, Bildergalerie, formatierte Beschreibung, Reiter Übersicht/Verlauf mit offenen Fragen. iPad und Mac unverändert (Mac nicht lokal gebaut).
 - Lokal grün (iPhone 18 Pro Simulator): `PhoneTaskDetailUITests` 5/5 (Stand `ac050a53`). Tempo beim erneuten Öffnen: Median 1,92 s gegen 1,93 s auf `main` (8 Öffnungen).
 - Bildvergleich Web neben App (hell, dunkel, größte Schrift) und iPad vorher/nachher: `docs/screenshots/iphone-task-detail-5A6D2F68/`.
-- Offen: grüner Mac-Lauf (in `bundle/2026-12-30-648eaa28`), Merge von PR #206, Bildsichtung durchs Brain, Upload-Tor, TestFlight-Build.
+- Offen: grüner Mac-Lauf (`bundle/2026-12-30-5a6d2f68`, Stand `4aa6d2d0`, seit 05:07 in der Warteschlange), Merge von PR #206, Bildsichtung durchs Brain, Upload-Tor, TestFlight-Build.
 - Abweichungen zum Web: keine Pfeile zur vorigen/nächsten Karte, Auswahlfelder sind Apple-Menüs, Anhänge im App-Aufbau, kein Schalter „automatisch beginnen“, keine Abhängigkeiten/Meilensteine anlegen, keine Zeile „Typ“.
 - Nebenfunde (schon vorher so): iPad zeigt `**` in der Beschreibung roh; ohne Verbindung steht die gespeicherte Karte ohne Hinweis da.
 
