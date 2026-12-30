@@ -2,6 +2,10 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 30.12.2026 – iPhone „Aufgaben“, „Suche“: roter Test behoben (`90421CDE`, f-a52cffdd)
+
+- Ursache: Die Seiten mit eigenem Kopf hatten keine Navigationsleiste und damit auch nicht den Zwischenspeicher für die Vorwahl des „+“. Eine unter „Heute“ angelegte Aufgabe hatte deshalb keine Fälligkeit und landete im „Eingang“. Behoben in `MainView.swift` (`RootKeys`); der Knopf „Neue Aufgabe“ auf der leeren Seite nimmt jetzt dieselbe Vorwahl.
+
 ## 29.12.2026 – iPhone „Aufgaben“, „Suche“: Stand f-245da5d8 (`90421CDE`)
 
 - `origin/main` eingearbeitet; Bildvergleiche in `docs/screenshots/iphone-tasks-search/` (hell, dunkel, große Schrift; `anlegen-grosse-schrift` zeigt noch den Stand vor dem Umbruch-Fix der Knöpfe).
@@ -13,6 +17,14 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Neu (nur iPhone): `App/Shared/PhoneTasks.swift`, `PhoneSearch.swift`, `PhoneNewTask.swift`, `PhonePageParts.swift`; TodoCore kann gespeicherte Filter ändern und ausführen.
 - Abweichungen von der Web-App: `docs/entscheidungen.md` (26.12.). Bilder: `docs/screenshots/iphone-tasks-search/`.
 - Tests: `PhoneTasksSearchUITests` (Gruppe `for-you`, Zusatzdaten `scripts/seed-tasks-search.py`).
+
+## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
+
+- Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
+- Die Warteschlange des Orchestrators prüft solche Bündel zuerst auf Linos Mac (Entscheidung vom 30.12., `docs/entscheidungen.md`).
+- Echter Durchlauf, Probe PR #228 (Logo auf „Für dich“ 46 → 40 pt, nicht gemergt, 6 Tests grün): Push 11:50, Warteschlange startet nach 2 min, Ergebnis am PR nach 15 min. Lauf 13 min, davon knapp 5 min Warten auf den Simulator hinter einer anderen Sitzung. **10 Minuten nicht erreicht:** die Tests allein brauchen 7 min (`testForYouReadsLikeThePhoneViewOfTheWebApp` 4 min).
+- Lauf der Testkorrektur (PR #227): 26 min, davon rund 11 min Warten; ein Test lief doppelt, das ist im Rezept behoben.
+- Offen: `PlanControlsUITests` (in `GeruestUITests.swift`) steht in keiner CI-Gruppe.
 
 ## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
 
@@ -39,7 +51,6 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Offen (Orchestrator): `validiere.py` findet auf dem Merge-Commit keinen Lauf (nach dem Merge läuft nichts), und ein späterer Push desselben Commits auf einen Arbeitszweig verdeckt den Bündel-Lauf.
 - **Nachtrag nach der Abnahme (27.12.):** kleine Änderung im Bündel belegt (#209, Lauf 52068152323: nur Mac-Runner, `test-scope (small)`, 5,5 min). `test-scope (full)` heißt nur noch ein Lauf mit allen iPhone-Bereichen (#211, Lauf 52068786283: Risiko-Bündel heißt `test-scope (small)`; 2 h 24 min, meist Warten auf Macs). Das Bündel #207 (`ace64b3`, vor dieser Änderung `full`) ist kein Release-Beleg.
 - **Volllauf auf `main` (52037687117) ist fertig und rot** (27.12., 18:22; 16 h, meist Warten auf Macs). Der Lauf hat den Befund selbst als Kommentar an [#212](https://github.com/MagicalWig34653/todo-apple/issues/212) gemeldet. Die Behebung läuft in PR #215; `selection` braucht zusätzlich die Laufzeit-Variable in `scripts/ui-tests-selection.sh`. Bis grün kein Release.
-
 
 ## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
 
@@ -454,7 +465,6 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
 - Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
 - Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
-
 
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 
