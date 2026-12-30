@@ -7,6 +7,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.
 - Noch ohne gesicherte Ursache: Abmelden nach beendeter Sitzung (`AccountSwitchUITests`), Push öffnet Karte (`AssignmentUITests/test6`), angenommener Anruf endet sofort (`IncomingCallUITests`). Die ersten beiden zeigen bei Rot jetzt Bild und Ansichtsbaum.
 - Prüfung: GitHub-Lauf 52768308562 (betroffene Gruppen). Lokal war der Mac zu ausgelastet.
+- Ergebnis: Anmeldung, Chat, „Für dich“ grün. Rot: `IncomingCallUITests` angenommener Anruf (2), `DuePresetsEverywhere` und `QuickAddPreview/testNextWeekPreset` (getippter Titel kommt auf dem langsamen Mac nicht im Feld an, Ursache offen), Tempo-Test über 15 min (Zeitrahmen jetzt 20 min), `AssignmentUITests` test6 (Kaltstart per Push zeigt „Für dich“ statt Karte) und einmal test4, `SelectionPendingTests` alle 8 (Skript startete ohne deutsche Sprache; behoben, noch ungeprüft).
+- Assistent-Gruppe seit den Änderungen nicht gelaufen. **`main` ist nicht grün** (letzter voller Lauf 52626337039 rot), PR #215 nicht gemergt.
 
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
