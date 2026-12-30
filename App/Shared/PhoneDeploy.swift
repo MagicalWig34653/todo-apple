@@ -60,28 +60,38 @@ struct PhoneDeployPicker: View {
     }
 }
 
-/// The phone view of `DeployComparison.svelte`: connection, compare, what differs and the one action, then the files.
+/// The phone view of `DeployComparison.svelte`: connection, waiting approvals, the one action, what differs, then the files.
 /// The state and the steps are those of `DeployCompareView`; only the look differs.
 extension DeployCompareView {
     var phonePage: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 12) {
                 phoneHead
-                if loading || comparing { phoneProgress }
-                if cancelled { note(Text("pwa.deploy.cancelled")) }
-                if let errorKey { phoneError(errorKey) }
-                if let result, result.ok { phoneResults(result) }
-                if let repositories = info?.repositories, !repositories.isEmpty { phoneSource(repositories) }
+                phonePending
+                if locked {
+                    phoneLocked
+                } else {
+                    if loading || comparing { phoneProgress }
+                    if cancelled { note(Text("pwa.deploy.cancelled")) }
+                    if let errorKey { phoneError(errorKey) }
+                    if let result, result.ok { phoneResults(result) }
+                    if let repositories = info?.repositories, !repositories.isEmpty { phoneSource(repositories) }
+                }
             }
             .padding(.horizontal, 16).padding(.vertical, 12)
         }
         .foregroundStyle(PWA.text)
         .background(PWA.ground)
+        .task { await loadPlans() }
+        .onChange(of: showPlan) { _, open in if !open { Task { await loadPlans() } } }
     }
+
+    /// Deploying needs "Bearbeiten", as in the web app.
+    var locked: Bool { model.directory.role(target.projectID).map { $0 < .edit } ?? false }
 
     private func card(@ViewBuilder _ content: () -> some View) -> some View {
         VStack(alignment: .leading, spacing: 10) { content() }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(16).pwaModule()
+            .frame(maxWidth: .infinity, alignment: .leading).padding(14).pwaModule()
     }
 
     private func note(_ text: Text) -> some View {
@@ -94,16 +104,13 @@ extension DeployCompareView {
             picker
             if let result, result.ok {
                 Label {
-                    Text("pwa.deploy.connected \(shown.endpoint)").font(PWA.font(14, .semibold, relativeTo: .subheadline))
+                    Text("pwa.deploy.connected \(shown.webAddress)").font(PWA.font(14, .semibold, relativeTo: .subheadline))
                         .accessibilityIdentifier("deploy.server")
                 } icon: { Image(systemName: "circle.fill").font(.system(size: 8)).foregroundStyle(.green).accessibilityHidden(true) }
                 if let source = result.source {
                     Text("pwa.deploy.source \(source.repository) \(source.isCommitChoice ? source.shortCommit : source.ref)")
-                        .font(PWA.font(13, relativeTo: .footnote)).accessibilityIdentifier("deploy.source")
-                    if let date = source.committedAt {
-                        Text("deploy.head.date \(date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year()))")
-                            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).accessibilityIdentifier("deploy.source.date")
-                    }
+                        .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+                        .accessibilityIdentifier("deploy.source")
                 }
                 if let comparedAt {
                     TimelineView(.periodic(from: comparedAt, by: 60)) { context in
@@ -121,16 +128,59 @@ extension DeployCompareView {
     }
 
     @ViewBuilder private var headKeys: some View {
-        Button { startCompare() } label: { Label("pwa.deploy.refresh", systemImage: "arrow.clockwise") }
-            .buttonStyle(PhoneDeployKey())
-            .disabled(!ready || comparing || loading || syncing)
-            .accessibilityIdentifier("deploy.start")
+        if !locked {
+            NavigationLink { PhoneDeployHistory(target: shown, projectName: projectName, canDecide: canDecide) } label: {
+                Text("pwa.deploy.history")
+            }
+            .buttonStyle(PhoneDeployKey(flat: true))
+            .accessibilityIdentifier("deploy.history")
+            Button { startCompare() } label: { Label("pwa.deploy.refresh", systemImage: "arrow.clockwise") }
+                .buttonStyle(PhoneDeployKey(flat: true))
+                .disabled(!ready || comparing || loading || syncing)
+                .accessibilityIdentifier("deploy.start")
+        }
         NavigationLink { DeployExcludesView(target: shown) { edited = $0 } } label: {
             Label("pwa.deploy.targetShort", systemImage: "gearshape")
         }
         .accessibilityLabel(Text("pwa.deploy.target \(shown.rules?.excludes.count ?? 0)"))
         .buttonStyle(PhoneDeployKey())
         .accessibilityIdentifier("deploy.excludes")
+    }
+
+    /// "1 Vorschlag wartet auf Freigabe" with the way to check it.
+    @ViewBuilder private var phonePending: some View {
+        let waiting = (plans ?? []).filter { $0.state == "requested" }
+        if plansFailed {
+            card {
+                Text("pwa.deploy.history.failed").font(PWA.font(14, relativeTo: .subheadline))
+                Button("deploy.retry") { Task { await loadPlans() } }.buttonStyle(PhoneDeployKey())
+            }
+        } else if !waiting.isEmpty {
+            card {
+                Text(waiting.count == 1 ? "pwa.deploy.pendingOne" : "pwa.deploy.pendingMany \(waiting.count)")
+                    .font(PWA.font(14, .semibold, relativeTo: .subheadline)).accessibilityAddTraits(.isHeader)
+                ForEach(waiting) { made in
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(verbatim: "\(made.requestedBy ?? made.createdBy ?? String(localized: "pwa.deploy.proposal")) · \(PhoneDeployWords.changes(made.files.count))")
+                            .font(PWA.font(13, relativeTo: .footnote)).fixedSize(horizontal: false, vertical: true)
+                        if canDecide {
+                            Button("pwa.deploy.review") { plan = made; showPlan = true }.buttonStyle(PhoneDeployKey())
+                                .accessibilityIdentifier("deploy.pending.review")
+                        }
+                    }
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("deploy.pending")
+        }
+    }
+
+    private var phoneLocked: some View {
+        card {
+            Button("pwa.deploy.locked.button") {}.buttonStyle(PhoneDeployKey()).disabled(true)
+            Text("pwa.deploy.locked.reason").font(PWA.font(14, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityIdentifier("deploy.locked")
     }
 
     private var phoneProgress: some View {
@@ -148,7 +198,7 @@ extension DeployCompareView {
     private func phoneError(_ key: String) -> some View {
         card {
             DeployErrorRow(key: key).font(PWA.font(14, relativeTo: .subheadline))
-            Button("deploy.retry") {
+            Button("pwa.deploy.retryCompare") {
                 if ready { startCompare() } else { Task { await load(repository.isEmpty ? nil : repository) } }
             }
             .buttonStyle(PhoneDeployKey())
@@ -161,54 +211,59 @@ extension DeployCompareView {
         let selection = DeploySelection(files: files, chosen: chosen)
         let rows = DeployTree.rows(files.filter(filter.shows), toggled: toggled)
         let different = files.filter { $0.kind != .same }.count
+        let production = target.stage == "prod" && selection.changesServer
         card {
             DeploySyncBar(
                 selection: selection, busy: syncing,
                 disabled: selection.isEmpty || syncing || planning || comparing || (selection.changesServer && !uploadable),
                 pullRequest: pullRequest, errorKey: syncErrorKey,
                 openPlan: waitingPlan ? { showPlan = true } : nil,
+                phone: .init(summary: PhoneDeployWords.counts(selection, of: files, chosen: chosen),
+                             title: PhoneDeployWords.transfer(selection, target: target.name, production: production),
+                             production: production),
                 run: { Task { await sync(result, files) } })
-                .buttonStyle(PhoneDeployKey())
-            Button { Task { await planUpload() } } label: {
-                Text(LocalizedStringKey(target.stage == "prod" ? "deploy.uploadAll.prod" : "deploy.uploadAll.test"))
-            }
-            .buttonStyle(PhoneDeployKey())
-            .disabled(comparing || loading || planning || syncing || !uploadable)
-            .accessibilityIdentifier("deploy.uploadAll")
             if planning { ProgressView("deploy.planning") }
         }
         if !uploadable { note(Text("deploy.prod.plain")) }
-        card {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(verbatim: different.formatted()).font(DisplayFont.font(size: 40, relativeTo: .largeTitle))
-                Text(different == 1 ? "pwa.deploy.differsOne" : "pwa.deploy.differsMany").font(PWA.font(13, relativeTo: .footnote))
-                    .foregroundStyle(PWA.muted)
-            }
-            .accessibilityElement(children: .combine)
+        VStack(alignment: .leading, spacing: 0) {
+            Text(verbatim: different.formatted()).font(DisplayFont.font(size: 56, relativeTo: .largeTitle))
+            Text(different == 0 ? "pwa.deploy.none" : different == 1 ? "pwa.deploy.differsOne" : "pwa.deploy.differsMany")
+                .font(PWA.font(13, relativeTo: .footnote)).foregroundStyle(PWA.muted)
         }
-        card { DeploySyncFilterRows(mode: $mode, filter: $filter) }
-        card {
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("deploy.differs")
+        PhoneDeployFilters(files: files, filter: $filter)
+        VStack(alignment: .leading, spacing: 0) {
             if rows.isEmpty {
-                Text(files.allSatisfy { $0.kind == .same } ? "deploy.noDiff" : "deploy.noMatch").foregroundStyle(PWA.muted)
+                Text(files.allSatisfy { $0.kind == .same } ? "deploy.noDiff" : "deploy.noMatch")
+                    .font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted).padding(14)
             }
             ForEach(rows) { row in
-                switch row {
-                case .folder(let folder, let depth):
-                    DeploySyncFolderRow(folder: folder, depth: depth, toggle: { toggled.formSymmetricDifference([folder.path]) },
-                                        choose: { chosen.merge($0) { _, new in new } })
-                case .file(let file, let depth):
-                    DeploySyncFileRow(
-                        file: file,
-                        action: Binding(get: { file.action(in: chosen) }, set: { chosen[file.serverPath] = $0 }),
-                        wide: false, depth: depth,
-                        open: { diffFile = DiffTarget(path: file.serverPath) })
+                Group {
+                    switch row {
+                    case .folder(let folder, let depth):
+                        DeploySyncFolderRow(folder: folder, depth: depth, toggle: { toggled.formSymmetricDifference([folder.path]) },
+                                            choose: { chosen.merge($0) { _, new in new } }, chosen: chosen)
+                    case .file(let file, let depth):
+                        DeploySyncFileRow(
+                            file: file,
+                            action: Binding(get: { file.action(in: chosen) }, set: { chosen[file.serverPath] = $0 }),
+                            wide: false, depth: depth,
+                            open: { diffFile = DiffTarget(path: file.serverPath) })
+                    }
                 }
+                .padding(.horizontal, 12).padding(.vertical, 10)
+                .disabled(syncing)
                 if row.id != rows.last?.id { PWA.line.frame(height: 1) }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .pwaModule()
     }
 
-    /// "Stand ändern" of the web app: repository, branch or commit, folded away until wanted.
+    /// "Stand ändern" of the web app: repository, branch or commit, folded away until wanted. What only the app has
+    /// (compare by size, upload of the whole repository) sits here too.
     private func phoneSource(_ repositories: [String]) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Button { showSourceSettings.toggle() } label: {
@@ -246,14 +301,304 @@ extension DeployCompareView {
                         .disabled(comparing)
                         .accessibilityIdentifier("deploy.ref")
                     note(Text("deploy.refHint"))
+                    if let date = result?.source?.committedAt {
+                        Text("deploy.head.date \(date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year()))")
+                            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).accessibilityIdentifier("deploy.source.date")
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("deploy.compareBy").accessibilityHidden(true)
+                        Picker("deploy.compareBy", selection: $mode) {
+                            Text("deploy.compareBy.content").tag(DeployCompareMode.content)
+                            Text("deploy.compareBy.size").tag(DeployCompareMode.size)
+                        }
+                        .pickerStyle(.segmented)
+                        .labelsHidden()
+                        .accessibilityIdentifier("deploy.compareBy")
+                    }
+                    Button { Task { await planUpload() } } label: {
+                        Text(LocalizedStringKey(target.stage == "prod" ? "deploy.uploadAll.prod" : "deploy.uploadAll.test"))
+                    }
+                    .buttonStyle(PhoneDeployKey())
+                    .disabled(comparing || loading || planning || syncing || !uploadable || !ready)
+                    .accessibilityIdentifier("deploy.uploadAll")
                 }
             }
         }
     }
 }
 
+/// The words of the web app for counts and for the one button.
+enum PhoneDeployWords {
+    static func changes(_ n: Int) -> String {
+        n == 1 ? String(localized: "pwa.deploy.changesOne") : String(localized: "pwa.deploy.changesMany \(n)")
+    }
+
+    /// "2 hochladen · 1 auf dem Server löschen · 1 übersprungen"; only what is there.
+    static func counts(_ selection: DeploySelection, of files: [DeployCompareFile], chosen: [String: DeployFileAction]) -> String {
+        let skipped = files.filter { $0.kind != .same && $0.action(in: chosen) == .skip }.count
+        let parts: [String?] = [
+            selection.only.isEmpty ? nil : String(localized: "pwa.deploy.uploadCount \(selection.only.count)"),
+            selection.deletes.isEmpty ? nil : String(localized: "pwa.deploy.deleteCount \(selection.deletes.count)"),
+            selection.fetch.isEmpty ? nil : String(localized: "pwa.deploy.fetchCount \(selection.fetch.count)"),
+            skipped == 0 ? nil : String(localized: "pwa.deploy.skippedCount \(skipped)"),
+        ]
+        return parts.compactMap { $0 }.joined(separator: " · ")
+    }
+
+    static func transfer(_ selection: DeploySelection, target: String, production: Bool) -> String {
+        let server = selection.only.count + selection.deletes.count
+        let total = server + selection.fetch.count
+        if total == 0 { return String(localized: "pwa.deploy.noTransfer") }
+        if server == 0 { return String(localized: "pwa.deploy.fetchOnly \(changes(total))") }
+        if production { return String(localized: "pwa.deploy.release \(changes(total))") }
+        if !selection.fetch.isEmpty { return String(localized: "pwa.deploy.transferMixed \(changes(server)) \(target) \(changes(selection.fetch.count))") }
+        return String(localized: "pwa.deploy.transfer \(changes(total)) \(target)")
+    }
+}
+
+/// The filter keys with their counts and the file search of the web app; one filter at a time.
+struct PhoneDeployFilters: View {
+    let files: [DeployCompareFile]
+    @Binding var filter: DeployFilter
+
+    private static let options: [(String, Set<DeployShownKind>, String.LocalizationValue)] = [
+        ("different", [.new, .changed, .serverOnly], "pwa.deploy.filter.different"),
+        ("new", [.new], "pwa.deploy.filter.new"),
+        ("changed", [.changed], "pwa.deploy.filter.changed"),
+        ("serverOnly", [.serverOnly], "pwa.deploy.filter.serverOnly"),
+        ("same", [.same], "pwa.deploy.filter.same"),
+    ]
+
+    private func count(_ kinds: Set<DeployShownKind>) -> Int {
+        var only = DeployFilter()
+        only.kinds = kinds
+        return files.filter(only.shows).count
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            FlowLayout(spacing: 4) {
+                ForEach(Self.options, id: \.0) { key, kinds, title in
+                    let on = filter.kinds == kinds
+                    Button { filter.kinds = kinds } label: {
+                        HStack(spacing: 4) {
+                            if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).accessibilityHidden(true) }
+                            Text(String(localized: title)).font(PWA.font(12, .semibold, relativeTo: .caption))
+                            Text(verbatim: count(kinds).formatted()).font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).monospacedDigit()
+                        }
+                        .padding(.horizontal, 10).frame(minHeight: 44)
+                        .background {
+                            if on {
+                                let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
+                                    .background(PWA.keyRim, in: shape.offset(y: 2))
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                    .accessibilityIdentifier("deploy.kind.\(key)")
+                }
+            }
+            .padding(6).frame(maxWidth: .infinity, alignment: .leading)
+            .pwaWell(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text("deploy.kinds"))
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass").foregroundStyle(PWA.muted).accessibilityHidden(true)
+                TextField("", text: $filter.text, prompt: Text("pwa.deploy.search").foregroundStyle(PWA.muted))
+                    .font(PWA.font(16)).autocorrectionDisabled().textInputAutocapitalization(.never).submitLabel(.done)
+                    .accessibilityLabel(Text("pwa.deploy.search"))
+                    .accessibilityIdentifier("deploy.filter")
+            }
+            .padding(.horizontal, 12).frame(minHeight: 44)
+            .pwaWell(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+    }
+}
+
+/// The slider of the web app: fetch at the left, skip in the middle, upload or delete at the right.
+struct PhoneDeploySlider: View {
+    /// What this row offers.
+    let actions: [DeployFileAction]
+    /// The chosen one; nil: the files of a folder differ.
+    let chosen: DeployFileAction?
+    let label: String
+    let identifier: String
+    let choose: (DeployFileAction) -> Void
+
+    private var slots: [DeployFileAction?] {
+        [actions.contains(.fetch) ? .fetch : nil, .skip,
+         actions.contains(.upload) ? .upload : actions.contains(.delete) ? .delete : nil]
+    }
+
+    static func title(_ action: DeployFileAction) -> String {
+        switch action {
+        case .upload: String(localized: "deploy.action.upload")
+        case .fetch: String(localized: "deploy.action.fetch")
+        case .delete: String(localized: "deploy.action.delete")
+        case .skip: String(localized: "deploy.action.skip")
+        }
+    }
+
+    static func symbol(_ action: DeployFileAction) -> String {
+        switch action {
+        case .upload: "arrow.right"
+        case .fetch: "arrow.left"
+        case .delete: "trash"
+        case .skip: "minus"
+        }
+    }
+
+    private var caption: String {
+        guard let chosen else { return String(localized: "pwa.deploy.mixed") }
+        return switch chosen {
+        case .upload: String(localized: "pwa.deploy.slot.upload")
+        case .fetch: String(localized: "pwa.deploy.slot.fetch")
+        case .delete: String(localized: "pwa.deploy.slot.delete")
+        case .skip: String(localized: "pwa.deploy.slot.skip")
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 0) {
+                ForEach(Array(slots.enumerated()), id: \.offset) { _, slot in
+                    if let slot {
+                        let on = slot == chosen
+                        Button { choose(slot) } label: {
+                            Image(systemName: Self.symbol(slot)).font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(on ? (slot == .delete ? PWA.bad : PWA.text) : PWA.muted)
+                                .frame(width: 44, height: 44)
+                                .background {
+                                    if on {
+                                        let shape = RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
+                                            .background(PWA.keyRim, in: shape.offset(y: 2)).padding(3)
+                                    }
+                                }
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text(verbatim: Self.title(slot)))
+                        .accessibilityAddTraits(on ? .isSelected : [])
+                        .accessibilityIdentifier("\(identifier).\(slot.rawValue)")
+                    } else {
+                        Color.clear.frame(width: 44, height: 44).accessibilityHidden(true)
+                    }
+                }
+            }
+            .pwaWell(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(Text(verbatim: label))
+            Text(verbatim: caption).font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+                .multilineTextAlignment(.center).frame(maxWidth: 140)
+                .accessibilityLabel(Text(verbatim: chosen.map(Self.title) ?? caption))
+                .accessibilityIdentifier(identifier)
+        }
+    }
+}
+
+/// "Verlauf" of the web app: every synchronisation of this target, newest first.
+struct PhoneDeployHistory: View {
+    let target: DeployTargetInfo
+    let projectName: String
+    let canDecide: Bool
+    @Environment(AppModel.self) private var model
+    @State private var plans: [DeployPlan]?
+    @State private var errorKey: String?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 12) {
+                if let errorKey {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("pwa.deploy.history.failed")
+                        DeployErrorRow(key: errorKey)
+                        Button("deploy.retry") { Task { await load() } }.buttonStyle(PhoneDeployKey())
+                    }
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading).pwaModule()
+                } else if let plans {
+                    if plans.isEmpty {
+                        Text("pwa.deploy.history.empty").foregroundStyle(PWA.muted).frame(maxWidth: .infinity)
+                            .multilineTextAlignment(.center).padding(20)
+                            .pwaWell(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .accessibilityIdentifier("deploy.history.empty")
+                    }
+                    ForEach(plans) { row($0) }
+                } else {
+                    ProgressView("pwa.deploy.history.loading").frame(maxWidth: .infinity)
+                }
+            }
+            .font(PWA.font(14, relativeTo: .subheadline))
+            .padding(16)
+        }
+        .foregroundStyle(PWA.text)
+        .background(PWA.ground)
+        .navigationTitle(Text("pwa.deploy.history.title \(target.name)"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .refreshable { await load() }
+    }
+
+    private func row(_ plan: DeployPlan) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(plan.kind == "rollback" ? "pwa.deploy.history.rollback" : "pwa.deploy.history.sync")
+                    .font(PWA.font(14, .semibold, relativeTo: .subheadline))
+                PWATag(title: state(plan.state), warning: plan.state == "requested" || plan.state == "failed")
+                Spacer(minLength: 0)
+            }
+            if let date = plan.createdAt {
+                Text(verbatim: date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().hour().minute()))
+                    .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            }
+            if let by = people(plan) {
+                Text(verbatim: by).font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            }
+            Text("pwa.deploy.history.counts \(plan.summary.upload) \(plan.summary.delete) \(plan.summary.unchanged)")
+                .font(PWA.font(13, relativeTo: .footnote))
+            NavigationLink {
+                DeployPlanView(plan: plan, canDecide: canDecide, endpoint: target.endpoint, projectName: projectName)
+            } label: { Text(plan.state == "requested" ? "pwa.deploy.review" : "pwa.deploy.history.open") }
+            .buttonStyle(PhoneDeployKey())
+            .accessibilityIdentifier("deploy.history.open")
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(14).frame(maxWidth: .infinity, alignment: .leading).pwaModule()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("deploy.history.row")
+    }
+
+    private func state(_ state: String) -> String {
+        let known = ["planned", "requested", "rejected", "expired", "superseded", "running", "succeeded", "failed"]
+        return known.contains(state) ? String(localized: String.LocalizationValue("pwa.deploy.state.\(state)")) : state
+    }
+
+    private func people(_ plan: DeployPlan) -> String? {
+        let asked = plan.requestedBy.map { String(localized: "pwa.deploy.history.requestedBy \($0)") }
+            ?? plan.createdBy.map { String(localized: "pwa.deploy.history.createdBy \($0)") }
+        let decided = plan.decidedBy.map { String(localized: "pwa.deploy.history.decidedBy \($0)") }
+        let line = [asked, decided].compactMap { $0 }.joined(separator: " · ")
+        return line.isEmpty ? nil : line
+    }
+
+    private func load() async {
+        guard let client = model.client else { return }
+        errorKey = nil
+        do { plans = try await client.deployPlans(targetID: target.id) }
+        catch is CancellationError {}
+        catch { errorKey = DeployProblem.textKey(error) }
+    }
+}
+
 /// A key of the web app: raised, full width of its place, at least 44 points high.
 struct PhoneDeployKey: ButtonStyle {
+    /// `ghost` of the web app: no raised key.
+    var flat = false
+    /// Writing to production stands out.
+    var danger = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
@@ -262,9 +607,14 @@ struct PhoneDeployKey: ButtonStyle {
             .font(PWA.font(14, .semibold, relativeTo: .subheadline))
             .multilineTextAlignment(.center)
             .padding(.horizontal, 12).padding(.vertical, 8).frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(danger ? PWA.ground : PWA.text)
             .background {
-                shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
-                    .background(PWA.keyRim, in: shape.offset(y: 3))
+                if danger {
+                    shape.fill(PWA.bad)
+                } else if !flat {
+                    shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
+                        .background(PWA.keyRim, in: shape.offset(y: 3))
+                }
             }
             .contentShape(shape)
             .opacity(!enabled ? 0.45 : configuration.isPressed ? 0.7 : 1)

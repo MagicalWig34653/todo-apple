@@ -35,7 +35,9 @@ GROUPS = [
         seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
         seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
-                               seeded("ChatTabUITests", "CHAT", each=True)]},
+                               seeded("ChatTabUITests", "CHAT", each=True),
+                               # Chat and settings of the iPhone; the deploy page with a target needs Docker (run locally).
+                               seeded("PhonePagesUITests", DEMO)]},
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
     {"group": "cards", "runs": [seeded(
         "AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
@@ -121,7 +123,8 @@ IGNORED = (r"(docs|design|App/Tests|App/Watch|App/Icon|TodoCore/Tests)/|[^/]*\.m
 # First match wins. Only files that clearly belong to one feature; everything else is shared.
 RULES = [
     (r"App/Shared/(ForMe|ChatForYou)", {"for-you", "pairs", "chat", "main"}),
-    (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
+    (r"App/Shared/(Chat|Conversation|ProjectChat|PhoneChat|PhoneSettings)", {"chat", "main"}),
+    (r"App/Shared/PhoneDeploy", {"chat", "system", "main"}),
     (r"App/Shared/Assistant", {"assistant", "main"}),
     (r"App/Shared/(Phone|Call|Voice)", {"phone", "for-you", "main"}),
     (r"App/Shared/Push", {"push", "decide", "for-you", "main"}),

@@ -1,21 +1,23 @@
 import XCTest
 
 /// Card FC0F92F0: chat, deploy and settings of the iPhone look and read like the phone view of the web app.
-/// Run with `TODO_UITEST_SEEDS="FEED STATE BOARD W3 CHAT" TODO_DEPLOY_UI_CLASS=PhonePagesUITests scripts/deploy-ui-e2e.sh`
+/// Chat, settings and the empty states need only the seeded backend (CI: group "chat"). The deploy page needs an SFTP server
+/// too: `TODO_UITEST_SEEDS="FEED STATE BOARD W3 CHAT" TODO_DEPLOY_UI_CLASS=PhonePagesUITests scripts/deploy-ui-e2e.sh`
 /// (real server, SFTP container, GitHub stand-in). Pictures of the pages are attached and written to `TODO_TOUR_OUT`;
 /// the lines `TEMPO` hold the time from a tap until the page shows its content.
 final class PhonePagesUITests: XCTestCase {
     private var app: XCUIApplication!
-    private var server = "", token = "", helper = "", sftpPort = 0
+    private var server = "", token = "", helper = ""
+    /// Only with the SFTP container of scripts/deploy-ui-e2e.sh; without it the deploy page with a target is left out.
+    private var sftpPort: Int?
 
     override func setUpWithError() throws {
         continueAfterFailure = false
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "iPhone only")
         let env = ProcessInfo.processInfo.environment
-        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"], let helper = env["TODO_UITEST_HELPER"],
-              let port = env["TODO_UITEST_SFTP_PORT"].flatMap(Int.init)
-        else { throw XCTSkip("deploy servers not set (scripts/deploy-ui-e2e.sh)") }
-        self.server = server; self.token = token; self.helper = helper; sftpPort = port
+        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"], let helper = env["TODO_UITEST_HELPER"]
+        else { throw XCTSkip("no backend (scripts/ui-tests.sh)") }
+        self.server = server; self.token = token; self.helper = helper; sftpPort = env["TODO_UITEST_SFTP_PORT"].flatMap(Int.init)
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = server
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
@@ -56,33 +58,8 @@ final class PhonePagesUITests: XCTestCase {
         try await shot("\(look)-cardchat")
         app.buttons["chat.back"].tap()
 
-        // Deploy: the targets of the same project.
         let deployTab = app.buttons.matching(NSPredicate(format: "label == 'Deploy'")).firstMatch
-        XCTAssertTrue(deployTab.waitForExistence(timeout: 20), "tab Deploy")
-        start = Date()
-        deployTab.tap()
-        XCTAssertTrue(app.buttons["deploy.target"].firstMatch.waitForExistence(timeout: 40), "the targets")
-        tempo("deploy-first-content", start)
-        try await shot("\(look)-deploy-loading")
-        // The page compares by itself, as in the web app.
-        XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "compare result")
-        tempo("deploy", start)
-        XCTAssertTrue(app.buttons["Webseite Live · Prod"].exists, "the other target in the picker")
-        try await shot("\(look)-deploy")
-        app.swipeUp()
-        try await shot("\(look)-deploy-files")
-        let source = app.buttons["deploy.sourceSettings"]
-        for _ in 0..<8 where !(source.exists && source.isHittable) { app.swipeUp() }
-        source.tap()
-        let ref = app.textFields["deploy.ref"]
-        for _ in 0..<5 where !(ref.exists && ref.isHittable) { app.swipeUp() }
-        ref.tap()
-        ref.typeText("gibt-es-nicht\n")
-        XCTAssertTrue(app.staticTexts["deploy.error"].firstMatch.waitForExistence(timeout: 60)
-                      || app.descendants(matching: .any)["deploy.error"].exists, "the error says what is wrong")
-        for _ in 0..<3 where !app.buttons["deploy.retry"].isHittable { app.swipeDown() }
-        try await shot("\(look)-deploy-error")
-        app.navigationBars.buttons["Fertig"].tap()
+        if sftpPort != nil { try await deploy(look, deployTab) }
 
         // Settings: the list of pages, then the page with the colour scheme.
         app.tabBars.buttons["Projekte"].tap()
@@ -93,17 +70,31 @@ final class PhonePagesUITests: XCTestCase {
         app.buttons["Einstellungen"].tap()
         XCTAssertTrue(app.textFields["settings.search"].waitForExistence(timeout: 20), "list of pages")
         tempo("settings", start)
-        for page in ["account", "signIn", "appearance", "teams", "agentAccess", "help"] {
+        // The seeded account administers the instance, so the list is the whole one of the web app.
+        for page in ["account", "signIn", "appearance", "teams", "agentAccess", "help",
+                     "adminAccounts", "adminServer", "adminDelivery", "adminRules"] {
             XCTAssertTrue(app.buttons["settings.page.\(page)"].exists, "entry \(page)")
         }
         try await shot("\(look)-settings")
+        app.swipeUp()
+        try await shot("\(look)-settings-admin")
+        app.swipeDown()
         app.buttons["settings.page.appearance"].tap()
         XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 20), "appearance")
         try await shot("\(look)-appearance")
         app.navigationBars.buttons.firstMatch.tap()
         app.buttons["settings.page.account"].tap()
-        XCTAssertTrue(app.staticTexts["alice"].waitForExistence(timeout: 20) || app.navigationBars.firstMatch.exists, "account page")
+        XCTAssertTrue(app.staticTexts["alice"].firstMatch.waitForExistence(timeout: 20), "account page")
         try await shot("\(look)-account")
+        let data = app.descendants(matching: .any)["settings.web.data"].firstMatch
+        for _ in 0..<6 where !(data.exists && data.isHittable) { app.swipeUp() }
+        XCTAssertTrue(data.exists, "what only the web app has stays reachable")
+        app.navigationBars.buttons.firstMatch.tap()
+        // Search narrows the list, as in the web app.
+        let search = app.textFields["settings.search"]
+        search.tap(); search.typeText("zzz")
+        XCTAssertTrue(app.staticTexts["Keine passende Einstellung gefunden."].waitForExistence(timeout: 10), "empty search")
+        try await shot("\(look)-settings-empty")
 
         // Empty states: a project without messages and without a target.
         app.tabBars.buttons["Projekte"].tap()
@@ -116,6 +107,55 @@ final class PhonePagesUITests: XCTestCase {
         deployTab.tap()
         XCTAssertTrue(app.buttons["deploy.addTarget"].waitForExistence(timeout: 30), "next step without a target")
         try await shot("\(look)-empty-deploy")
+    }
+
+    /// The deploy page of the same project: compare, waiting approval, history, filter and error, as in the web app.
+    @MainActor private func deploy(_ look: String, _ deployTab: XCUIElement) async throws {
+        XCTAssertTrue(deployTab.waitForExistence(timeout: 20), "tab Deploy")
+        var start = Date()
+        deployTab.tap()
+        XCTAssertTrue(app.buttons["deploy.target"].firstMatch.waitForExistence(timeout: 40), "the targets")
+        tempo("deploy-first-content", start)
+        try await shot("\(look)-deploy-loading")
+        // The page compares by itself, as in the web app.
+        XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "compare result")
+        tempo("deploy", start)
+        XCTAssertTrue(app.buttons["Webseite Live · Prod"].exists, "the other target in the picker")
+        XCTAssertTrue(app.staticTexts["deploy.server"].label.hasPrefix("Verbunden mit 127.0.0.1/site"), app.staticTexts["deploy.server"].label)
+        let sync = app.buttons["deploy.sync"]
+        XCTAssertTrue(sync.waitForExistence(timeout: 10), "the one action")
+        XCTAssertTrue(sync.label.hasSuffix("mit Webseite Test synchronisieren"), sync.label)
+        XCTAssertTrue(app.otherElements["deploy.pending"].exists || app.staticTexts["1 Vorschlag wartet auf Freigabe"].exists, "waiting approval")
+        try await shot("\(look)-deploy")
+        // The waiting proposal opens its plan and leads back.
+        start = Date()
+        app.buttons["deploy.history"].tap()
+        XCTAssertTrue(app.buttons["deploy.history.open"].firstMatch.waitForExistence(timeout: 30), "history")
+        tempo("deploy-history", start)
+        try await shot("\(look)-deploy-history")
+        app.navigationBars.buttons.firstMatch.tap()
+        let same = app.buttons["deploy.kind.same"]
+        XCTAssertTrue(same.waitForExistence(timeout: 10))
+        for _ in 0..<5 where !same.isHittable { app.swipeUp() }
+        same.tap()
+        XCTAssertTrue(same.isSelected, "one filter at a time")
+        app.buttons["deploy.kind.different"].tap()
+        app.swipeUp()
+        try await shot("\(look)-deploy-files")
+        let source = app.buttons["deploy.sourceSettings"]
+        for _ in 0..<8 where !(source.exists && source.isHittable) { app.swipeUp() }
+        source.tap()
+        app.swipeUp()
+        try await shot("\(look)-deploy-source")
+        let ref = app.textFields["deploy.ref"]
+        for _ in 0..<5 where !(ref.exists && ref.isHittable) { app.swipeDown() }
+        ref.tap()
+        ref.typeText("gibt-es-nicht\n")
+        XCTAssertTrue(app.staticTexts["deploy.error"].firstMatch.waitForExistence(timeout: 60)
+                      || app.descendants(matching: .any)["deploy.error"].exists, "the error says what is wrong")
+        for _ in 0..<3 where !app.buttons["deploy.retry"].isHittable { app.swipeDown() }
+        try await shot("\(look)-deploy-error")
+        app.navigationBars.buttons["Fertig"].tap()
     }
 
     @MainActor private func openProject(_ name: String) {
@@ -155,6 +195,7 @@ final class PhonePagesUITests: XCTestCase {
         if !projects.contains(where: { $0["name"] as? String == Self.emptyProject }) {
             _ = try call("POST", "/v1/projects", body: ["name": Self.emptyProject])
         }
+        guard let sftpPort else { return }
         let existing = try call("GET", "/v1/projects/\(project)/deploy-targets")
         let targets = (existing as? [[String: Any]]) ?? (existing as? [String: Any])?["items"] as? [[String: Any]] ?? []
         guard targets.isEmpty else { return }
@@ -181,6 +222,12 @@ final class PhonePagesUITests: XCTestCase {
         }
         let connection = try XCTUnwrap(connections.first?["id"] as? String)
         _ = try call("POST", "/v1/projects/\(project)/github-repositories", body: ["connectionID": connection, "repository": "alice/site"])
+        // One proposal that waits for approval, so the page shows it.
+        let test = try XCTUnwrap(((try call("GET", "/v1/projects/\(project)/deploy-targets") as? [String: Any])?["items"] as? [[String: Any]])?
+            .first { $0["name"] as? String == "Webseite Test" }?["id"] as? String)
+        let planned = try XCTUnwrap(try call("POST", "/v1/deploy-targets/\(test)/plans", body: ["repository": "alice/site"]) as? [String: Any])
+        let plan = try XCTUnwrap((planned["plan"] as? [String: Any])?["id"] as? String, "\(planned)")
+        _ = try call("POST", "/v1/deploy-plans/\(plan)/request", body: [:])
     }
 
     private final class Box: @unchecked Sendable { var data = Data(); var response: HTTPURLResponse? }

@@ -175,6 +175,9 @@ struct DeployCompareView: View {
     /// iPhone: the target picker of the web app stands in the first card of the page.
     var picker: AnyView?
     @State var comparedAt: Date?
+    /// iPhone: waiting approvals of this target, as the web app shows them above the comparison.
+    @State var plans: [DeployPlan]?
+    @State var plansFailed = false
     @State var cancelled = false
     @State var compareTask: Task<Void, Never>?
     @State var showSourceSettings = false
@@ -266,7 +269,7 @@ struct DeployCompareView: View {
     var uploadable: Bool { shown.writable }
 
     /// Approving and declining need edit (deploy.yaml 1.13.0); the server decides in the end.
-    private var canDecide: Bool { model.directory.role(target.projectID).map { $0 >= .edit } ?? false }
+    var canDecide: Bool { model.directory.role(target.projectID).map { $0 >= .edit } ?? false }
 
     func choice(_ repositories: [String]) -> some View {
         Section {
@@ -409,6 +412,17 @@ struct DeployCompareView: View {
         loading = false
         // The web app compares as soon as the page is open.
         if PhoneLook.on, ready { startCompare() }
+    }
+
+    var projectName: String { model.projects.first { $0.id == target.projectID }?.name ?? "" }
+
+    func loadPlans() async {
+        guard let client = model.client else { return }
+        do { plans = try await client.deployPlans(targetID: target.id); plansFailed = false }
+        catch is CancellationError {}
+        // A reader may not see the history; the locked card already says why.
+        catch APIError.forbidden { plansFailed = false }
+        catch { plansFailed = true }
     }
 
     func startCompare() {

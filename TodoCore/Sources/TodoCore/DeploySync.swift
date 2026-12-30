@@ -184,6 +184,11 @@ public struct DeployPlan: Decodable, Equatable, Sendable, Identifiable {
     public let code: String?
     public let failedStep: String?
     public let failedFolder: String?
+    /// The history of a target: when, and by whom it was made, asked for and decided.
+    public let createdAt: Date?
+    public let createdBy: String?
+    public let requestedBy: String?
+    public let decidedBy: String?
 
     public var override: DeployOverride {
         guard blocked else { return .none }
@@ -409,6 +414,13 @@ extension APIClient {
     public func approveDeployPlan(id: UUID, overrideDrift: Bool, confirmProd: Bool = false) async throws -> DeployPlan {
         try await slowPost("v1/deploy-plans/\(id.uuidString)/approve",
                            body: DeployApproveBody(overrideDrift: overrideDrift, confirmProd: confirmProd ? true : nil), timeout: 600)
+    }
+
+    /// The plans of a target, newest first (history and waiting approvals).
+    public func deployPlans(targetID: UUID) async throws -> [DeployPlan] {
+        struct List: Decodable { let items: [DeployPlan] }
+        let list: List = try await send("GET", "v1/deploy-targets/\(targetID.uuidString)/plans")
+        return list.items
     }
 
     public func deployPlan(id: UUID) async throws -> DeployPlan {

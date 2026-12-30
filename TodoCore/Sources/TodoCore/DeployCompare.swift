@@ -28,6 +28,12 @@ public struct DeployTargetInfo: Decodable, Equatable, Sendable, Identifiable {
     /// Todolino writes test targets and production only encrypted (SFTP or FTPS, ADR 0045).
     public var writable: Bool { stage == "test" || (isProd && `protocol` != "ftp") }
     /// `user@host:port/base/path`, as the web app shows it.
+    /// `host/path`, as the deploy page of the web app names the connection.
+    public var webAddress: String {
+        let path = basePath.drop(while: { $0 == "/" })
+        return path.isEmpty ? host : "\(host)/\(path)"
+    }
+
     public var endpoint: String {
         let path = String(basePath.drop { $0 == "/" })
         return "\(username)@\(host):\(port)" + (path.isEmpty ? "" : "/\(path)")
