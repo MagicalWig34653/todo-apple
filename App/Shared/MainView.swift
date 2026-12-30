@@ -677,7 +677,9 @@ private struct PlanPreview: View {
 /// The keys of a tab root's navigation bar, unless the page has its own head.
 private struct RootKeys: ViewModifier {
     let shown: Bool
+    /// A page with its own head has no bar to collect the screen's `quickAdd` context, so it gets the box here.
+    @State private var box = QuickAddContextBox()
     @ViewBuilder func body(content: Content) -> some View {
-        if shown { content.accountMenu() } else { content }
+        if shown { content.accountMenu() } else { content.environment(\.quickAddBox, box) }
     }
 }

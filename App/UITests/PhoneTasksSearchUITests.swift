@@ -61,6 +61,8 @@ final class PhoneTasksSearchUITests: XCTestCase {
         XCTAssertTrue(listed, "due today, because the form was opened on Heute")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS 'Hoch'", title)).firstMatch.exists, "with its priority")
 
+        // The bar folds away while scrolled down; back at the head it names every tab again.
+        XCTAssertTrue(scrolled(sections, up: true))
         openTab("Suche")
         let search = app.textFields["search.field"]
         XCTAssertTrue(search.waitForExistence(timeout: 10))

@@ -6,7 +6,10 @@ import TodoCore
 struct PhoneTasksView: View {
     @Environment(AppModel.self) private var model
     @Environment(TaskMeta.self) private var meta
-    @Environment(\.projectActions) private var projectActions
+    @State private var adding = false
+
+    /// "+" on "Heute" makes a task due today; the same for the empty page's button.
+    private var newDueDate: Date? { model.planSection == .today ? DueFormat.today() : nil }
 
     /// Tasks without a due date, as "Eingang" of the web app.
     private var inbox: [TodoTask] { model.tasks.filter { !$0.isDone && !meta.isSubtask($0.id) && meta.planning(for: $0.id)?.dueAt == nil } }
@@ -75,7 +78,7 @@ struct PhoneTasksView: View {
                         Button("pwa.tasks.openInbox") { model.planSection = .inbox }.buttonStyle(.plain).underline()
                             .frame(minHeight: 44)
                     }
-                    Button("pwa.newTask") { projectActions.addTask() }
+                    Button("pwa.newTask") { adding = true }
                         .buttonStyle(PWAKey(height: 34, radius: 9, fontSize: 12.8, fill: false))
                 }
                 .phoneRow()
@@ -86,7 +89,8 @@ struct PhoneTasksView: View {
         }
         .refreshable { await model.reloadAgenda(); await model.reload() }
         .task { await model.reloadAgenda() }
-        .quickAdd(dueDate: model.planSection == .today ? DueFormat.today() : nil)
+        .quickAdd(dueDate: newDueDate)
+        .sheet(isPresented: $adding) { QuickAddSheet(projectID: nil, dueDate: newDueDate).environment(\.pwaLook, false) }
     }
 }
 
