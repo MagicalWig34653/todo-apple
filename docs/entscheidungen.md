@@ -245,6 +245,7 @@
 - Nur das iPhone ändert sich; iPad, Mac und Watch bleiben (`PhoneLook.on`). Die Leiste unten bleibt die von Apple.
 - Einstellungen sind eine Seitenliste mit Suche wie im Web (Konto, Anmeldung, Darstellung & Mitteilungen, Teams & Freigaben, Agenten-Zugriff, Hilfe; Verwaltung: Konten, Regeln). Die Web-Seiten „Server“ und „Zustellung“ fehlen, weil die App diese Funktionen nicht hat.
 - Deploy zeigt am iPhone gleich das gewählte Ziel, mit Umschalter darüber, statt erst eine Zielliste. Grund: so macht es die Web-App.
+- 30.12.2026: Am iPhone liegt Deploy im Reiter der Projektseite (kein Blatt), der Projektkopf scrollt mit. Menü und Meldungen öffnen weiter das Blatt. Konflikte werden wie im Web nicht von selbst hochgeladen.
 - Nur-App-Funktionen (Geräte-Mitteilungen, Sprache, Runner, Abmelden) liegen auf den passenden Unterseiten.
 
 Nachtrag 30.12.2026 (f-df2b71a2, nach der Abnahme von f-ee0e623e), ersetzt den Satz zu „Server“ und „Zustellung“:

@@ -65,6 +65,7 @@ struct PhoneDeployPicker: View {
 extension DeployCompareView {
     var phonePage: some View {
         ScrollView {
+            head
             LazyVStack(alignment: .leading, spacing: 12) {
                 phoneHead
                 phonePending
@@ -652,12 +653,14 @@ struct PhoneDeployKey: ButtonStyle {
 /// A project without a target: the card of `DeployTab.svelte` with the next step. Targets are set up in the web app.
 struct PhoneDeployStart: View {
     let project: Project
+    var head: AnyView?
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
 
     var body: some View {
         let manages = app.directory.role(project.id).map { $0 >= .manage } ?? false
         ScrollView {
+            head
             VStack(alignment: .leading, spacing: 12) {
                 Text("pwa.deploy.start \(project.name)").font(PWA.font(20, .semibold, relativeTo: .title3))
                     .fixedSize(horizontal: false, vertical: true)

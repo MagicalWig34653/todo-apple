@@ -57,10 +57,10 @@ struct ProjectView: View {
         Group {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !(tab == .chat && chatFull) { header(project) }
+                    if !(tab == .chat && chatFull), tab != .deploy { header(project) }
                     switch tab {
                     case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
-                    case .deploy: DeployTargetsSheet(project: project, planID: nil, inline: true).id(projectID)
+                    case .deploy: DeployTargetsSheet(project: project, planID: nil, head: AnyView(header(project))).id(projectID)
                     default:
                         switch mode {
                         case .list: ProjectListView(projectID: projectID, board: board, options: options)

@@ -135,13 +135,17 @@ final class PhonePagesUITests: XCTestCase {
         app.buttons["Webseite Test · Test"].tap()
         XCTAssertTrue(app.staticTexts["1 Vorschlag wartet auf Freigabe"].waitForExistence(timeout: 90)
                       || app.otherElements["deploy.pending"].exists, "waiting approval")
-        XCTAssertTrue(sync.waitForExistence(timeout: 60), "compared again")
+        for _ in 0..<8 where !sync.waitForExistence(timeout: 8) { app.swipeUp() } // large text: further down
+        XCTAssertTrue(sync.exists, "compared again")
         XCTAssertTrue(sync.label.hasSuffix("mit Webseite Test synchronisieren"), sync.label)
         try await shot("\(look)-deploy")
         // The waiting proposal opens its plan and leads back.
+        let history = app.buttons["deploy.history"]
+        for _ in 0..<8 where !(history.exists && history.isHittable && history.frame.midY < app.frame.height - 200) { app.swipeDown() }
         start = Date()
-        app.buttons["deploy.history"].tap()
-        XCTAssertTrue(app.buttons["deploy.history.open"].firstMatch.waitForExistence(timeout: 30), "history")
+        history.tap()
+        for _ in 0..<4 where !app.buttons["deploy.history.open"].firstMatch.waitForExistence(timeout: 8) { app.swipeUp() }
+        XCTAssertTrue(app.buttons["deploy.history.open"].firstMatch.exists, "history")
         tempo("deploy-history", start)
         try await shot("\(look)-deploy-history")
         XCTAssertTrue(app.staticTexts["wartet auf Freigabe"].exists, "the state in words")

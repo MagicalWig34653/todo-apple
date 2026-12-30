@@ -14,8 +14,8 @@ struct DeployTargetsSheet: View {
     @State private var showPlan = false
     @State private var planErrorKey: String?
 
-    /// iPhone: shown in place as the Deploy tab of the project, not as a sheet.
-    var inline = false
+    /// iPhone: shown in place as the Deploy tab of the project, not as a sheet; the project head, which scrolls with the page.
+    var head: AnyView?
 
     /// iPhone (card FC0F92F0): like the deploy tab of the web app, the chosen target is compared right on the page.
     @State private var chosenTarget: UUID?
@@ -26,7 +26,7 @@ struct DeployTargetsSheet: View {
     }
 
     var body: some View {
-        if inline {
+        if head != nil {
             page // the Deploy tab of the project page (iPhone): its navigation stack and title stay
         } else {
             NavigationStack {
@@ -60,12 +60,12 @@ struct DeployTargetsSheet: View {
     @ViewBuilder private var content: some View {
         #if os(iOS)
         if let target = phoneTarget, let targets {
-            DeployCompareView(target: target, picker: AnyView(PhoneDeployPicker(targets: targets, chosen: target.id) { chosenTarget = $0 }), inline: inline)
+            DeployCompareView(target: target, picker: AnyView(PhoneDeployPicker(targets: targets, chosen: target.id) { chosenTarget = $0 }), head: head)
                 .id(target.id)
         } else if PhoneLook.on, planID == nil, targets?.isEmpty == true {
-            PhoneDeployStart(project: project)
+            PhoneDeployStart(project: project, head: head)
         } else {
-            list
+            VStack(spacing: 0) { head; list }
         }
         #else
         list
@@ -185,8 +185,8 @@ struct DeployCompareView: View {
     let target: DeployTargetInfo
     /// iPhone: the target picker of the web app stands in the first card of the page.
     var picker: AnyView?
-    /// Shown inside the project page: the page keeps its own title.
-    var inline = false
+    /// Shown inside the project page (its head): the page keeps its own title.
+    var head: AnyView?
     @State var comparedAt: Date?
     /// iPhone: waiting approvals of this target, as the web app shows them above the comparison.
     @State var plans: [DeployPlan]?
@@ -233,7 +233,7 @@ struct DeployCompareView: View {
     var body: some View {
         page
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .navigationTitle(Text(verbatim: inline ? "" : target.name))
+        .navigationTitle(Text(verbatim: head == nil ? target.name : ""))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.immediately)
