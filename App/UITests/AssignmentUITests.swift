@@ -278,7 +278,8 @@ final class AssignmentUITests: XCTestCase {
                 let app = launch(seed.anna, select: warm ? "search" : nil, push: payload(kind, target), delay: warm ? 10 : 0)
                 if warm { XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30)) }
                 let title = element(app, "task.title")
-                XCTAssertTrue(title.waitForExistence(timeout: 45), "\(kind) \(warm): the card is open")
+                if !title.waitForExistence(timeout: 45) { shoot("10-push-\(kind)-\(warm)-failed"); print(app.debugDescription) }
+                XCTAssertTrue(title.exists, "\(kind) \(warm): the card is open")
                 wait(title, NSPredicate(format: "value == %@", target.title), "\(kind): title of the pushed card")
                 if !focus.isEmpty {
                     let shown = element(app, focus)
