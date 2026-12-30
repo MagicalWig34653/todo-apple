@@ -5,7 +5,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 30.12.2026 – iPhone: Befunde der Abnahme (`FC0F92F0`, f-df2b71a2)
 
 - Deploy wie im Web und im Projektreiter (Verlauf, wartende Freigabe, eine Aktion, Zählfeld, Filter, Konflikte); Einstellungsliste vollständig.
-- Seiten-Tests hell und dunkel grün; große Schrift siehe PR #205. Offen: CI, Vergleichsbilder an der Karte, TestFlight (erst nach Upload-Tor).
+- Seiten-Tests hell und dunkel grün; große Schrift scheitert am Schritt „Verlauf“. Offen: DeployCompareUITests am iPhone, CI, Vergleichsbilder an der Karte, TestFlight (erst nach Upload-Tor).
 
 ## 26.12.2026 – iPhone: Chat, Deploy, Einstellungen wie im Web (`FC0F92F0`, f-ee0e623e)
 

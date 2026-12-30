@@ -141,7 +141,7 @@ final class PhonePagesUITests: XCTestCase {
         try await shot("\(look)-deploy")
         // The waiting proposal opens its plan and leads back.
         let history = app.buttons["deploy.history"]
-        for _ in 0..<8 where !(history.exists && history.isHittable && history.frame.midY < app.frame.height - 200) { app.swipeDown() }
+        for _ in 0..<8 where !(history.exists && history.isHittable && history.frame.midY > 200 && history.frame.midY < app.frame.height - 200) { app.swipeDown() }
         start = Date()
         history.tap()
         for _ in 0..<4 where !app.buttons["deploy.history.open"].firstMatch.waitForExistence(timeout: 8) { app.swipeUp() }

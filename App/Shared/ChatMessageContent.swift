@@ -170,7 +170,9 @@ struct ChatFlowLayout: Layout {
                 y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count
                 continue
             }
-            let size = v.sizeThatFits(.unspecified)
+            var size = v.sizeThatFits(.unspecified)
+            // A chip wider than the line (large text) wraps inside it instead of sticking out of the bubble.
+            if size.width > width { size = v.sizeThatFits(ProposedViewSize(width: width, height: nil)); size.width = min(size.width, width) }
             if v[ChatGlue.self], x > 0 { x -= spacing - 1 }
             if x > 0, x + size.width > width + 0.5 { centerLine(); y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count }
             frames.append(CGRect(x: x, y: y, width: size.width, height: size.height))
