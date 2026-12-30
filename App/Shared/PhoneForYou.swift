@@ -497,6 +497,7 @@ struct PhoneOptions: View {
 /// Note field with "request changes" as its send key, and "Freigeben" below; with text in the field nothing accepts.
 struct PhoneReviewControls: View {
     var variants: [ReviewVariant] = []
+    @Environment(\.dynamicTypeSize) private var typeSize
     /// False while the choice between variants is made on the card: only the note remains here.
     var withAccept = true
     let busy: Bool
@@ -510,7 +511,8 @@ struct PhoneReviewControls: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             if !variants.isEmpty {
-                ReviewVariantsView(variants: variants, busy: busy, choosingID: choosingID) { id in
+                // With text in the field no choice is possible, like the web app (`locked`).
+                ReviewVariantsView(variants: variants, busy: busy || locked, choosingID: choosingID) { id in
                     guard !busy, !locked else { return }
                     choosingID = id
                     decide(.accept, nil, id)
@@ -524,11 +526,16 @@ struct PhoneReviewControls: View {
                 decide(.requestChanges, note, nil)
                 note = ""
             }
+            // As much space below the handover line as above it (card 8D1C2B07); large text has it already.
+            .padding(.top, variants.isEmpty && !typeSize.isAccessibilitySize ? 8 : 0)
             if noteMissing, !locked {
                 Text("pwa.noteRequired").font(PWA.font(12, .medium, relativeTo: .caption)).foregroundStyle(PWA.bad)
                     .padding(.horizontal, 16).accessibilityIdentifier("review.noteRequired")
             }
             Text("pwa.sendHint").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).padding(.horizontal, 4)
+            if !variants.isEmpty && locked {
+                Text("cc.review.accept.lockedHint").font(PWA.font(12, .medium, relativeTo: .caption)).frame(maxWidth: .infinity)
+            }
             if variants.isEmpty && withAccept {
                 Button("pwa.accept") {
                     guard !busy, !locked else { return }

@@ -55,6 +55,9 @@ struct PhoneField<Accessory: View>: View {
         }
         .padding(.leading, 16).padding(.trailing, 4).padding(.vertical, 4)
         .pwaWell(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        // The visible field: UI tests measure gaps to its edge, not to the text line inside it.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("\(fieldID).capsule")
     }
 }
 
@@ -413,6 +416,8 @@ struct PhoneCriteria: View {
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(c.completed ? .isSelected : [])
+            .accessibilityValue(Text(c.completed ? "agent.criterion.done" : "agent.criterion.open"))
+            .accessibilityIdentifier("criteria.row")
             .contextMenu {
                 Button("phone.task.criteria.edit") { editText = c.text; editing = c }
                 Button("phone.task.criteria.delete", role: .destructive) { onDelete(c) }

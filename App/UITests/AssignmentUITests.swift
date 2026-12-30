@@ -108,8 +108,9 @@ final class AssignmentUITests: XCTestCase {
                     let handover = element(app, "assign.handover.\(id(key))")
                     bring(app, handover, below: large ? 0.55 : 0.5)
                     Thread.sleep(forTimeInterval: 1.5)   // the frames and the picture must show the same scroll position
-                    // "Für mich" says "Freigeben" like the PWA (card 59C7CAC4).
-                    let control = key == "review" && !onCard ? "Freigeben" : decision
+                    // "Für mich" and the iPhone page say "Freigeben" like the PWA (cards 59C7CAC4, 5A6D2F68).
+                    let phone = UIDevice.current.userInterfaceIdiom == .phone
+                    let control = key == "review" && (!onCard || phone) ? "Freigeben" : decision
                     let place = onCard ? "karte" : "fuer-mich"
                     shoot("30-\(place)-\(key)-\(size)")
                     let line = element(app, "assign.line.\(id(key))").frame, button = box.buttons[control].firstMatch.frame
@@ -117,12 +118,13 @@ final class AssignmentUITests: XCTestCase {
                     // Card 18ADA170: a question offers a conversation between the line and its answers. That block starts
                     // with a hairline rule, `Space.xs` above the button, so the gap below the line ends at the rule.
                     let talk = box.buttons["phone.entry.question"]
-                    if onCard { XCTAssertEqual(talk.exists, key == "question", "\(place) \(key) \(size): conversation entry on questions only") }
+                    // The iPhone page has the conversation below the question, not a button between line and answers.
+                    if onCard && !phone { XCTAssertEqual(talk.exists, key == "question", "\(place) \(key) \(size): conversation entry on questions only") }
                     // On the iPhone page the answers follow the line directly (the conversation entry is below them), on a
                     // review the note field does.
-                    let note = element(app, "review.note")
+                    let note = element(app, "review.note.capsule")
                     let below = onCard && !(key == "review" && UIDevice.current.userInterfaceIdiom == .phone) ? (talk.exists ? talk.frame.minY - 4 - 1 / CGFloat(3) : button.minY)
-                        : key == "review" ? note.frame.minY - 4 : button.minY   // the field's capsule starts 4 pt above its text
+                        : key == "review" ? note.frame.minY : button.minY   // the field as it is drawn, not the text line in it
                     let picture = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
                     let scale = CGFloat(picture.width) / app.windows.firstMatch.frame.width
                     let gaps = try XCTUnwrap(inkGaps(in: picture, scale: scale, columns: line.minX...menu.maxX,

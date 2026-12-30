@@ -126,11 +126,10 @@ extension TaskDetailView {
                     Capsule().fill(i < (percent + 5) / 10 ? PWA.tickOn : PWA.dotOff).frame(width: 4, height: 18)
                 }
             }
+            .accessibilityHidden(true)
             Spacer(minLength: 8)
             Text(verbatim: "\(percent) %").font(PWA.font(12, .medium, relativeTo: .caption)).monospacedDigit()
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "\(percent) %"))
     }
 
     // MARK: Questions
@@ -469,7 +468,7 @@ extension TaskDetailView {
             } else {
                 // Formatted like the web app until tapped, then the plain text to edit.
                 PhoneMarkdown(source: text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
                     .contentShape(Rectangle())
                     .onTapGesture { editingDescription = true; descriptionFocused = true }
                     .accessibilityAddTraits(.isButton)
@@ -591,6 +590,7 @@ private struct PhoneTaskQuestion: View {
     /// The answer and whether it is the person's own text (not one of the options).
     let answer: (String, Bool) -> Void
     @State private var text = ""
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -605,7 +605,8 @@ private struct PhoneTaskQuestion: View {
             ResponsibilityLine(kind: .question, itemID: question.id, projectID: projectID,
                                assigneeID: question.assigneeID, assigneeName: question.assigneeName,
                                runner: question.agentQuestionID != nil, onChanged: onChanged)
-            PhoneEntryButton(look: .card, focus: .question(question.id))
+            // An entry that shows nothing (no conversation possible) would still take a gap below the line.
+            if app.phone.account == nil || app.phone.state == .ready { PhoneEntryButton(look: .card, focus: .question(question.id)) }
             if !question.options.isEmpty {
                 PhoneOptions(options: question.options.uniquelyKeyed { $0 }.map { ($0.id, $0.item) }, busy: busy) { answer($1, false) }
             }

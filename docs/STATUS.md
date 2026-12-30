@@ -67,6 +67,7 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - Offen: grüner Mac-Lauf (`bundle/2026-12-30-5a6d2f68`, Stand `4aa6d2d0`, seit 05:07 in der Warteschlange), Merge von PR #206, Bildsichtung durchs Brain, Upload-Tor, TestFlight-Build.
 - Abweichungen zum Web: keine Pfeile zur vorigen/nächsten Karte, Auswahlfelder sind Apple-Menüs, Anhänge im App-Aufbau, kein Schalter „automatisch beginnen“, keine Abhängigkeiten/Meilensteine anlegen, keine Zeile „Typ“.
 - Nebenfunde (schon vorher so): iPad zeigt `**` in der Beschreibung roh; ohne Verbindung steht die gespeicherte Karte ohne Hinweis da.
+- 30.12. (f-38868bd7): Mac-Bündel 4aa6d2d0 war rot. Ursachen aus der neuen Seite behoben: Kriterienzeile ohne Testkennung/Zustand, zwei zu kleine Barrierefreiheits-Elemente, Lücke unter „Weitergeben“, Variantenwahl trotz Notiztext aktiv. Prüftests an die Handy-Seite angeglichen („Freigeben“, Notizfeld ohne „Abbrechen“). Lokal grün: ReviewNoteLock, PhoneTaskDetail, Kriterien, Audit, Übergabe-Abstände. Die übrigen Fehler des Bündels standen schon im Nachtlauf vom 29.12. auf main.
 
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 

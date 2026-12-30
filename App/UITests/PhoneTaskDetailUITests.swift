@@ -150,6 +150,7 @@ final class PhoneTaskDetailUITests: XCTestCase {
         }
         scroll(to: app.buttons["card.moreFields"])
         app.buttons["card.moreFields"].tap()
+        try await Task.sleep(for: .seconds(2))
         try await pages("app-large-rich-more", 14)
         scroll(to: app.buttons["Verlauf"])
         app.buttons["Verlauf"].tap()
