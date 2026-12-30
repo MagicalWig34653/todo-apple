@@ -304,7 +304,7 @@ private struct PhoneHeader: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image("PWALogo").resizable().frame(width: 46, height: 46)
+            Image("PWALogo").resizable().frame(width: 40, height: 40)
                 .shadow(color: .black.opacity(0.25), radius: 5, y: 4)
                 .accessibilityHidden(true)
             PWASpeakerHoles()
