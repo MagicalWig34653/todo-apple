@@ -37,7 +37,7 @@ final class PhoneEntryUITests: XCTestCase {
         XCTAssertTrue(note.label.contains("Mac offline"), note.label)
         shot(app, "01-leiste-mac-offline")
         // Still there after switching the tab.
-        app.tabBars.buttons.element(boundBy: 1).tap()
+        app.tabBars.buttons["Aufgaben"].tap()
         XCTAssertTrue(app.buttons["phone.entry"].waitForExistence(timeout: 5))
     }
 

@@ -9,6 +9,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Die Karten-Wörter, die die App schon hatte (z. B. „Aufgabe erstellt“, Web: „Aufgabe angelegt“), bleiben.
 - Neuer Test `PhoneStartUITests/testLoadingAndFailureSayWhatHappens`: „Übersicht“ und „Jetzt“ sagen, dass sie laden bzw. nicht laden konnten, „Erneut versuchen“ holt den Inhalt (Simulator grün).
 - Offen: am iPhone fehlen Rechner-Seite und Zeitleiste; Mac-Bündel `bundle/urgent-2026-12-30-0d43ea32`, danach Merge von PR #223 und TestFlight.
+- `PhoneEntryUITests` wechselt den Reiter jetzt über den Namen (Stelle 1 ist seit „Übersicht“ der Reiter „Für dich“). `GeruestUITests`, `PhoneEntryUITests` und die beiden Reiter-Tests aus `TodoUITests`: 13 grün, 4 nur iPad übersprungen.
+- `main` ist im vollen Lauf rot (37 UI-Tests, Lauf 52626337039, Fix-PR #215 offen). Darum noch kein Merge und kein TestFlight; die roten Tests des eigenen Laufs sind gegen diese Liste zu vergleichen.
 
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 

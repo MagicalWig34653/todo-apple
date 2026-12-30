@@ -255,3 +255,4 @@
 ## Mac-Lauf vorgezogen (30.12.2026, Karte 0D43EA32, f-b7b12447)
 
 - Das Bündel heißt `bundle/urgent-2026-12-30-0d43ea32` (Freigabe vom Brain), damit die Warteschlange es zuerst startet. Andere Bündel werden weder angehalten noch angefasst. Gemerged wird nur nach grünem Lauf.
+- TestFlight erst nach dem Merge von PR #223, kein Build vom Zweig; gemerged wird nur grün (Antwort vom Brain). Grund: ungetesteter Stand soll nicht zu den Testern.
