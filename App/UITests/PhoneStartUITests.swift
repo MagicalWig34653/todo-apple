@@ -95,6 +95,57 @@ final class PhoneStartUITests: XCTestCase {
         }
     }
 
+    /// Both pages say that they are loading and that loading failed, and "Erneut versuchen" brings the content. The
+    /// requests are held and failed by `scripts/selection-proxy.py`.
+    func testLoadingAndFailureSayWhatHappens() async throws {
+        let proxy = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
+        try await appearance("light")
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        addTeardownBlock { try? await Self.control(proxy, [:]) }
+
+        try await Self.control(proxy, ["command-center": ["hold": true]])
+        app.launch()
+        let start = app.tabBars.buttons["Übersicht"]
+        XCTAssertTrue(start.waitForExistence(timeout: 30), "signed in")
+        shoot("state-start-1-before")
+        start.tap()
+        let loading = app.descendants(matching: .any)["start.widget.loading"].firstMatch
+        XCTAssertTrue(loading.waitForExistence(timeout: 20), "loading is visible")
+        shoot("state-start-2-loading")
+        try await Self.control(proxy, ["command-center": ["status": 500]])
+        let retry = app.buttons["start.widget.retry"].firstMatch
+        XCTAssertTrue(retry.waitForExistence(timeout: 30), "a failed load offers another try")
+        XCTAssertTrue(app.staticTexts["start.widget.failed"].firstMatch.exists, "and says so")
+        shoot("state-start-3-failed")
+        try await Self.control(proxy, [:])
+        retry.tap()
+        XCTAssertTrue(retry.waitForNonExistence(timeout: 30), "the content is back")
+        XCTAssertFalse(loading.exists)
+        shoot("state-start-4-after")
+
+        try await Self.control(proxy, ["overview-now": ["hold": true]])
+        openNow()
+        let spinner = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", "Wird geladen …")).firstMatch
+        XCTAssertTrue(spinner.waitForExistence(timeout: 20), "loading is visible")
+        shoot("state-now-2-loading")
+        try await Self.control(proxy, ["overview-now": ["status": 500]])
+        let again = app.buttons["Erneut versuchen"].firstMatch
+        XCTAssertTrue(again.waitForExistence(timeout: 30), "a failed load offers another try")
+        shoot("state-now-3-failed")
+        try await Self.control(proxy, [:])
+        again.tap()
+        XCTAssertTrue(again.waitForNonExistence(timeout: 30), "the content is back")
+        XCTAssertTrue(app.descendants(matching: .any)["now.screen"].firstMatch.exists)
+        shoot("state-now-4-after")
+    }
+
+    private static func control(_ proxy: String, _ rules: [String: Any]) async throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: proxy + "/__control")))
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        _ = try await URLSession.shared.data(for: request)
+    }
+
     private func openStart() {
         app.terminate()
         app.launch()
