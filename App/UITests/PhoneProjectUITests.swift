@@ -8,6 +8,7 @@ import XCTest
     private var server = ""
     private var token = ""
     private var projectID = ""
+    private var doneColumnID = ""
     private var keepProject = false
     /// One name per test: the app may still list another test's deleted project from its cache.
     private var projectName = "Gartenhaus Ostwind"
@@ -16,6 +17,7 @@ import XCTest
         continueAfterFailure = false
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "iPhone only")
         if name.contains("ReadAndWork") { projectName = "Gartenhaus Südwind" }
+        if name.contains("Speed") { projectName = "Gartenhaus Westwind" }
         if name.contains("LargestText") { projectName = "Gartenhaus Nordwind" }
         let env = ProcessInfo.processInfo.environment
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
@@ -27,6 +29,7 @@ import XCTest
         let columns = "/v1/projects/\(projectID)/columns"
         let open = try await id(of: request("POST", columns, body: ["name": "Ideen", "color": "#EB8909"]))
         let done = try await id(of: request("POST", columns, body: ["name": "Fertig", "color": "#058527", "isDone": true]))
+        doneColumnID = done
         for (title, column) in [("Zaun streichen", open), ("Holz bestellen", open), ("Fundament prüfen", done)] {
             let task = try await request("POST", "/v1/tasks", body: ["projectID": projectID, "title": title, "description": "Vor dem Wochenende."])
             _ = try await request("PUT", "/v1/tasks/\(id(of: task))/column", body: ["version": version(of: task), "columnID": column])
@@ -159,6 +162,43 @@ import XCTest
             }
         }
         try await appearance("light")
+    }
+
+    /// Time from the tap to a card on screen, for the page under test and the one before it (same steps on both).
+    func testSpeedOfOpeningAndSwitching() async throws {
+        try XCTSkipIf(ProcessInfo.processInfo.environment["TODO_SPEED"] == nil, "TODO_SPEED not set")
+        for number in 1...60 {
+            // Into the last column, so the card the steps wait for stays on top in the lazy list.
+            let task = try await request("POST", "/v1/tasks", body: ["projectID": projectID, "title": "Brett \(number) zusägen", "description": "Lärche."])
+            _ = try await request("PUT", "/v1/tasks/\(id(of: task))/column", body: ["version": version(of: task), "columnID": doneColumnID])
+        }
+        func seconds(until element: XCUIElement, after action: () -> Void) -> Double {
+            let start = Date()
+            action()
+            while !element.exists && Date().timeIntervalSince(start) < 20 { usleep(20_000) }
+            return Date().timeIntervalSince(start)
+        }
+        openProject()
+        let card = app.buttons["Zaun streichen"].firstMatch
+        let field = app.textFields["list.addTask"].firstMatch
+        let oldSwitch = app.segmentedControls["project.layout"]
+        let isOld = oldSwitch.waitForExistence(timeout: 5)
+        func key(_ view: String, _ title: String) -> XCUIElement { isOld ? oldSwitch.buttons[title] : app.buttons["project.view.\(view)"] }
+        let board = app.descendants(matching: .any)["column.menu"].firstMatch
+        let oldBoard = app.staticTexts["Ideen"].firstMatch
+        var open: [Double] = [], toBoard: [Double] = [], toList: [Double] = []
+        for _ in 0..<7 {
+            key("list", "Liste").tap()
+            XCTAssertTrue(card.waitForExistence(timeout: 20))
+            toBoard.append(seconds(until: isOld ? oldBoard : board) { key("board", "Board").tap() })
+            toList.append(seconds(until: isOld ? card : field) { key("list", "Liste").tap() })
+            app.navigationBars.buttons.firstMatch.tap()
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", projectName)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+            open.append(seconds(until: card) { row.tap() })
+        }
+        func median(_ values: [Double]) -> String { String(format: "%.2f", values.sorted()[values.count / 2]) }
+        print("SPEED \(isOld ? "before" : "after") open=\(median(open)) toBoard=\(median(toBoard)) toList=\(median(toList))")
     }
 
     private func addPlanning() async throws {
