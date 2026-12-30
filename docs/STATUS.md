@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 30.12.2026 – Board und Liste am iPhone wie die Web-App (`648EAA28`, f-3ccfaa9e)
+
+- Neu: `App/Shared/PhoneProject.swift`, `PhoneProjectBoard.swift`, `PhoneProjectList.swift`; nur iPhone. Vorlage: `todo` origin/main `c1f1bb5c`.
+- Geprüft (iPhone-Simulator, lokales Backend aus `todo` origin/main): `PhoneProjectUITests` (Ablauf, größte Schrift, Vergleichsbilder, leeres Projekt). CI-Gruppe `cards`.
+- Tempo (Median aus 7, 60 zusätzliche Karten, vorher = neue Seite abgeschaltet): Öffnen 0,84 s / 0,84 s, zum Board 0,45 s statt 0,63 s, zur Liste 0,51 s statt 0,79 s. Messung: `TODO_SPEED=1` (als `TEST_RUNNER_TODO_SPEED`), `testSpeedOfOpeningAndSwitching`.
+- Bilder Web-App neben App: `scripts/pwa-board-shots.mjs`.
+- Offen: echtes Gerät; TestFlight erst nach dem Upload-Tor.
+
 ## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
 
 - Eine kleine Änderung an einem Bildschirm aus `SCREENS` (`scripts/ci-areas.py`) fährt vor dem Merge nur dessen Tests; reine iPhone-Dateien keine Mac-Tests. Nachts und von Hand alles. In `main` mit `c51fc4d` nach grünem Bündel 52469945171.

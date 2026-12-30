@@ -245,3 +245,10 @@
 - Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.
 - Kein gleichzeitiges Bauen beim Simulatorstart. Grund: gemessen langsamer (Lauf 52237009038).
 - Gruppe `main` nicht geteilt. Grund: bringt das 10-Minuten-Ziel nicht und belegt einen Mac mehr, während Läufe schon über eine Stunde auf einen Mac warten.
+
+## Board und Liste am iPhone wie die Web-App (30.12.2026, Karte 648EAA28, f-3ccfaa9e)
+- Am iPhone haben Board und Liste eines Projekts einen eigenen Kopf wie die Handy-Ansicht der Web-App (Name, „…“, Board | Liste | Chat). iPad und Mac bleiben unverändert. Grund: Auftrag, Handy-Ansicht 1:1.
+- Zurück, „+“ und „Assistent“ oben sowie Apples Tab-Leiste bleiben. Grund: Funktionen und Navigation der App, die die Web-App unten anders löst.
+- Die Liste bleibt eine echte `List`. Grund: Wischen (erledigen, planen, löschen) bleibt erreichbar. Jede Karte hat zusätzlich „…“ wie in der Web-App, mit denselben Einträgen wie der lange Druck.
+- Bei Bedienungshilfen-Schriftgrößen zeigt das Board eine Spalte je Bildschirmbreite (Web-App: weiter zwei). Grund: lesbare Karten.
+- Nicht übernommen, weil die App die Funktion nicht hat: „Graph“, „Mitteilungen“ je Projekt, „Pipeline-Einstellungen“, „Deploy-Ziele“ und die Rollenzeile im Menü „…“.

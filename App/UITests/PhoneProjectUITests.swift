@@ -161,6 +161,27 @@ import XCTest
                 app.terminate()
             }
         }
+        try await emptyProject()
+    }
+
+    /// A project without columns and tasks: both views say what to do next.
+    private func emptyProject() async throws {
+        let empty = try await id(of: request("POST", "/v1/projects", body: ["name": "Leeres Beet"]))
+        defer { Task { _ = try? await request("DELETE", "/v1/projects/\(empty)") } }
+        projectName = "Leeres Beet"
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            openProject()
+            app.buttons["project.view.board"].tap()
+            XCTAssertTrue(app.buttons["Erste Aufgabe anlegen"].waitForExistence(timeout: 20) || app.buttons["board.column.template"].exists
+                          || app.buttons["Status-Spalten anlegen"].exists, "the empty board offers a first step")
+            try await shoot("app-empty-board-\(look)")
+            app.buttons["project.view.list"].tap()
+            XCTAssertTrue(app.textFields["list.addTask"].firstMatch.waitForExistence(timeout: 10), "the empty list takes a first task")
+            try await shoot("app-empty-list-\(look)")
+            app.terminate()
+        }
         try await appearance("light")
     }
 
