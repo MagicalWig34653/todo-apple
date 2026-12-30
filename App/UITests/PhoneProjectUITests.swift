@@ -59,21 +59,28 @@ import XCTest
         XCTAssertTrue(app.buttons["Zaun streichen"].exists, "card")
         try await shoot("app-board-light")
 
+        try await shoot("flow-add-1-before")
         lanes.element(boundBy: 0).tap()
         app.buttons["Aufgabe hinzufügen"].firstMatch.tap()
         let field = app.textFields["board.addTask"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "line for the new task")
-        field.typeText("Dach decken\n")
+        field.typeText("Dach decken")
+        try await shoot("flow-add-2-typing")
+        field.typeText("\n")
         try await expectTask("Dach decken") { _ in true }
+        try await shoot("flow-add-3-after")
 
         app.terminate()
         openProject()
         app.buttons["project.view.board"].tap()
         let card = app.buttons["Holz bestellen"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 20))
+        try await shoot("flow-done-1-before")
         card.press(forDuration: 1.2)
+        try await shoot("flow-done-2-menu")
         app.buttons["Als erledigt markieren"].firstMatch.tap()
         try await expectTask("Holz bestellen") { $0 == "done" }
+        try await shoot("flow-done-3-after")
 
         app.buttons["project.view.list"].tap()
         XCTAssertTrue(app.textFields["list.addTask"].firstMatch.waitForExistence(timeout: 10), "quick line under each column")
