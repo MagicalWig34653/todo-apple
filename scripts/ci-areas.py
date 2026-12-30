@@ -53,8 +53,9 @@ GROUPS = [
         tests("PushNavigationUITests", env=DECIDE),
         tests("DeletionBundleUITests", env={"TODO_UITEST_BUNDLES": "1"})]},
     {"group": "phone", "runs": [
-        seeded("IncomingCallUITests PhoneCallUITests PhoneEntryLiveUITests DeviceBarUITests", DEMO),
-        tests("IncomingCallUITests", env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_PHONE": "1"})]},
+        seeded("IncomingCallUITests PhoneCallUITests DeviceBarUITests", DEMO),
+        # A conversation is possible here (stand-in for OpenAI): the question in "Für dich" only then has its button.
+        tests("IncomingCallUITests PhoneEntryLiveUITests", env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_PHONE": "1"})]},
     {"group": "assistant", "runner": "1", "runs": [seeded("AssistantUITests", "CHAT", each=True)]},
     {"group": "server-e2e", "runs": [
         own_seed("ReviewFilesServerE2E", "testSeedReviewFiles"),
