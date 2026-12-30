@@ -461,7 +461,8 @@ final class AssistantUITests: XCTestCase {
         XCTAssertTrue(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Todolino-Hilfe")).firstMatch.exists, "web link is a link")
         XCTAssertFalse(app.links.matching(NSPredicate(format: "label CONTAINS %@", "Skript")).firstMatch.exists, "a script link is plain text")
         XCTAssertTrue(containing("<b>kein HTML</b>").exists, "HTML stays text")
-        XCTAssertTrue(containing("„Akzentfarbe je Nutzer“").exists, "a card named in the answer shows its title")
+        // The title arrives with the card, which is loaded after the answer.
+        XCTAssertTrue(containing("„Akzentfarbe je Nutzer“").waitForExistence(timeout: 30), "a card named in the answer shows its title")
         XCTAssertTrue(element("assistant.source").exists, "and a chip under „Quellen“ that opens it")
 
         // The conversation opens at its end; the pictures go from the top of the answer down.

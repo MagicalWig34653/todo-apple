@@ -81,10 +81,13 @@ final class AssistantAccountsUITests: XCTestCase {
     }
 
     func testLoadingShowsPlaceholderRowsUntilTheAccountsArrive() throws {
-        try setRules(["assistant-access": ["delay": 45]])
+        // Just under the request timeout: on a slow Mac reaching the section alone takes most of this.
+        try setRules(["assistant-access": ["delay": 55]])
         let app = openSettings(seed.anna)
         let loading = app.descendants(matching: .any)["settings.assistant.loading"].firstMatch
-        scroll(app, to: loading)
+        // Stop as soon as it is on screen: every further swipe waits for the placeholder's animation to end.
+        for _ in 0..<20 where !(loading.exists && loading.isHittable) { app.swipeUp() }
+        XCTAssertTrue(loading.exists, "the placeholder is shown while loading")
         XCTAssertTrue(app.staticTexts["Assistent"].exists, "the heading is there while loading")
         XCTAssertFalse(app.staticTexts["Noch keine Konten eingetragen."].exists, "not loaded is not empty")
         try shot(app, "7-laden")
