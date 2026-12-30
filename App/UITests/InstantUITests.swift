@@ -65,8 +65,9 @@ final class InstantUITests: XCTestCase {
 
     /// Every page seen before shows content at the next tap, without waiting for the server. Writes the timings.
     func testVisitedPagesShowContentAtOnce() throws {
-        // Four pages twice at two connection speeds take more than the usual 15 minutes on a slow Mac.
-        executionTimeAllowance = 1200
+        // GitHub Mac, run 52818083370: the first pass (0.3 s delay) takes 640 s and the second (8 s delay) did not
+        // finish within the remaining 560 s. Every wait inside keeps its own limit.
+        executionTimeAllowance = 2400
         var lines: [String] = []
         // `TEST_RUNNER_TODO_TOUR_VIDEO=1`: only the slow connection, for a short screen recording.
         for delay in ProcessInfo.processInfo.environment["TODO_TOUR_VIDEO"] == "1" ? [2.0] : [0.3, slowServer] {
