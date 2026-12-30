@@ -10,6 +10,10 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Bilder Web-App neben App: `scripts/pwa-board-shots.mjs`.
 - Offen: echtes Gerät; TestFlight erst nach dem Upload-Tor.
 
+- **Offener Fehler:** Beim Anlegen im Board verdeckt die Tastatur die Eingabezeile (Liste nicht geprüft). `scrollTo` auf die Zeile im waagerechten Scrollbereich wirkte nicht; `app.keyboards.frame` enthält die Vorschlagsleiste nicht und taugt deshalb nicht als Prüfung.
+- TestFlight-Build 116 (Branch `release/tf-648eaa28` = Stand 114 + diese Seite) ist archiviert, wird wegen dieses Fehlers **nicht** hochgeladen. Nächste Nummer: 117.
+- PR #225 ist offen; der Mac-Lauf auf `bundle/2026-12-30-648eaa28` wartet.
+
 ## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
 
 - Eine kleine Änderung an einem Bildschirm aus `SCREENS` (`scripts/ci-areas.py`) fährt vor dem Merge nur dessen Tests; reine iPhone-Dateien keine Mac-Tests. Nachts und von Hand alles. In `main` mit `c51fc4d` nach grünem Bündel 52469945171.
