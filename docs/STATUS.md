@@ -5,6 +5,10 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 30.12.2026 – iPhone „Aufgaben“, „Suche“: roter Test behoben (`90421CDE`, f-a52cffdd)
 
 - Ursache: Die Seiten mit eigenem Kopf hatten keine Navigationsleiste und damit auch nicht den Zwischenspeicher für die Vorwahl des „+“. Eine unter „Heute“ angelegte Aufgabe hatte deshalb keine Fälligkeit und landete im „Eingang“. Behoben in `MainView.swift` (`RootKeys`); der Knopf „Neue Aufgabe“ auf der leeren Seite nimmt jetzt dieselbe Vorwahl.
+- „Abbrechen“ im Anlegen-Fenster hatte nur 18 pt Tippfläche (Bedienungshilfen-Prüfung), jetzt 44 pt.
+- Vier Tests erwarteten noch Navigationsleisten oder den „Datum“-Knopf; einer hakte über den Rund-Knopf die falsche Aufgabe ab. Angepasst, lokal grün.
+- Tempo `testTasksAndSearchOpen`, abwechselnd auf demselben Mac, Median aus 5 (Zweig / `main`): „Aufgaben“ erster Tipp 2,53 und 2,45 / 2,53 und 2,55 s; „Suche“ 2,20 und 2,25 / 2,27 und 2,27 s. Nicht schlechter.
+- Mac-Lauf: `bundle/2026-12-30-90421CDE` (Lauf 52824589859). Der volle Lauf von `main` ist selbst rot (PR #215 offen).
 
 ## 29.12.2026 – iPhone „Aufgaben“, „Suche“: Stand f-245da5d8 (`90421CDE`)
 
