@@ -23,7 +23,10 @@ final class LiveAssignmentSeed: XCTestCase {
         }
         let (anna, annaAccount) = try await register("dev-bootstrap-only", "Anna")
         let invite = try await anna.createInvitation()
-        let (_, bertAccount) = try await register(invite.token, "Bert")
+        let (bertClient, bertAccount) = try await register(invite.token, "Bert")
+        // These tests read the "Für dich" lists: the decision stack has its own tests (card 2D66CC0A).
+        try await anna.saveDecisionStack(false)
+        try await bertClient.saveDecisionStack(false)
         let project = try await anna.createProject(name: "Garten")
         _ = try await anna.setGrant(projectID: project.id, principalType: .person, principalID: bertAccount.userID, role: .edit)
 

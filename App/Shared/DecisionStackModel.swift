@@ -115,13 +115,19 @@ final class DecisionStackModel {
         loaded = true
     }
 
+    /// The card a tapped notification asked for. Kept aside: the tap also switches to the tab, and that resets the pile.
+    private var focused: String?
+
     func pin(_ id: String?) { pinned = id }
+
+    func focus(_ id: String) { focused = id; pinned = id }
 
     func showNewest() { pinned = nil; state.showNewest() }
 
     /// "Opened again": newest first once more.
     func reopen() {
-        pinned = nil
+        pinned = focused
+        focused = nil
         state.reopen()
         note = nil
     }

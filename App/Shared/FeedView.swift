@@ -152,7 +152,7 @@ struct FeedView: View {
         if let card = model.pendingCardID(containing: id) {
             app.confirmationFocus = nil
             model.highlightedConfirmation = id
-            stack.pin("confirmation:\(card)")
+            stack.focus("confirmation:\(card)")
             Task {
                 try? await Task.sleep(for: .milliseconds(150)) // the card is laid out after the feed state changed
                 withAnimation { proxy.scrollTo(card, anchor: .top) }
@@ -172,7 +172,7 @@ struct FeedView: View {
             return
         }
         roleAsks.highlighted = ask.id
-        stack.pin("roles")
+        stack.focus("roles")
         try? await Task.sleep(for: .milliseconds(400)) // the card is laid out, and "Für mich" above has its height
         withAnimation { proxy.scrollTo(ask.id, anchor: .center) }
     }

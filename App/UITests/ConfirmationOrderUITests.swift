@@ -19,6 +19,37 @@ final class ConfirmationOrderUITests: XCTestCase {
         self.server = server; self.token = token; out = env["TODO_TOUR_OUT"]; dark = env["TODO_TOUR_LOOK"] == "dunkel"
         summaries = try pendingSummaries()
         try XCTSkipIf(summaries.count < 3, "needs three pending confirmation requests")
+        // This is about the list: the decision stack shows one card at a time (card 2D66CC0A).
+        try setStack(false)
+    }
+
+    override func tearDownWithError() throws {
+        if !token.isEmpty, summaries.count >= 3 { try setStack(true) }
+    }
+
+    /// The account's choice on "Für dich" (`PUT /v1/me/preferences`).
+    private func setStack(_ on: Bool) throws {
+        var request = URLRequest(url: URL(string: server + "/v1/me/preferences")!)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        var document = try XCTUnwrap(send(request), "GET preferences")
+        document["revision"] = nil
+        document["updatedAt"] = nil
+        document["forYou"] = ["decisionStack": on]
+        request.httpMethod = "PUT"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONSerialization.data(withJSONObject: document)
+        _ = try XCTUnwrap(send(request), "PUT preferences")
+    }
+
+    private func send(_ request: URLRequest) -> [String: Any]? {
+        var result: Data?
+        let done = expectation(description: request.httpMethod ?? "GET")
+        URLSession.shared.dataTask(with: request) { data, response, _ in
+            if (response as? HTTPURLResponse)?.statusCode == 200 { result = data }
+            done.fulfill()
+        }.resume()
+        wait(for: [done], timeout: 15)
+        return result.flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] }
     }
 
     /// Summaries of the pending confirmations (`GET /v1/feed`), fetched from the test process with the session token.
@@ -63,6 +94,10 @@ final class ConfirmationOrderUITests: XCTestCase {
         expectation(for: all, evaluatedWith: cards)
         waitForExpectations(timeout: 60)
         for s in summaries { XCTAssertTrue(header(app, s).waitForExistence(timeout: 10), "card shown: \(s)") }
+        // The second card's keys must be above the call bar, or the tap lands there.
+        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
+        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: -200)),
+                     withVelocity: .slow, thenHoldForDuration: 0.2)
         Thread.sleep(forTimeInterval: 2)
         let before = shownOrder(app)
         shot("1-vorher")

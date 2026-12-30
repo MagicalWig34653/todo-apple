@@ -112,7 +112,7 @@ final class PushNavigationUITests: XCTestCase {
         for (dark, target) in zip([false, true], confirmations.reversed()) {
             let look = dark ? "dunkel" : "hell"
             let app = launch(subject: target.id, select: nil, delay: 12, dark: dark)
-            XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60), "Für dich with the pending cards")
+            XCTAssertTrue(app.staticTexts["forMe.title"].waitForExistence(timeout: 60), "Für dich")
             XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "nothing outlined before the tap")
             shot("umrandung-1-vorher-\(look)")
             assertOnlyTargetHighlighted(app, target: target)
@@ -131,7 +131,7 @@ final class PushNavigationUITests: XCTestCase {
     func testUnknownRequestIDShowsForYouWithoutError() throws {
         for dark in [false, true] {
             let app = launch(subject: UUID().uuidString, select: "today", delay: 12, dark: dark)
-            XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60), "Für dich with the pending cards")
+            XCTAssertTrue(app.staticTexts["forMe.title"].waitForExistence(timeout: 60), "Für dich")
             Thread.sleep(forTimeInterval: 4)
             XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "no card outlined")
             XCTAssertEqual(app.alerts.count, 0, "no error")
@@ -143,7 +143,7 @@ final class PushNavigationUITests: XCTestCase {
     /// No `subjectID` at all (older data): the same, "Für dich" only.
     func testMissingRequestIDShowsForYouOnly() throws {
         let app = launch(subject: nil, select: "today", delay: 12, dark: false)
-        XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["forMe.title"].waitForExistence(timeout: 60))
         Thread.sleep(forTimeInterval: 3)
         XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists)
         XCTAssertEqual(app.alerts.count, 0)
