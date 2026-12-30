@@ -6,6 +6,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - Gebaut auf `brain/iphone-decision-stack-8d7100af`: Baustein `DecisionStackView` mit `DecisionStackModel`, nur in „Für dich“; dort ersetzt er die alten Listen.
 - 30.12. (f-2b4790d2): Schalter „Als Stapel“ (aus = frühere Liste), Wahl am Konto (Karte 2D66CC0A).
+- 30.12.: Fehler behoben, durch den nach der Haltezeit keine Entscheidung gesendet wurde. Die 3 Stapel-UI-Tests sind lokal grün, der Mac-Build läuft durch.
+- Offen: PR 226 ist nicht gemergt (Stufe `full`, Mac-Lauf hängt in der GitHub-Warteschlange); danach Upload-Tor und TestFlight.
 - Server: `GET /v1/decision-stack` aus dem Web-Stand. Ohne diesen Endpunkt zeigt die App weiter die alten Listen.
 - Regeln: neueste oben; „Später“ nur in der laufenden Ansicht; Rückgängig per Taste und Schütteln; Senden nach 8 s.
 - iPad und Mac unverändert. Entscheidungen: `docs/entscheidungen.md`.
