@@ -110,6 +110,36 @@ final class TodoUITests: XCTestCase {
 
     private func isPad() -> Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
+    /// Card 60774370: ⌘N on a hardware keyboard starts the new task in the open project, on its page and on its overview.
+    func testPadCommandNPreselectsOpenProject() throws {
+        try XCTSkipUnless(isPad(), "iPad keyboard")
+        let chosen = app.descendants(matching: .any)["quickAddProject"].firstMatch
+        let field = app.textFields["quickAddTitle"]
+        func commandN(_ context: String, expects project: String) {
+            app.typeKey("n", modifierFlags: .command)
+            XCTAssertTrue(field.waitForExistence(timeout: 10), "⌘N opens the new task (\(context))")
+            XCTAssertTrue(chosen.label.contains(project), "\(context): \(chosen.label)")
+            attach("pad-cmd-n-\(context)")
+        }
+        func closeSheet(_ context: String) {
+            let title = "UITest ⌘N \(context) \(Int(Date().timeIntervalSince1970) % 100000)"
+            field.typeText(title + "\n")
+            XCTAssertTrue(field.waitForNonExistence(timeout: 10), "saved (\(context))")
+        }
+        commandN("today", expects: "Eingang")
+        closeSheet("today")
+        let entry = app.staticTexts["Website-Relaunch"].firstMatch
+        if !entry.waitForExistence(timeout: 5) { app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Seitenleiste'")).firstMatch.tap() }
+        entry.tap()
+        XCTAssertTrue(app.buttons["project.agents"].waitForExistence(timeout: 10), "project page")
+        commandN("project", expects: "Website-Relaunch")
+        closeSheet("project")
+        app.buttons["project.agents"].tap()
+        XCTAssertTrue(app.staticTexts["Überblick"].firstMatch.waitForExistence(timeout: 10), "project overview")
+        commandN("overview", expects: "Website-Relaunch")
+        closeSheet("overview")
+    }
+
     private func attach(_ name: String) {
         let a = XCTAttachment(screenshot: app.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a)
         // The simulator's own framebuffer too (in `<scratch>/shots` when run through scripts/ui-tests.sh): rotated iPad

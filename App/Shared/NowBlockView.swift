@@ -213,8 +213,13 @@ private struct NowWaitingRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xs) {
-                (Text(item.isQuestion ? "now.question" : "now.review").fontWeight(.bold) + Text(verbatim: ": ") + Text(verbatim: item.text))
-                    .font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? nil : 4)
+                if item.alarm == true {
+                    Label("question.alarm", systemImage: "exclamationmark.triangle.fill").font(.subheadline.weight(.bold)).foregroundStyle(Color.dueOverdue)
+                    Text(verbatim: item.text).font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? nil : 4)
+                } else {
+                    (Text(item.isQuestion ? "now.question" : "now.review").fontWeight(.bold) + Text(verbatim: ": ") + Text(verbatim: item.text))
+                        .font(.subheadline).lineLimit(typeSize.isAccessibilitySize ? nil : 4)
+                }
                 FlowLayout(spacing: Space.xs) {
                     if !item.taskTitle.isEmpty { Text(verbatim: item.taskTitle).lineLimit(2) }
                     Text(verbatim: "· " + item.projectName).lineLimit(1)
@@ -235,7 +240,7 @@ private struct NowWaitingRow: View {
         }
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.priority(2).opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        .background((item.alarm == true ? Color.dueOverdue : Color.priority(2)).opacity(0.12), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .accessibilityIdentifier("now.block.waiting.item")
     }
 }

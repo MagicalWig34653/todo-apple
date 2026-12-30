@@ -24,6 +24,22 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Geändert: das gebaute Testdaten-Werkzeug (`TodoCore/.build`) kommt aus dem Zwischenspeicher, solange `TodoCore` und Xcode gleich bleiben. Kein Test geändert, der volle Lauf bleibt voll.
 - Warum nicht 10 min: schon Aufbau ohne einen Test braucht über 10 min; die Gruppe `for-you` 53 min, `chat` über 100 min. Dazu Wartezeit auf einen Mac (28.12.: 63 min).
 
+## 28.12.2026: ⌘N-Korrektur auf TestFlight (Karte `60774370`, f-7f81b823)
+
+- Build 114 (iOS und macOS) hochgeladen, ersetzt das nie hochgeladene Archiv 106; Einzelheiten in `docs/TESTFLIGHT.md`. Gebaut aus `release/tf-60774370` (Stand 111 plus Korrektur).
+- Offen: Zusammenführen der Korrektur nach `main`; iPad-UI-Test nur auf dem Arbeitszweig gelaufen, nicht auf dem Release-Stand.
+
+## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
+
+- Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
+- Alarm erkennbar in Karte, „Für dich“, „Jetzt“ und Karten-Chat.
+- Geprüft: `SecurityAlarmUITests` auf einem iPhone-Simulator (iOS 27.3), hell und dunkel, gegen ein Wegwerf-Backend: bestanden. Die Nutzlasten aus `PushMessage.payload()` kommen per `simctl push` an; iOS zeigt beim Alarm „DRINGLICH“ (zeitkritisch), bei der normalen Rückfrage nicht (dafür `TEST_RUNNER_TODO_UITEST_PUSH_DIR`, signierter Simulator-Build). In CI prüft der Test nur die Ankunft. Kontrast des Kennzeichens im dunklen Karten-Chat 5,50 : 1. Zustellung über APNs und das Durchbrechen eines Fokus sind nicht auf einem Gerät geprüft.
+## 28.12.2026 – ⌘N legt die Aufgabe im offenen Projekt an (`60774370`, f-7f81b823)
+
+- Branch `brain/cmd-n-project-60774370`. Befund: Auf der Projektseite stimmte ⌘N schon, im Überblick eines Projekts landete die Aufgabe in „Eingang“.
+- Fix: `AppModel.openProjectID` (Projektseite und Überblick) statt `selectedProjectID` für die Schnelleingabe aus dem Menü.
+- Prüfung: `scripts/mac-window-e2e.sh --cmd-n <App>` (echtes ⌘N über das Menü, echtes Backend, eigene Bundle-ID bauen), `OpenProjectMacTests`, iPad: `TodoUITests/testPadCommandNPreselectsOpenProject` (GitHub fährt nur iPhone, lokal mit `TODO_UITEST_TYPE`).
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.

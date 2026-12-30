@@ -71,6 +71,7 @@ enum DebugLaunch {
         content.body = alert?["body"] as? String ?? ""
         content.categoryIdentifier = aps?["category"] as? String ?? ""
         content.userInfo = userInfo
+        if aps?["interruption-level"] as? String == "time-sensitive" { content.interruptionLevel = .timeSensitive }
         let delay = Double(env["TODO_DEBUG_LOCAL_PUSH_DELAY"] ?? "") ?? 6
         let request = UNNotificationRequest(identifier: "debug-local-push", content: content,
                                             trigger: UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false))
