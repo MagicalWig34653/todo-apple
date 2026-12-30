@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// Card 5A6D2F68: on the iPhone a task looks and reads like the card of the web app's phone view.
@@ -47,12 +48,25 @@ final class PhoneTaskDetailUITests: XCTestCase {
         try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: out).appendingPathComponent("\(name).png"))
     }
 
+    /// One picture per screen, down to `count` screens or until scrolling changes nothing below the status bar.
     private func pages(_ name: String, _ count: Int) async throws {
+        var last: Data?
         for page in 1...count {
+            let screen = XCUIScreen.main.screenshot().image
+            let below = screen.cgImage?.cropping(to: CGRect(x: 0, y: 200, width: screen.cgImage?.width ?? 0, height: (screen.cgImage?.height ?? 200) - 260))
+            let content = below.flatMap { UIImage(cgImage: $0).pngData() }
+            if content != nil, content == last { return }
+            last = content
             shoot("\(name)-\(page)")
             app.swipeUp(velocity: .slow)
             try await Task.sleep(for: .seconds(1))
         }
+    }
+
+    /// Scrolls until the element can be tapped, first further down the page, then back up.
+    private func scroll(to element: XCUIElement) {
+        for _ in 0..<12 where !element.isHittable { app.swipeUp() }
+        for _ in 0..<24 where !element.isHittable { app.swipeDown() }
     }
 
     private func appearance(_ look: String) async throws {
@@ -111,7 +125,7 @@ final class PhoneTaskDetailUITests: XCTestCase {
         app.terminate()
         open("Zelt")
         try await Task.sleep(for: .seconds(2))
-        shoot("app-dark-bare-1")
+        try await pages("app-dark-bare", 2)
         app.terminate()
         open("Einladungen")
         app.buttons["card.moreFields"].tap()
@@ -126,18 +140,44 @@ final class PhoneTaskDetailUITests: XCTestCase {
         open("Einladungen")
         try await Task.sleep(for: .seconds(3))
         let width = app.windows.firstMatch.frame.width
-        for page in 1...5 {
+        for page in 1...12 {
             for button in app.buttons.allElementsBoundByIndex where button.exists && button.isHittable {
                 XCTAssertLessThanOrEqual(button.frame.maxX, width + 1, "\(button.label) off the screen")
             }
             shoot("app-large-rich-\(page)")
-            app.swipeUp(velocity: .slow)
+            app.swipeUp()
             try await Task.sleep(for: .seconds(1))
         }
+        scroll(to: app.buttons["card.moreFields"])
+        app.buttons["card.moreFields"].tap()
+        try await pages("app-large-rich-more", 14)
+        scroll(to: app.buttons["Verlauf"])
+        app.buttons["Verlauf"].tap()
+        try await pages("app-large-rich-history", 6)
         app.terminate()
         open("Getränke")
         try await Task.sleep(for: .seconds(3))
-        try await pages("app-large-review", 4)
+        try await pages("app-large-review", 8)
+        app.terminate()
+        open("Zelt")
+        try await Task.sleep(for: .seconds(2))
+        try await pages("app-large-bare", 6)
+    }
+
+    /// At the largest text size the two add keys of "Anhänge" go below each other instead of breaking words letter by letter.
+    func testLargestTextKeepsTheAttachmentsReadable() async throws {
+        try await appearance("light")
+        app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        open("Einladungen")
+        // The paper clips of the chats carry the same words.
+        func key(_ label: String) -> XCUIElement {
+            app.buttons.matching(NSPredicate(format: "label == %@ AND NOT identifier BEGINSWITH 'chat.'", label)).firstMatch
+        }
+        let photo = key("Foto hinzufügen"), file = key("Datei hinzufügen")
+        // The section is lazy: its keys exist only once it is near the screen.
+        for _ in 0..<24 where !(file.exists && photo.exists) { app.swipeUp() }
+        XCTAssertTrue(photo.exists && file.exists, "both add keys")
+        XCTAssertGreaterThanOrEqual(file.frame.minY, photo.frame.maxY - 1, "one below the other")
     }
 
     /// Loading, a failing server and no connection, forced by the test proxy (scripts/selection-proxy.py).
@@ -182,7 +222,7 @@ final class PhoneTaskDetailUITests: XCTestCase {
         open("Zelt")
         try await Task.sleep(for: .seconds(2))
         XCTAssertFalse(app.buttons["Freigeben"].exists)
-        shoot("app-light-bare-1")
+        try await pages("app-light-bare", 2)
         app.terminate()
         open("Getränke")
         try await Task.sleep(for: .seconds(3))

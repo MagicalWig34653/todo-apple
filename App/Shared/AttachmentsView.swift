@@ -141,11 +141,19 @@ struct AttachmentsSection: View {
             } else if !groups.superseded.isEmpty {
                 supersededFold(groups.superseded)
             }
-            HStack {
-                PhotosPicker(selection: $pickedPhoto, matching: .images) { Label("attachment.addPhoto", systemImage: "photo.badge.plus").font(.subheadline).foregroundStyle(Color.brandText).tapTarget() }
-                Spacer()
-                Button { importing = true } label: { Label("attachment.addFile", systemImage: "paperclip").font(.subheadline).foregroundStyle(Color.brandText).tapTarget() }.buttonStyle(.plain)
-                if model.uploading { ProgressView() }
+            // One below the other when both do not fit on one line, instead of breaking the words apart.
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    photoKey
+                    Spacer()
+                    fileKey
+                    if model.uploading { ProgressView() }
+                }
+                VStack(alignment: .leading, spacing: Space.s) {
+                    photoKey
+                    fileKey
+                    if model.uploading { ProgressView() }
+                }
             }
             .disabled(model.uploading)
             if let key = model.errorKey {
@@ -178,6 +186,14 @@ struct AttachmentsSection: View {
         .onDisappear { model.clearPreviewFiles() }
     }
 
+    private var photoKey: some View {
+        PhotosPicker(selection: $pickedPhoto, matching: .images) { Label("attachment.addPhoto", systemImage: "photo.badge.plus").font(.subheadline).foregroundStyle(Color.brandText).tapTarget() }
+    }
+
+    private var fileKey: some View {
+        Button { importing = true } label: { Label("attachment.addFile", systemImage: "paperclip").font(.subheadline).foregroundStyle(Color.brandText).tapTarget() }.buttonStyle(.plain)
+    }
+
     private func supersededFold(_ files: [TaskAttachment]) -> some View {
         fold("attachment.superseded \(files.count)", id: "attachments.superseded") {
             ForEach(files) { row($0).opacity(0.6) }
@@ -191,16 +207,18 @@ struct AttachmentsSection: View {
     private func row(_ a: TaskAttachment) -> some View {
         HStack(spacing: Space.s) {
         Button { Task { await model.open(a, app) } } label: {
-            HStack(spacing: Space.m) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.m))
+            layout {
                 AttachmentThumbnail(attachment: a)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(verbatim: a.filename).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
                     Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file))
                         .font(.caption).foregroundStyle(Color.textSecondary)
                 }
-                Spacer()
+                if !typeSize.isAccessibilitySize { Spacer() }
                 if model.openingID == a.id { ProgressView() }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
