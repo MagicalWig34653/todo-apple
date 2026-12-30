@@ -33,7 +33,8 @@ extension QuickAddSheet {
             Divider().overlay(PWA.line)
             // Large text: one below the other, so no word breaks; capped like other bar chrome.
             DynamicStack(spacing: 12) {
-                Button("cancel") { dismiss() }.buttonStyle(.plain).font(PWA.font(14, .semibold, relativeTo: .subheadline)).frame(minHeight: 44)
+                Button { dismiss() } label: { Text("cancel").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle()) }
+                    .buttonStyle(.plain).font(PWA.font(14, .semibold, relativeTo: .subheadline))
                 Button(saving ? "pwa.create.creating" : "pwa.create.submit") { save() }
                     .buttonStyle(PWAKey(primary: true, height: 40, radius: 10, fill: false))
                     .disabled(!canSave)

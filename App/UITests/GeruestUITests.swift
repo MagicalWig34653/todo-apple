@@ -82,7 +82,7 @@ final class GeruestUITests: XCTestCase {
         app.tabBars.buttons["Projekte"].tap()
         XCTAssertTrue(app.navigationBars["Projekte"].waitForExistence(timeout: 10), "Projekte in 1 tap")
         app.tabBars.buttons["Suche"].tap()
-        XCTAssertTrue(app.navigationBars["Suche"].waitForExistence(timeout: 10), "Suche in 1 tap")
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 10), "Suche in 1 tap")
     }
 
     // MARK: iPad (and wide windows)

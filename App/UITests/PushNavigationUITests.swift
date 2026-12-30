@@ -98,7 +98,8 @@ final class PushNavigationUITests: XCTestCase {
     func testForegroundTapSwitchesFromTodayToTheRequestCard() throws {
         let target = try XCTUnwrap(confirmations.last)
         let app = launch(subject: target.id, select: "today", delay: 12, dark: true)
-        XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 30))
+        // "Aufgaben" on the iPhone has its own head, no navigation bar.
+        XCTAssertTrue(app.otherElements["planSection"].waitForExistence(timeout: 30) || app.navigationBars.firstMatch.exists)
         XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "nothing outlined before the tap")
         assertOnlyTargetHighlighted(app, target: target)
         Thread.sleep(forTimeInterval: 2)

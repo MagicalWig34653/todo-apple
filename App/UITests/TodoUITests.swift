@@ -64,7 +64,9 @@ final class TodoUITests: XCTestCase {
         // Complete through the leading swipe action (the VoiceOver equivalent is a custom action).
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.swipeRight()
-        let done = app.buttons.matching(identifier: "Als erledigt markieren").firstMatch // the row also exposes the custom action
+        // The swipe key, not the round check of another row (iPhone rows carry one with the same words).
+        let done = app.buttons.matching(NSPredicate(format: "(label == %@ OR identifier == %@) AND identifier != %@",
+                                                    "Als erledigt markieren", "Als erledigt markieren", "phone.task.check")).firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         done.tap()
         let gone = NSPredicate(format: "exists == false")
