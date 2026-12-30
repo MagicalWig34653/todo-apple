@@ -126,8 +126,9 @@ final class PhoneForYouUITests: XCTestCase {
         own.tap()
         own.typeText("Erst beides skizzieren")
         try belowOption("question.send").tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Startseite zuerst auf Mobil"))
-            .element(boundBy: 0).waitForNonExistence(timeout: 20), "the answered question leaves the list")
+        // The prompt itself stays on the page, quoted by the "answered a question" post; the card is what leaves.
+        XCTAssertTrue(option.waitForNonExistence(timeout: 20), "the answered question leaves the list")
+        XCTAssertTrue(app.staticTexts["→ Erst beides skizzieren"].waitForExistence(timeout: 10), "the own answer was sent")
     }
 
     /// "Nur an mich" with everything the person can be responsible for (seed MINE), and the second step of a deletion,
