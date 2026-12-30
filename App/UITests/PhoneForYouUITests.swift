@@ -110,12 +110,25 @@ final class PhoneForYouUITests: XCTestCase {
         XCTAssertTrue(send.isHittable && send.isEnabled, "send key of the review is live")
         send.tap()
         XCTAssertTrue(app.staticTexts["review.noteRequired"].waitForExistence(timeout: 5), "says what is missing")
-        for _ in 0..<12 where !field.isHittable { app.swipeDown(velocity: .slow) }
-        field.tap()
-        field.typeText("Erst beides skizzieren")
-        app.buttons["question.send"].firstMatch.tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Startseite zuerst auf Mobil"))
-            .element(boundBy: 0).waitForNonExistence(timeout: 20), "the answered question leaves the list")
+        // Other open questions have their own field, and equally old ones change places: take the one of this card,
+        // which is the first below its options.
+        let option = options[0]
+        for _ in 0..<20 where !(option.exists && option.isHittable && option.frame.maxY < app.frame.height * 0.55) {
+            if option.exists && option.frame.minY < app.frame.height * 0.55 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
+        }
+        func belowOption(_ identifier: String) throws -> XCUIElement {
+            let all = app.descendants(matching: .any).matching(identifier: identifier).allElementsBoundByIndex
+            // Elements outside the screen report an infinite frame.
+            let below = all.filter { $0.frame.minY.isFinite && $0.frame.minY > option.frame.maxY }
+            return try XCTUnwrap(below.min { $0.frame.minY < $1.frame.minY }, "\(identifier) of the question")
+        }
+        let own = try belowOption("question.answer")
+        own.tap()
+        own.typeText("Erst beides skizzieren")
+        try belowOption("question.send").tap()
+        // The prompt itself stays on the page, quoted by the "answered a question" post; the card is what leaves.
+        XCTAssertTrue(option.waitForNonExistence(timeout: 20), "the answered question leaves the list")
+        XCTAssertTrue(app.staticTexts["→ Erst beides skizzieren"].waitForExistence(timeout: 10), "the own answer was sent")
     }
 
     /// "Nur an mich" with everything the person can be responsible for (seed MINE), and the second step of a deletion,
