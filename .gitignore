@@ -17,3 +17,4 @@ voice-models/
 *.mlmodelc/
 __pycache__/
 *.pyc
+*.sqlite
