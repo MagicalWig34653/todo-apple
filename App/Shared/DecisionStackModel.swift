@@ -40,7 +40,6 @@ final class DecisionStackModel {
     }
     @ObservationIgnored private var holds: [String: Hold] = [:]
     @ObservationIgnored private var sequence = 0
-    @ObservationIgnored private var projectID: UUID?
     @ObservationIgnored var onChanged: @MainActor () async -> Void = {}
 
     /// The items minus what was dealt with elsewhere in the app.
@@ -79,19 +78,18 @@ final class DecisionStackModel {
         UserDefaults.standard.set(asStack, forKey: key)
     }
 
-    func load(_ app: AppModel, projectID: UUID?) async {
-        self.projectID = projectID
+    func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         // What was shown last, right away; the fresh answer then replaces only what changed.
-        if !loaded, let old = try? await app.rememberedClient?.decisionStack(projectID: projectID), !loaded { apply(old) }
+        if !loaded, let old = try? await app.rememberedClient?.decisionStack(), !loaded { apply(old) }
         LiveHub.shared.subscribe(self) { [weak self] in
-            if let self { await self.load(app, projectID: self.projectID) }
+            await self?.load(app)
         }
         await loadChoice(app)
         sequence += 1
         let mine = sequence
         do {
-            let page = try await client.decisionStack(projectID: projectID)
+            let page = try await client.decisionStack()
             guard mine == sequence else { return }
             apply(page)
             failed = false; unsupported = false
@@ -241,7 +239,7 @@ final class DecisionStackModel {
     }
 
     private func refresh(_ app: AppModel) async {
-        await load(app, projectID: projectID)
+        await load(app)
         await onChanged()
         await app.reload()
         await app.refreshCommandSummary()

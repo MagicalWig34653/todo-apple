@@ -2,8 +2,8 @@
 import SwiftUI
 import TodoCore
 
-/// The decision stack (card 8D7100AF): one card at a time, newest on top, swipe or keys. "Für dich" shows it for
-/// everything, the overview of a project for that project (`model.load(app, projectID:)` happens here).
+/// The decision stack (card 8D7100AF): one card at a time, newest on top, swipe or keys. It sits on "Für dich" only
+/// (Lino 29.12.2026); `model.load` happens here.
 struct DecisionStackView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.scenePhase) private var scenePhase
@@ -12,7 +12,6 @@ struct DecisionStackView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let model: DecisionStackModel
-    var projectID: UUID?
     var extras: [DecisionStackExtra] = []
     /// Say that nothing waits; off where the page has its own word for an empty page.
     var showsEmpty = true
@@ -74,9 +73,9 @@ struct DecisionStackView: View {
         .background(ShakeUndo(manager: undoManager, target: model, steps: model.state.canTakeBack) { [model, app] in
             Task { await model.takeBack(app) }
         })
-        .task(id: projectID) {
+        .task {
             model.onChanged = changed
-            await model.load(app, projectID: projectID)
+            await model.load(app)
         }
         .onChange(of: visit) { _, _ in model.flush(); model.reopen() }
         .onChange(of: scenePhase) { _, phase in if phase == .background { model.flush() } }
@@ -94,7 +93,7 @@ struct DecisionStackView: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("stack.failed").font(PWA.font(14, relativeTo: .subheadline)).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stack.failed")
-            Button("forMe.retry") { Task { await model.load(app, projectID: projectID) } }
+            Button("forMe.retry") { Task { await model.load(app) } }
                 .buttonStyle(PWAKey(height: 34, radius: 9, fontSize: 12.8, fill: false))
                 .accessibilityIdentifier("stack.retry")
         }

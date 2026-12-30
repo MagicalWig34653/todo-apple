@@ -182,7 +182,7 @@ struct FeedView: View {
         async let mine: Void = forMe.load(app)
         async let assistant: Void = app.assistant.loadRequests(app)
         // iPhone only: the stack is what is on that page (card 8D7100AF).
-        async let decisions: Void = phoneLook ? stack.load(app, projectID: nil) : ()
+        async let decisions: Void = phoneLook ? stack.load(app) : ()
         guard showsAgentOverview else { await model.load(app); _ = await (mine, assistant, roles, decisions); return }
         async let feed: Void = model.load(app)
         async let summary: Void = app.refreshCommandSummary()
