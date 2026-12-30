@@ -24,8 +24,11 @@ final class DuePresetsEverywhereUITests: XCTestCase {
             tap(app.buttons["quickAddButton"])
             let field = app.textFields["quickAddTitle"]
             XCTAssertTrue(field.waitForExistence(timeout: 10))
+            // A slow Mac drops keys typed while the keyboard is still coming up.
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 30)
             field.typeText(title)
             if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+            XCTAssertEqual(field.value as? String, title, "the typed title is in the field")
             assertPresets("quick add")
             tap(app.buttons["Nächste Woche"])
             shot("\(look)-1-schnell-hinzufuegen")

@@ -101,8 +101,11 @@ final class QuickAddPreviewUITests: XCTestCase {
             let field = app.textFields["quickAddTitle"]
             XCTAssertTrue(field.waitForExistence(timeout: 10))
             let title = "Steuerunterlagen sortieren \(name)"
+            // A slow Mac drops keys typed while the keyboard is still coming up.
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 30)
             field.typeText(title)
             if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+            XCTAssertEqual(field.value as? String, title, "the typed title is in the field")
             let chip = app.buttons["Nächste Woche"]
             XCTAssertTrue(chip.waitForExistence(timeout: 5))
             if size == nil {
