@@ -50,7 +50,7 @@ struct PhoneList<Head: View>: View {
             return out
         case .priority:
             return [3, 2, 1, 0].map { p in
-                Group(id: "p\(p)", title: String(localized: String.LocalizationValue("priority.\(p)")), tasks: all.filter { priority($0) == p })
+                Group(id: "p\(p)", title: String(localized: String.LocalizationValue("priority." + String(p))), tasks: all.filter { priority($0) == p })
             }.filter { !$0.tasks.isEmpty }
         case .due:
             let start = DueFormat.startOfToday()
@@ -179,6 +179,13 @@ private struct PhoneTaskLine: View {
                 .accessibilityLabel(Text(verbatim: task.title))
                 .accessibilityValue(Text(verbatim: spoken))
                 .accessibilityAddTraits(.isButton)
+            Menu { actions } label: {
+                Image(systemName: "ellipsis").font(.system(size: 14, weight: .semibold)).foregroundStyle(PWA.text2)
+                    .frame(width: 24, height: mark).contentShape(Rectangle().inset(by: -10))
+            }
+            .menuStyle(.button).buttonStyle(.plain)
+            .accessibilityLabel(Text("pwa.task.more \(task.title)"))
+            .accessibilityIdentifier("task.more")
         }
         .padding(12)
         .pwaModule(radius: 19)
@@ -198,26 +205,29 @@ private struct PhoneTaskLine: View {
             Button("due.none", role: .destructive) { Task { await meta.schedule(task, to: nil, model) } }
             Button("cancel", role: .cancel) {}
         }
-        .contextMenu {
-            Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle") }
-            Button { model.path = [task] } label: { Label("task.open", systemImage: "arrow.up.forward.square") }
-            Menu {
-                ForEach(DuePreset.allCases) { preset in
-                    Button { Task { await meta.schedule(task, to: preset.date, model) } } label: { Label(preset.title, systemImage: preset.icon) }
-                }
-                Button(role: .destructive) { Task { await meta.schedule(task, to: nil, model) } } label: { Label("due.none", systemImage: "calendar.badge.minus") }
-            } label: { Label("task.schedule", systemImage: "calendar") }
-            Menu {
-                ForEach([3, 2, 1, 0], id: \.self) { p in
-                    Button { Task { await meta.setPriority(task, to: p, model) } } label: { Label(TaskRow.priorityName(p), systemImage: (planning?.priority ?? 0) == p ? "checkmark" : "flag.fill") }
-                }
-            } label: { Label("task.priority", systemImage: "flag") }
-            ShareLink(item: shareText) { Label("task.share", systemImage: "square.and.arrow.up") }
-            Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
-        }
+        .contextMenu { actions }
         .draggable(BoardDrag(kind: .task, id: task.id))
         .task(id: task.id) { await model.prefetch(task.id) }
     }
+
+    /// The same entries behind the card's "…" (as in the web app) and behind a long press.
+    @ViewBuilder private var actions: some View {
+        Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle") }
+        Button { model.path = [task] } label: { Label("task.open", systemImage: "arrow.up.forward.square") }
+        Menu {
+            ForEach(DuePreset.allCases) { preset in
+                Button { Task { await meta.schedule(task, to: preset.date, model) } } label: { Label(preset.title, systemImage: preset.icon) }
+            }
+            Button(role: .destructive) { Task { await meta.schedule(task, to: nil, model) } } label: { Label("due.none", systemImage: "calendar.badge.minus") }
+        } label: { Label("task.schedule", systemImage: "calendar") }
+        Menu {
+            ForEach([3, 2, 1, 0], id: \.self) { p in
+                Button { Task { await meta.setPriority(task, to: p, model) } } label: { Label(TaskRow.priorityName(p), systemImage: (planning?.priority ?? 0) == p ? "checkmark" : "flag.fill") }
+            }
+        } label: { Label("task.priority", systemImage: "flag") }
+        ShareLink(item: shareText) { Label("task.share", systemImage: "square.and.arrow.up") }
+        Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
+}
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -230,12 +240,15 @@ private struct PhoneTaskLine: View {
                 if let assignee = task.assigneeID { PhoneAvatar(id: assignee, projectID: task.projectID) }
             }
             if task.status == "in_progress" || task.status == "in_review" {
-                Label(LocalizedStringKey("status.\(task.status)"), systemImage: task.status == "in_review" ? "questionmark.circle" : "circle.lefthalf.filled")
-                    .font(PWA.font(12, .medium, relativeTo: .caption)).foregroundStyle(PWA.color(0x6e4400, 0xffc81f))
+                HStack(spacing: 6) {
+                    Image(systemName: task.status == "in_review" ? "questionmark.circle" : "circle.lefthalf.filled").accessibilityHidden(true)
+                    Text(LocalizedStringKey("status." + task.status))
+                }
+                .font(PWA.font(12, .medium, relativeTo: .caption)).foregroundStyle(PWA.color(0x6e4400, 0xffc81f))
             }
             if let planning, hasChips {
                 FlowLayout(spacing: 6) {
-                    if planning.priority > 0 { PhoneChip(symbol: "flag", text: String(localized: String.LocalizationValue("priority.\(planning.priority)")), mono: true) }
+                    if planning.priority > 0 { PhoneChip(symbol: "flag", text: String(localized: String.LocalizationValue("priority." + String(planning.priority))), tint: planning.priority == 3 ? PWA.bad : nil, mono: true) }
                     if let due = planning.dueAt {
                         PhoneChip(symbol: late ? "exclamationmark.triangle" : "clock", text: String(localized: "pwa.chip.due \(Self.when(due))"), tint: late ? PWA.bad : nil, mono: true)
                     }

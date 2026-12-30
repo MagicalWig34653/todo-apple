@@ -36,7 +36,7 @@ struct ProjectView: View {
     /// iPhone: board and list like the phone view of the web app (card 648EAA28); iPad and Mac keep theirs.
     private var phoneLook: Bool {
         #if os(iOS)
-        false
+        UIDevice.current.userInterfaceIdiom == .phone
         #else
         false
         #endif

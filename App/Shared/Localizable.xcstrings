@@ -21011,6 +21011,23 @@
         }
       }
     },
+    "pwa.task.more %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen für %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for %@"
+          }
+        }
+      }
+    },
     "pwa.project.toParent %@": {
       "extractionState": "manual",
       "localizations": {

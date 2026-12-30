@@ -149,7 +149,7 @@ struct PhoneProjectPage: View {
                 Button { startRename() } label: { Label("pwa.project.rename", systemImage: "pencil") }
                 Menu {
                     ForEach(Color.columnPalette, id: \.hex) { entry in
-                        Button { Task { await model.setProjectColor(project, hex: entry.hex) } } label: { Label(LocalizedStringKey("color.\(entry.name)"), systemImage: "circle.fill") }
+                        Button { Task { await model.setProjectColor(project, hex: entry.hex) } } label: { Label(LocalizedStringKey("color." + entry.name), systemImage: "circle.fill") }
                     }
                     Button { Task { await model.setProjectColor(project, hex: "") } } label: { Label("color.none", systemImage: "circle.slash") }
                 } label: { Label("project.color", systemImage: "paintpalette") }
@@ -219,41 +219,45 @@ private struct PhoneSwitch: View {
     let chosen: String
     let unread: Int
     let pick: (String) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
     private let options: [(id: String, title: LocalizedStringKey)] = [("board", "display.board"), ("list", "display.list"), ("chat", "chat.tab")]
 
     var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        layout {
-            ForEach(options, id: \.id) { option in
-                let on = option.id == chosen
-                Button { pick(option.id) } label: {
-                    HStack(spacing: 4) {
-                        Text(option.title).font(PWA.font(13.5, on ? .semibold : .medium, relativeTo: .footnote)).foregroundStyle(on ? PWA.text : PWA.text2)
-                        if option.id == "chat", let n = ChatWording.newLabel(unread) { NewPill(text: n) }
-                    }
-                    .padding(.bottom, on ? 3 : 0)
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .background {
-                        if on {
-                            let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
-                                .background(PWA.keyRim, in: shape.offset(y: 3))
-                                .shadow(color: .black.opacity(0.2), radius: 4, y: 5)
-                                .padding(.bottom, 3)
-                        }
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-                .accessibilityValue(Text(verbatim: option.id == "chat" ? ChatWording.newLabel(unread) ?? "" : ""))
-                .accessibilityIdentifier(option.id == "chat" ? "project.tab.chat" : "project.view.\(option.id)")
-            }
+        // Side by side like the web app as long as the three words fit, stacked only when they do not.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 0) { keys }
+            VStack(spacing: 0) { keys }
         }
         .padding(5)
         .pwaWell(RoundedRectangle(cornerRadius: 15, style: .continuous))
         .sensoryFeedback(.selection, trigger: chosen)
+    }
+
+    private var keys: some View {
+        ForEach(options, id: \.id) { option in
+            let on = option.id == chosen
+            Button { pick(option.id) } label: {
+                HStack(spacing: 4) {
+                    Text(option.title).font(PWA.font(13.5, on ? .semibold : .medium, relativeTo: .footnote)).foregroundStyle(on ? PWA.text : PWA.text2)
+                    if option.id == "chat", let n = ChatWording.newLabel(unread) { NewPill(text: n) }
+                }
+                .padding(.bottom, on ? 3 : 0)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    if on {
+                        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
+                            .background(PWA.keyRim, in: shape.offset(y: 3))
+                            .shadow(color: .black.opacity(0.2), radius: 4, y: 5)
+                            .padding(.bottom, 3)
+                    }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(on ? .isSelected : [])
+            .accessibilityValue(Text(verbatim: option.id == "chat" ? ChatWording.newLabel(unread) ?? "" : ""))
+            .accessibilityIdentifier(option.id == "chat" ? "project.tab.chat" : "project.view.\(option.id)")
+        }
     }
 }
 #endif

@@ -141,7 +141,7 @@ private struct PhoneLane: View {
                     .disabled(realColumns.last?.id == id)
                 Menu {
                     ForEach(Color.columnPalette, id: \.hex) { entry in
-                        Button { Task { await board.update(column, color: entry.hex, model) } } label: { Label(LocalizedStringKey("color.\(entry.name)"), systemImage: "circle.fill") }
+                        Button { Task { await board.update(column, color: entry.hex, model) } } label: { Label(LocalizedStringKey("color." + entry.name), systemImage: "circle.fill") }
                     }
                     Button { Task { await board.update(column, color: "", model) } } label: { Label("color.none", systemImage: "circle.slash") }
                 } label: { Label("board.column.color", systemImage: "paintpalette") }
@@ -289,7 +289,7 @@ private struct PhoneBoardCard: View {
             if planning?.dueAt != nil || percent > 0 || task.assigneeID != nil || planning?.recurrence != nil {
                 FlowLayout(spacing: 6) {
                     if let due = planning?.dueAt {
-                        PhoneChip(symbol: late ? "exclamationmark.triangle" : nil, text: DueFormat.text(due), tint: late ? PWA.bad : nil, mono: true)
+                        PhoneChip(symbol: late ? "exclamationmark.triangle" : nil, text: Self.cardDate(due), tint: late ? PWA.bad : nil, mono: true)
                     }
                     if planning?.recurrence != nil { Image(systemName: "repeat").font(.caption).foregroundStyle(PWA.text2) }
                     if let assignee = task.assigneeID { PhoneAvatar(id: assignee, projectID: task.projectID) }
@@ -326,6 +326,14 @@ private struct PhoneBoardCard: View {
             }
         } label: { Label("board.moveToColumn", systemImage: "arrow.left.arrow.right") }
         Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
+    }
+
+    /// `cardDate` in `boardLogic.ts`: "Heute", else day and month, the year only for a far date in another year.
+    private static func cardDate(_ date: Date, now: Date = Date()) -> String {
+        if Calendar.current.isDateInToday(date) { return String(localized: "due.today") }
+        let far = !Calendar.current.isDate(date, equalTo: now, toGranularity: .year) && abs(date.timeIntervalSince(now)) > 183 * 86_400
+        let style = Date.FormatStyle.dateTime.day().month(.abbreviated)
+        return date.formatted(far ? style.year() : style)
     }
 
     private var spoken: String {

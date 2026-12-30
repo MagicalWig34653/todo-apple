@@ -3,16 +3,20 @@ import XCTest
 /// Card 648EAA28: on the iPhone a project's board and list look and work like the phone view of the web app.
 /// Runs against the local backend of `scripts/ui-tests.sh` with a project of its own, deleted afterwards.
 /// Pictures go to `TODO_TOUR_OUT`.
-final class PhoneProjectUITests: XCTestCase {
+@MainActor final class PhoneProjectUITests: XCTestCase {
     private var app: XCUIApplication!
     private var server = ""
     private var token = ""
     private var projectID = ""
-    private let projectName = "Gartenhaus Ostwind"
+    private var keepProject = false
+    /// One name per test: the app may still list another test's deleted project from its cache.
+    private var projectName = "Gartenhaus Ostwind"
 
     override func setUp() async throws {
         continueAfterFailure = false
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "iPhone only")
+        if name.contains("ReadAndWork") { projectName = "Gartenhaus Südwind" }
+        if name.contains("LargestText") { projectName = "Gartenhaus Nordwind" }
         let env = ProcessInfo.processInfo.environment
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
             throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
@@ -34,13 +38,13 @@ final class PhoneProjectUITests: XCTestCase {
     }
 
     override func tearDown() async throws {
-        if !projectID.isEmpty { _ = try? await request("DELETE", "/v1/projects/\(projectID)") }
+        if !projectID.isEmpty && !keepProject { _ = try? await request("DELETE", "/v1/projects/\(projectID)") }
     }
 
     func testBoardAndListReadAndWorkLikeThePhoneViewOfTheWebApp() async throws {
         try await appearance("light")
         openProject()
-        XCTAssertTrue(app.staticTexts["project.title"].waitForExistence(timeout: 20), "the page brings its own head")
+        XCTAssertTrue(app.staticTexts["project.title"].waitForExistence(timeout: 20), "the page brings its own head\n\(app.debugDescription)")
         XCTAssertFalse(app.segmentedControls["project.layout"].exists, "no second switch of the old page")
 
         app.buttons["project.view.board"].tap()
@@ -62,7 +66,7 @@ final class PhoneProjectUITests: XCTestCase {
         app.terminate()
         openProject()
         app.buttons["project.view.board"].tap()
-        let card = app.buttons["Holz bestellen"]
+        let card = app.buttons["Holz bestellen"].firstMatch
         XCTAssertTrue(card.waitForExistence(timeout: 20))
         card.press(forDuration: 1.2)
         app.buttons["Als erledigt markieren"].firstMatch.tap()
@@ -70,7 +74,7 @@ final class PhoneProjectUITests: XCTestCase {
 
         app.buttons["project.view.list"].tap()
         XCTAssertTrue(app.textFields["list.addTask"].firstMatch.waitForExistence(timeout: 10), "quick line under each column")
-        let row = app.buttons["Zaun streichen"]
+        let row = app.buttons["Zaun streichen"].firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "row")
         try await shoot("app-list-light")
         row.swipeRight()
@@ -78,8 +82,10 @@ final class PhoneProjectUITests: XCTestCase {
         if done.waitForExistence(timeout: 2) && done.isHittable && done.frame.minX < 100 { done.tap() }
         try await expectTask("Zaun streichen") { $0 == "done" }
 
+        XCTAssertTrue(app.buttons["task.more"].firstMatch.exists, "menu on every card")
+
         app.buttons["project.more"].tap()
-        for entry in ["Anzeige", "Teilen", "Beschreibung", "Umbenennen", "Projekt löschen"] {
+        for entry in ["Anzeige", "Teilen …", "Beschreibung", "Umbenennen", "Projekt löschen"] {
             XCTAssertTrue(app.buttons[entry].waitForExistence(timeout: 5), "\(entry) stays reachable")
         }
         try await shoot("app-menu-light")
@@ -109,7 +115,7 @@ final class PhoneProjectUITests: XCTestCase {
             for name in ["project.more", "project.view.chat", "project.title"] where app.descendants(matching: .any)[name].firstMatch.exists {
                 XCTAssertLessThanOrEqual(app.descendants(matching: .any)[name].firstMatch.frame.maxX, width + 1, name)
             }
-            let card = app.buttons["Zaun streichen"]
+            let card = app.buttons["Zaun streichen"].firstMatch
             for _ in 0..<6 where !card.isHittable { app.swipeUp(velocity: .slow) }
             XCTAssertTrue(card.isHittable, "\(view): a task is reachable")
             XCTAssertGreaterThanOrEqual(card.frame.minX, -1)
@@ -117,6 +123,57 @@ final class PhoneProjectUITests: XCTestCase {
             try await shoot("app-\(view)-large")
             for _ in 0..<6 where !key.isHittable { app.swipeDown() }
         }
+    }
+
+    /// Untouched data with a late, a planned and a running card, for the side-by-side pictures with the web app.
+    /// The project stays on the scratch backend so `scripts/pwa-board-shots.mjs` photographs the very same one.
+    func testPicturesForTheComparisonWithTheWebApp() async throws {
+        let out = ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] ?? ""
+        try XCTSkipIf(out.isEmpty, "TODO_TOUR_OUT not set")
+        try await addPlanning()
+        keepProject = true
+        try projectID.write(toFile: "\(out)/project-id", atomically: true, encoding: .utf8)
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            for large in [false, true] {
+                app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+                    + (large ? ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] : [])
+                openProject()
+                let suffix = large ? "\(look)-large" : look
+                for view in ["board", "list"] {
+                    let key = app.buttons["project.view.\(view)"]
+                    XCTAssertTrue(key.waitForExistence(timeout: 20))
+                    key.tap()
+                    XCTAssertTrue(app.buttons["Zaun streichen"].waitForExistence(timeout: 20))
+                    try await shoot("app-\(view)-\(suffix)")
+                    let raw = NSPredicate(format: "label MATCHES %@", ".*(priority|status|color|pwa)\\.[a-z0-9_]+.*")
+                    XCTAssertEqual(app.staticTexts.matching(raw).count, 0, "\(view): no untranslated key on screen")
+                }
+                if !large {
+                    app.buttons["project.view.board"].tap()
+                    app.buttons["project.more"].tap()
+                    XCTAssertTrue(app.buttons["Anzeige"].waitForExistence(timeout: 5))
+                    try await shoot("app-menu-\(look)")
+                }
+                app.terminate()
+            }
+        }
+        try await appearance("light")
+    }
+
+    private func addPlanning() async throws {
+        let now = Date()
+        let plans: [(title: String, priority: Int, days: Double?)] = [("Zaun streichen", 3, -2), ("Holz bestellen", 1, 3)]
+        let tasks = try await request("GET", "/v1/tasks?projectID=\(projectID)")
+        let items = (tasks as? [[String: Any]]) ?? ((tasks as? [String: Any])?["items"] as? [[String: Any]]) ?? []
+        for plan in plans {
+            let task = try XCTUnwrap(items.first { $0["title"] as? String == plan.title })
+            var body: [String: Any] = ["priority": plan.priority, "reminders": [String](), "plannedAllDay": false]
+            if let days = plan.days { body["dueAt"] = ISO8601DateFormatter().string(from: now.addingTimeInterval(days * 86_400)) }
+            _ = try await request("PUT", "/v1/planning/tasks/\(id(of: task))", body: body)
+        }
+        let running = try XCTUnwrap(items.first { $0["title"] as? String == "Holz bestellen" })
+        _ = try await request("PATCH", "/v1/tasks/\(id(of: running))", body: ["version": version(of: running), "status": "in_progress"])
     }
 
     private func openProject() {
