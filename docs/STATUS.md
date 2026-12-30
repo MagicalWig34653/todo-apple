@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
+
+- `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.
+- Noch ohne gesicherte Ursache: Abmelden nach beendeter Sitzung (`AccountSwitchUITests`), Push öffnet Karte (`AssignmentUITests/test6`), angenommener Anruf endet sofort (`IncomingCallUITests`). Die ersten beiden zeigen bei Rot jetzt Bild und Ansichtsbaum.
+- Prüfung: GitHub-Lauf 52768308562 (betroffene Gruppen). Lokal war der Mac zu ausgelastet.
+
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
 - Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
