@@ -246,3 +246,7 @@
 - Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.
 - Kein gleichzeitiges Bauen beim Simulatorstart. Grund: gemessen langsamer (Lauf 52237009038).
 - Gruppe `main` nicht geteilt. Grund: bringt das 10-Minuten-Ziel nicht und belegt einen Mac mehr, während Läufe schon über eine Stunde auf einen Mac warten.
+
+## Klappen auf „Jetzt“ (30.12.2026, Karte 0D43EA32, f-b6b60b36)
+
+- Der Klappzustand bleibt in `UserDefaults`; ein beobachteter Zähler zeichnet die Karte beim Tipp neu. Grund: kleinste Änderung, gespeicherte Zustände bleiben gültig.

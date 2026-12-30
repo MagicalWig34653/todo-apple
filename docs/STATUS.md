@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 30.12.2026 – Karten auf „Jetzt“ klappen beim Tipp auf (`0D43EA32`, f-b6b60b36)
+
+- App-Fehler behoben: Der Klappzustand lag nur in `UserDefaults`, SwiftUI beobachtet das nicht. Ein Tipp speicherte, die Karte zeichnete sich erst beim nächsten Laden neu. Jetzt sofort (`OverviewNowModel.expansionChanges`).
+- UI-Tests: Tipps erst, wenn das Ziel über Sprech- und Reiterleiste steht (`tapClearOfBars`); `PipelineUITests` klappt am iPhone die Projektkarte auf.
+- Lokal grün (iPhone-Simulator): `NowBlockUITests`, `PipelineUITests`, `ProjectsTabUITests`, `DeviceBarUITests`, `PhoneEntryUITests`, `PhoneStartUITests`, `AccountSwitchUITests` (hell), `PhoneForYouUITests` 4 von 5.
+- Rot auch auf `origin/main` `1eb111af`: `PhoneForYouUITests/testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote`.
+
 ## 29.12.2026 – „Übersicht“ und „Jetzt“ am iPhone wie die PWA (`0D43EA32`, f-c46955e1)
 
 - Neuer erster Reiter „Übersicht“ (acht Kacheln, Anpassen) und neue iPhone-Seite „Jetzt“ (Plätze, Zahlen, Läuft, Wartet, Fertig, Projekte). iPad und Mac unverändert.
