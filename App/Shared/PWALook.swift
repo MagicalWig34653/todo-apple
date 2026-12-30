@@ -117,6 +117,7 @@ struct PWAKeyRow: Layout {
     var spacing: CGFloat = 6
 
     private func perRow(_ width: CGFloat) -> Int { max(1, Int((width + spacing) / (basis + spacing))) }
+    // An infinite basis means one key per row: (width + spacing) / infinity is 0.
 
     private func rows(_ width: CGFloat, _ subviews: Subviews) -> [(range: Range<Int>, width: CGFloat, height: CGFloat)] {
         let step = perRow(width)
@@ -129,7 +130,7 @@ struct PWAKeyRow: Layout {
     }
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.width ?? basis * CGFloat(subviews.count)
+        let width = proposal.width ?? (basis.isFinite ? basis * CGFloat(subviews.count) : 320)
         let all = rows(width, subviews)
         return CGSize(width: width, height: all.reduce(0) { $0 + $1.height } + spacing * CGFloat(max(0, all.count - 1)))
     }

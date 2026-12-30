@@ -266,6 +266,12 @@ private struct DecisionCardView: View {
     let later: () -> Void
     let headerDrag: AnyGesture<Void>
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Keys sit side by side only while their words fit: with larger text they get fewer per row, and one each at
+    /// the accessibility sizes.
+    @ScaledMetric(relativeTo: .subheadline) private var keyBasis: CGFloat = 92
+    @ScaledMetric(relativeTo: .subheadline) private var optionBasis: CGFloat = 128
+
     private var mode: DecisionReply? {
         model.modes[item.id] ?? (item.kind == .question && item.options.isEmpty ? .answer : nil)
     }
@@ -293,6 +299,7 @@ private struct DecisionCardView: View {
             .gesture(headerDrag)
             content
             keys
+            responsibility
             footer
         }
         .padding(16)
@@ -354,8 +361,9 @@ private struct DecisionCardView: View {
     }
 
     private func tile(_ attachment: UUID) -> some View {
+        // As high as on the web's phone view, so the keys stay on the first screen (card 8D7100AF).
         RemoteImage(attachmentID: attachment, contentMode: .fit)
-            .frame(maxWidth: .infinity).frame(height: 192)
+            .frame(maxWidth: .infinity).frame(height: 144)
             .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 
@@ -373,11 +381,6 @@ private struct DecisionCardView: View {
                 .pwaWell(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .accessibilityIdentifier("decision.recommendation")
         }
-        if let id = item.questionID ?? item.reviewID {
-            ResponsibilityLine(kind: item.kind == .question ? .question : .review, itemID: id, projectID: item.projectID,
-                               assigneeID: item.assigneeID, assigneeName: item.assigneeName, runner: item.actor.type == "Run",
-                               onChanged: changed)
-        }
         if !item.variants.isEmpty {
             ReviewVariantsView(variants: item.variants, busy: false, choosingID: nil) { variant in
                 guard !locked else { return }
@@ -389,20 +392,24 @@ private struct DecisionCardView: View {
         }
     }
 
+    /// Below the keys: passing the decision on is the rarer step.
+    @ViewBuilder private var responsibility: some View {
+        if let id = item.questionID ?? item.reviewID {
+            ResponsibilityLine(kind: item.kind == .question ? .question : .review, itemID: id, projectID: item.projectID,
+                               assigneeID: item.assigneeID, assigneeName: item.assigneeName, runner: item.actor.type == "Run",
+                               onChanged: changed)
+        }
+    }
+
     @ViewBuilder private var keys: some View {
         if item.kind == .question, item.yesNo == nil, !item.options.isEmpty {
-            PWAKeyRow(basis: 128) {
+            PWAKeyRow(basis: typeSize.isAccessibilitySize ? .infinity : optionBasis) {
                 ForEach(Array(item.options.enumerated()), id: \.offset) { index, option in
                     Button { model.answer(item, option, app) } label: { Text(verbatim: option) }
                         .buttonStyle(PWAKey(primary: index == 0))
                         .accessibilityIdentifier("decision.option")
                 }
             }
-        }
-        if item.tapOnly {
-            Text("stack.tapOnly").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("decision.tapOnly")
         }
         if let mode {
             PWAField(placeholder: placeholder(mode), text: draft, busy: model.sending,
@@ -413,7 +420,7 @@ private struct DecisionCardView: View {
             }
         }
         // Left is "Nein", right is "Ja", as the swipe.
-        PWAKeyRow(basis: 92) {
+        PWAKeyRow(basis: typeSize.isAccessibilitySize ? .infinity : keyBasis) {
             if let pair = item.yesNo, item.kind == .question {
                 Button { model.answer(item, pair.no, app) } label: { Text(verbatim: pair.no) }
                     .buttonStyle(PWAKey()).accessibilityIdentifier("decision.no")
@@ -434,6 +441,11 @@ private struct DecisionCardView: View {
                 Button("stack.approvePlan") { model.accept(item, option: "", app) }
                     .buttonStyle(PWAKey(primary: true)).disabled(locked).accessibilityIdentifier("decision.approve")
             }
+        }
+        if item.tapOnly {
+            Text("stack.tapOnly").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("decision.tapOnly")
         }
     }
 

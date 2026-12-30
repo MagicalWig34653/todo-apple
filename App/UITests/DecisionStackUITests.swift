@@ -123,6 +123,7 @@ final class DecisionStackUITests: XCTestCase {
 
     /// Light, dark and the largest text, with a picture on the card.
     func testPictures() async throws {
+        continueAfterFailure = true // every look is judged, also after a failed one
         let project = try await seedProject()
         _ = try await question(project, task: "Terrasse", prompt: "Soll die Terrasse gefliest werden?", options: ["Ja", "Nein"])
         _ = try await question(project, task: "Zaun", prompt: "Welche Farbe soll der Zaun bekommen?", options: ["Grün", "Grau"])
@@ -137,6 +138,7 @@ final class DecisionStackUITests: XCTestCase {
             XCTAssertTrue(card(flyer.review).waitForExistence(timeout: 30))
             try await Task.sleep(for: .seconds(3))
             shoot("stack-\(look)-1")
+            assertKeys(of: card(flyer.review), large: look == "large")
             for page in 2...3 {
                 app.swipeUp(velocity: .slow)
                 try await Task.sleep(for: .seconds(1))
@@ -148,6 +150,22 @@ final class DecisionStackUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// Normal text: the decision is reachable without scrolling. Large text: each key has the card's width, so no word breaks.
+    private func assertKeys(of card: XCUIElement, large: Bool) {
+        let keys = ["decision.changes", "decision.later", "decision.accept"].map { app.buttons[$0].firstMatch }
+        if large {
+            for key in keys {
+                XCTAssertGreaterThan(key.frame.width, card.frame.width * 0.8, "\(key.identifier) shares its row")
+            }
+            return
+        }
+        let call = app.descendants(matching: .any).matching(identifier: "phone.entry").firstMatch
+        let bottom = min(call.exists ? call.frame.minY : .greatestFiniteMagnitude, app.tabBars.firstMatch.frame.minY)
+        for key in keys {
+            XCTAssertLessThanOrEqual(key.frame.maxY, bottom, "\(key.identifier) needs scrolling")
+        }
+    }
 
     private func card(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier ==[c] %@", "decision.card.\(id)")).firstMatch
