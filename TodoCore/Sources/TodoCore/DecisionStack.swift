@@ -232,8 +232,10 @@ public struct DecisionYesNo: Sendable, Equatable {
     }
 
     private static func starts(_ text: String, with word: String) -> Bool {
-        let lower = text.lowercased()
-        return lower.hasPrefix(word) && !(lower.dropFirst(word.count).first?.isLetter ?? false)
+        let lower = text.lowercased().drop(while: \.isWhitespace)
+        guard lower.hasPrefix(word) else { return false }
+        let next = lower.dropFirst(word.count).first
+        return !(next?.isLetter ?? false) && !(next?.isNumber ?? false)
     }
 }
 

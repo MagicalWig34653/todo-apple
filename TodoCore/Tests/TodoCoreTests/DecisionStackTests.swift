@@ -74,6 +74,8 @@ final class DecisionStackTests: XCTestCase {
             DecisionYesNo(kind: kind, options: options, tapOnly: tapOnly, hasVariants: variants)
         }
         XCTAssertEqual(pair(.review), DecisionYesNo(yes: "accept", no: "request_changes"))
+        XCTAssertNotNil(pair(.question, [" Ja", "nein, lieber nicht"]), "leading space, as in the web app")
+        XCTAssertNil(pair(.question, ["Ja2", "Nein"]), "a digit continues the word")
         XCTAssertEqual(pair(.question, ["Ja, gleich", "Nein"]), DecisionYesNo(yes: "Ja, gleich", no: "Nein"))
         for options in [["Blau", "Grün"], ["Ja", "Nein", "Später"], [], ["Nein", "Ja"], ["Januar", "Nie"]] {
             XCTAssertNil(pair(.question, options), "\(options)")
