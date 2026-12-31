@@ -123,6 +123,7 @@ final class AssistantAccountsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = account.token
+        app.launchEnvironment["TODO_DEBUG_STILL_PLACEHOLDERS"] = "1"
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dunkel" ? "dark" : "light",
                                 "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         // The first launch after an install answers 401 to its first requests; absorb it.

@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 31.12.2026 – Nachtlauf rot, die letzten zwei Gruppen (`582B1D5A`, f-7ce1199f, PR #215)
+
+Aus Lauf 52843048142 (nur `assignments` und `cards` rot). Vier Ursachen, kein Test gestrichen:
+
+- Push im laufenden Betrieb (`AssignmentUITests/test6`): der nachgestellte Push kam nach festen 10 s, auf dem langsamen Mac also vor der Suche. Er kommt jetzt erst, wenn die Suche steht.
+- Titel weg beim Schnell-Hinzufügen: die Test-Navigation wechselte den Reiter während des Tippens (lokal nachgestellt: nur „t“ blieb im Feld). Die Tests warten jetzt auf den Reiter.
+- Lade-Test der Konten: der pulsierende Platzhalter ließ XCUITest bis zum Ende des Ladens warten. Im Test steht er still (`TODO_DEBUG_STILL_PLACEHOLDERS`).
+- `cards` über 120 Minuten je Aufruf: jetzt zwei Aufrufe mit denselben Klassen.
+
 ## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
 
 - `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.

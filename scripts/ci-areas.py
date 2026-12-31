@@ -37,9 +37,11 @@ GROUPS = [
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
-    {"group": "cards", "runs": [seeded(
-        "AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
-        "LabelManagementUITests QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
+    # Two calls: all classes in one call take longer than a call may on a slow Mac (CALL_LIMIT in ci-ui-run.py).
+    {"group": "cards", "runs": [
+        seeded("AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
+               "LabelManagementUITests", DEMO),
+        seeded("QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
     {"group": "system", "runs": [seeded(
         "BrainUITests DeployAllowListUITests DeviceLookUITests LogoutUnsentUITests NowBlockUITests PipelineUITests "
         "PipelineExecutionUITests ProjectsTabUITests", DEMO)]},

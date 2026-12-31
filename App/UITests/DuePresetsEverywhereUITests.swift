@@ -81,6 +81,12 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_SELECT"] = select
         app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
         app.launch()
+        // `TODO_DEBUG_SELECT` switches the tab only after the first load, which takes long on a slow Mac: a sheet
+        // opened before that loses what was typed.
+        if ["today", "upcoming"].contains(select) {
+            XCTAssertTrue(app.tabBars.buttons.matching(NSPredicate(format: "label == 'Aufgaben' AND isSelected == true"))
+                .firstMatch.waitForExistence(timeout: 90), "\(select) is open")
+        }
     }
 
     /// Relaunches on the task, so the due text comes from the server.
