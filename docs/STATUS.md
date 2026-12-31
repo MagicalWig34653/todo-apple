@@ -2,6 +2,28 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
+
+- Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
+- Die Warteschlange des Orchestrators prüft solche Bündel zuerst auf Linos Mac (Entscheidung vom 30.12., `docs/entscheidungen.md`).
+- Echter Durchlauf, Probe PR #228 (Logo auf „Für dich“ 46 → 40 pt, nicht gemergt, 6 Tests grün): Push 11:50, Warteschlange startet nach 2 min, Ergebnis am PR nach 15 min. Lauf 13 min, davon knapp 5 min Warten auf den Simulator hinter einer anderen Sitzung. **10 Minuten nicht erreicht:** die Tests allein brauchen 7 min (`testForYouReadsLikeThePhoneViewOfTheWebApp` 4 min).
+- Lauf der Testkorrektur (PR #227): 26 min, davon rund 11 min Warten; ein Test lief doppelt, das ist im Rezept behoben.
+- Offen: `PlanControlsUITests` (in `GeruestUITests.swift`) steht in keiner CI-Gruppe.
+
+## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
+
+- Eine kleine Änderung an einem Bildschirm aus `SCREENS` (`scripts/ci-areas.py`) fährt vor dem Merge nur dessen Tests; reine iPhone-Dateien keine Mac-Tests. Nachts und von Hand alles. In `main` mit `c51fc4d` nach grünem Bündel 52469945171.
+- Probe (Logo auf „Für dich“ verkleinert, 6 Tests): GitHub 36 min Job, 63 min mit Warten (Lauf 52469919349); Linos Mac 9:42 und 8:29 min. Bei GitHub bleibt es über 10 Minuten.
+- **Rot, nicht von dieser Änderung:** `PhoneForYouUITests/testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` („the answered question leaves the list“), bei GitHub und lokal, auch ohne Probeänderung und mit der Testkorrektur aus #215. Server-Stand der lokalen Läufe: todo `63779b1`.
+- Offen: lokales Rezept für todo-apple in `config/mac_queue.json` (Orchestrator); `PlanControlsUITests` (in `GeruestUITests.swift`) steht in keiner CI-Gruppe und läuft bei GitHub nie.
+
+## 28.12.2026 – Kleine iPhone-Änderung in 10 Minuten (`670699E0`, f-f2def26a): Ziel nicht erreichbar, Werkzeug-Bau wird wiederverwendet
+
+- Gemessen, Job `UI (main)` (Lauf 52131670456, 41 min): Aufbau 3,5 · erster Start des Simulators 5 · Testdaten-Werkzeug bauen und befüllen 5,3 · App und Tests bauen 6,4 · 27 Tests 20,6 (davon 9 übersprungene iPad-Tests gut 3).
+- Versucht und zurückgenommen: bauen, während der Simulator startet (Lauf 52237009038): bis zum ersten Test 20,6 statt 16,7 min; die Macs mit 3 Kernen bremsen sich gegenseitig.
+- Geändert: das gebaute Testdaten-Werkzeug (`TodoCore/.build`) kommt aus dem Zwischenspeicher, solange `TodoCore` und Xcode gleich bleiben. Kein Test geändert, der volle Lauf bleibt voll.
+- Warum nicht 10 min: schon Aufbau ohne einen Test braucht über 10 min; die Gruppe `for-you` 53 min, `chat` über 100 min. Dazu Wartezeit auf einen Mac (28.12.: 63 min).
+
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
 - `bundle/2026-12-26-3` ab `main`: CI-Umbau aus #192 (samt #191), #198, #200 und `brain/bundled-mac-runs-dcdf05fc` (`2456ffb`). Regeln: `docs/CI.md`.
@@ -12,7 +34,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - **Nachzuholen, gebündelt:** die abgebrochenen Mac-Läufe von #204 (`bundle/2026-12-26-2`), #205, #206, #201 und #202. Diese Zweige brauchen vorher `main` (neuer Workflow).
 - Offen (Orchestrator): `validiere.py` findet auf dem Merge-Commit keinen Lauf (nach dem Merge läuft nichts), und ein späterer Push desselben Commits auf einen Arbeitszweig verdeckt den Bündel-Lauf.
 - **Nachtrag nach der Abnahme (27.12.):** kleine Änderung im Bündel belegt (#209, Lauf 52068152323: nur Mac-Runner, `test-scope (small)`, 5,5 min). `test-scope (full)` heißt nur noch ein Lauf mit allen iPhone-Bereichen (#211, Lauf 52068786283: Risiko-Bündel heißt `test-scope (small)`; 2 h 24 min, meist Warten auf Macs). Das Bündel #207 (`ace64b3`, vor dieser Änderung `full`) ist kein Release-Beleg.
-- **Offen, vor anderer Arbeit:** Volllauf auf `main` (52037687117) ist rot, Fehlerauftrag [#212](https://github.com/MagicalWig34653/todo-apple/issues/212). Bis dahin kein Release.
+- **Volllauf auf `main` (52037687117) ist fertig und rot** (27.12., 18:22; 16 h, meist Warten auf Macs). Der Lauf hat den Befund selbst als Kommentar an [#212](https://github.com/MagicalWig34653/todo-apple/issues/212) gemeldet. Die Behebung läuft in PR #215; `selection` braucht zusätzlich die Laufzeit-Variable in `scripts/ui-tests-selection.sh`. Bis grün kein Release.
 
 
 ## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)

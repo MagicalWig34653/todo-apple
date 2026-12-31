@@ -41,6 +41,15 @@ for group in areas.GROUPS:
     for run in group["runs"]:
         if any(name.startswith("PhoneForYouUITests") for name in run["tests"].split()):
             assert "MINE" in run["env"]["TODO_UITEST_SEEDS"].split(), group["group"]
+# Stage 2: every screen names a source file and tests that exist in that group, so a renamed test cannot drop out silently.
+for screen, wanted in areas.SCREENS.items():
+    assert (ui.parent / "Shared" / f"{screen}.swift").is_file(), screen
+    for group, entries in wanted.items():
+        here = [run for g in areas.GROUPS if g["group"] == group for run in g["runs"]]
+        for entry in entries.split():
+            name, _, method = entry.partition("/")
+            assert any(name in areas.classes_of(run) for run in here), (screen, group, entry)
+            assert not method or f"func {method}(" in (ui / f"{name}.swift").read_text(), (screen, entry)
 # Groups whose test classes are not in the checkout are left out.
 names = [g["group"] for g in areas.matrix(areas.ALL, classes={"TodoUITests", "InstantUITests"})]
 assert names == ["main", "speed"], names
@@ -61,6 +70,10 @@ assert calls[0][0] == ["scripts/ui-tests.sh", "-only-testing:Todo-iOS-UITests/Ch
 assert calls[0][1] == {"TODO_UITEST_SEEDS": "FORYOU"}
 assert runner.calls({"script": "scripts/ui-tests-accounts.sh", "tests": "AccountSwitchUITests"}, ui)[0][0] == ["scripts/ui-tests-accounts.sh"]
 assert runner.calls({"script": "scripts/ui-tests-assignments.sh", "tests": "AssignmentUITests", "only_env": "TODO_ASSIGN_ONLY"}, ui)[0][1] == {"TODO_ASSIGN_ONLY": "AssignmentUITests"}
+
+# A single method under `each` stays one call, it is not looked up as a class.
+assert runner.calls({"tests": "ChatForYouUITests/testLight", "each": True}, ui)[0][0] == \
+    ["scripts/ui-tests.sh", "-only-testing:Todo-iOS-UITests/ChatForYouUITests/testLight"]
 
 # Simulators: a job with several test calls boots one template and gives every call its own clone of it, so only the
 # template pays for the slow first boot. A single call gets a fresh device as before.
