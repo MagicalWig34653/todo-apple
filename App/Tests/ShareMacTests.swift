@@ -65,6 +65,20 @@ final class ShareMacTests: XCTestCase {
         XCTAssertNil(model.refusedProject)
     }
 
+    /// Before the first sync of a launch (or without a connection) the app knows no labels yet; it must not take
+    /// away the ones the extension already offers.
+    func testLabelsStayInTheShareMenuUntilTheAppHasSynced() throws {
+        let user = User(id: UUID(), displayName: "Alice", isAdmin: false, username: nil)
+        let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore() })
+        app.shareBox = box
+        app.serverURL = "https://share.invalid"
+        app.user = user
+        box.saveContext(ShareContext(server: app.serverURL, userID: user.id, projects: [],
+                                     labels: [TaskLabel(id: UUID(), name: "dringend", version: 1)]))
+        app.publishShareContext()
+        XCTAssertEqual(box.context()?.labels?.map(\.name), ["dringend"])
+    }
+
     /// Real server: TEST_RUNNER_TODO_SHARE_SERVER and TEST_RUNNER_TODO_SHARE_TOKEN (a session of a throw-away backend).
     func testASharedFileArrivesOnTheServer() async throws {
         let env = ProcessInfo.processInfo.environment

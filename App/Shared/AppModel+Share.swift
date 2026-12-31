@@ -9,8 +9,10 @@ extension AppModel {
         func walk(_ nodes: [ProjectNode], _ depth: Int) -> [ShareContext.ProjectChoice] {
             nodes.flatMap { [.init(id: $0.project.id, name: $0.project.name, depth: depth)] + walk($0.children ?? [], depth + 1) }
         }
-        box.saveContext(ShareContext(server: serverURL, userID: user.id, projects: walk(tree, 0),
-                                     labels: feedLabels.map { TaskLabel(id: $0.id, name: $0.name, version: $0.version) }))
+        // Labels come with the first sync of a launch; until then (or offline) the stored ones stay.
+        let stored = box.context().flatMap { $0.server == serverURL && $0.userID == user.id ? $0.labels : nil }
+        box.saveContext(ShareContext(server: serverURL, userID: user.id, projects: walk(tree, 0), labels: metaFromFeed
+                                     ? feedLabels.map { TaskLabel(id: $0.id, name: $0.name, version: $0.version) } : stored ?? []))
     }
 
     func refreshShareQueue() {

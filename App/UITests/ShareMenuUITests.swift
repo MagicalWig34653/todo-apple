@@ -105,8 +105,10 @@ final class ShareMenuUITests: XCTestCase {
         XCTAssertTrue(banner.waitForNonExistence(timeout: 60), "still waiting")
         XCTAssertEqual(try tasks().filter { $0.title == title }.count, 1)
         // The list without the line above it, with the task that was waiting.
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
-            .waitForExistence(timeout: 60), "the sent task is not in the list")
+        let sent = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+        // The newest task stands at the end of the list.
+        for _ in 0..<8 where !sent.waitForExistence(timeout: 2) { app.swipeUp() }
+        XCTAssertTrue(sent.waitForExistence(timeout: 10), "the sent task is not in the list")
         Thread.sleep(forTimeInterval: 3)
         shot("offline-nachgesendet-hell")
     }
