@@ -24,6 +24,8 @@ for (const [look, colorScheme, scale] of [['light', 'light', 1], ['dark', 'dark'
     if (scale !== 1) await page.addStyleTag({ content: `html { font-size: ${scale * 100}% }` });
     // Toasts about the seeded activity would cover the card.
     await page.addStyleTag({ content: '[data-sonner-toaster] { display: none !important }' });
+    // The mode choice (Normal/Schnellspur) is not part of this comparison: the app does not have it yet.
+    await page.addStyleTag({ content: '[data-testid="card-mode"] { display: none !important }' });
     await page.waitForTimeout(3000);
     await page.screenshot({ path: `${out}/pwa-${look}-${name}-view.png` });
     // With the large text the card window does not grow with the screen: one picture per screen instead.

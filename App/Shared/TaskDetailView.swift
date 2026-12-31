@@ -1278,6 +1278,14 @@ struct TaskDetailView: View {
         Task { await model.savePlanning(app); await meta.refresh(app) }
     }
 
+    /// Takes the planned start off the card; the server then also takes back the automatic start.
+    func removePlannedStart() {
+        Haptics.select()
+        model.planning.plannedAt = nil; model.planning.plannedMinutes = nil; model.planning.plannedAllDay = false
+        model.planning.autoStart = false
+        Task { await model.savePlanning(app); await meta.refresh(app) }
+    }
+
     func setPriority(_ p: Int) {
         Haptics.select()
         model.planning.priority = p

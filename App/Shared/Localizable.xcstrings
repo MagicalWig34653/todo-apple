@@ -58,6 +58,8 @@
     "phone.task.criteria.delete": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Löschen"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete"}}}},
     "phone.task.criteria.save": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Speichern"}}, "en": {"stringUnit": {"state": "translated", "value": "Save"}}}},
     "phone.task.criteria.remove %@": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Kriterium „%@“ löschen"}}, "en": {"stringUnit": {"state": "translated", "value": "Delete criterion “%@”"}}}},
+    "phone.task.planned %@": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Geplant: %@"}}, "en": {"stringUnit": {"state": "translated", "value": "Planned: %@"}}}},
+    "phone.task.planned.remove": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Geplanten Start entfernen"}}, "en": {"stringUnit": {"state": "translated", "value": "Remove planned start"}}}},
     "phone.task.due %@": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Fällig: %@"}}, "en": {"stringUnit": {"state": "translated", "value": "Due: %@"}}}},
     "phone.task.priority.0": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "P4 · Keine"}}, "en": {"stringUnit": {"state": "translated", "value": "P4 · None"}}}},
     "phone.task.priority.1": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "P3 · Niedrig"}}, "en": {"stringUnit": {"state": "translated", "value": "P3 · Low"}}}},
@@ -120,13 +122,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Weitere Felder: Projekt, Labels, Erinnerungen …"
+            "value" : "Weitere Felder: Labels, Erinnerungen, Wiederholung …"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "More fields: project, labels, reminders …"
+            "value" : "More fields: labels, reminders, repeat …"
           }
         }
       }

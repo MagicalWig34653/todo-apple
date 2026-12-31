@@ -295,6 +295,19 @@ extension TaskDetailView {
                     .accessibilityLabel(Text("due.none"))
                 }
             }
+            if let start = model.planning.plannedAt {
+                HStack {
+                    Text("phone.task.planned \(model.planning.plannedAllDay ? start.formatted(.dateTime.day().month().year()) : start.formatted(.dateTime.day().month().year().hour().minute()))")
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .accessibilityIdentifier("task.planned")
+                    Button { removePlannedStart() } label: {
+                        Image(systemName: "xmark").foregroundStyle(PWA.muted).frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("phone.task.planned.remove"))
+                    .accessibilityIdentifier("task.planned.remove")
+                }
+            }
             if pickingDate { datePickerRow }
         }
         .padding(.vertical, 8)

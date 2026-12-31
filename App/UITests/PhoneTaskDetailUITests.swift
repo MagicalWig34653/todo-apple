@@ -137,6 +137,8 @@ final class PhoneTaskDetailUITests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier == 'task.statusPill' AND (label CONTAINS 'In Arbeit' OR value CONTAINS 'In Arbeit')")).firstMatch.waitForExistence(timeout: 10))
         status.tap()
         app.buttons["Offen"].firstMatch.tap()
+        let back = NSPredicate(format: "identifier == 'task.statusPill' AND (label CONTAINS 'Offen' OR value CONTAINS 'Offen')")
+        XCTAssertTrue(app.buttons.matching(back).firstMatch.waitForExistence(timeout: 10), "open again")
     }
 
     /// The web app's "Zum geplanten Start automatisch beginnen": allowed and taken back on the card.
@@ -156,6 +158,7 @@ final class PhoneTaskDetailUITests: XCTestCase {
         knob.tap()
         XCTAssertTrue(turns(toggle, "1"), "allowed")
         shoot("app-autostart-on")
+        XCTAssertTrue(app.staticTexts["task.planned"].exists, "the planned start the switch belongs to")
         // Read again from the server: it was stored, not only shown.
         app.terminate()
         open("Einladungen")
@@ -166,6 +169,14 @@ final class PhoneTaskDetailUITests: XCTestCase {
         XCTAssertTrue(turns(toggle, "1"), "still allowed")
         knob.tap()
         XCTAssertTrue(turns(toggle, "0"), "taken back")
+        // Without a planned start there is nothing to start: the line goes and the switch says why.
+        let remove = app.buttons["task.planned.remove"]
+        for _ in 0..<8 where !remove.isHittable { app.swipeDown() }
+        remove.tap()
+        XCTAssertTrue(app.staticTexts["task.planned"].waitForNonExistence(timeout: 10))
+        scroll(to: toggle)
+        XCTAssertFalse(toggle.isEnabled)
+        XCTAssertTrue(app.staticTexts["Zuerst einen Start mit Uhrzeit planen."].exists)
     }
 
     /// VoiceOver names every control, says which subtask a check key belongs to, and the card is there quickly.
