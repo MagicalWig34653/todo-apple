@@ -24,7 +24,8 @@ final class ShareModel {
     var notes = ""
     var due: Date?
     var priority = 0
-    var projectID: UUID?
+    /// Another project: the note about the refused one is out of date.
+    var projectID: UUID? { didSet { if projectID != oldValue { refusedProject = nil } } }
     var files: [File] = []
     var labelIDs: Set<UUID> = []
     /// "File 2 of 3" while sending.

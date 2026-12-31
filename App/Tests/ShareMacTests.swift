@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+@testable import TodoApp
 import TodoCore
 import UniformTypeIdentifiers
 import XCTest
@@ -54,6 +55,16 @@ final class ShareMacTests: XCTestCase {
         try await render(model, "mac-gemerkt")
     }
 
+    func testChoosingAnotherProjectDropsTheRefusalNote() async throws {
+        let other = UUID()
+        box.saveContext(ShareContext(server: "http://127.0.0.1:9", userID: UUID(),
+                                     projects: [.init(id: UUID(), name: "Verein", depth: 0), .init(id: other, name: "Umzug", depth: 0)]))
+        let model = try await model([link()])
+        model.refusedProject = "Verein"
+        model.projectID = other
+        XCTAssertNil(model.refusedProject)
+    }
+
     /// Real server: TEST_RUNNER_TODO_SHARE_SERVER and TEST_RUNNER_TODO_SHARE_TOKEN (a session of a throw-away backend).
     func testASharedFileArrivesOnTheServer() async throws {
         let env = ProcessInfo.processInfo.environment
@@ -100,17 +111,168 @@ final class ShareMacTests: XCTestCase {
         let empty = try await self.model([])
         XCTAssertEqual(empty.phase, .empty)
         try await render(empty, "mac-leer")
+        try await render(empty, "mac-leer-inaktiv", state: .inactive)
+    }
+
+    /// The update moves the session of the previous build into the shared keychain instead of signing out. Real
+    /// keychain of this Mac under a service of its own; needs a signed build (TEST_RUNNER_TODO_KEYCHAIN_REAL=1).
+    func testAnExistingLoginKeychainSessionSurvivesTheUpdate() throws {
+        guard ProcessInfo.processInfo.environment["TODO_KEYCHAIN_REAL"] == "1" else { throw XCTSkip("needs a signed build") }
+        let service = "todo.session.test-\(UUID().uuidString)"
+        let old: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                  kSecAttrAccount as String: "a", kSecValueData as String: Data("old".utf8)]
+        XCTAssertEqual(SecItemAdd(old as CFDictionary, nil), errSecSuccess)
+        let store = KeychainTokenStore(service: service, account: "a")
+        defer { try? store.clear() }
+        XCTAssertEqual(try store.load(), "old", "signed out by the update")
+        var shared = old
+        shared[kSecValueData as String] = nil
+        shared[kSecUseDataProtectionKeychain as String] = true
+        XCTAssertEqual(SecItemCopyMatching(shared as CFDictionary, nil), errSecSuccess, "the extension cannot read it")
+    }
+
+    // MARK: Notices that come and go (throw-away server behind scripts/selection-proxy.py)
+
+    private struct Live { let server: URL; let proxy: URL; let token: String; let user: User; let projects: [Project] }
+
+    private func live() async throws -> Live {
+        let env = ProcessInfo.processInfo.environment
+        guard let server = env["TODO_SHARE_SERVER"].flatMap(URL.init(string:)), let token = env["TODO_SHARE_TOKEN"],
+              let proxy = env["TODO_SHARE_PROXY"].flatMap(URL.init(string:)) else { throw XCTSkip("no throw-away server") }
+        try SessionStores.forServer(ServerIdentity.origin(proxy)).save(token)
+        let client = APIClient(baseURL: server, tokenStore: InMemoryTokenStore(token: token))
+        return Live(server: server, proxy: proxy, token: token, user: try await client.me(), projects: try await client.projects())
+    }
+
+    /// What the proxy does with the next requests; "{}" lets everything through.
+    private func proxy(_ live: Live, _ rules: String) async throws {
+        var request = URLRequest(url: live.proxy.appending(path: "__control"))
+        request.httpMethod = "POST"
+        request.httpBody = Data(rules.utf8)
+        _ = try await URLSession.shared.data(for: request)
+    }
+
+    private func signedInContext(_ live: Live) -> ShareContext {
+        ShareContext(server: live.proxy.absoluteString, userID: live.user.id,
+                     projects: live.projects.map { .init(id: $0.id, name: $0.name, depth: 0) })
+    }
+
+    func testARefusedFileNoticeGoesAfterSendingAgain() async throws {
+        let live = try await live()
+        box.saveContext(signedInContext(live))
+        let model = try await model([link(), try file("Angebot.docx", Data("PK offer".utf8))])
+        model.title = "Angebot prüfen"
+        try await render(model, "mac-datei-fehlt-vorher")
+        try await proxy(live, #"{"attachment-begin":{"status":422,"body":{"error":true,"reason":"invalid_size"}}}"#)
+        await model.save()
+        XCTAssertEqual(model.phase, .done(.fileMissing))
+        try await render(model, "mac-datei-fehlt")
+        try await proxy(live, "{}")
+        await model.retryFiles()
+        XCTAssertEqual(model.phase, .done(.sent))
+        XCTAssertTrue(box.items().isEmpty)
+        try await render(model, "mac-datei-fehlt-danach")
+    }
+
+    func testTheRefusedProjectNoticeGoesWithAnotherProject() async throws {
+        let live = try await live()
+        box.saveContext(signedInContext(live))
+        let model = try await model([link()])
+        model.title = "Angebot prüfen"
+        let project = try XCTUnwrap(live.projects.first { $0.name != ShareBox.inboxName })
+        model.projectID = project.id
+        try await render(model, "mac-recht-vorher")
+        try await proxy(live, #"{"mutations":{"status":403}}"#)
+        await model.save()
+        XCTAssertEqual(model.phase, .form)
+        XCTAssertEqual(model.refusedProject, project.name)
+        try await render(model, "mac-recht-fehlt")
+        model.projectID = live.projects.first { $0.name == ShareBox.inboxName }?.id
+        XCTAssertNil(model.refusedProject)
+        try await render(model, "mac-recht-danach")
+        try await proxy(live, "{}")
+    }
+
+    func testTheTooLargeNoticeIsGoneOnceTheTaskIsSaved() async throws {
+        let live = try await live()
+        box.saveContext(signedInContext(live))
+        let model = try await model([link(), try file("Video.mov", Data(count: AttachmentRules.maxSize + 1))])
+        model.title = "Video ansehen"
+        XCTAssertEqual(model.tooLarge, ["Video.mov"])
+        try await render(model, "mac-gross")
+        await model.save()
+        XCTAssertEqual(model.phase, .done(.sent))
+        try await render(model, "mac-gross-danach")
+    }
+
+    func testTheSignedOutNoticeIsGoneAfterSigningIn() async throws {
+        let live = try await live()
+        let before = try await model([link()])
+        before.title = "Angebot prüfen"
+        try await render(before, "mac-anmelden-vorher")
+        await before.save()
+        XCTAssertEqual(before.phase, .done(.signedOut))
+        try await render(before, "mac-anmelden")
+        XCTAssertEqual(box.items().count, 1, "kept for after signing in")
+        box.saveContext(signedInContext(live))
+        let after = try await model([link()])
+        after.title = "Angebot nachfragen"
+        await after.save()
+        XCTAssertEqual(after.phase, .done(.sent))
+        try await render(after, "mac-anmelden-danach")
+    }
+
+    /// The line of the Mac app itself: nothing before, "not sent yet" while the server is away, gone once it arrived.
+    func testTheWaitingLineInTheAppGoesOnceSent() async throws {
+        let live = try await live()
+        let token = live.token
+        let app = AppModel(tokenStoreForServer: { _ in InMemoryTokenStore(token: token) })
+        app.shareBox = box
+        app.serverURL = live.proxy.absoluteString
+        let previous = PushCoordinator.shared.model
+        defer { PushCoordinator.shared.model = previous }
+        await app.start()
+        XCTAssertEqual(app.phase, .signedIn)
+        app.selection = .inbox
+        let window = { MainView().modifier(ShareQueueBanner()).environment(app) }
+        let size = NSSize(width: 1100, height: 640)
+        XCTAssertTrue(app.shareItems.isEmpty)
+        try await picture(window(), "mac-app-vorher", size: size)
+
+        box.saveContext(signedInContext(live))
+        try await proxy(live, #"{"mutations":{"status":503}}"#)
+        let sheet = try await model([link()])
+        sheet.title = "Rückruf Heizung"
+        try await render(sheet, "mac-gemerkt-vorher")
+        await sheet.save()
+        XCTAssertEqual(sheet.phase, .done(.waiting))
+        try await render(sheet, "mac-gemerkt")
+        app.refreshShareQueue()
+        XCTAssertEqual(app.shareItems.count, 1)
+        try await picture(window(), "mac-app-wartet", size: size)
+
+        try await proxy(live, "{}")
+        await app.syncNow()
+        XCTAssertTrue(app.shareItems.isEmpty, "still waiting")
+        try await picture(window(), "mac-app-danach", size: size)
     }
 
     /// Light and dark pictures as test attachments (the test host is sandboxed): TEST_RUNNER_TODO_TOUR_OUT set, then
     /// `xcrun xcresulttool export attachments`.
-    private func render(_ model: ShareModel, _ name: String) async throws {
+    private func render(_ model: ShareModel, _ name: String, state: ControlActiveState = .key) async throws {
+        try await picture(ShareView(model: model), name, size: NSSize(width: 440, height: 560), state: state)
+    }
+
+    private func picture(_ view: some View, _ name: String, size: NSSize, state: ControlActiveState = .key) async throws {
         guard ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] != nil else { return }
         for (look, appearance) in [("hell", NSAppearance.Name.aqua), ("dunkel", .darkAqua)] {
-            let host = NSHostingView(rootView: ShareView(model: model).environment(\.locale, Locale(identifier: "de_DE"))
+            let host = NSHostingView(rootView: view.environment(\.locale, Locale(identifier: "de_DE"))
+                .environment(\.controlActiveState, state)
+                .frame(width: size.width, height: size.height)
                 .background(Color(nsColor: .windowBackgroundColor)))
-            let window = NSWindow(contentRect: NSRect(x: -10000, y: -10000, width: 440, height: 560), styleMask: [.titled],
+            let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size), styleMask: [.titled],
                                   backing: .buffered, defer: false)
+            window.isReleasedWhenClosed = false
             window.appearance = NSAppearance(named: appearance)
             window.contentView = host
             try await Task.sleep(for: .seconds(1))
@@ -122,6 +284,7 @@ final class ShareMacTests: XCTestCase {
             attachment.name = "\(name)-\(look)"
             attachment.lifetime = .keepAlways
             add(attachment)
+            window.close()
         }
     }
 }

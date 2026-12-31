@@ -4,6 +4,9 @@ import TodoCore
 
 struct ShareView: View {
     @Bindable var model: ShareModel
+    #if os(macOS)
+    @Environment(\.controlActiveState) private var windowState
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -96,9 +99,15 @@ struct ShareView: View {
         }
     }
 
-    /// White on the brand orange is too faint; `OnBrand` is the readable ink for it.
+    /// White on the brand orange is too faint; `OnBrand` is the readable ink for it. In an inactive Mac window the
+    /// button loses the orange and turns grey, where that dark ink cannot be read.
     private func prominent(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Text(title).foregroundStyle(Color("OnBrand")) }.buttonStyle(.borderedProminent)
+        #if os(macOS)
+        let ink = windowState == .inactive ? Color.primary : Color("OnBrand")
+        #else
+        let ink = Color("OnBrand")
+        #endif
+        return Button(action: action) { Text(title).foregroundStyle(ink) }.buttonStyle(.borderedProminent)
     }
 
     private func icon(_ outcome: ShareModel.Outcome) -> String {

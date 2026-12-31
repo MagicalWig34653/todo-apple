@@ -104,12 +104,10 @@ final class ShareMenuUITests: XCTestCase {
         app.activate()
         XCTAssertTrue(banner.waitForNonExistence(timeout: 60), "still waiting")
         XCTAssertEqual(try tasks().filter { $0.title == title }.count, 1)
-        app.terminate()
-        app.launchEnvironment["TODO_DEBUG_SELECT"] = "task:\(title)"
-        app.launch()
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", title, title))
-            .firstMatch.waitForExistence(timeout: 60), "the sent task does not open")
-        Thread.sleep(forTimeInterval: 5)
+        // The list without the line above it, with the task that was waiting.
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", title)).firstMatch
+            .waitForExistence(timeout: 60), "the sent task is not in the list")
+        Thread.sleep(forTimeInterval: 3)
         shot("offline-nachgesendet-hell")
     }
 
@@ -173,13 +171,6 @@ final class ShareMenuUITests: XCTestCase {
 
     func testRefusedProjectLabelsDarkAndLargeText() throws {
         try call(helper + "/appearance/light")
-        // The seed has no label of this name; a second run answers "already exists", which is fine.
-        var create = URLRequest(url: try XCTUnwrap(URL(string: server + "/v1/labels")))
-        create.httpMethod = "POST"
-        create.httpBody = Data(#"{"name":"dringend"}"#.utf8)
-        create.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        create.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        try load(create)
         signIn()
         let title = "Angebot Fenster"
         openShareSheet(title: title)
@@ -190,6 +181,8 @@ final class ShareMenuUITests: XCTestCase {
         labels.tap()
         let label = safari.buttons.matching(NSPredicate(format: "label == 'dringend'")).firstMatch
         XCTAssertTrue(label.waitForExistence(timeout: 10), safari.debugDescription)
+        // "dringend" comes with the seed; a second one of the same name would be shown twice.
+        XCTAssertEqual(safari.buttons.matching(NSPredicate(format: "label == 'dringend'")).count, 1)
         label.tap()
         Thread.sleep(forTimeInterval: 1)
         shot("labels-hell")
@@ -208,6 +201,14 @@ final class ShareMenuUITests: XCTestCase {
         shot("formular-groesste-schrift-hell")
         try call(helper + "/size/large")
         Thread.sleep(forTimeInterval: 2)
+        // Another project: the note about the refused one goes.
+        for _ in 0..<4 where !safari.buttons["shareProject"].isHittable { safari.collectionViews.firstMatch.swipeUp() }
+        chooseProject("Eingang")
+        let refused = safari.descendants(matching: .any).matching(identifier: "shareRefused").firstMatch
+        XCTAssertTrue(refused.waitForNonExistence(timeout: 10), "the note about the other project stays")
+        for _ in 0..<3 { safari.collectionViews.firstMatch.swipeDown(velocity: .slow) }
+        Thread.sleep(forTimeInterval: 1)
+        if safari.buttons["shareSave"].exists { shot("kein-schreibrecht-danach-hell") }
         // A slow server: the sheet says what it does and can be left.
         try call(proxy + "/__control", body: #"{"mutations":{"delay":12}}"#)
         safari.buttons["shareSave"].tap()
@@ -251,6 +252,28 @@ final class ShareMenuUITests: XCTestCase {
         try call(proxy + "/__control", body: "{}")
         again.tap()
         XCTAssertTrue(banner.waitForNonExistence(timeout: 60), "still waiting")
+        Thread.sleep(forTimeInterval: 3)
+        shot("datei-fehlt-danach-hell")
+    }
+
+    /// Needs a video over 10 MB as the newest item in Photos (`simctl addmedia`) and TEST_RUNNER_TODO_UITEST_BIGVIDEO=1.
+    func testTooLargeFileIsNamedAndTheTaskIsStillSaved() throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["TODO_UITEST_BIGVIDEO"] == "1", "needs a large video in Photos")
+        try call(helper + "/appearance/light")
+        signIn()
+        sharePhoto(newest: true)
+        let save = photos.buttons["shareSave"]
+        XCTAssertTrue(save.waitForExistence(timeout: 60), photos.debugDescription)
+        let notice = photos.staticTexts.matching(NSPredicate(format: "label CONTAINS 'zu groß'")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 10), photos.debugDescription)
+        shot("datei-zu-gross-hell")
+        // The confirmation closes itself; a slow proxy keeps the sheet long enough to see it without the note.
+        try call(proxy + "/__control", body: #"{"mutations":{"delay":6}}"#)
+        save.tap()
+        XCTAssertTrue(photos.staticTexts["shareProgress"].waitForExistence(timeout: 20), photos.debugDescription)
+        XCTAssertFalse(notice.exists, "the note stays while sending")
+        shot("datei-zu-gross-danach-hell")
+        XCTAssertTrue(photos.staticTexts["shareProgress"].waitForNonExistence(timeout: 60))
     }
 
     // MARK: Safari and the share sheet

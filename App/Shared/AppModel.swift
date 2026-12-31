@@ -202,7 +202,7 @@ final class AppModel {
     var unsentChanges: Int { pendingChanges + legacyOutboxSnapshot.pending }
     /// Shared from other apps and not on the server yet (AppModel+Share).
     var shareItems: [SharedItem] = []
-    @ObservationIgnored let shareBox = ShareBox.appGroup()
+    @ObservationIgnored var shareBox = ShareBox.appGroup() // tests hand in their own
     /// First unresolved `version_conflict` (the user decides: keep mine / use server).
     var conflict: QueuedMutation?
     var engine: SyncEngine?
