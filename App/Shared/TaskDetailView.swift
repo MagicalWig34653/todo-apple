@@ -37,6 +37,11 @@ final class TaskDetailModel {
     /// The start right (project owner) and the edit right (retry); they only hide controls, the server checks them.
     var mayStart = false
     var canEdit = false
+    /// The automatic start of the card (iPhone, behind "Weitere Felder"). The rights are unknown while offline.
+    var rightsKnown = false
+    var autoStartAllowed: Bool?
+    var autoStartSaving = false
+    var autoStartError: String.LocalizationValue?
     /// Only the answer of the latest pipeline read (or action) is applied: an older poll never overwrites a newer state.
     private var pipelineSequence = 0
     var executionActing: PipelineExecutionAction?
@@ -134,6 +139,8 @@ final class TaskDetailModel {
         if canEdit != (rights?.canEdit ?? false) { canEdit = rights?.canEdit ?? false }
         var found: [PipelineStartBinding] = []
         if owner, let devices = try? await client.agentDevices() { found = PipelineStartBinding.forProject(task.projectID, devices: devices) }
+        if owner { autoStartAllowed = (try? await client.autoStartAllowed()) ?? autoStartAllowed }
+        rightsKnown = rights != nil
         if mayStart != owner { mayStart = owner }
         if startBindings != found { startBindings = found }
         if !found.contains(where: { $0.id == bindingID }) { bindingID = found.first?.id }
@@ -435,7 +442,49 @@ final class TaskDetailModel {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let update = textUpdate(title: title, description: description)
         guard !title.isEmpty, update.title != nil || update.description != nil else { return }
-        if let updated = await app.updateTask(textBase, update) { task = updated; textBase = updated }
+        if let updated = await app.updateTask(textBase, update) {
+            task = updated; textBase = updated
+            planning.autoStart = false  // the server takes the permission back when title or description change
+        }
+    }
+
+    // MARK: Automatic start
+
+    func setAutoStart(_ enabled: Bool, device: UUID?, _ app: AppModel) async {
+        guard let client = app.client, !autoStartSaving else { return }
+        if enabled, device == nil, Set(startBindings.map(\.deviceID)).count > 1 { autoStartError = "phone.task.autostart.error.device"; return }
+        autoStartSaving = true
+        autoStartError = nil
+        defer { autoStartSaving = false }
+        do {
+            let answer = try await client.setAutoStart(taskID: task.id, version: task.version, enabled: enabled, deviceID: device)
+            task = answer.task
+            planning.autoStart = answer.planning.autoStart
+            planning.autoStartedAt = answer.planning.autoStartedAt
+            app.apply(answer.task)
+            Haptics.success()
+        } catch {
+            autoStartError = Self.autoStartMessage(error)
+            // Read the card again, so that the next try has the current version.
+            if let fresh = try? await client.planning(taskID: task.id) {
+                task = fresh.task
+                planning.autoStart = fresh.planning.autoStart
+                app.apply(fresh.task)
+            }
+        }
+    }
+
+    private static func autoStartMessage(_ error: Error) -> String.LocalizationValue {
+        switch error {
+        case APIError.versionConflict: "phone.task.autostart.error.version"
+        case APIError.conflict(reason: "task_done"): "phone.task.autostart.error.done"
+        case APIError.conflict(reason: "planned_start_required"): "phone.task.autostart.block.start"
+        case APIError.conflict(reason: "all_day_not_allowed"): "phone.task.autostart.block.allDay"
+        case APIError.conflict(reason: "no_binding"): "phone.task.autostart.block.binding"
+        case APIError.conflict(reason: "device_required"): "phone.task.autostart.error.device"
+        case APIError.forbidden: "phone.task.autostart.block.owner"
+        default: "phone.task.autostart.error.generic"
+        }
     }
 
     // MARK: Responsibility ("Zuständig", card E9300901)
@@ -524,7 +573,7 @@ struct TaskDetailView: View {
             set: { s in Task { await model.setStatus(s, app) } })
     }
 
-    @ViewBuilder func statusLabel(_ s: TaskStatus) -> some View {
+    func statusLabel(_ s: TaskStatus) -> Text {
         switch s {
         case .open: Text("status.open")
         case .inProgress: Text("status.in_progress")
@@ -654,8 +703,8 @@ struct TaskDetailView: View {
                 }
             }
             ToolbarItem(placement: isPhone ? Self.leadingPlacement : .principal) {
-                // On the iPhone the project is moved under "Weitere Felder"; the bar only names it, like the web app.
-                if isPhone { projectName.fixedSize().accessibilityIdentifier("card.project") } else { breadcrumb }
+                // Named once and changed in the same place: on the iPhone there is no second project field on the page.
+                if isPhone { breadcrumb.fixedSize().accessibilityIdentifier("card.project") } else { breadcrumb }
             }
             if app.detailAsSheet {
                 ToolbarItem(placement: .primaryAction) {

@@ -59,6 +59,11 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - 26.12. (f-0f417b45): `main` (PR #188, #194) und PR #191 eingearbeitet, Selbsttest läuft mit `PhoneForYouUITests`, Gruppe `tours` neu, Meldung roter Nachtläufe nur noch mit Testgruppen auf Deutsch. PR #198 (Teststufen) enthält PR #192 und ersetzt `ios-ui.yml`; nach dem Merge von #192 dort `main` einarbeiten.
 - Offen: erste Nachtläufe werden voraussichtlich rot (frühere Teil-Läufe waren es); Fehler einzeln nachziehen. `DeployCompareUITests` laufen nicht auf GitHub.
 
+## 31.12.2026 – Aufgabenseite iPhone: Rest (`5A6D2F68`, f-9cfa8500, PR #206)
+
+- Schalter „Zum geplanten Start automatisch beginnen“ unter „Weitere Felder“ (`AutoStart.swift`, `AutoStartTests`).
+- Status und Projekt je einmal (Marke unter dem Titel, Name oben); VoiceOver nennt Fortschritt und Unteraufgabe am Haken.
+
 ## 30.12.2026 – Aufgaben-Detail am iPhone wie die Handy-Web-App (`5A6D2F68`, f-52614ee2 → f-f0d62dbd, PR #206)
 
 - `App/Shared/PhoneTaskDetail.swift`: Kopf, Rückfrage (samt „Frage zurückziehen“), Felder, Bildergalerie, formatierte Beschreibung, Reiter Übersicht/Verlauf mit offenen Fragen. iPad und Mac unverändert (Mac nicht lokal gebaut).

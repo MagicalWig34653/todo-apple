@@ -108,14 +108,25 @@ extension TaskDetailView {
         case .inReview: PWA.signal
         case .done: .green
         }
-        return HStack(spacing: 6) {
-            Circle().fill(dot).frame(width: 8, height: 8).accessibilityHidden(true)
-            statusLabel(status).font(PWA.font(14, .medium, relativeTo: .subheadline))
+        // The one place of the status on the page: it shows it and changes it.
+        return Menu {
+            Picker("task.status", selection: statusBinding) {
+                ForEach(TaskStatus.allCases, id: \.self) { statusLabel($0).tag($0) }
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Circle().fill(dot).frame(width: 8, height: 8).accessibilityHidden(true)
+                statusLabel(status).font(PWA.font(14, .medium, relativeTo: .subheadline))
+                Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(PWA.muted).accessibilityHidden(true)
+            }
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .pwaWell(Capsule())
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, 10).padding(.vertical, 4)
-        .pwaWell(Capsule())
-        .frame(minHeight: 32)
-        .accessibilityElement(children: .combine)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("task.status"))
+        .accessibilityValue(statusLabel(status))
         .accessibilityIdentifier("task.statusPill")
     }
 
@@ -130,6 +141,8 @@ extension TaskDetailView {
             Spacer(minLength: 8)
             Text(verbatim: "\(percent) %").font(PWA.font(12, .medium, relativeTo: .caption)).monospacedDigit()
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("phone.task.progress.a11y \(percent)"))
     }
 
     // MARK: Questions
@@ -205,11 +218,6 @@ extension TaskDetailView {
 
     private var phoneProperties: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if phoneMore {
-                phoneSection("phone.task.project") {
-                    breadcrumb
-                }
-            }
             if app.directory.supported { phoneAssignee }
             phoneDate
             phonePriority
@@ -220,6 +228,7 @@ extension TaskDetailView {
                     repeatRow
                     if let rule = model.planning.recurrence { recurrenceDetails(rule) }
                 }
+                if model.loaded, model.rightsKnown { PhoneAutoStart(model: model) }
                 if management, !model.dependencies.isEmpty || model.milestone != nil {
                     PlanningLinksCard(dependencies: model.dependencies, milestone: model.milestone) { t in app.path = [app.tasks.first { $0.id == t.id } ?? t] }
                         .padding(.vertical, 8)
@@ -238,9 +247,6 @@ extension TaskDetailView {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("card.moreFields")
-            if phoneMore {
-                phoneSection("phone.task.details", divider: false) { statusRow }
-            }
         }
         .padding(.horizontal, 16).padding(.vertical, 4)
         .pwaModule()
@@ -484,6 +490,7 @@ extension TaskDetailView {
             ForEach(model.subtasks) { sub in
                 HStack(spacing: 10) {
                     TaskCheckbox(checked: sub.isDone, priority: 0, size: 22) { Haptics.check(); Task { await model.toggleSubtask(sub, app) } }
+                        .accessibilityLabel(Text(sub.isDone ? "phone.task.subtask.markOpen \(sub.title)" : "phone.task.subtask.markDone \(sub.title)"))
                     Text(verbatim: sub.title).font(PWA.font(14, .medium, relativeTo: .subheadline)).strikethrough(sub.isDone)
                         .foregroundStyle(sub.isDone ? PWA.muted : PWA.text)
                     Spacer(minLength: 0)
@@ -577,6 +584,57 @@ extension TaskDetailView {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The web app's `AutoStartToggle.svelte`: may the guard start this card at its planned start.
+private struct PhoneAutoStart: View {
+    let model: TaskDetailModel
+    @State private var device: UUID?
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let block = AutoStartBlock.check(status: model.task.status, plannedAt: model.planning.plannedAt, allDay: model.planning.plannedAllDay,
+                                         isOwner: model.mayStart, bindings: model.startBindings.count)
+        let enabled = model.planning.autoStart
+        let devices = model.startBindings.uniquelyKeyed { $0.deviceID.uuidString }.map(\.item)
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(get: { enabled }, set: { on in Task { await model.setAutoStart(on, device: device, app) } })) {
+                Text("phone.task.autostart").font(PWA.font(14, .medium, relativeTo: .subheadline))
+            }
+            .tint(Color.brand)
+            .disabled(model.autoStartSaving || (!enabled && block != nil) || (enabled && !model.mayStart))
+            .accessibilityIdentifier("card.autostart")
+            Group {
+                if let block, !enabled || block == .owner { Text(reason(block)) }
+                else { Text("phone.task.autostart.hint") }
+                if model.autoStartAllowed == false { Text("phone.task.autostart.accountOff") }
+            }
+            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            .fixedSize(horizontal: false, vertical: true)
+            if devices.count > 1, !enabled, model.mayStart {
+                Picker("phone.task.autostart.device", selection: $device) {
+                    Text(verbatim: "–").tag(UUID?.none)
+                    ForEach(devices) { Text(verbatim: $0.deviceLabel).tag(UUID?.some($0.deviceID)) }
+                }
+                .tint(PWA.text)
+            }
+            if let error = model.autoStartError {
+                Text(String(localized: error)).font(PWA.font(12, .semibold, relativeTo: .caption)).foregroundStyle(PWA.bad)
+            }
+        }
+        .padding(.vertical, 12)
+        .overlay(alignment: .bottom) { Rectangle().fill(PWA.line).frame(height: 1) }
+    }
+
+    private func reason(_ block: AutoStartBlock) -> LocalizedStringKey {
+        switch block {
+        case .owner: "phone.task.autostart.block.owner"
+        case .done: "phone.task.autostart.block.done"
+        case .noStart: "phone.task.autostart.block.start"
+        case .allDay: "phone.task.autostart.block.allDay"
+        case .noBinding: "phone.task.autostart.block.binding"
+        }
     }
 }
 

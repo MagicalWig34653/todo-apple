@@ -2,6 +2,22 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "phone.task.autostart": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Zum geplanten Start automatisch beginnen"}}, "en": {"stringUnit": {"state": "translated", "value": "Start automatically at the planned start"}}}},
+    "phone.task.autostart.hint": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Ein Agent auf deinem Mac beginnt die Karte dann von selbst. Gilt einmal, für genau diese Karte und diesen Startzeitpunkt. Eine Änderung an Titel, Beschreibung oder Start nimmt die Erlaubnis zurück."}}, "en": {"stringUnit": {"state": "translated", "value": "An agent on your Mac then starts the card on its own. Valid once, for exactly this card and this start time. Changing title, description or start takes the permission back."}}}},
+    "phone.task.autostart.accountOff": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Startet erst, wenn „Automatische Starts erlauben“ in der Web-App unter Einstellungen › Agenten-Zugriff › Agenten & Runner an ist."}}, "en": {"stringUnit": {"state": "translated", "value": "Starts only once “Allow automatic starts” is on in the web app under Settings › Agent access › Agents & runners."}}}},
+    "phone.task.autostart.device": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Gerät für den automatischen Start"}}, "en": {"stringUnit": {"state": "translated", "value": "Device for the automatic start"}}}},
+    "phone.task.autostart.block.owner": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Nur der Eigentümer des Projekts kann automatische Starts erlauben."}}, "en": {"stringUnit": {"state": "translated", "value": "Only the project owner can allow automatic starts."}}}},
+    "phone.task.autostart.block.done": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Die Karte ist erledigt, sie wird nicht mehr automatisch gestartet."}}, "en": {"stringUnit": {"state": "translated", "value": "The card is done and will not be started automatically."}}}},
+    "phone.task.autostart.block.start": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Zuerst einen Start mit Uhrzeit planen."}}, "en": {"stringUnit": {"state": "translated", "value": "Plan a start with a time first."}}}},
+    "phone.task.autostart.block.allDay": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Ganztägige Karten werden nicht automatisch gestartet. Wähle eine Uhrzeit."}}, "en": {"stringUnit": {"state": "translated", "value": "All-day cards are not started automatically. Choose a time."}}}},
+    "phone.task.autostart.block.binding": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Für dieses Projekt ist kein Repository an einen Runner gebunden. Richte es in der Web-App unter Einstellungen › Agenten-Zugriff › Agenten & Runner ein."}}, "en": {"stringUnit": {"state": "translated", "value": "No repository is bound to a runner for this project. Set it up in the web app under Settings › Agent access › Agents & runners."}}}},
+    "phone.task.autostart.error.version": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Die Karte wurde zwischenzeitlich geändert. Bitte versuche es noch einmal."}}, "en": {"stringUnit": {"state": "translated", "value": "The card changed in the meantime. Please try again."}}}},
+    "phone.task.autostart.error.done": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Die Karte ist erledigt und wird nicht automatisch gestartet."}}, "en": {"stringUnit": {"state": "translated", "value": "The card is done and will not be started automatically."}}}},
+    "phone.task.autostart.error.device": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Es gibt mehrere Geräte mit Bindung. Bitte wähle das Gerät aus."}}, "en": {"stringUnit": {"state": "translated", "value": "Several devices are bound. Please choose the device."}}}},
+    "phone.task.autostart.error.generic": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Die Einstellung konnte nicht gespeichert werden."}}, "en": {"stringUnit": {"state": "translated", "value": "The setting could not be saved."}}}},
+    "phone.task.progress.a11y %lld": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Fortschritt %lld Prozent"}}, "en": {"stringUnit": {"state": "translated", "value": "Progress %lld percent"}}}},
+    "phone.task.subtask.markDone %@": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "„%@“ als erledigt markieren"}}, "en": {"stringUnit": {"state": "translated", "value": "Mark “%@” done"}}}},
+    "phone.task.subtask.markOpen %@": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "„%@“ wieder öffnen, derzeit erledigt"}}, "en": {"stringUnit": {"state": "translated", "value": "Reopen “%@”, currently done"}}}},
     "activity.task_scheduled": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Termin geändert"}}, "en": {"stringUnit": {"state": "translated", "value": "Date changed"}}}},
     "activity.agent_question": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Runner hat eine Rückfrage gestellt"}}, "en": {"stringUnit": {"state": "translated", "value": "The runner asked a question"}}}},
     "activity.agent_resume": {"localizations": {"de": {"stringUnit": {"state": "translated", "value": "Runner hat die Arbeit fortgesetzt"}}, "en": {"stringUnit": {"state": "translated", "value": "The runner resumed work"}}}},
@@ -81,23 +97,6 @@
         }
       }
     },
-    "phone.task.project" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Projekt"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Project"
-          }
-        }
-      }
-    },
     "phone.task.date" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -111,23 +110,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Date"
-          }
-        }
-      }
-    },
-    "phone.task.details" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Details"
           }
         }
       }
