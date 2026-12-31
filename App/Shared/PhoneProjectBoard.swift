@@ -190,7 +190,59 @@ private struct PhoneLane: View {
         }
         .padding(.horizontal, 10).frame(minHeight: 44)
         .pwaWell(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .background {
+            GeometryReader { proxy in
+                Color.clear.preference(key: AddLineBottomKey.self, value: focus ? proxy.frame(in: .named(AddLineBottomKey.space)).maxY : nil)
+            }
+        }
     }
+}
+
+/// Where the focused add line ends, measured in the board page's content.
+private struct AddLineBottomKey: PreferenceKey {
+    static let space = "phoneBoardPage"
+    static let defaultValue: CGFloat? = nil
+    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) { value = value ?? nextValue() }
+}
+
+/// Keeps the focused add line above the keyboard. The line sits in a column inside the sideways scroll view, so the system
+/// only looks at that one and leaves the page where it is. A marker at the line's height, outside of it, is scrolled to instead.
+private struct PhoneBoardKeyboardScroll: ViewModifier {
+    private static let marker = "addLineMarker"
+    @State private var lineBottom: CGFloat?
+
+    func body(content: Content) -> some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                content
+                    .overlay(alignment: .top) {
+                        if let lineBottom {
+                            VStack(spacing: 0) {
+                                Color.clear.frame(height: lineBottom)
+                                Color.clear.frame(height: 12).id(Self.marker)
+                            }
+                            .allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
+                    .coordinateSpace(name: AddLineBottomKey.space)
+            }
+            .onPreferenceChange(AddLineBottomKey.self) { lineBottom = $0 }
+            // The first time the keyboard is not there yet when the line gets the focus; later the line moves under it.
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in reveal(proxy) }
+            .onChange(of: lineBottom) { _, _ in reveal(proxy) }
+        }
+    }
+
+    private func reveal(_ proxy: ScrollViewProxy) {
+        guard lineBottom != nil else { return }
+        // One turn later the marker is laid out at its new height.
+        Task { @MainActor in withAnimation { proxy.scrollTo(Self.marker, anchor: .bottom) } }
+    }
+}
+
+extension View {
+    /// The vertical scroll view of the board page.
+    func phoneBoardScroll() -> some View { modifier(PhoneBoardKeyboardScroll()) }
 }
 
 /// `count-screen.svelte` on the phone: a small dark screen set into a rim, with name, count and the count as dots.

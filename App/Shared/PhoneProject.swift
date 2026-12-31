@@ -36,13 +36,12 @@ struct PhoneProjectPage: View {
                     ProjectChatView(projectID: project.id, fullScreen: $chatFull)
                 }
             } else if isBoard {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        head.padding(.horizontal, 14)
-                        PhoneBoard(board: board, showCompleted: prefs.showCompleted)
-                    }
-                    .padding(.bottom, 24)
+                VStack(alignment: .leading, spacing: 0) {
+                    head.padding(.horizontal, 14)
+                    PhoneBoard(board: board, showCompleted: prefs.showCompleted)
                 }
+                .padding(.bottom, 24)
+                .phoneBoardScroll()
                 .scrollDismissesKeyboard(.interactively)
             } else {
                 // A real list, so the app's swipe actions (done, schedule, delete) stay.
