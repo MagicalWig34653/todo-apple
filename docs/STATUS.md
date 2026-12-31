@@ -12,6 +12,14 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Neue Dateien `App/Shared/Phone{Chat,Deploy,Settings}.swift`; `PWALook.swift` unverändert. Entscheidungen in `docs/entscheidungen.md`.
 - Test: `PhonePagesUITests` (nur lokal über `TODO_DEPLOY_UI_CLASS=PhonePagesUITests scripts/deploy-ui-e2e.sh`).
 
+## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
+
+- Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
+- Die Warteschlange des Orchestrators prüft solche Bündel zuerst auf Linos Mac (Entscheidung vom 30.12., `docs/entscheidungen.md`).
+- Echter Durchlauf, Probe PR #228 (Logo auf „Für dich“ 46 → 40 pt, nicht gemergt, 6 Tests grün): Push 11:50, Warteschlange startet nach 2 min, Ergebnis am PR nach 15 min. Lauf 13 min, davon knapp 5 min Warten auf den Simulator hinter einer anderen Sitzung. **10 Minuten nicht erreicht:** die Tests allein brauchen 7 min (`testForYouReadsLikeThePhoneViewOfTheWebApp` 4 min).
+- Lauf der Testkorrektur (PR #227): 26 min, davon rund 11 min Warten; ein Test lief doppelt, das ist im Rezept behoben.
+- Offen: `PlanControlsUITests` (in `GeruestUITests.swift`) steht in keiner CI-Gruppe.
+
 ## 29.12.2026 – Stufe 2 je Bildschirm (`670699E0`, f-ae4577b0, PR #220)
 
 - Eine kleine Änderung an einem Bildschirm aus `SCREENS` (`scripts/ci-areas.py`) fährt vor dem Merge nur dessen Tests; reine iPhone-Dateien keine Mac-Tests. Nachts und von Hand alles. In `main` mit `c51fc4d` nach grünem Bündel 52469945171.
