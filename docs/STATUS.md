@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 01.01.2027 – Angenommene PRs als Bündel vorbereitet, Merge blockiert (f-c76cb4df)
+
+- `brain/merge-accepted-20270101` enthält #186, #226, #197 und #221 auf `aebd8307`, Konflikte gelöst. Lokal: 980 TodoCore-Tests ohne Fehler (52 übersprungen), `AssistantRouteMacTests` und `OpenProjectMacTests` grün, iOS-App samt UI-Tests baut. iPhone-UI-Tests nicht gelaufen.
+- Blockiert durch #215: Lauf 53092791834 (01.01.) ist erneut rot (`assignments`, `assistant`, `cards`), `main` bleibt rot.
+- Weiter, sobald #215 in `main` ist: `main` in den Zweig mergen, als `bundle/2027-01-01-accepted` pushen, bei grünem Mac-Lauf mergen. #218 liegt beim Auftrag f-7ce1199f.
+
 ## 26.12.2026 – Entscheidungsstapel am iPhone (`082982D7`, f-985da7bb)
 
 - Gebaut auf `brain/iphone-decision-stack-8d7100af`: Baustein `DecisionStackView` mit `DecisionStackModel`, nur in „Für dich“; dort ersetzt er die alten Listen.
