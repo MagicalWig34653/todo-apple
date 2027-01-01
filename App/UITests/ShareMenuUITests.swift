@@ -266,9 +266,15 @@ final class ShareMenuUITests: XCTestCase {
         sharePhoto(newest: true)
         let save = photos.buttons["shareSave"]
         XCTAssertTrue(save.waitForExistence(timeout: 60), photos.debugDescription)
-        let notice = photos.staticTexts.matching(NSPredicate(format: "label CONTAINS 'zu groß'")).firstMatch
+        let notice = photos.staticTexts.matching(NSPredicate(format: "label CONTAINS 'größer als 10 MB'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 10), photos.debugDescription)
         shot("datei-zu-gross-hell")
+        // Nothing of the file comes along, so there is no title yet.
+        let field = photos.textViews["shareTitle"].exists ? photos.textViews["shareTitle"] : photos.textFields["shareTitle"]
+        field.tap()
+        let tip = photos.buttons["Continue"]
+        if tip.waitForExistence(timeout: 3) { tip.tap() }
+        field.typeText("Video ansehen")
         // The confirmation closes itself; a slow proxy keeps the sheet long enough to see it without the note.
         try call(proxy + "/__control", body: #"{"mutations":{"delay":6}}"#)
         save.tap()
