@@ -30,6 +30,12 @@ public struct Appearance: Codable, Sendable, Equatable {
     }
 }
 
+/// How "Für dich" is shown (card 2D66CC0A).
+public struct ForYouDisplay: Codable, Sendable, Equatable {
+    public var decisionStack: Bool
+    public init(decisionStack: Bool) { self.decisionStack = decisionStack }
+}
+
 /// `GET /v1/me/preferences`. The PWA owns accent and glow; the app only changes the colour scheme and sends the rest
 /// back unchanged (PUT replaces the whole document).
 public struct AccountPreferences: Codable, Sendable, Equatable {
@@ -37,6 +43,10 @@ public struct AccountPreferences: Codable, Sendable, Equatable {
     public var appearance: Appearance
     public var revision: Int
     public var updatedAt: Date?
+    public var forYou: ForYouDisplay?
+
+    /// The stack is the default; older servers say nothing.
+    public var showsDecisionStack: Bool { forYou?.decisionStack ?? true }
 
     public init(version: Int = 1, appearance: Appearance = Appearance(), revision: Int = 0, updatedAt: Date? = nil) {
         self.version = version; self.appearance = appearance; self.revision = revision; self.updatedAt = updatedAt
@@ -52,6 +62,8 @@ public struct AccountPreferences: Codable, Sendable, Equatable {
 private struct PreferencesDocument: Encodable {
     let version: Int
     let appearance: Appearance
+    /// Left out, the server keeps what it has.
+    var forYou: ForYouDisplay?
 }
 
 // MARK: Passkeys and sessions
@@ -175,6 +187,14 @@ extension APIClient {
     /// Replaces the document (version and appearance only; the server counts the revision).
     public func savePreferences(_ prefs: AccountPreferences) async throws -> AccountPreferences {
         try await send("PUT", "v1/me/preferences", body: PreferencesDocument(version: prefs.version, appearance: prefs.appearance))
+    }
+
+    /// Stack or list on "Für dich". PUT replaces the whole document, so the stored look is read first and sent back.
+    @discardableResult
+    public func saveDecisionStack(_ on: Bool) async throws -> AccountPreferences {
+        let prefs = try await preferences()
+        return try await send("PUT", "v1/me/preferences", body: PreferencesDocument(
+            version: prefs.version, appearance: prefs.appearance, forYou: ForYouDisplay(decisionStack: on)))
     }
 
     // MARK: Passkeys

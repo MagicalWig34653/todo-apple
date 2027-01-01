@@ -2,6 +2,16 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – Entscheidungsstapel am iPhone (`082982D7`, f-985da7bb)
+
+- Gebaut auf `brain/iphone-decision-stack-8d7100af`: Baustein `DecisionStackView` mit `DecisionStackModel`, nur in „Für dich“; dort ersetzt er die alten Listen.
+- 30.12. (f-2b4790d2): Schalter „Als Stapel“ (aus = frühere Liste), Wahl am Konto (Karte 2D66CC0A).
+- 30.12.: Fehler behoben, durch den nach der Haltezeit keine Entscheidung gesendet wurde. Die 3 Stapel-UI-Tests sind lokal grün, der Mac-Build läuft durch.
+- Offen: PR 226 ist nicht gemergt (Stufe `full`, Mac-Lauf hängt in der GitHub-Warteschlange); danach Upload-Tor und TestFlight.
+- Server: `GET /v1/decision-stack` aus dem Web-Stand. Ohne diesen Endpunkt zeigt die App weiter die alten Listen.
+- Regeln: neueste oben; „Später“ nur in der laufenden Ansicht; Rückgängig per Taste und Schütteln; Senden nach 8 s.
+- iPad und Mac unverändert. Entscheidungen: `docs/entscheidungen.md`.
+
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
 - Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).

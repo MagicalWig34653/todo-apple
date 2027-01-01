@@ -32,7 +32,7 @@ GROUPS = [
     {"group": "pairs", "web": "1",
      "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", FOR_YOU)]},
     {"group": "for-you", "runs": [
-        seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
+        seeded("PhoneForYouUITests DecisionStackUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
         seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
@@ -124,6 +124,7 @@ RULES = [
     (r"App/Shared/(ForMe|ChatForYou)", {"for-you", "pairs", "chat", "main"}),
     (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
     (r"App/Shared/Assistant", {"assistant", "main"}),
+    (r"App/Shared/DecisionStack", {"for-you", "pairs", "main"}),
     (r"App/Shared/(Phone|Call|Voice)", {"phone", "for-you", "main"}),
     (r"App/Shared/Push", {"push", "decide", "for-you", "main"}),
     (r"App/Shared/(OverviewFilter|CommandCenter)", {"overview", "main"}),
