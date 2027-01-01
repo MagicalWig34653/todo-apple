@@ -12,6 +12,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Mac: „Fertig“ ist auch im inaktiven Fenster lesbar. Der Hinweis „kein Schreibrecht“ verschwindet beim Projektwechsel. Die Labels im Teilen-Menü bleiben erhalten, solange die App noch nicht abgeglichen hat.
 - Das Update meldet am Mac nicht ab: die alte Sitzung wandert in den gemeinsamen Schlüsselbund (signierter Test `testAnExistingLoginKeychainSessionSurvivesTheUpdate`, `TEST_RUNNER_TODO_KEYCHAIN_REAL=1`).
 - Offen: nur eine zu große Datei geteilt → Titel leer, „Speichern“ erst nach Eingabe eines Titels.
+- TestFlight: Build 118 (iOS und Mac, aus `3725a193`) nach Freigabe des Brain hochgeladen, verarbeitet, nur interne Gruppe; nichts extern zugewiesen oder eingereicht.
+- Die schwarze Schrift in der Seitenleiste auf `mac-app-wartet-dunkel` entsteht nur beim Rendern außerhalb des Bildschirms; im echten Fenster ist sie lesbar.
 
 ## 29.12.2026 – Teilen-Menü an iPhone, iPad und Mac (`2ED1127F`, f-7ea402c7, PR #163)
 
