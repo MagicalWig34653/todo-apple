@@ -49,7 +49,14 @@ struct TodoApp: App {
 
     var body: some Scene {
         WindowGroup("app.title", id: "main") {
-            RootView().environment(model).hapticHost().task { await model.start() }
+            Group {
+                #if DEBUG
+                if let sample = DebugLaunch.assistantSample { AssistantSampleScreen(state: sample) }
+                else { RootView().environment(model).hapticHost().task { await model.start() } }
+                #else
+                RootView().environment(model).hapticHost().task { await model.start() }
+                #endif
+            }
                 // `todolino://frage/<id>` (Wächter, card 5B57CF02); a link before sign-in waits in the push coordinator.
                 #if os(macOS)
                 .modifier(ExternalLinks(model: model))

@@ -109,15 +109,59 @@ final class AssistantModel {
     func loadStatus(_ app: AppModel) async {
         guard let client = app.client else { return }
         do {
-            var new = try await client.assistantStatus()
+            var new = try await client.assistantStatus(projectID: contextProjectID(app))
             // No runner answers: say whether one is paired but unfit. Without the list the plain text stays.
             if new.available && !new.paired { new.gap = RunnerGap(devices: (try? await client.agentDevices()) ?? []) }
+            if let pendingRoute { new.route = pendingRoute }
             if new != status { status = new }
             statusFailed = false
         } catch is CancellationError {
         } catch {
             if status == nil { statusFailed = true }
         }
+    }
+
+    /// The project whose release decides whether the API may be used.
+    private func contextProjectID(_ app: AppModel) -> UUID? {
+        let view = app.assistantViewContext
+        return detached == view ? nil : view.projectID
+    }
+
+    // MARK: Who answers (card 152C59C9)
+
+    var routeFailed = false
+    /// The way being stored; a status read in between must not bring the old one back.
+    private var pendingRoute: AssistantRoute?
+
+    /// Shown and used from the tap on; taken back when the server does not store it.
+    @discardableResult
+    func choose(_ route: AssistantRoute, _ app: AppModel) async -> Bool {
+        guard let client = app.client else { return false }
+        routeFailed = false
+        let previous = status?.route
+        status?.route = route
+        pendingRoute = route
+        defer { pendingRoute = nil }
+        do {
+            try await client.setAssistantRoute(route)
+            pendingRoute = nil
+            await loadStatus(app)
+            return true
+        } catch is CancellationError {
+            status?.route = previous
+            return false
+        } catch {
+            status?.route = previous
+            routeFailed = true
+            return false
+        }
+    }
+
+    /// "Jetzt über API fragen": the waiting question is withdrawn and asked over the API, this once; the stored choice stays.
+    func askViaAPI(_ message: AssistantMessage, context: AssistantViewContext, _ app: AppModel) async {
+        await withdraw(message, app)
+        guard !actionFailed else { return }
+        send(message.text, context: context, route: .api, app)
     }
 
     func loadConversations(_ app: AppModel) async {
@@ -170,10 +214,11 @@ final class AssistantModel {
 
     // MARK: Asking
 
-    func send(_ text: String, context: AssistantViewContext, _ app: AppModel) {
+    func send(_ text: String, context: AssistantViewContext, route: AssistantRoute? = nil, _ app: AppModel) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, outgoing?.state != .sending else { return }
-        let ask = AssistantAsk(text: trimmed, conversationID: conversationID, clientUUID: UUID(), context: context)
+        let ask = AssistantAsk(text: trimmed, conversationID: conversationID, clientUUID: UUID(), context: context,
+                               route: status?.supportsRoutes == true ? route ?? status?.chosenRoute : nil)
         if trimmed.count > AssistantRules.maxText {
             outgoing = Outgoing(ask: ask, state: .rejected(String(localized: "assistant.tooLong")))
             return
@@ -195,6 +240,13 @@ final class AssistantModel {
         } catch APIError.forbidden {
             outgoing = nil
             await loadStatus(app)
+        } catch APIError.conflict(let reason) where AssistantAPIBlock(conflict: reason) != nil {
+            // Refused by the API: say why and keep the text. Nothing goes to the runner by itself.
+            guard conversationID == shown else { return }
+            await loadStatus(app)
+            status?.apiBlock = status?.apiBlock ?? AssistantAPIBlock(conflict: reason)
+            if draft.isEmpty { discardOutgoing() }
+            else { outgoing = Outgoing(ask: ask, state: .rejected(String(localized: "assistant.api.refused"))) }
         } catch {
             if conversationID == shown { outgoing = Outgoing(ask: ask, state: Self.state(after: error)) }
         }
@@ -234,6 +286,7 @@ final class AssistantModel {
         } catch is CancellationError {
         } catch {
             actionFailed = true
+            await loadStatus(app)
         }
         await loadMessages(app)
         await loadConversations(app)
