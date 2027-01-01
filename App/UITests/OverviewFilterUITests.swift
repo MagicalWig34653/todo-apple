@@ -73,10 +73,19 @@ final class OverviewFilterUITests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
     }
 
-    private func openOverview(_ project: String) {
+    /// iPhone: the menus start folded behind "Filter"; the tests that use them open the bar first.
+    private func expandFilters() {
+        let toggle = element("ofilter.toggle")
+        guard toggle.exists, !element("ofilter.who").isHittable else { return }
+        toggle.tap()
+        XCTAssertTrue(element("ofilter.who").waitForExistence(timeout: 5), "menus after unfolding")
+    }
+
+    private func openOverview(_ project: String, expand: Bool = true) {
         app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+        app.launchEnvironment["TODO_DEBUG_FIRST_LOAD"] = "1"  // loading and failure of a list not shown before
         app.launchEnvironment["TODO_DEBUG_SELECT"] = "projects"
         app.launchEnvironment["TODO_DEBUG_CC_MODE"] = "list"
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dark" ? "dark" : "light",
@@ -94,6 +103,7 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 20), "project page with the tab Überblick")
         tab.tap()
         XCTAssertTrue(element("ofilter.search").waitForExistence(timeout: 30), "filter bar in the overview")
+        if expand { expandFilters() }
     }
 
     private func choose(_ chip: String, _ option: String) {
@@ -193,6 +203,57 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertFalse(left, "deleted on the server")
     }
 
+    /// Phone: the five menus are folded behind one "Filter" button that shows how many are set (card 5B836055, Abnahme-Befund 5).
+    func testPhoneFiltersFoldAndShowHowManyAreSet() async throws {
+        guard !isPad else { throw XCTSkip("iPhone only: iPad has room for the menus") }
+        let s = try await seed(cards: 6)
+        openOverview(s.project, expand: false)
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 20), "cards of the project")
+        let toggle = element("ofilter.toggle")
+        XCTAssertTrue(toggle.exists, "Filter button on the phone")
+        XCTAssertFalse(element("ofilter.who").isHittable, "menus folded at the start")
+        shot("5-eingeklappt")
+        toggle.tap()
+        XCTAssertTrue(element("ofilter.who").waitForExistence(timeout: 5), "menus after unfolding")
+        choose("status", "Offen")
+        choose("who", "Mir")
+        choose("label", s.label)
+        choose("milestone", s.milestone)
+        choose("due", "Überfällig")
+        for chip in ["who", "status", "label", "milestone", "due"] {
+            let e = element("ofilter.\(chip)")
+            XCTAssertTrue(e.isHittable && e.frame.minX >= 0 && e.frame.maxX <= app.frame.width, "set menu \(chip) is fully in view")
+        }
+        shot("7-aufgeklappt-gesetzt")
+        toggle.tap()
+        XCTAssertTrue(element("ofilter.who").waitForNonExistence(timeout: 5), "folded again")
+        XCTAssertTrue(toggle.value as? String == "5 gesetzt", "five menus set: \(String(describing: toggle.value))")
+        XCTAssertTrue(element("ofilter.saved").isHittable, "Gespeichert stays reachable while folded")
+        count("1 Treffer", "filters stay while folded")
+        shot("6-eingeklappt-gesetzt")
+        XCTAssertTrue(element("ofilter.reset").isHittable, "reset reachable while folded")
+        element("ofilter.reset").tap()
+        XCTAssertTrue(toggle.value as? String == "keiner gesetzt", "reset clears the number: \(String(describing: toggle.value))")
+        shot("8-eingeklappt-gespeichert")
+    }
+
+    /// A saved filter can name a label or milestone that is gone: the bar says so and offers to drop it (like the PWA).
+    func testDeletedMilestoneIsNamedAndCanBeRemoved() async throws {
+        let s = try await seed(cards: 4)
+        openOverview(s.project)
+        choose("milestone", s.milestone); count("1 Treffer", "with milestone")
+        let list = (try await call("GET", server + "/v1/planning/milestones?projectID=\(s.id)") as? [[String: Any]]) ?? []
+        let ms = try XCTUnwrap(((list.first?["milestone"] as? [String: Any])?["id"] as? String), "milestone id")
+        try await call("DELETE", server + "/v1/planning/milestones/\(ms)")
+        reopenOverview()
+        XCTAssertTrue(element("ofilter.missing").waitForExistence(timeout: 20), "note about the missing milestone")
+        XCTAssertTrue(app.staticTexts["Den gewählten Meilenstein gibt es nicht mehr."].exists)
+        shot("9-meilenstein-weg")
+        app.buttons["Filter entfernen"].firstMatch.tap()
+        XCTAssertTrue(element("ofilter.missing").waitForNonExistence(timeout: 5), "note gone after removing")
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 5), "cards are back")
+    }
+
     // MARK: State displays: before, during, gone again
 
     private static let loadingText = "Meilensteine werden geladen …"
@@ -212,6 +273,7 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "back on the project page")
         tab.tap()
         XCTAssertTrue(element("ofilter.search").waitForExistence(timeout: 20), "filter bar again")
+        expandFilters()
     }
 
     private func milestoneMenu(_ expected: String?, shot name: String) {
@@ -289,6 +351,55 @@ final class OverviewFilterUITests: XCTestCase {
         reopenOverview()
         XCTAssertTrue(card(s.export).waitForExistence(timeout: 10))
         milestoneMenu(nil, shot: "ms-menu-7-wieder-da")
+    }
+
+    /// A saved filter keeps who, milestone and due date, in both directions between the app and the web app.
+    func testSavedFilterKeepsWhoMilestoneAndDue() async throws {
+        let s = try await seed(cards: 3)
+        openOverview(s.project)
+        XCTAssertTrue(card(s.login).waitForExistence(timeout: 20), "cards of the project")
+        choose("who", "Mir"); choose("milestone", s.milestone); choose("due", "Überfällig")
+        count("1 Treffer", "three menus")
+        let name = "Meine Beta \(stamp)"
+        choose("saved", "Aktuellen Filter speichern …")
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "name prompt")
+        XCTAssertTrue(alert.staticTexts["Der Filter steht auf allen deinen Geräten bereit."].exists)
+        alert.textFields.firstMatch.tap()
+        alert.textFields.firstMatch.typeText(name)
+        shot("5-speichern")
+        alert.buttons["Sichern"].tap()
+
+        var criteria: [String: Any] = [:]
+        for _ in 0..<20 where criteria.isEmpty {
+            try await Task.sleep(for: .milliseconds(250))
+            let items = (try await call("GET", server + "/v1/filters") as? [String: Any])?["items"] as? [[String: Any]] ?? []
+            criteria = items.first { $0["name"] as? String == name }?["criteria"] as? [String: Any] ?? [:]
+        }
+        XCTAssertEqual(criteria["assignee"] as? String, "me")
+        XCTAssertNotNil(criteria["milestoneID"])
+        XCTAssertEqual(criteria["due"] as? String, "overdue")
+
+        element("ofilter.reset").tap()
+        choose("saved", name)
+        count("1 Treffer", "saved filter applied")
+        XCTAssertEqual(element("ofilter.who").value as? String, "Mir")
+        XCTAssertEqual(element("ofilter.milestone").value as? String, s.milestone)
+        XCTAssertEqual(element("ofilter.due").value as? String, "Überfällig")
+        shot("6-wieder-angewendet")
+
+        // As the web app saves it: cards of nobody without a due date.
+        let web = "Aus der Web-App \(stamp)"
+        try await call("POST", server + "/v1/filters", body: ["name": web, "criteria": ["assignee": "none", "due": "none", "projectID": s.id]])
+        reopenOverview()
+        expandFilters()
+        choose("saved", web)
+        count("2 Treffer", "filter of the web app")
+        XCTAssertTrue(card(s.export).waitForExistence(timeout: 5))
+        XCTAssertFalse(card(s.login).exists)
+        XCTAssertEqual(element("ofilter.who").value as? String, "Niemandem")
+        XCTAssertEqual(element("ofilter.due").value as? String, "Ohne Frist")
+        shot("7-aus-der-web-app")
     }
 
     /// Opens the menu of a chip, checks which of `lines` it shows (exactly `expected`), takes the picture and closes it

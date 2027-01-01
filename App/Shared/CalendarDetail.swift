@@ -245,7 +245,7 @@ private struct CalendarDetailPreview: View {
         Group {
             if let id = (model.entries.first ?? model.unscheduled.first)?.id { CalendarDetailSheet(model: model, id: id) }
         }
-        .environment(app).environment(meta).tint(.brand)
+        .environment(app).environment(meta).tint(.brandText)
     }
 }
 #Preview("Kalender-Detail light") { CalendarDetailPreview().preferredColorScheme(.light) }

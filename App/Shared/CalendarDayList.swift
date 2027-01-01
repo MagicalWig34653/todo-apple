@@ -43,7 +43,7 @@ struct CalendarDayList: View {
                 }
             }
             Text(verbatim: CalendarFormat.dayLong(model.selectedDay))
-                .font(.screenTitle).lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.7)
+                .screenTitleStyle().lineLimit(typeSize.isAccessibilitySize ? nil : 2).minimumScaleFactor(typeSize.isAccessibilitySize ? 1 : 0.7)
                 .accessibilityAddTraits(.isHeader)
             Text(verbatim: summary).font(.subheadline.weight(.medium)).foregroundStyle(Color.textSecondary)
         }
@@ -119,7 +119,7 @@ struct CalendarDayList: View {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.m))
             layout {
                 HStack(spacing: Space.m) {
-                    Image(systemName: "tray.full").foregroundStyle(Color.brand)
+                    Image(systemName: "tray.full").foregroundStyle(Color.brandText)
                     Text("calendar.unscheduled").font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 }
                 if !typeSize.isAccessibilitySize { Spacer(minLength: Space.s) }
@@ -189,7 +189,7 @@ struct CalendarDayButton: View {
                 Text(verbatim: CalendarFormat.weekdayShort(day)).font(.caption.weight(.semibold))
                     .foregroundStyle(selected ? Color.onBrand : Color.textSecondary)
                 Text(verbatim: CalendarFormat.dayNumber(day)).font(.title3.weight(.bold)).monospacedDigit()
-                    .foregroundStyle(selected ? Color.onBrand : (isToday ? Color.brand : Color.primary))
+                    .foregroundStyle(selected ? Color.onBrand : (isToday ? Color.brandText : Color.primary))
                 Circle().fill(count > 0 ? (selected ? Color.onBrand : Color.brand) : Color.clear).frame(width: Space.xs, height: Space.xs)
             }
             .frame(maxWidth: typeSize.isAccessibilitySize ? nil : .infinity, minHeight: height)

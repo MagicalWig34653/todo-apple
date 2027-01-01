@@ -84,7 +84,7 @@ struct PipelineExecutionView: View {
         VStack(alignment: .leading, spacing: Space.s) {
             AdaptiveStack(spacing: Space.s, verticalAlignment: .firstTextBaseline) {
                 HStack(spacing: Space.s) {
-                    Image(systemName: "play.circle.fill").foregroundStyle(Color.brand).accessibilityHidden(true)
+                    Image(systemName: "play.circle.fill").foregroundStyle(Color.brandText).accessibilityHidden(true)
                     Text("pipeline.exec.title").font(.sectionTitle).accessibilityAddTraits(.isHeader)
                 }
                 Spacer(minLength: Space.xs)
@@ -183,7 +183,7 @@ struct PipelineExecutionView: View {
             } icon: { Image(systemName: "play.fill") }
             .sendingLabel(state.acting == .continue)
         }
-        .buttonStyle(.borderedProminent).tint(Color.brand).foregroundStyle(Color.onBrand).controlSize(.large).disabled(busy)
+        .buttonStyle(.primaryKey).disabled(busy)
         .accessibilityIdentifier("execution.continue")
         let stop = Button { state.onAct(.stop) } label: {
             Label { state.acting == .stop ? Text("pipeline.exec.sending") : Text("pipeline.exec.stop") } icon: { Image(systemName: "stop.fill") }
@@ -226,8 +226,7 @@ struct PipelineExecutionView: View {
                 } icon: { Image(systemName: "play.fill") }
                 .sendingLabel(state.acting == .start)
             }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(Color.brand).foregroundStyle(Color.onBrand)
-            .controlSize(.large).disabled(state.acting != nil)
+            .buttonStyle(.primaryKey).disabled(state.acting != nil)
             .accessibilityIdentifier("execution.start")
             Text("pipeline.exec.intro").font(.caption).foregroundStyle(Color.textSecondary).fixedSize(horizontal: false, vertical: true)
         }

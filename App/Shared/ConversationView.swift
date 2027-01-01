@@ -35,6 +35,7 @@ final class ConversationModel {
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.refresh(app) }
+        if !loaded, let old = try? await app.rememberedClient?.comments(taskID: taskID, thread: thread), !loaded { items = old; loaded = true }
         do {
             adopt(try await client.comments(taskID: taskID, thread: thread), app)
             failed = false
@@ -283,7 +284,7 @@ struct ChatComposer: View {
                     if model.sending { ProgressView() } else {
                         Image(systemName: model.canSend ? "arrow.up.circle.fill" : "arrow.up.circle")
                             .font(inline ? .title2 : .title)
-                            .foregroundStyle(model.canSend ? Color.brand : Color.textSecondary)
+                            .foregroundStyle(model.canSend ? Color.brandText : Color.textSecondary)
                     }
                 }
                 .tapTarget()

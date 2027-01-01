@@ -61,6 +61,23 @@ final class AccountSwitchTests: XCTestCase {
 
     // MARK: Nothing of the old account stays
 
+    /// Card C5E985D4: the remembered answers are gone even when a later step of the sign-out does not return.
+    func testTheCacheIsGoneEvenIfTheNotificationCleanupHangs() async throws {
+        await signIn("anna")
+        let directory = try XCTUnwrap(AppModel.cacheDirectory(server: app.serverURL, user: try XCTUnwrap(app.user).id))
+        app.cache?.store(Data("x".utf8), for: "anything")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: directory.path))
+        var release: CheckedContinuation<Void, Never>?
+        push.beforeBadge = { await withCheckedContinuation { release = $0 } }
+        let leaving = Task { await app.logout() }
+        for _ in 0..<250 where release == nil { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNotNil(release, "the sign-out hangs in the notification cleanup")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: directory.path), "cache of the account")
+        push.beforeBadge = nil
+        release?.resume()
+        await leaving.value
+    }
+
     func testSignOutLeavesNothingOfTheOldAccountBehind() async throws {
         await signIn("anna")
         let task = TodoTask(id: UUID(), projectID: UUID(), title: "Annas Aufgabe")
@@ -123,6 +140,33 @@ final class AccountSwitchTests: XCTestCase {
         await hub.load(app)
         XCTAssertNil(hub.pairing, "the Mac settings window lives across accounts")
         XCTAssertNil(hub.preferences)
+    }
+
+    // MARK: Sign-out with unsent changes (card 0B4637C0)
+
+    func testSignOutAsksFirstWhileChangesAreUnsentAndCancelKeepsThem() async throws {
+        await signIn("anna")
+        _ = await app.createTask(projectID: UUID(), title: "Noch nicht gesendet")
+        XCTAssertEqual(app.unsentChanges, 1)
+        await app.requestLogout()
+        XCTAssertEqual(app.phase, .signedIn, "signed out without asking")
+        XCTAssertEqual(app.logoutPrompt, LogoutPrompt(unsent: 1, surface: .main))
+        app.logoutPrompt = nil  // "Abbrechen"
+        XCTAssertEqual(try tokens["a.invalid"]!.load(), "token-anna")
+        XCTAssertEqual(app.unsentChanges, 1)
+        XCTAssertTrue(app.tasks.contains { $0.title == "Noch nicht gesendet" })
+        await app.requestLogout(from: .settings)
+        XCTAssertEqual(app.logoutPrompt?.surface, .settings)
+        await app.logout()  // "Trotzdem abmelden"
+        XCTAssertEqual(app.phase, .signedOut)
+        XCTAssertNil(app.logoutPrompt)
+    }
+
+    func testSignOutWithoutUnsentChangesDoesNotAsk() async throws {
+        await signIn("anna")
+        await app.requestLogout()
+        XCTAssertNil(app.logoutPrompt)
+        XCTAssertEqual(app.phase, .signedOut)
     }
 
     // MARK: Push and notification links
@@ -392,6 +436,54 @@ final class AccountSwitchTests: XCTestCase {
         XCTAssertNil(hub.preferences)
     }
 
+    // MARK: Instant start and thumbnails (card C5E985D4)
+
+    private func rememberAnna() throws -> UUID {
+        let id = UUID()
+        try tokens["a.invalid"]!.save("token-anna")
+        let user = try JSONDecoder().decode(User.self, from: Data(#"{"id":"\#(id)","displayName":"anna","isAdmin":false}"#.utf8))
+        UserDefaults.standard.set(try JSONEncoder().encode(user), forKey: "cachedUser.https://a.invalid")
+        return id
+    }
+
+    func testAKnownAccountOpensBeforeTheServerAnswers() async throws {
+        let id = try rememberAnna()
+        let held = server.hold("GET /v1/me", for: "anna")
+        let running = Task { await app.start() }
+        await fulfillment(of: [held.arrived], timeout: 5)
+        for _ in 0..<100 where app.phase != .signedIn { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(app.phase, .signedIn, "the stored account is shown while the server has not answered")
+        held.release(200, #"{"id":"\#(id)","displayName":"Anna","isAdmin":false}"#)
+        await running.value
+        XCTAssertEqual(app.user?.displayName, "Anna", "the fresh answer replaces the stored name")
+    }
+
+    func testAnExpiredSessionFoundAfterAnInstantStartSignsOut() async throws {
+        _ = try rememberAnna()
+        server.unauthorized = true
+        await app.start()
+        XCTAssertEqual(app.phase, .signedOut)
+        XCTAssertEqual(app.errorKey, "error.sessionExpired")
+        XCTAssertNil(try tokens["a.invalid"]!.load())
+        XCTAssertEqual(push.removedAll, 0)
+    }
+
+    func testAStartedThumbnailDownloadSurvivesTheRowScrollingAway() async throws {
+        await signIn("anna")
+        let id = UUID()
+        let held = server.hold("GET /v1/attachments/\(id.uuidString)/preview", for: "anna")
+        let row = Task { await app.thumbnail(id) }
+        await fulfillment(of: [held.arrived], timeout: 5)
+        row.cancel()
+        await settle()
+        held.release(200, Self.picture)
+        for _ in 0..<150 where app.keptThumbnail(id) == nil { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertNotNil(app.keptThumbnail(id), "the picture is there when the row comes back")
+    }
+
+    /// A tiny PPM picture: plain text, so the fake server can send it.
+    private static let picture = "P3\n2 2\n255\n255 0 255 255 0 255 255 0 255 255 0 255\n"
+
     func testExpiredSessionAtLaunchEndsTheSystemRegistration() async throws {
         try tokens["a.invalid"]!.save("token-anna")
         server.unauthorized = true
@@ -446,7 +538,8 @@ final class SpyPushSystem: PushSystem {
     var registered = 0, unregistered = 0, removedAll = 0
     func reset() { badges = []; registered = 0; unregistered = 0; removedAll = 0 }
     func authorizationStatus() async -> UNAuthorizationStatus { status }
-    func setBadge(_ count: Int) async { badges.append(count) }
+    var beforeBadge: (() async -> Void)?
+    func setBadge(_ count: Int) async { await beforeBadge?(); badges.append(count) }
     func register() { registered += 1 }
     func unregister() { unregistered += 1 }
     func removeAllNotifications() { removedAll += 1 }
@@ -522,6 +615,7 @@ final class FakeServer: @unchecked Sendable {
             let id = lock.withLock { ids[account] ?? UUID() }
             return (200, #"{"id":"\#(id)","displayName":"\#(account)","isAdmin":false}"#)
         case "POST /v1/auth/logout": return (204, "")
+        case "POST /v1/sync/mutations": return (503, "{}")  // queued changes stay unsent
         case "GET /v1/sync/changes" where hasSyncFeed: return (200, #"{"changes":[],"cursor":"c1","hasMore":false}"#)
         case "GET /v1/projects", "GET /v1/tasks", "GET /v1/teams", "GET /v1/team-invitations": return (200, "[]")
         case "GET /v1/system-status": return (200, #"{"items":[{"source":"\#(account)","reportedAt":"\#(now)","status":{}}],"now":"\#(now)"}"#)

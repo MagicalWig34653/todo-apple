@@ -56,7 +56,7 @@ struct ImageViewer: View {
                     }
                 }
         }
-        .tint(Color.brand)
+        .tint(.brandText)
         .onDisappear { saving.close() }
         .onChange(of: saving.state) { _, state in
             if let message = PhotoSaveStatus.message(state) {
@@ -70,7 +70,7 @@ struct ImageViewer: View {
         Button { saving.save(picture.data) } label: {
             Label("attachment.viewer.save", systemImage: "square.and.arrow.down")
         }
-        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+        .buttonStyle(.primaryKey)
         // On-brand text is unreadable on the grey of the disabled button.
         .foregroundStyle(saving.state == .saving ? Color.textSecondary : Color.onBrand)
         .disabled(saving.state == .saving)
@@ -130,7 +130,7 @@ private struct PhotoSaveStatus: View {
     @ViewBuilder private var icon: some View {
         switch state {
         case .saving: ProgressView()
-        case .saved: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
+        case .saved: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brandText)
         case .denied, .failed: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Color.dueOverdue)
         case .cancelled: Image(systemName: "xmark.circle").foregroundStyle(Color.textSecondary)
         case .idle: EmptyView()

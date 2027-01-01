@@ -45,4 +45,9 @@ check "failing run: seed ran with the feed seed" 'grep -q "LiveEtappe2Tests/test
 check "failing run: port free again" '! python3 -I -c "import socket;s=socket.socket();s.settimeout(1);s.connect((\"127.0.0.1\",$port))" 2>/dev/null'
 check "failing run: scratch removed" '[[ ! -e "$work/scratch" ]]'
 check "failing run: simulator deleted" 'grep -q "xcrun simctl delete STUB-SIM" "$work/calls.log"'
+# CI restores the built seed tool from its cache: the run must not build it again.
+check "failing run: seed step builds" '! grep -q -- "--skip-build" "$work/calls.log"'
+: >"$work/calls.log"
+PATH="$work/bin:$PATH" TODO_UITEST_SEED_PREBUILT=1 scripts/ui-tests.sh >"$work/out3" 2>&1
+check "prebuilt seed tool: seed runs without building" 'grep -q "swift test --package-path TodoCore --skip-build" "$work/calls.log"'
 [[ $fails -eq 0 ]] && echo "selftest: all passed" || { echo "selftest: $fails failed"; exit 1; }

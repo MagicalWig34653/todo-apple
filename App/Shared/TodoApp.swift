@@ -48,10 +48,14 @@ struct TodoApp: App {
     #endif
 
     var body: some Scene {
-        WindowGroup("app.title") {
+        WindowGroup("app.title", id: "main") {
             RootView().environment(model).hapticHost().task { await model.start() }
                 // `todolino://frage/<id>` (Wächter, card 5B57CF02); a link before sign-in waits in the push coordinator.
+                #if os(macOS)
+                .modifier(ExternalLinks(model: model))
+                #else
                 .onOpenURL { model.openExternal($0) }
+                #endif
                 #if os(macOS)
                 // The window that exists takes the link; without this macOS opens a second one (scripts/mac-link-handover.sh).
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
@@ -73,10 +77,27 @@ struct TodoApp: App {
         .defaultSize(width: 1280, height: 820)
         #endif
         #if os(macOS)
+        // Agent office (card 7BBD6482): one window, also listed in the Window menu.
+        Window("office.title", id: OfficeWindow.id) { OfficeWindow().environment(model) }
+            .defaultSize(width: 1120, height: 720)
         Settings { SettingsView().environment(model) }
         #endif
     }
 }
+
+#if os(macOS)
+/// Links from outside: `todolino://office` opens the agent office, everything else goes to the model.
+private struct ExternalLinks: ViewModifier {
+    @Environment(\.openWindow) private var openWindow
+    let model: AppModel
+
+    func body(content: Content) -> some View {
+        content.onOpenURL { url in
+            if OfficeLink.matches(url) { openWindow(id: OfficeWindow.id) } else { model.openExternal(url) }
+        }
+    }
+}
+#endif
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -106,6 +127,7 @@ struct RootView: View {
         case .signedOut: LoginView()
         case .signedIn:
             MainView().onAppear { model.openPendingPushLink() }
+                .modifier(LogoutQuestion())
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { model.openPendingPushLink(); Task { await model.pushSync() } }
                 }
@@ -155,7 +177,7 @@ struct AppCommands: Commands {
 /// Settings window (Cmd+,): account, server, version.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
-    @State private var hub = SettingsHubModel()
+    @State private var hub = SettingsHubModel(logoutSurface: .settings)
 
     var body: some View {
         Form {
@@ -167,11 +189,12 @@ struct SettingsView: View {
             }
             if model.phase == .signedIn { SettingsHubSections(model: hub) }
             if model.phase == .signedIn {
-                Section { Button("logout", role: .destructive) { Task { await model.logout() } } }
+                Section { Button("logout", role: .destructive) { Task { await model.requestLogout(from: .settings) } } }
             }
         }
         .formStyle(.grouped)
         .modifier(ProjectGroupsSheets(model: hub))
+        .modifier(LogoutQuestion(surface: .settings))
         .task(id: model.sessionGeneration) { if model.phase == .signedIn { await hub.load(model) } }
         .frame(minWidth: 460, idealWidth: 460, minHeight: 480, idealHeight: 560)
     }

@@ -8,20 +8,16 @@
 # Usage: scripts/mac-link-shots.sh <Todo.app/Contents/MacOS/Todo (Debug)> <out-dir>   env: TODO_BACKEND_BIN, E2E_PORT
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib/test-server.sh
 APP="$1"; OUT="$2"; BACKEND="${TODO_BACKEND_BIN:?}"
 grep -aq "TODO_DEBUG_WINDOW_LINK" "$APP" "${APP%/*}"/*.dylib || { echo "FAIL: build without the link mode, not started (would show a window)"; exit 4; }
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "${APP%/MacOS/*}/Info.plist")" = de.linolaske.todo.linkshots ] \
   || { echo "FAIL: not the linkshots bundle ID, not started (would write into the installed app's settings)"; exit 4; }
 PORT="${E2E_PORT:-28933}"; ORIGIN="http://127.0.0.1:$PORT"; PROXY_PORT=$((PORT + 1)); PROXY="http://127.0.0.1:$PROXY_PORT"
 WORK="$(mktemp -d /private/tmp/todo-mac-link.XXXXXX)"; mkdir -p "$OUT"
-BACKEND_PID="" PROXY_PID=""
-trap '[ -n "$PROXY_PID" ] && kill "$PROXY_PID" 2>/dev/null; [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null; rm -rf "$WORK"' EXIT
-export DATABASE_DRIVER=sqlite DB_NAME="$WORK/e2e.sqlite" OAUTH_ISSUER="$ORIGIN" BOOTSTRAP_TOKEN=dev-bootstrap-only
-SETTINGS_ENCRYPTION_KEY="$(head -c 32 /dev/urandom | base64)"; export SETTINGS_ENCRYPTION_KEY
-"$BACKEND" migrate --yes >"$WORK/migrate.log" 2>&1
-"$BACKEND" serve --env production --hostname 127.0.0.1 --port "$PORT" >"$WORK/backend.log" 2>&1 &
-BACKEND_PID=$!
-for _ in $(seq 1 60); do curl -fsS -o /dev/null "$ORIGIN/health/live" 2>/dev/null && break; sleep 1; done
+PROXY_PID=""
+trap '[ -n "$PROXY_PID" ] && kill "$PROXY_PID" 2>/dev/null; stop_test_server; rm -rf "$WORK"' EXIT
+start_test_server "$PORT" "$WORK/e2e.sqlite" "$WORK"
 (cd TodoCore && TODO_LIVE_BASE_URL="$ORIGIN" TODO_LIVE_SEED_OUT="$WORK/seed.json" TODO_LIVE_SEED_STATE=1 TODO_LIVE_SEED_FEED=1 TODO_LIVE_SEED_BOARD=1 \
   swift test --filter 'LiveEtappe2Tests/testSeedDemoData' >"$WORK/seed.log" 2>&1) || { tail -20 "$WORK/seed.log"; exit 1; }
 TOKEN="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$WORK/seed.json")"

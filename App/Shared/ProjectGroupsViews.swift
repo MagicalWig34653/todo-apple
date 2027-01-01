@@ -118,10 +118,10 @@ struct ProjectGroupsSheets: ViewModifier {
                 ProjectGroupEditor(group: target.group, groups: model.groups, projects: app.projects) { action in
                     await model.apply(action, app)
                 }
-                .environment(app).tint(.brand)
+                .environment(app).tint(.brandText)
             }
             .sheet(item: $model.editingSelection) { target in
-                selectionSheet(target).environment(app).tint(.brand)
+                selectionSheet(target).environment(app).tint(.brandText)
             }
     }
 
@@ -163,7 +163,7 @@ private struct MandateRow: View {
             Spacer(minLength: Space.s)
             Text(mandate.active ? "mandate.active" : "mandate.revoked")
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(mandate.active ? Color.brand : Color.textSecondary)
+                .foregroundStyle(mandate.active ? Color.brandText : Color.textSecondary)
         }
         .accessibilityElement(children: .combine)
     }
@@ -274,7 +274,7 @@ struct SelectionEditor: View {
                 let diff = selectionDiff(before: before, after: preview.projectIDs)
                 if !diff.added.isEmpty {
                     Label { Text("selection.preview.added \(names(diff.added))").lineLimit(3) } icon: { Image(systemName: "plus.circle") }
-                        .font(.subheadline).foregroundStyle(Color.brand)
+                        .font(.subheadline).foregroundStyle(Color.brandText)
                 }
                 if !diff.removed.isEmpty {
                     Label { Text("selection.preview.removed \(names(diff.removed))").lineLimit(3) } icon: { Image(systemName: "minus.circle") }

@@ -61,6 +61,64 @@ final class DisclosureStateUITests: XCTestCase {
         expect(activity, "ausgeklappt")
     }
 
+    /// "Erledigte anzeigen" on (the default): the section starts open, a tap folds it and a second one unfolds it.
+    func testCompletedFoldsWithShowCompletedOn() async throws {
+        let stamp = Int(Date().timeIntervalSince1970) % 1000000
+        let name = "Umzug \(stamp)", title = "Kartons besorgen"
+        let project = try await request("POST", "/v1/projects", body: ["name": name])
+        let projectID = try XCTUnwrap(project["id"] as? String, "created project")
+        _ = try await request("POST", "/v1/tasks", body: ["projectID": projectID, "title": "Nachsendeauftrag einrichten"])
+        for done in [title, "Strom ummelden"] {
+            let task = try await request("POST", "/v1/tasks", body: ["projectID": projectID, "title": done])
+            let taskID = try XCTUnwrap(task["id"] as? String, "created task")
+            try await request("PATCH", "/v1/tasks/\(taskID)", body: ["status": "done", "version": task["version"] ?? 1])
+        }
+
+        app = XCUIApplication()
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = server
+        app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
+        app.launchArguments = ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+        app.launch()
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
+        app.tabBars.buttons["Projekte"].tap()
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "project row")
+        for _ in 0..<12 where !row.isHittable || row.frame.maxY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
+        row.tap()
+
+        let completed = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Erledigt'")).firstMatch
+        XCTAssertTrue(completed.waitForExistence(timeout: 20), "Erledigt")
+        let finished = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", title)).firstMatch
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            expect(completed, "ausgeklappt")
+            XCTAssertTrue(finished.waitForExistence(timeout: 10), "finished task listed")
+            shot("\(look)-1-open")
+            completed.tap()
+            expect(completed, "eingeklappt")
+            XCTAssertTrue(finished.waitForNonExistence(timeout: 10), "finished task folded away")
+            shot("\(look)-2-folded")
+            completed.tap()
+            expect(completed, "ausgeklappt")
+            XCTAssertTrue(finished.waitForExistence(timeout: 10), "finished task back")
+            shot("\(look)-3-reopened")
+        }
+        try await appearance("light")
+    }
+
+    private func appearance(_ look: String) async throws {
+        let helper = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_HELPER"], "TODO_UITEST_HELPER")
+        _ = try await URLSession.shared.data(from: URL(string: "\(helper)/appearance/\(look)")!)
+        try await Task.sleep(for: .seconds(1))
+    }
+
+    private func shot(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     private func expect(_ element: XCUIElement, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
         let shows = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [shows], timeout: 10), .completed,

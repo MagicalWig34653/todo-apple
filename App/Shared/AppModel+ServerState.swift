@@ -289,7 +289,7 @@ extension ColorSchemeChoice {
     var swiftUI: ColorScheme? {
         switch self {
         case .system: nil
-        case .light: .light
+        case .light, .cream: .light
         case .dark: .dark
         }
     }

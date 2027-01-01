@@ -33,6 +33,7 @@ final class ProjectChatModel {
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
+        if threads == nil, let old = try? await app.rememberedClient?.chatThreads(projectID: projectID), threads == nil { threads = old; loaded = true }
         do {
             let new = try await client.chatThreads(projectID: projectID)
             if new != threads { threads = new }
@@ -131,6 +132,10 @@ final class ChatConversationModel {
     func load(_ app: AppModel) async {
         guard let client = app.client else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
+        if messages.isEmpty, let old = app.rememberedClient, let previous = try? await fetch(old), messages.isEmpty, !previous.isEmpty {
+            messages = previous; loaded = true
+            if taskID == nil { await loadEvents(old) }
+        }
         do {
             let new = try await fetch(client)
             if new != messages {

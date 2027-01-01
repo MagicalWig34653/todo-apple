@@ -52,7 +52,7 @@ struct CalendarScreen: View {
         // After a reconnect the queue has sent the offline edits: show what the server made of them.
         .onChange(of: app.unsentChanges) { old, new in if old > 0, new == 0 { model.queueSent(); Task { await model.load(app, quiet: true) } } }
         .sheet(isPresented: Binding(get: { model.selection != nil }, set: { if !$0 { model.selection = nil } })) {
-            if let id = model.selection { CalendarDetailSheet(model: model, id: id).environment(app).environment(meta).tint(.brand) }
+            if let id = model.selection { CalendarDetailSheet(model: model, id: id).environment(app).environment(meta).tint(.brandText) }
         }
     }
 }
@@ -64,7 +64,7 @@ private struct CalendarPreviewFrame<Content: View>: View {
     @State private var app = AppModel()
     @State private var meta = TaskMeta()
     @ViewBuilder var content: () -> Content
-    var body: some View { NavigationStack { content() }.environment(app).environment(meta).tint(.brand) }
+    var body: some View { NavigationStack { content() }.environment(app).environment(meta).tint(.brandText) }
 }
 
 #Preview("Calendar light") { CalendarPreviewFrame { CalendarScreen(model: CalendarSeed.model()) }.preferredColorScheme(.light) }

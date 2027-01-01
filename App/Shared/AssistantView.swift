@@ -57,7 +57,7 @@ struct AssistantPanel: View {
                 .background(Color.canvas)
             }
         }
-        .tint(.brand)
+        .tint(.brandText)
         .task(id: assistant.reloads) {
             await assistant.start(app)
             await assistant.poll(app)
@@ -138,7 +138,7 @@ struct AssistantPanel: View {
                         .accessibilityLabel(Text("assistant.context.remove \(label)"))
                         .accessibilityIdentifier("assistant.context.remove")
                     }
-                    .foregroundStyle(Color.brand)
+                    .foregroundStyle(Color.brandText)
                     .frame(maxWidth: 280, alignment: .leading)
                     .fixedSize()
                     .background(Color.brand.opacity(0.12), in: Capsule())
@@ -199,7 +199,7 @@ private struct AssistantBlocked: View {
                 switch status.requestStep {
                 case .ask:
                     Button { Task { await app.assistant.askForAccess(app) } } label: { Text("assistant.blocked.ask").frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large).disabled(app.assistant.asking)
+                        .buttonStyle(.primaryKey).disabled(app.assistant.asking)
                 case .asked: note("assistant.blocked.asked", id: "assistant.asked")
                 case .declined: note("assistant.blocked.declined", id: "assistant.declined")
                 case .unavailable: EmptyView()
@@ -425,7 +425,7 @@ private struct AssistantConversationView: View {
             ForEach(sources, id: \.self) { source in
                 if source.isTask {
                     Button { leave { app.open(.task(taskID: source.id, projectID: source.projectID)) } } label: {
-                        Text(verbatim: "# \(source.title)").font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(Color.brand)
+                        Text(verbatim: "# \(source.title)").font(.caption.weight(.semibold)).lineLimit(1).foregroundStyle(Color.brandText)
                             .padding(.horizontal, Space.s).padding(.vertical, Space.xs).frame(maxWidth: 240)
                             .fixedSize()
                             .background(Color.brand.opacity(0.10), in: Capsule())
@@ -682,7 +682,7 @@ private struct AssistantActionCard: View {
                 Text(busy ? "assistant.action.sending" : comment ? "assistant.action.comment.send" : "assistant.action.order.send")
                     .font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
+            .buttonStyle(.primaryKey)
             .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.send")
         case .edit:
             if draft == nil {
@@ -694,7 +694,7 @@ private struct AssistantActionCard: View {
             Button { if let projectID = action.projectID { Task { await assistant.askRole(message, projectID: projectID, app) } } } label: {
                 Text(verbatim: ChatWording.roleAskLabel(.comment)).font(.subheadline.weight(.semibold))
             }
-            .buttonStyle(.borderedProminent).controlSize(.large).buttonBorderShape(.capsule)
+            .buttonStyle(.primaryKey)
             .disabled(assistant.busyID != nil).accessibilityIdentifier("assistant.action.role")
         case .discard: plain("assistant.action.discard", id: "discard") { Task { await assistant.perform(.discard, on: message, app) } }
         case .open: plain("assistant.action.openCard", id: "open", action: openCard)
@@ -839,10 +839,10 @@ struct AssistantRequestsSection: View {
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(app.assistant.requests) { request in
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("assistant.title").font(.caption.weight(.semibold)).foregroundStyle(Color.brand)
+                    Text("assistant.title").font(.caption.weight(.semibold)).foregroundStyle(Color.brandText)
                     Text("assistant.ask.title \(request.name)").font(.subheadline.weight(.semibold))
                     HStack(spacing: Space.s) {
-                        Button("assistant.ask.approve") { decide(request, true) }.buttonStyle(.borderedProminent)
+                        Button("assistant.ask.approve") { decide(request, true) }.buttonStyle(.primaryKey)
                             .accessibilityIdentifier("assistant.ask.approve")
                         Button("assistant.ask.decline") { decide(request, false) }.buttonStyle(AssistantButtonStyle())
                             .accessibilityIdentifier("assistant.ask.decline")

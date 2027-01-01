@@ -24,7 +24,7 @@ struct PhoneConsentSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, Space.l)
             }
             Button(action: accept) { Text("phone.consent.accept").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.consent.accept")
+                .buttonStyle(.primaryKey).accessibilityIdentifier("phone.consent.accept")
             Button(action: decline) { Text("voice.consent.decline").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
                 .accessibilityIdentifier("phone.consent.decline")
                 .buttonStyle(.bordered)
@@ -73,7 +73,7 @@ struct PhoneFailureSheet: View {
             // Without the right or against an old server a retry cannot help.
             if failure != .notAllowed, failure != .serverTooOld, failure != .signedOut {
                 Button(action: retry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
-                    .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.retry")
+                    .buttonStyle(.primaryKey).accessibilityIdentifier("phone.retry")
             }
             // Signed out nothing can be written, so this sheet only closes.
             Button(action: close) { Text(failure == .signedOut ? "phone.done" : "phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
@@ -142,16 +142,16 @@ struct PhoneCallView: View {
                 // A failed call can be tried again (not without the right, against an old server or without a sign-in).
                 if let failure = call.failure, failure.canRetry {
                     Button(action: onRetry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.retry")
+                        .buttonStyle(.primaryKey).accessibilityIdentifier("phone.retry")
                     Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
                         .buttonStyle(.bordered).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
                 } else if call.failure != nil, call.failure != .actionFailed, call.failure != .signedOut {
                     // Same way out as on the start sheet and in the PWA; „Fertig“ stays for a call that ended normally.
                     Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
+                        .buttonStyle(.primaryKey).accessibilityIdentifier("phone.write")
                 } else {
                     Button { dismiss() } label: { Text("phone.done").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
-                        .buttonStyle(.borderedProminent).controlSize(.large).tint(.brand)
+                        .buttonStyle(.primaryKey)
                         .accessibilityIdentifier("phone.done")
                 }
             } else {
@@ -305,7 +305,7 @@ struct PhoneCallView: View {
                 Text(proposal).accessibilityIdentifier("phone.proposal")
                 HStack {
                     Button { Task { await call.confirm() } } label: { Text("phone.yes").foregroundStyle(Color.onBrand) }
-                        .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.yes")
+                        .buttonStyle(.primaryKey).accessibilityIdentifier("phone.yes")
                     Button { call.reject() } label: { Text("phone.no").foregroundStyle(Color.primary) }
                         .buttonStyle(.bordered).tint(.chipPurple).accessibilityIdentifier("phone.no")
                 }

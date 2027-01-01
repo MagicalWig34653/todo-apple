@@ -239,7 +239,7 @@ final class BrainModel {
         }
         do {
             try recorder.start()
-            Haptics.tap()
+            Haptics.talkStart()
         } catch {
             errorKey = "brain.error.recorder"
         }
@@ -270,7 +270,7 @@ final class BrainModel {
         }
         let item = BrainOutgoing(id: UUID(), kind: .voice(duration: recording.duration), state: .sending, fileURL: recording.url)
         guard enqueue(item, app) else { return }
-        Haptics.success()
+        Haptics.talkSent()
         await deliver(item.id, app)
     }
 

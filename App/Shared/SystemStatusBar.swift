@@ -27,6 +27,7 @@ final class SystemStatusModel {
         guard let client = app.client, !loading else { return }
         LiveHub.shared.subscribe(self) { [weak self] in await self?.load(app) }
         loading = true; defer { loading = false }
+        if response == nil, let old = try? await app.rememberedClient?.systemStatus() { response = old }
         do {
             let next = try await client.systemStatus()
             if next != response { response = next }
@@ -103,7 +104,7 @@ struct SystemStatusRow: View {
     private func color(_ ampel: Ampel?) -> Color {
         if stale { return .textSecondary }
         switch ampel {
-        case .gruen: return .dueToday
+        case .gruen: return .statusDone
         case .gelb: return .priority(2)
         case .rot: return .dueOverdue
         case nil: return .textSecondary
@@ -135,9 +136,9 @@ struct SystemStatusRow: View {
 
     private func chip(_ title: LocalizedStringKey, color: Color, @ViewBuilder detail: () -> some View) -> some View {
         HStack(spacing: Space.xs) {
-            Circle().fill(color).frame(width: 8, height: 8).accessibilityHidden(true)
+            Circle().fill(color.asDot).frame(width: 8, height: 8).accessibilityHidden(true)
             Text(title).foregroundStyle(Color.textSecondary)
-            detail().foregroundStyle(color)
+            detail().foregroundStyle(color.asText)
         }
         .padding(.horizontal, Space.s).padding(.vertical, Space.xs)
         .background(color.opacity(0.10), in: Capsule())

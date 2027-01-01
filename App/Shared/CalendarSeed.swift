@@ -91,7 +91,7 @@ struct CalendarPreviewHost: View {
     @State private var meta = TaskMeta()
     var body: some View {
         NavigationStack { CalendarScreen(model: CalendarSeed.model(failure: ProcessInfo.processInfo.environment["TODO_DEBUG_CALENDAR_FAIL"])) }
-            .environment(app).environment(meta).tint(.brand)
+            .environment(app).environment(meta).tint(.brandText)
     }
 }
 
@@ -101,7 +101,7 @@ struct CalendarMacRenderRoot: View {
     @State private var app = AppModel()
     @State private var meta = TaskMeta()
     var body: some View {
-        NavigationStack { CalendarScreen(model: model) }.environment(app).environment(meta).tint(.brand)
+        NavigationStack { CalendarScreen(model: model) }.environment(app).environment(meta).tint(.brandText)
     }
 }
 #endif

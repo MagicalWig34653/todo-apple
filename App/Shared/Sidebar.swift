@@ -36,6 +36,7 @@ struct SidebarList: View {
     private var favoriteProjects: [Project] { model.favoriteProjects }
 
     @State private var macPhoneInfo = false
+    @State private var pendingDelete: PendingDelete?
 
     var body: some View {
         @Bindable var model = model
@@ -47,8 +48,8 @@ struct SidebarList: View {
                 Section {
                     Button { actions.addTask() } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.brand)
-                            Text("task.add").font(.body.weight(.semibold)).foregroundStyle(Color.brand)
+                            Image(systemName: "plus.circle.fill").font(.title2).foregroundStyle(Color.brandText)
+                            Text("task.add").font(.body.weight(.semibold)).foregroundStyle(Color.brandText)
                             Spacer()
                         }
                         .frame(minHeight: rowMinHeight)
@@ -64,7 +65,7 @@ struct SidebarList: View {
                     // The call screen is iOS-only for now: the entry stays visible on the Mac and says so (card 18ADA170).
                     Button { macPhoneInfo = true } label: {
                         HStack(spacing: Space.s) {
-                            Image(systemName: "phone.fill").foregroundStyle(Color.brand)
+                            Image(systemName: "phone.fill").foregroundStyle(Color.brandText)
                             Text("phone.button").font(.body.weight(.semibold))
                             Spacer()
                         }
@@ -123,6 +124,7 @@ struct SidebarList: View {
             }
         }
         .listStyle(.sidebar)
+        .deleteConfirmation($pendingDelete)
         #if os(iOS)
         // The iPad draws its focus ring around a row in the list's tint: grey, because red is for blocking only.
         .tint(linking ? Color.brand : Color.gray)
@@ -212,7 +214,7 @@ struct SidebarList: View {
         }
         Button { actions.addProject(p.id) } label: { Label("project.addSub", systemImage: "plus") }
         Button { actions.share(p) } label: { Label("project.share", systemImage: "person.badge.plus") }
-        Button(role: .destructive) { Task { await model.deleteProject(p) } } label: { Label("project.delete", systemImage: "trash") }
+        Button(role: .destructive) { pendingDelete = .project(p) } label: { Label("project.delete", systemImage: "trash") }
     }
 
     /// Sidebar rows select through the list; on iPhone (Browse tab) they push through NavigationLink.
@@ -326,7 +328,7 @@ struct AccountMenuItems: View {
         Button { model.selection = .runner } label: { AgentsView.label }
         Button { showHelp = true } label: { Label("help.title", systemImage: "questionmark.circle") }
         Divider()
-        Button("logout", role: .destructive) { Task { await model.logout() } }
+        Button("logout", role: .destructive) { Task { await model.requestLogout() } }
     }
 }
 
@@ -349,7 +351,7 @@ struct AccountMenuButton: View {
                 .frame(width: avatarSide, height: avatarSide).background(Color.brand, in: Circle())
                 .overlay(alignment: .topTrailing) {
                     if !model.teamInvitations.isEmpty {
-                        Circle().fill(Color.dueOverdue).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                        Circle().fill(Color.statusAlarm).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                     }
                 }
         }
@@ -572,7 +574,7 @@ struct AccountView: View {
             } header: { Text("settings.account") }
             SettingsHubSections(model: hub)
             Section {
-                Button("logout", role: .destructive) { Task { await model.logout() } }
+                Button("logout", role: .destructive) { Task { await model.requestLogout() } }
             }
         }
         .navigationTitle("view.account")

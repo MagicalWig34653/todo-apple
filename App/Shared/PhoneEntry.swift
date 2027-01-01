@@ -55,7 +55,14 @@ final class PhoneEntry {
     }
 
     func load(_ app: AppModel) async {
-        let status: PhoneAccount? = if let testStatus { testStatus } else { try? await app.client?.phoneAccount() }
+        var forced = testStatus
+        #if DEBUG
+        // Screenshots against a test server without a Mac runner: `TODO_DEBUG_PHONE_ACCOUNT=<server JSON>`.
+        if let json = ProcessInfo.processInfo.environment["TODO_DEBUG_PHONE_ACCOUNT"] {
+            forced = try? JSONDecoder().decode(PhoneAccount.self, from: Data(json.utf8))
+        }
+        #endif
+        let status: PhoneAccount? = if let forced { forced } else { try? await app.client?.phoneAccount() }
         guard let status else { return }
         account = status
         if let usage = status.usage { limit = usage.reached ? usage : nil }
@@ -155,19 +162,44 @@ struct PhoneEntryButton: View {
             .task { if entry.account == nil { await entry.load(app) } }
     }
 
+    @Environment(\.pwaLook) private var pwa
+
     @ViewBuilder private var content: some View {
+        if pwa, look == .card { pwaCard } else { standard }
+    }
+
+    /// The web app's card button: outlined, and absent while a conversation is not possible.
+    @ViewBuilder private var pwaCard: some View {
+        if entry.account != nil, !blocked {
+            Button { entry.open(app, focus: focus) } label: {
+                Label(title, systemImage: "phone")
+                    .font(PWA.font(14, .medium, relativeTo: .subheadline)).foregroundStyle(Color.brandText)
+                    .padding(.horizontal, 12).frame(minHeight: 44)
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.brandText.opacity(0.7), lineWidth: 1))
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("phone.button.question.a11y"))
+            .accessibilityIdentifier("phone.entry.question")
+        } else {
+            // Not an empty view: the `.task` above has to run so the state gets read.
+            Color.clear.frame(height: 0).padding(.top, -12).accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder private var standard: some View {
         switch look {
         case .toolbar:
             Button { entry.open(app) } label: {
                 // Not a `Label`: the toolbar would drop its title (Konzept 3.1: symbol and text).
                 HStack(spacing: Space.xs) {
-                    Image(systemName: "phone.fill").foregroundStyle(Color.brand)
+                    Image(systemName: "phone.fill").foregroundStyle(Color.brandText)
                     // Brand red text on the glass capsule is 3.7:1 in dark mode.
                     // Short here: the long title pushed "Brain" and the call list out of the title bar.
                     Text("phone.button.short").foregroundStyle(Color.primary)
                 }
             }
-            .tint(.brand)
+            .tint(.brandText)
             .accessibilityLabel(Text("phone.button.a11y"))
             .accessibilityIdentifier("brain.call")
         case .bar, .row, .card:
@@ -175,8 +207,8 @@ struct PhoneEntryButton: View {
                 if look == .card { Divider() }
                 Button { entry.open(app, focus: focus) } label: {
                     HStack(spacing: Space.s) {
-                        Image(systemName: "phone.fill").foregroundStyle(Color.brand).accessibilityHidden(true)
-                        Text(title).font(look == .card ? .subheadline.weight(.semibold) : .body.weight(.semibold)).foregroundStyle(look == .card ? Color.brand : Color.primary)
+                        Image(systemName: "phone.fill").foregroundStyle(Color.brandText).accessibilityHidden(true)
+                        Text(title).font(look == .card ? .subheadline.weight(.semibold) : .body.weight(.semibold)).foregroundStyle(look == .card ? Color.brandText : Color.primary)
                         if look != .card { Spacer(minLength: 0) }
                     }
                     .padding(.horizontal, Space.m)
@@ -274,7 +306,7 @@ struct PhoneEntryExplanation: View {
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, Space.l)
             }
             Button(action: write) { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
-                .buttonStyle(.borderedProminent).tint(.brand).accessibilityIdentifier("phone.entry.write")
+                .buttonStyle(.primaryKey).accessibilityIdentifier("phone.entry.write")
             Button(action: close) { Text("phone.entry.close").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered).accessibilityIdentifier("phone.entry.close")
         }

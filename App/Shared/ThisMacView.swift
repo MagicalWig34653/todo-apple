@@ -20,6 +20,7 @@ struct ThisMacView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.colorScheme) private var scheme
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     @State private var model: ThisMacModel
     @State private var tab: ThisMacTab
     @State private var selected: UUID?
@@ -188,11 +189,13 @@ struct ThisMacView: View {
     private var header: some View {
         AdaptiveStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("thismac.title").font(.screenTitle).accessibilityAddTraits(.isHeader)
+                Text("thismac.title").screenTitleStyle().accessibilityAddTraits(.isHeader)
                 Text(verbatim: subtitle).font(.subheadline).foregroundStyle(Color.textSecondary)
                     .accessibilityIdentifier("thismac.subtitle")
             }
             Spacer(minLength: Space.s)
+            Button("thismac.office") { openWindow(id: OfficeWindow.id) }
+                .accessibilityIdentifier("thismac.office")
             if model.menu == .ready, !model.showsSetup, !needsRunner {
                 if model.offline {
                     Button("thismac.connect") { Task { await model.load(app) } }
@@ -314,7 +317,7 @@ struct ThisMacView: View {
             if stale {
                 Image(systemName: "questionmark.square.fill").foregroundStyle(Color.textSecondary).accessibilityHidden(true)
             } else {
-                Circle().fill(Self.color(level)).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                Circle().fill(Self.color(level).asDot).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
             }
             Text(text).font(.subheadline).foregroundStyle(stale ? Color.textSecondary : Color.primary).fixedSize()
             Spacer(minLength: 0)
@@ -355,7 +358,7 @@ struct ThisMacView: View {
         case .running, .worksUntil: .blue
         case .unclear, .failed: .dueOverdue
         case .waitingForAnswer: .dueTomorrow
-        case .finished: .dueToday
+        case .finished: .statusDone
         case .queued, .planned, .cancelled: .textSecondary
         }
     }
@@ -369,7 +372,7 @@ struct ThisMacView: View {
                 Text(title).font(.sectionTitle).foregroundStyle(Color.textSecondary).accessibilityAddTraits(.isHeader)
                 card(rows) { row in
                     HStack(spacing: Space.m) {
-                        Circle().fill(Self.dot(row)).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                        Circle().fill(Self.dot(row).asDot).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: Space.xxs) {
                             Text(verbatim: row.title).font(.body.weight(.semibold)).lineLimit(2)
                             Text(verbatim: line(row)).font(.subheadline).foregroundStyle(Color.textSecondary).lineLimit(2)
@@ -454,7 +457,7 @@ struct ThisMacView: View {
                 Text("thismac.cancelling").foregroundStyle(Color.textSecondary)
             }
         case .confirmed:
-            ThisMacBanner(tint: .dueToday, symbol: "checkmark", title: "thismac.cancelled", text: "thismac.cancelledText")
+            ThisMacBanner(tint: .statusDone, symbol: "checkmark", title: "thismac.cancelled", text: "thismac.cancelledText")
         case .none:
             if row.canCancel {
                 Button("thismac.cancel") { confirming = row }
@@ -485,7 +488,7 @@ struct ThisMacView: View {
             }
         }
         if let added = model.added {
-            ThisMacBanner(tint: .dueToday, symbol: "checkmark.circle.fill", title: "thismac.folder.added \(added.folder)",
+            ThisMacBanner(tint: .statusDone, symbol: "checkmark.circle.fill", title: "thismac.folder.added \(added.folder)",
                           text: "thismac.folder.addedText \(projectName(added.projectID) ?? added.folder)")
         }
         if list.isEmpty {
@@ -500,7 +503,7 @@ struct ThisMacView: View {
         } else {
             card(list) { folder in
                 HStack(spacing: Space.m) {
-                    Circle().fill(folder.folder == nil ? Color.textSecondary : Color.dueToday)
+                    Circle().fill(folder.folder == nil ? Color.textSecondary : Color.statusDone)
                         .frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(verbatim: projectName(folder)).font(.body.weight(.semibold))
@@ -530,7 +533,7 @@ struct ThisMacView: View {
     private var entries: [Entry] {
         var all: [(Date, Color, String, String?)] = (model.board.finished + model.board.stopped).compactMap { row in
             switch row.line {
-            case .finished(let at?, _, _): (at, .dueToday, row.title, line(row))
+            case .finished(let at?, _, _): (at, .statusDone, row.title, line(row))
             case .failed(let at?): (at, .dueOverdue, row.title, line(row))
             case .cancelled(let at?): (at, .textSecondary, row.title, line(row))
             default: nil
@@ -556,7 +559,7 @@ struct ThisMacView: View {
                     card(all.filter { calendar.isDate($0.at, inSameDayAs: day) }) { entry in
                         HStack(alignment: .firstTextBaseline, spacing: Space.m) {
                             Text(verbatim: Self.time(entry.at)).font(.subheadline.monospacedDigit()).foregroundStyle(Color.textSecondary)
-                            Circle().fill(entry.tint).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
+                            Circle().fill(entry.tint.asDot).frame(width: Space.s, height: Space.s).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(verbatim: entry.title).lineLimit(2)
                                 if let detail = entry.detail { Text(verbatim: detail).font(.subheadline).foregroundStyle(Color.textSecondary) }
@@ -656,7 +659,7 @@ struct ThisMacView: View {
             HStack(spacing: Space.m) {
                 Group {
                     if step.id == 1 && paired {
-                        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color.dueToday)
+                        Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(Color.statusDone)
                     } else {
                         Text(verbatim: "\(step.id)").font(.body.weight(.semibold))
                             .frame(width: Space.xl, height: Space.xl).overlay(Circle().stroke(Color.hairline))
@@ -715,7 +718,7 @@ struct ThisMacView: View {
 
     static func color(_ level: String) -> Color {
         switch level {
-        case "gruen": .dueToday
+        case "gruen": .statusDone
         case "gelb": .dueTomorrow
         case "rot": .dueOverdue
         default: .textSecondary
@@ -759,8 +762,8 @@ struct ThisMacBanner: View {
         AdaptiveStack(spacing: Space.m) {
             Image(systemName: symbol).foregroundStyle(tint).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(title).font(.body.weight(.semibold)).foregroundStyle(neutral ? Color.primary : tint)
-                Text(text).font(.subheadline).foregroundStyle(neutral ? Color.textSecondary : tint)
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(neutral ? Color.primary : tint.asText)
+                Text(text).font(.subheadline).foregroundStyle(neutral ? Color.textSecondary : tint.asText)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: Space.s)

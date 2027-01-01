@@ -30,7 +30,9 @@ struct AgentContextCard: View {
             || c.hasVisibleQuestions || c.review != nil || !c.builds.isEmpty
     }
 
-    private var openQuestions: [Question] { context.questions.filter(\.isOpen) }
+    private var openQuestions: [Question] { context.questions.filter { $0.isOpen && !app.isSettled($0.id) } }
+    /// Answered just now: shown as answered while the server has not said so yet.
+    private var justAnswered: [Question] { context.questions.filter { $0.isOpen && app.isSettled($0.id) && app.sentAnswers[$0.id] != nil } }
     private var latestNote: ProgressNote? { context.progressNotes.max { ($0.createdAt ?? .distantPast) < ($1.createdAt ?? .distantPast) } }
 
     var body: some View {
@@ -47,16 +49,18 @@ struct AgentContextCard: View {
                                        responsibility: ResponsibilityLine(kind: .question, itemID: q.id, projectID: context.projectID,
                                                                           assigneeID: q.assigneeID, assigneeName: q.assigneeName,
                                                                           runner: q.agentQuestionID != nil, onChanged: onHandOver),
-                                       busy: busy, talkFocus: .question(q.id)) { onAnswer(q, $0) }
+                                       busy: busy, talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { onAnswer(q, $0) }
                 }
                 ThreadConversation(taskID: context.task.id, thread: .question(q.id), title: "chat.title.question").id(q.id)
             }
-            ForEach(context.answeredQuestions) { q in
+            ForEach(context.answeredQuestions + justAnswered) { q in
                 focusTarget(q.id, "question") { answeredQuestion(q).padding(focused == q.id ? Space.s : 0) } // room for the outline
             }
             if let review = context.review {
                 focusTarget(review.id, "review") {
-                    if review.isPending {
+                    if review.isPending, app.isSettled(review.id) {
+                        sentDecision(review)
+                    } else if review.isPending {
                         ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
                                            variants: review.variants,
                                            mayDecide: app.mayDecideReview(reviewerID: review.reviewerID, projectID: context.projectID),
@@ -108,7 +112,7 @@ struct AgentContextCard: View {
             }
             .font(.caption).foregroundStyle(Color.textSecondary)
             MarkdownText(q.prompt).font(.subheadline).lineLimit(6).fixedSize(horizontal: false, vertical: true)
-            if let answer = q.answer, !answer.isEmpty {
+            if let answer = q.answer ?? app.sentAnswers[q.id], !answer.isEmpty {
                 Text(verbatim: answer).font(.subheadline.weight(.semibold))
                     .padding(.leading, Space.s)
                     .overlay(alignment: .leading) { Capsule().fill(Color.hairline).frame(width: Space.xxs) }
@@ -133,7 +137,7 @@ struct AgentContextCard: View {
                 Text(verbatim: "\(context.progress.percent) %").font(.subheadline.weight(.semibold)).monospacedDigit()
                 CommandFormat.progressText(context.progress).font(.caption).foregroundStyle(Color.textSecondary)
             }
-            ProgressView(value: Double(min(max(context.progress.percent, 0), 100)), total: 100).tint(LanePresentation.color("running"))
+            ProgressView(value: Double(min(max(context.progress.percent, 0), 100)), total: 100).tint(.brand)
             if let note = latestNote {
                 MarkdownText(note.note).font(.subheadline).lineLimit(6).fixedSize(horizontal: false, vertical: true)
                 HStack(spacing: Space.s) {
@@ -147,6 +151,18 @@ struct AgentContextCard: View {
     }
 
     /// Decided or withdrawn review: outcome, who and when, the summary and the decision note.
+    private func sentDecision(_ review: Review) -> some View {
+        let accepted = app.sentDecisions[review.id] != .requestChanges
+        return VStack(alignment: .leading, spacing: Space.xs) {
+            Label { Text(accepted ? "agent.review.accepted" : "agent.review.changes") } icon: {
+                Image(systemName: accepted ? "checkmark.seal.fill" : "arrow.uturn.backward.circle.fill")
+                    .foregroundStyle(accepted ? Color.tileGreen : Color.textSecondary)
+            }
+            .font(.subheadline.weight(.semibold))
+            MarkdownText(review.summary).font(.subheadline).lineLimit(8).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
     private func reviewResult(_ review: Review) -> some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Label {

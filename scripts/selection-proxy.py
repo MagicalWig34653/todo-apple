@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Loopback proxy for UI tests of pending states (SelectionPendingTests, PipelineExecutionUITests, PushAccountUITests,
 PushDeepLinkUITests, AccountSwitchUITests,
-TabSwitchUITests, DeployCompareUITests, QuestionLinkUITests, IncomingCallUITests, DeletionBundleUITests): forwards to a local
+TabSwitchUITests, DeployCompareUITests, QuestionLinkUITests, IncomingCallUITests, DeletionBundleUITests, LogoutUnsentUITests): forwards to a local
 backend, but the test can delay or fail the selection preview, the mandate save and the pipeline actions, so the pending,
 failed and cancelled states can be seen and asserted.
 
@@ -10,7 +10,8 @@ failed and cancelled states can be seen and asserted.
   POST /__control {"preview": {"delay": 5, "status": 200}, "save": {...}}   replaces the rules and clears the log
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
-                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start)
+                  up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations)
+                  The rule "all" ({"delay": 2}) delays every request (measuring a slow connection).
                   A rule may hold a request ({"hold": true}) until the next /__control.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
                 A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
@@ -34,7 +35,8 @@ RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/sett
          ("GET", "/v1/feed"): "feed", ("GET", "/v1/command-center"): "command-center",
          ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/me/chat/unread"): "chat-unread", ("GET", "/v1/questions"): "questions", ("GET", "/v1/planning/milestones"): "milestones", ("GET", "/v1/filters"): "filters", ("GET", "/v1/planning/up-next"): "up-next", ("GET", "/v1/admin/settings"): "admin-settings", ("GET", "/v1/admin/assistant-access"): "assistant-access",
          ("GET", "/v1/assistant/status"): "assistant-status", ("POST", "/v1/assistant/messages"): "assistant-send",
-         ("POST", "/v1/action-requests/decide"): "decide", ("POST", "/v1/voice/conversations"): "phone-start"}
+         ("POST", "/v1/action-requests/decide"): "decide", ("POST", "/v1/voice/conversations"): "phone-start",
+         ("POST", "/v1/sync/mutations"): "mutations"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []
 
@@ -56,6 +58,8 @@ def rule_name(method, path):
         return "chat-threads"
     if method == "GET" and path.startswith("/v1/projects/") and path.endswith("/comments"):
         return "project-comments"  # the messages of the project chat
+    if method == "POST" and path.startswith("/v1/questions/") and path.endswith("/answer"):
+        return "answer"
     if method == "PUT" and path.endswith("/assignee"):
         return "assign"
     if method == "PUT" and path.startswith("/v1/me/favorites/"):
@@ -69,6 +73,8 @@ def rule_name(method, path):
             return "calls-outcome"
     if method == "POST" and path.startswith("/v1/assistant/messages/") and "/action/" in path:
         return "assistant-action"
+    if method == "GET" and path.startswith("/v1/attachments/") and path.endswith("/preview"):
+        return "attachment-preview"
     return RULES.get((method, path))
 
 
@@ -118,7 +124,7 @@ class Proxy(BaseHTTPRequestHandler):
             return self.reply(200, [("content-type", "application/json")], json.dumps(log).encode())
         name = rule_name(self.command, path)
         rule = rules.get(name, {}) if name else {}
-        time.sleep(rule.get("delay", 0))
+        time.sleep(rules.get("all", {}).get("delay", 0) + rule.get("delay", 0))
         # "hold": true keeps the request until the next /__control replaces the rules (the app gives up after its 60 s timeout);
         # the rule that replaces it then applies to the held request.
         if rule.get("hold"):

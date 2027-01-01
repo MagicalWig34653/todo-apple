@@ -30,7 +30,7 @@ struct CriteriaCard: View {
                     .onSubmit(add)
                     .accessibilityIdentifier("criteria.field")
                 Button(action: add) { Image(systemName: "plus.circle.fill").font(.title3).tapTarget() }
-                    .buttonStyle(.plain).foregroundStyle(Color.brand)
+                    .buttonStyle(.plain).foregroundStyle(Color.brandText)
                     .disabled(busy || newText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     .accessibilityLabel(Text("criteria.addButton"))
                     .accessibilityIdentifier("criteria.addButton")
@@ -95,7 +95,7 @@ struct PlanningLinksCard: View {
                     Button { open(t) } label: {
                         HStack(spacing: Space.s) {
                             Image(systemName: t.isDone ? "checkmark.circle.fill" : "circle.dashed")
-                                .foregroundStyle(t.isDone ? Color.tileGreen : Color.dueToday)
+                                .foregroundStyle(t.isDone ? Color.statusDone : Color.textSecondary)
                             Text(verbatim: t.title).font(.subheadline).lineLimit(2).multilineTextAlignment(.leading)
                                 .strikethrough(t.isDone).foregroundStyle(t.isDone ? Color.textSecondary : Color.primary)
                             Spacer(minLength: 0)
@@ -113,7 +113,7 @@ struct PlanningLinksCard: View {
                 if !dependencies.isEmpty { Divider() }
                 Text("links.milestone").font(.sectionTitle).accessibilityAddTraits(.isHeader)
                 HStack(alignment: .firstTextBaseline, spacing: Space.s) {
-                    Image(systemName: "flag.fill").foregroundStyle(Color.brand).accessibilityHidden(true)
+                    Image(systemName: "flag.fill").foregroundStyle(Color.brandText).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(verbatim: m.milestone.title).font(.subheadline.weight(.semibold))
                         HStack(spacing: Space.s) {
@@ -124,7 +124,7 @@ struct PlanningLinksCard: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
-                ProgressView(value: Double(m.doneCount), total: Double(max(m.tasks.count, 1))).tint(Color.brand)
+                ProgressView(value: Double(m.doneCount), total: Double(max(m.tasks.count, 1))).tint(.brand)
                     .accessibilityHidden(true)
             }
         }

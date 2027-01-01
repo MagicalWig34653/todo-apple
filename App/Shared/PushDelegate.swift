@@ -154,6 +154,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         NotificationDelegate.shared.install()
         #if os(iOS)
+        DisplayFont.applyNavigationTitles()
+        for change in [UIContentSizeCategory.didChangeNotification, UIAccessibility.boldTextStatusDidChangeNotification] {
+            NotificationCenter.default.addObserver(forName: change, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { DisplayFont.applyNavigationTitles() }
+            }
+        }
         CallCoordinator.shared.start()
         #endif
         return true

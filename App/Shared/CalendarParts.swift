@@ -281,7 +281,7 @@ struct CalendarWeekControls: View {
             Button { model.shiftWeek(by: 1) } label: { Image(systemName: "chevron.right").tapTarget() }
                 .accessibilityLabel(Text("calendar.nextWeek")).accessibilityIdentifier("calendar.nextWeek")
         }
-        .buttonStyle(.plain).foregroundStyle(Color.brand)
+        .buttonStyle(.plain).foregroundStyle(Color.brandText)
     }
 }
 

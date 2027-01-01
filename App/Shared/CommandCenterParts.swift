@@ -6,12 +6,9 @@ import TodoCore
 enum LanePresentation {
     static func color(_ key: String) -> Color {
         switch key {
-        case "running": Color.priority(1)
-        case "question": Color.priority(2)
-        case "review": Color.chipPurple
-        case "ready": Color.chipTeal
+        case "running", "question", "review": Color.statusWaiting
         case "blocked": Color.dueOverdue
-        case "done": Color.dueToday
+        case "done": Color.statusDone
         default: Color.textSecondary
         }
     }
@@ -174,20 +171,12 @@ struct FlowLayout: Layout {
 /// Quiet answer chip for question options: brand tint with a brand outline and primary text (readable on the tinted
 /// question card), wraps to at most three lines and never grows wider than its container.
 struct AnswerChipStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Color.primary)
+        DeviceKeyStyle().makeBody(configuration: configuration)
+            .font(.subheadline)
             .multilineTextAlignment(.leading)
             .lineLimit(3)
             .truncationMode(.tail)
-            .padding(.horizontal, Space.m).padding(.vertical, Space.s)
-            .frame(minHeight: TapTarget.minimum)
-            .background(Color.brand.opacity(configuration.isPressed ? 0.24 : 0.12), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Color.brand.opacity(0.6), lineWidth: 1))
-            .contentShape(RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-            .opacity(isEnabled ? 1 : 0.5)
     }
 }
 
@@ -348,6 +337,8 @@ struct QuestionAnswerView: View {
     let busy: Bool
     /// Card 18ADA170: set when the question can be talked through with the Brain (button "Mit dem Brain sprechen").
     var talkFocus: PhoneFocus?
+    /// What was typed before a send that failed; the field starts with it again.
+    var draft = ""
     let onAnswer: (String) -> Void
     @State private var text = ""
 
@@ -377,7 +368,7 @@ struct QuestionAnswerView: View {
                         .textFieldStyle(.roundedBorder).lineLimit(1...5)
                         .onSubmit(send)
                     Button(action: send) { Image(systemName: "paperplane.fill").tapTarget() }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .buttonStyle(.primaryKey)
                         .disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityLabel(Text("cc.question.send"))
                 }
@@ -396,6 +387,7 @@ struct QuestionAnswerView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.priority(2).opacity(0.10), in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
+        .onAppear { if text.isEmpty, options.isEmpty { text = draft } }
     }
 
     private func send() {
@@ -465,7 +457,7 @@ struct ReviewDecisionView: View {
                     .font(.footnote).foregroundStyle(Color.textSecondary)
                 }
                 let send = Button("cc.review.sendChanges") { sendChanges() }
-                    .buttonStyle(.borderedProminent).tint(Color.chipPurple).controlSize(.large)
+                    .buttonStyle(.primaryKey)
                     .disabled(busy || !ReviewNote.allows(.requestChanges, draft: note))
                 let cancel = Button("cancel") { closeNote() }.buttonStyle(.bordered).controlSize(.large)
                 ViewThatFits(in: .horizontal) {
@@ -508,8 +500,7 @@ struct ReviewDecisionView: View {
     /// Greyed out while locked: the explicit label colour would otherwise keep the active look on the system's grey fill.
     private var acceptButton: some View {
         Button { accept() } label: { Label("cc.review.accept", systemImage: "checkmark") }
-            .buttonStyle(.borderedProminent).buttonBorderShape(.capsule).tint(acceptLocked ? Color.hairline : Color.brand)
-            .foregroundStyle(acceptLocked ? Color.textSecondary : Color.onBrand).controlSize(.large)
+            .buttonStyle(.primaryKey)
             .disabled(busy || acceptLocked)
             .accessibilityHint(acceptLocked ? Text("cc.review.accept.lockedHint") : Text(verbatim: ""))
     }
@@ -577,20 +568,20 @@ struct CommandCardView: View {
                     .font(.footnote).foregroundStyle(Color.dueOverdue)
             }
             if let update = card.latestUpdate { latest(update) }
-            ForEach(card.questions) { q in
+            ForEach(card.questions.filter { !app.isSettled($0.id) }) { q in
                 QuestionAnswerView(prompt: q.prompt, options: q.options, asker: q.askedByLabel, blocking: q.blocking, askedAt: q.createdAt,
-                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id)) { answer in
+                    busy: cc.busy.contains(q.id), talkFocus: .question(q.id), draft: app.sentAnswers[q.id] ?? "") { answer in
                     Task { await cc.answer(questionID: q.id, with: answer, app) }
                 }
             }
             if card.openQuestionCount > card.questions.count {
                 Text("cc.question.moreOpen \(card.openQuestionCount - card.questions.count)").font(.caption).foregroundStyle(Color.textSecondary)
             }
-            if let review = card.pendingReview {
+            if let review = card.pendingReview, !app.isSettled(review.id) {
                 ReviewDecisionView(summary: review.summary, requestedBy: review.requestedByLabel, requestedAt: review.createdAt,
                     variants: review.variants, busy: cc.busy.contains(card.task.id),
-                    onDecision: { decision, note in Task { await cc.decide(taskID: card.task.id, decision, note: note, app) } },
-                    onChoose: { variantID in Task { await cc.decide(taskID: card.task.id, .accept, note: nil, variantID: variantID, app) } })
+                    onDecision: { decision, note in Task { await cc.decide(taskID: card.task.id, reviewID: review.id, decision, note: note, app) } },
+                    onChoose: { variantID in Task { await cc.decide(taskID: card.task.id, reviewID: review.id, .accept, note: nil, variantID: variantID, app) } })
                     .environment(\.variantTaskID, card.task.id)
             }
             if !card.builds.isEmpty { BuildStrip(builds: card.builds, total: card.buildCount) }
@@ -624,7 +615,7 @@ struct CommandCardView: View {
 
     private var progress: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
-            ProgressView(value: Double(max(0, min(100, card.progress.percent))), total: 100).tint(laneColor).frame(minHeight: 6)
+            ProgressView(value: Double(max(0, min(100, card.progress.percent))), total: 100).tint(.brand).frame(minHeight: 6)
             HStack(spacing: Space.s) {
                 Text(verbatim: "\(card.progress.percent) %").monospacedDigit().fontWeight(.semibold)
                 CommandFormat.progressText(card.progress)
@@ -659,7 +650,7 @@ struct CommandCardView: View {
             ForEach(card.subtasks) { s in
                 HStack(spacing: Space.s) {
                     Image(systemName: s.status == "done" ? "checkmark.circle.fill" : "circle")
-                        .foregroundStyle(s.status == "done" ? Color.dueToday : Color.textSecondary)
+                        .foregroundStyle(s.status == "done" ? Color.statusDone : Color.textSecondary)
                     Text(verbatim: s.title).lineLimit(1).strikethrough(s.status == "done")
                     Spacer(minLength: Space.xs)
                     Text(verbatim: "\(s.progressPercent) %").foregroundStyle(Color.textSecondary).monospacedDigit()

@@ -274,6 +274,8 @@ public enum PushLink: Equatable, Sendable {
 public enum CardFocus: Equatable, Hashable, Sendable {
     case question(UUID?)
     case review(UUID?)
+    /// The chat of the card (agent office).
+    case chat
 }
 
 /// The top-level `userInfo` fields the server sends plus `aps.category`, `aps.badge`, `aps.thread-id`.

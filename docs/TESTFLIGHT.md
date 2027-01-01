@@ -2,6 +2,57 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 102 iOS und macOS – gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab), hochgeladen 24.12.
+
+- 0.1.1 (102) aus `62afe75` (PR #174) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Enthält auch den Stand von Build 101.
+- Upload nach grünem Upload-Tor. Beide `VALID`, Gruppe „intern“, Exportkonformität ohne eigene Verschlüsselung, „Was testen“ (de-DE) zurückgelesen, extern `READY_FOR_BETA_SUBMISSION`. iOS-Build `842d4e6f-b16d-4455-930f-da576c9f9155`, Mac-Build `3e4c323b-a538-4ccd-9e3a-f61081cc91b1`. Protokolle `orchestrator/runtime/nachweise/f-c8d4efab/asc-ios-102.log` und `asc-mac-102.log`.
+
+## Build 101 iOS – grüne Schrift dunkelgrün (`B381F508`, f-17fd8d3d), hochgeladen
+
+- Stand `c693808` (in `main` mit PR #171), 24.12.2026 nach dem Upload-Tor hochgeladen: Build-ID `fc2f3f18-1038-4d52-a469-620b81b51376`, `VALID`, interne Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (nichts eingereicht), „Was testen“ de-DE gesetzt und gelesen. Ersetzt das nie hochgeladene Archiv von Build 100.
+- Ungeprüft: Installation auf einem echten iPhone.
+
+## Build 103 iOS – ohne Laden und Springen (`C5E985D4`, f-486944e5), archiviert, noch nicht hochgeladen
+
+- Stand `91452ed` (iOS 0.1.1 (103), Signatur geprüft), mit dem Stand von Build 102 (gespeicherte Filter). Archiv `/Volumes/S970evo/orchestrator-auslagerung/tmp/todolino-tf-103/`.
+- Wartet auf das Upload-Tor (Bildsichtung Brain): `orchestrator/runtime/nachweise/todolino-apple-103.json`, danach `f-486944e5/upload-befehl.sh`.
+- Build 100 ist überholt und wird nicht hochgeladen.
+
+## Build 98 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
+
+- macOS 0.1.1 (98) ist auf TestFlight (aus `10b2e23`, hochgeladen vom Auftrag Agenten-Büro) und enthält die Korrektur: `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ wurde am 23.12. um den Absatz zu „Erledigt“ ergänzt und zurückgelesen.
+- iOS 0.1.1 (98) ist **noch nicht archiviert und nicht hochgeladen**: Stand `21a41f7` (Branch `release/ios-done-toggle-cb3212db`) = Build 96 plus Korrektur, ohne Geräte-Look. Nach der Bildsichtung: `orchestrator/runtime/nachweise/todolino-apple-cb3212db/upload-befehl.sh`.
+
+## Build 95 iOS – Löschen nur nach Rückfrage (`0149A439`), durch Build 96 ersetzt, nie hochgeladen
+
+- Die Rückfrage (PR #149) steckt in Build 96 (`02701c2`), siehe dort. „Was testen“ von Build 96 wurde am 23.12. um die Löschschritte ergänzt und zurückgelesen.
+
+## Build 99 macOS – Agenten-Büro, zweite Abnahmerunde (7BBD6482, f-b0930e90), hochgeladen
+
+- Ersetzt Build 98. Mac 0.1.1 (99) aus `fdd5353` (PR #162), 23.12.2026 19:02 nach grünem Upload-Tor hochgeladen: Build-ID `cbf4638a-a8ee-47d1-a2d7-4b5c327a17bd`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) gesetzt. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-99.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Mac.
+
+## Build 98 macOS – Agenten-Büro nach der Abnahme (7BBD6482, f-b0930e90), hochgeladen
+
+- Ersetzt Build 97. Mac 0.1.1 (98) aus `10b2e23` (PR #162), 23.12.2026 15:57 nach grünem Upload-Tor hochgeladen: Build-ID `3ad407bd-4e99-431b-bf40-93b911b6f487`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) per `asc` gelesen und gleich der Datei. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-98.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Gerät, Live-Server.
+
+## Build 97 macOS – Agenten-Büro (7BBD6482, f-b0930e90), hochgeladen
+
+- Mac 0.1.1 (97) aus `7494fdc` (PR #162) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Kein iOS-Build (Funktion gibt es nur am Mac).
+- 23.12.2026 13:04 nach grünem Upload-Tor hochgeladen: Build-ID `ba28df14-cca3-4cd4-9696-18354122f54e`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern" (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (keine externe Gruppe, nichts eingereicht), "Was testen" (`de-DE`) per `asc` gelesen und gleich der Datei. Nachweise `orchestrator/runtime/nachweise/todolino-apple-mac-97.json` und `f-b0930e90/`. Nicht geprüft: Installation auf einem Gerät, Live-Server.
+
+## Build 96 – Fälligkeits-Vorwahlen mit Abnahme-Korrekturen (1EFDA6B6), iOS und macOS hochgeladen
+
+Ersetzt Build 94 (1EFDA6B6). iOS: Upload am 22.12.2026, Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und gelesen. Mac: Upload am 23.12.2026 über das Upload-Tor, Build-ID `73b532a7-0745-43f6-adf8-2055030463e0`, `VALID`, `usesNonExemptEncryption=false`, interne Gruppe "intern", extern `READY_FOR_BETA_SUBMISSION`, "Was testen" (`de-DE`) gesetzt und wortgleich gelesen.
+
+## Build 94 – Fälligkeits-Vorwahlen (1EFDA6B6), überholt, nicht hochladen
+
+- iOS und macOS 0.1.1 (94) aus `d7feecc` archiviert (`/private/tmp/todolino-tf-due`), `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- Wartet auf das Upload-Tor (Bildsichtung Brain). Nachweise `orchestrator/runtime/nachweise/todolino-apple-94.json` und `todolino-apple-mac-94.json`, danach `todolino-apple-94/upload-befehl.sh`, „Was testen“ aus `was-testen.txt`, interne Gruppe zuweisen.
+
+## Build 94 iOS – Abmelden fragt bei ungesendeten Änderungen (`0B4637C0`, f-51802a6d), überholt, nicht hochladen
+
+- Die Nummer 94 wurde zweimal vergeben (parallele Branches). Die Änderung ist mit Build 96 in TestFlight: `02701c2` enthält PR #146 (`196c7cb`), Build-ID `91e3f8a8-0f15-46a9-b977-f506cdca2577`, `VALID`, `usesNonExemptEncryption=false`, Gruppe „intern“, extern `READY_FOR_BETA_SUBMISSION`. „Was testen“ enthält die Prüfschritte zur Abmelde-Frage und zur Lösch-Frage (`0149A439`); ein paralleler Auftrag hatte den Abmelde-Absatz am 22.12. überschrieben, am 23.12. um 01:43 wieder ergänzt und zurückgelesen (`orchestrator/runtime/nachweise/f-51802a6d/was-testen-gelesen.txt`). Vor jedem Ändern den Live-Text lesen und ergänzen, nicht aus der eigenen Datei ersetzen.
+
 ## Build 92 iOS – Assistenten-Konten mit Ladezustand (`5EFACBBD`, f-170164d3), noch nicht hochgeladen
 
 - 0.1.1 (92) aus `6750d07` (PR #141) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Nur iOS. Ersetzt Build 90, enthält auch den Stand von Build 91.
@@ -144,7 +195,7 @@ Nur iOS 0.1.1 (86) aus `27fdb7d` archiviert und geprüft, Upload offen bis zur B
 - Info.plist-Texte (deutsch): `NSFaceIDUsageDescription`, `NSLocalNetworkUsageDescription`. `NSMicrophoneUsageDescription` (Brain-Verlauf) und seit 30.11.2026 (Karte 54B1B960) `NSPhotoLibraryAddUsageDescription` (iOS, "In Fotos sichern", nur Hinzufuegen; die Mediathek wird nicht gelesen). Kamera wird nicht genutzt.
 - `ExportOptions.plist`: Methode `app-store-connect`, Team-ID als Platzhalter `TEAM_ID_PLACEHOLDER` (das Skript setzt sie aus `TODO_TEAM_ID`).
 - `scripts/testflight-archive.sh`: xcodegen, `xcodebuild archive`, `-exportArchive`. Umgebung: `TODO_TEAM_ID` (Pflicht), optional `TODO_BUNDLE_PREFIX`, `TODO_BUILD_NUMBER`, `TODO_VERSION`, `TODO_OUT_DIR`, `TODO_ARCHIVE_ONLY`. `TODO_UNSIGNED=1` archiviert nur unsigniert (Pruefung).
-- App-Icon "Bausteine" (seit 26.11.2026, Karte 950D1506): `App/Icon/AppIcon.icon` ist eine unveraenderte Kopie von `design/icon/Todo.icon` aus dem Hauptrepo (einzige Quelle; Aenderungen dort, dann `UEBERGABE-APPLE.md` folgen). `project.yml` bindet es in iOS, macOS und watchOS ein (`ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon`). Pruefung: `scripts/check-icon.py [--render-dir <Ordner>] [--app <gebaute .app>]` (Paket, Targets, `ictool`-Render, gebaute Bundles; headless).
+- (Ueberholt am 22.12.2026, seitdem Logo B2 aus `App/Icon/Assets.xcassets`.) App-Icon "Bausteine" (seit 26.11.2026, Karte 950D1506): `App/Icon/AppIcon.icon` ist eine unveraenderte Kopie von `design/icon/Todo.icon` aus dem Hauptrepo (einzige Quelle; Aenderungen dort, dann `UEBERGABE-APPLE.md` folgen). `project.yml` bindet es in iOS, macOS und watchOS ein (`ASSETCATALOG_COMPILER_APPICON_NAME=AppIcon`). Pruefung: `scripts/check-icon.py [--render-dir <Ordner>] [--app <gebaute .app>]` (Paket, Targets, `ictool`-Render, gebaute Bundles; headless).
 
 ## Associated Domains / Passkeys (aktiv)
 `App/Config/Todo.entitlements` (`webcredentials:todo.linolaske.de`) ist ueber `CODE_SIGN_ENTITLEMENTS` in `project.yml` fuer Todo-iOS und Todo-macOS eingebunden. Die RP-ID/Passkey-Domain ist `todo.linolaske.de`.

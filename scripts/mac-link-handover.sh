@@ -5,22 +5,18 @@
 #   <link-file>: command run with ORIGIN and TOKEN set that prints two links (different tasks); env: TODO_BACKEND_BIN
 set -euo pipefail
 cd "$(dirname "$0")/.."
+source scripts/lib/test-server.sh
 APP="$1"; OUT="$2"; LINK_CMD="$3"; BACKEND="${TODO_BACKEND_BIN:?}"
 [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist")" = de.linolaske.todo.linkshots ] || { echo "FAIL: wrong bundle ID"; exit 4; }
 PORT="${E2E_PORT:-28937}"; ORIGIN="http://127.0.0.1:$PORT"
 WORK="$(mktemp -d /private/tmp/todo-mac-hand.XXXXXX)"; mkdir -p "$OUT"
-BACKEND_PID="" APP_PID="" FAILED=0
+APP_PID="" FAILED=0
 defaults write de.linolaske.todo.linkshots NSAppSleepDisabled -bool YES # no App Nap for the hidden test app
 pid_of() { python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["pid"])' "$1/probe.json" 2>/dev/null || true; }
 stop_app() { [ -n "$APP_PID" ] || return 0; kill "$APP_PID" 2>/dev/null || true
   for _ in $(seq 1 30); do kill -0 "$APP_PID" 2>/dev/null || break; sleep 1; done; APP_PID=""; sleep 2; }
-trap 'APP_PID="${APP_PID:-$(pid_of "$WORK/a")}"; stop_app; [ -n "$BACKEND_PID" ] && kill "$BACKEND_PID" 2>/dev/null; /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP"; rm -rf "$WORK"' EXIT
-export DATABASE_DRIVER=sqlite DB_NAME="$WORK/e2e.sqlite" OAUTH_ISSUER="$ORIGIN" BOOTSTRAP_TOKEN=dev-bootstrap-only
-SETTINGS_ENCRYPTION_KEY="$(head -c 32 /dev/urandom | base64)"; export SETTINGS_ENCRYPTION_KEY
-"$BACKEND" migrate --yes >"$WORK/migrate.log" 2>&1
-"$BACKEND" serve --env production --hostname 127.0.0.1 --port "$PORT" >"$WORK/backend.log" 2>&1 &
-BACKEND_PID=$!
-for _ in $(seq 1 60); do curl -fsS -o /dev/null "$ORIGIN/health/live" 2>/dev/null && break; sleep 1; done
+trap 'APP_PID="${APP_PID:-$(pid_of "$WORK/a")}"; stop_app; stop_test_server; /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$APP"; rm -rf "$WORK"' EXIT
+start_test_server "$PORT" "$WORK/e2e.sqlite" "$WORK"
 (cd TodoCore && TODO_LIVE_BASE_URL="$ORIGIN" TODO_LIVE_SEED_OUT="$WORK/seed.json" TODO_LIVE_SEED_STATE=1 TODO_LIVE_SEED_FEED=1 TODO_LIVE_SEED_BOARD=1 \
   swift test --filter 'LiveEtappe2Tests/testSeedDemoData' >"$WORK/seed.log" 2>&1) || { tail -20 "$WORK/seed.log"; exit 1; }
 TOKEN="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$WORK/seed.json")"

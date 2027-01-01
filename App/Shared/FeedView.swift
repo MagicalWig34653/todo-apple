@@ -11,6 +11,8 @@ struct FeedView: View {
     var showsAgentOverview = true
     /// iPhone tab only; on iPad and Mac the sidebar carries the Lage-Ampel.
     var showsSystemStatus = false
+    /// iPhone only (card 59C7CAC4): the page looks like the phone view of the web app, under Apple's tab bar.
+    var phoneLook = false
     @State private var model = FeedModel()
     @State private var forMe = ForMeModel()
     @State private var roleAsks = RoleAskModel()
@@ -32,7 +34,7 @@ struct FeedView: View {
     /// With the today section below, due and overdue items would show twice; agent items (question, review, blocked) stay.
     private var needsYouItems: [FeedNeedsYou] {
         // What "Für mich" above already lists is not repeated here.
-        let needs = forMe.remaining(model.state.needsYou)
+        let needs = forMe.remaining(model.state.needsYou).filter { !app.isSettled($0.questionID) && !app.isSettled($0.reviewID) }
         guard showsAgentOverview else { return needs }
         return needs.filter { $0.kind != "due" && $0.kind != "overdue" }
     }
@@ -50,39 +52,18 @@ struct FeedView: View {
         let deploys = Self.debugPostsOnly ? [] : app.waitingDeploys()
         ScrollViewReader { proxy in
         ScrollView {
-            LazyVStack(alignment: .leading, spacing: Space.m) {
-                if showsSystemStatus { SystemStatusBar() }
-                if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
-                WaitingDeploysSection(items: deploys, opened: $openedDeploy)
-                // "Nothing waits for you" would contradict open confirmations or new messages right below it.
-                if !Self.debugPostsOnly, forMe.phase != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
-                    ForMeSection(model: forMe, roleAsks: roleAsks) { await reload() }
-                }
-                if showsAgentOverview { AgentOverviewCard() }
-                // Part of "Für mich"; on its own only where that section is not shown.
-                if !app.assistant.requests.isEmpty, forMe.phase == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
-                if model.unsupported {
-                    EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)
-                } else if !model.state.loaded {
-                    if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
-                    else { SkeletonRows(count: 5) }
-                } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && roleAsks.rows.isEmpty && !hasMessagesForYou && deploys.isEmpty {
-                    EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
-                } else {
-                    if !model.decisionCards.isEmpty, !Self.debugPostsOnly { confirmations }
-                    if !needsYouItems.isEmpty, !Self.debugPostsOnly { needsYou }
-                    if !Self.debugPostsOnly { ChatForYouSection() }
-                    if !today.isEmpty { todaySection(today) }
-                    if !model.state.posts.isEmpty { posts }
-                }
-                if showsAgentOverview, !Self.debugPostsOnly { moreViews.id(Self.moreViewsAnchor) }
+            #if os(iOS)
+            if phoneLook {
+                PhoneForYouPage(model: model, forMe: forMe, roleAsks: roleAsks, deploys: deploys, openedDeploy: $openedDeploy,
+                                decision: { decisionCard($0) }, showImage: { shown = $0 }, openTask: openTask, reload: { await reload() })
+            } else {
+                cards(proxy, deploys: deploys, today: today)
             }
-            .pageMargins().padding(.top, Space.m)
-            // Room below the last card.
-            .padding(.bottom, Space.xl + Space.m)
-            .readableWidth()
+            #else
+            cards(proxy, deploys: deploys, today: today)
+            #endif
         }
-        .background(Color.canvas)
+        .modifier(FeedGround(phoneLook: phoneLook))
         .onChange(of: model.decisionCards.map(\.id)) { _, _ in resolveConfirmationFocus(proxy, refreshed: false) }
         .onChange(of: app.confirmationFocus) { _, focus in
             // Already on screen (foreground tap): refresh first, the request may be new.
@@ -99,7 +80,12 @@ struct FeedView: View {
         .navigationTitle("view.feed")
         .refreshable { await reload(clearResults: true) }
         .waitingDeploySheet($openedDeploy)
-        .task { await reload(); resolveConfirmationFocus(proxy, refreshed: true) }
+        .task {
+            #if os(iOS)
+            model.failureShownOnPage = phoneLook
+            #endif
+            await reload(); resolveConfirmationFocus(proxy, refreshed: true)
+        }
         .task { await resolveRoleAskFocus(proxy) }
         .task { if showsSystemStatus { await app.systemStatus.poll(app) } }
         .onChange(of: scenePhase) { _, phase in if phase == .active, showsAgentOverview { Task { await app.refreshCommandSummary() } } }
@@ -120,6 +106,41 @@ struct FeedView: View {
             Button("ok") {}
         }
         } // ScrollViewReader
+    }
+
+    /// The cards of iPad and Mac.
+    private func cards(_ proxy: ScrollViewProxy, deploys: [WaitingDeploy], today: [TodoTask]) -> some View {
+        LazyVStack(alignment: .leading, spacing: Space.m) {
+            if showsSystemStatus { SystemStatusBar() }
+            if showsAgentOverview, !Self.debugPostsOnly { moreViewsJump(proxy) }
+            WaitingDeploysSection(items: deploys, opened: $openedDeploy)
+            // "Nothing waits for you" would contradict open confirmations or new messages right below it.
+            if !Self.debugPostsOnly, forMe.shownPhase(app) != .empty || !app.assistant.requests.isEmpty || !roleAsks.rows.isEmpty || (model.decisionCards.isEmpty && !hasMessagesForYou && deploys.isEmpty) {
+                ForMeSection(model: forMe, roleAsks: roleAsks) { await reload() }
+            }
+            if showsAgentOverview { AgentOverviewCard() }
+            // Part of "Für mich"; on its own only where that section is not shown.
+            if !app.assistant.requests.isEmpty, forMe.shownPhase(app) == .hidden, !Self.debugPostsOnly { AssistantRequestsSection() }
+            if model.unsupported {
+                EmptyState(symbol: "icloud.slash", title: "feed.unsupported", message: "feed.unsupportedHint").padding(.top, Space.xxl)
+            } else if !model.state.loaded {
+                if model.failed { EmptyState(symbol: "wifi.exclamationmark", title: "feed.failed", message: "feed.failedHint").padding(.top, Space.xxl) }
+                else { SkeletonRows(count: 5) }
+            } else if model.state.isEmpty && today.isEmpty && model.decisionCards.isEmpty && app.assistant.requests.isEmpty && roleAsks.rows.isEmpty && !hasMessagesForYou && deploys.isEmpty {
+                EmptyState(symbol: "sparkles", title: "feed.empty", message: "feed.emptyHint").padding(.top, Space.xxl)
+            } else {
+                if !model.decisionCards.isEmpty, !Self.debugPostsOnly { confirmations }
+                if !needsYouItems.isEmpty, !Self.debugPostsOnly { needsYou }
+                if !Self.debugPostsOnly { ChatForYouSection() }
+                if !today.isEmpty { todaySection(today) }
+                if !model.state.posts.isEmpty { posts }
+            }
+            if showsAgentOverview, !Self.debugPostsOnly { moreViews.id(Self.moreViewsAnchor) }
+        }
+        .pageMargins().padding(.top, Space.m)
+        // Room below the last card.
+        .padding(.bottom, Space.xl + Space.m)
+        .readableWidth()
     }
 
     /// A tapped `action_request` push names its request (`AppModel.confirmationFocus`): scroll to the card and outline it.
@@ -175,7 +196,7 @@ struct FeedView: View {
                         Text("forYou.today.all")
                         Image(systemName: "chevron.right").font(.caption2.weight(.bold)).accessibilityHidden(true)
                     }
-                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+                    .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brandText)
                     .tapTarget()
                 }
                 .buttonStyle(.plain)
@@ -327,7 +348,7 @@ struct FeedView: View {
 struct AgentOverviewCard: View {
     @Environment(AppModel.self) private var app
 
-    private var summary: CommandSummary { app.commandSummary ?? CommandSummary() }
+    private var summary: CommandSummary { app.shown(app.commandSummary ?? CommandSummary()) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -340,13 +361,15 @@ struct AgentOverviewCard: View {
                             Text("forYou.openCommandCenter")
                             Image(systemName: "chevron.right").font(.caption2.weight(.bold))
                         }
-                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brand)
+                        .font(.subheadline.weight(.semibold)).foregroundStyle(Color.brandText)
                     }
                     AdaptiveStack(spacing: Space.s) {
                         stat("running", count: summary.running, title: "cc.lane.running")
                         stat("question", count: summary.openQuestions, title: "forYou.questions")
                         stat("review", count: summary.pendingReviews, title: "forYou.reviews")
                     }
+                    // Not known yet is not zero.
+                    .redacted(reason: app.commandSummary == nil ? .placeholder : [])
                 }
                 .contentShape(Rectangle())
                 .tapTarget()
@@ -354,7 +377,7 @@ struct AgentOverviewCard: View {
             .buttonStyle(.plain)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text("forYou.openCommandCenter"))
-            .accessibilityValue(Text("forYou.a11y.summary \(summary.running) \(summary.openQuestions) \(summary.pendingReviews)"))
+            .accessibilityValue(app.commandSummary == nil ? Text("loading") : Text("forYou.a11y.summary \(summary.running) \(summary.openQuestions) \(summary.pendingReviews)"))
             .accessibilityAddTraits(.isButton)
             .accessibilityIdentifier("forYou.commandCenter")
             if !app.runningCards.isEmpty {
@@ -407,7 +430,7 @@ private struct RunningCardRow: View {
                     Spacer(minLength: Space.s)
                     Text(verbatim: "\(card.progress.percent) %").font(.caption.weight(.semibold)).monospacedDigit().foregroundStyle(Color.textSecondary)
                 }
-                ProgressView(value: Double(card.progress.percent), total: 100).tint(LanePresentation.color("running")).accessibilityHidden(true)
+                ProgressView(value: Double(card.progress.percent), total: 100).tint(.brand).accessibilityHidden(true)
                 if let note = card.latestUpdate?.text, !note.isEmpty {
                     MarkdownText(note).font(.footnote).foregroundStyle(Color.textSecondary).lineLimit(2).multilineTextAlignment(.leading)
                 }
@@ -429,8 +452,7 @@ private struct ActionStyle: ViewModifier {
     let primary: Bool
     @ViewBuilder func body(content: Content) -> some View {
         if primary {
-            content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large).tint(Color.brand)
-                .foregroundStyle(Color.onBrand)
+            content.buttonStyle(.primaryKey)
         } else {
             content.buttonStyle(AnswerChipStyle())
         }
@@ -506,7 +528,7 @@ private struct NeedsYouCard: View {
                     HStack(alignment: .bottom, spacing: Space.s) {
                         TextField(accessible: "cc.question.placeholder", text: $text, axis: .vertical).textFieldStyle(.roundedBorder).lineLimit(1...5)
                         Button { act(item.actions[0], text); text = "" } label: { Image(systemName: "paperplane.fill").tapTarget() }
-                            .buttonStyle(.borderedProminent).disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .buttonStyle(.primaryKey).disabled(busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                             .accessibilityLabel(Text("cc.question.send"))
                     }
                 } else {
@@ -536,6 +558,8 @@ private struct NeedsYouCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
         .overlay(alignment: .topTrailing) { if busy { ProgressView().controlSize(.small).padding(Space.s) } }
+        // A typed answer that failed to send is in the field again.
+        .onAppear { if text.isEmpty, let id = item.questionID, let sent = app.sentAnswers[id], item.actions.first?.requiresInput == true { text = sent } }
         .alert(Text(verbatim: input?.label ?? ""), isPresented: Binding(get: { input != nil }, set: { if !$0 { input = nil } })) {
             TextField(accessible: "feed.note", text: $text)
             Button("save") { if let input { act(input, text) }; text = ""; input = nil }
@@ -604,7 +628,7 @@ private struct PostCard: View {
         VStack(alignment: .leading, spacing: Space.s) {
             Button(action: open) {
                 HStack(alignment: .top, spacing: Space.s) {
-                    Image(systemName: symbol).font(.subheadline).foregroundStyle(Color.brand).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
+                    Image(systemName: symbol).font(.subheadline).foregroundStyle(Color.brandText).scaledSquare(24, relativeTo: .subheadline).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         (Text(verbatim: actor.isEmpty ? "" : actor + " ") + Text(title)).font(.subheadline.weight(.semibold)).multilineTextAlignment(.leading)
                         if let text = post.text, !text.isEmpty { MarkdownText(text).font(.subheadline).multilineTextAlignment(.leading).lineLimit(3).truncationMode(.tail) }
@@ -640,6 +664,36 @@ private struct PostCard: View {
         .padding(Space.m)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardSurface()
+    }
+}
+
+/// Page ground: the app's canvas, or on the iPhone the device surface of the web app without a navigation bar.
+private struct FeedGround: ViewModifier {
+    let phoneLook: Bool
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if phoneLook {
+            content
+                .background(LinearGradient(colors: [PWA.deviceTop, PWA.deviceBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+                .toolbar(.hidden, for: .navigationBar)
+                // Card text must not show through the talk bar and the tabs: the ground below the page is opaque there.
+                .overlay {
+                    GeometryReader { page in
+                        PWA.deviceBottom.frame(height: page.safeAreaInsets.bottom)
+                            .frame(maxHeight: .infinity, alignment: .bottom)
+                            .ignoresSafeArea(edges: .bottom)
+                    }
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+                }
+                // The head scrolls away with the page like in the web app; the status bar keeps its own ground.
+                .overlay(alignment: .top) { PWA.deviceTop.frame(height: 0).ignoresSafeArea(edges: .top) }
+        } else {
+            content.background(Color.canvas)
+        }
+        #else
+        content.background(Color.canvas)
+        #endif
     }
 }
 

@@ -189,11 +189,11 @@ struct CheckShape: Shape {
     }
 }
 
-/// Circular checkbox; the ring color is the priority, the fill tint grows with it. The tick draws itself on completion.
+/// Round check key; the rim colour is the priority. The key sinks in and the tick draws itself on completion.
 struct TaskCheckbox: View {
     let checked: Bool
     let priority: Int
-    var size: CGFloat = 24
+    var size: CGFloat = 28
     let action: () -> Void
     @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -206,18 +206,9 @@ struct TaskCheckbox: View {
     }
 
     var body: some View {
-        let color = Color.priority(priority)
         let size = diameter
         Button(action: action) {
-            ZStack {
-                Circle().fill(color.opacity(checked ? 1 : (priority > 0 ? 0.14 : 0.05)))
-                Circle().strokeBorder(color.opacity(checked ? 1 : 0.9), lineWidth: priority > 0 ? 2 : 1.6)
-                CheckShape()
-                    .trim(from: 0, to: checked ? 1 : 0)
-                    .stroke(Color.onBrand, style: StrokeStyle(lineWidth: size * 0.1, lineCap: .round, lineJoin: .round))
-            }
-            .frame(width: size, height: size)
-            .scaleEffect(checked ? 1.08 : 1.0)
+            CheckKeyFace(checked: checked, priority: priority, size: size)
             .frame(minWidth: TapTarget.minimum, minHeight: TapTarget.minimum)
             .contentShape(Rectangle())
         }
@@ -238,7 +229,7 @@ struct TaskRow: View {
     var showDue = true
     @State private var completing = false
     @State private var scheduling = false
-    @State private var confirmingDelete = false
+    @State private var pendingDelete: PendingDelete?
     @Environment(\.undoManager) private var undoManager
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -253,23 +244,19 @@ struct TaskRow: View {
             Button { model.path = [task] } label: { content }
                 .buttonStyle(.plain)
         }
-        .sensoryFeedback(.success, trigger: completing) { _, now in now }
         .swipeActions(edge: .leading, allowsFullSwipe: true) {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: task.isDone ? "arrow.uturn.backward" : "checkmark") }.tint(Color.tileGreen)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-            Button(role: .destructive) { Haptics.warning(); Task { await model.deleteTask(task) } } label: { Label("task.delete", systemImage: "trash") }
+            // No destructive role: the list would animate the row away before the question is answered.
+            Button { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }.tint(.red)
             Button { scheduling = true } label: { Label("task.schedule", systemImage: "calendar") }.tint(Color.tileOrange)
         }
-        .confirmationDialog("task.delete.confirm", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("task.delete", role: .destructive) { Haptics.warning(); Task { await model.deleteTask(task) } }
-            Button("cancel", role: .cancel) {}
-        }
+        .deleteConfirmation($pendingDelete)
         .confirmationDialog("task.schedule", isPresented: $scheduling) {
-            Button("due.today") { Task { await meta.schedule(task, to: DueFormat.today(), model) } }
-            Button("due.tomorrow") { Task { await meta.schedule(task, to: DueFormat.tomorrow(), model) } }
-            Button("due.weekend") { Task { await meta.schedule(task, to: DueFormat.weekend(), model) } }
-            Button("due.nextWeek") { Task { await meta.schedule(task, to: DueFormat.nextWeek(), model) } }
+            ForEach(DuePreset.allCases) { preset in
+                Button(preset.title) { Task { await meta.schedule(task, to: preset.date, model) } }
+            }
             Button("due.none", role: .destructive) { Task { await meta.schedule(task, to: nil, model) } }
             Button("cancel", role: .cancel) {}
         }
@@ -277,10 +264,9 @@ struct TaskRow: View {
             Button { toggle() } label: { Label(task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle") }
             Button { model.path = [task] } label: { Label("task.open", systemImage: "arrow.up.forward.square") }
             Menu {
-                Button { Task { await meta.schedule(task, to: DueFormat.today(), model) } } label: { Label("due.today", systemImage: "sun.max") }
-                Button { Task { await meta.schedule(task, to: DueFormat.tomorrow(), model) } } label: { Label("due.tomorrow", systemImage: "sunrise") }
-                Button { Task { await meta.schedule(task, to: DueFormat.weekend(), model) } } label: { Label("due.weekend", systemImage: "sofa") }
-                Button { Task { await meta.schedule(task, to: DueFormat.nextWeek(), model) } } label: { Label("due.nextWeek", systemImage: "calendar.badge.plus") }
+                ForEach(DuePreset.allCases) { preset in
+                    Button { Task { await meta.schedule(task, to: preset.date, model) } } label: { Label(preset.title, systemImage: preset.icon) }
+                }
                 Button(role: .destructive) { Task { await meta.schedule(task, to: nil, model) } } label: { Label("due.none", systemImage: "calendar.badge.minus") }
             } label: { Label("task.schedule", systemImage: "calendar") }
             Menu {
@@ -291,9 +277,10 @@ struct TaskRow: View {
             Divider()
             Divider()
             ShareLink(item: shareText) { Label("task.share", systemImage: "square.and.arrow.up") }
-            Button(role: .destructive) { confirmingDelete = true } label: { Label("task.delete", systemImage: "trash") }
+            Button(role: .destructive) { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }
         }
         .draggable(BoardDrag(kind: .task, id: task.id))
+        .task(id: task.id) { await model.prefetch(task.id) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: task.title))
         .accessibilityValue(Text(verbatim: accessibilitySummary))
@@ -301,7 +288,7 @@ struct TaskRow: View {
         .accessibilityAction { model.path = [task] }
         .accessibilityAction(named: Text(task.isDone ? "task.markOpen" : "task.markDone")) { toggle() }
         .accessibilityAction(named: Text("task.schedule")) { scheduling = true }
-        .accessibilityAction(named: Text("task.delete")) { confirmingDelete = true }
+        .accessibilityAction(named: Text("task.delete")) { pendingDelete = .task(task) }
     }
 
     private var shareText: String { task.description.isEmpty ? task.title : task.title + "\n" + task.description }
@@ -360,7 +347,7 @@ struct TaskRow: View {
             return
         }
         withAnimation(reduceMotion ? nil : .spring(duration: 0.3, bounce: 0.35)) { completing = true }
-        Haptics.success()
+        Haptics.check()
         Task {
             try? await Task.sleep(for: .milliseconds(reduceMotion ? 150 : 450))
             model.setDone(task.id, true, undoManager: undoManager)
