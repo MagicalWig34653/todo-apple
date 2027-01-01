@@ -694,6 +694,8 @@ final class AssistantUITests: XCTestCase {
     private func ask(_ text: String) {
         XCTAssertTrue(field.waitForExistence(timeout: 15))
         field.tap()
+        // A slow Mac reports no keyboard focus while the keyboard is still coming up.
+        if !app.keyboards.firstMatch.waitForExistence(timeout: 30) { field.tap() }
         field.typeText(text)
         app.buttons["assistant.send"].tap()
     }

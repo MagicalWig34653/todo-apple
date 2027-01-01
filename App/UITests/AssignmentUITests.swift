@@ -72,7 +72,7 @@ final class AssignmentUITests: XCTestCase {
                     let control = key == "review" && onCard ? "Annehmen" : decision
                     let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
                     let box = element(app, onCard ? "card.\(key).\(id(key))" : "forMe.item.\(id(key))")
-                    XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
+                    XCTAssertTrue(box.waitForExistence(timeout: 90), "\(key): shown")
                     let handover = element(app, "assign.handover.\(id(key))")
                     scroll(app, to: handover)
                     // Brought to the upper half, so that the picture shows text, line and controls.

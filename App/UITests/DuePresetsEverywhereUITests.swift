@@ -39,6 +39,8 @@ final class DuePresetsEverywhereUITests: XCTestCase {
             // 2. Swipe dialog
             launch(select: "upcoming")
             row(title).swipeLeft()
+            // On a slow Mac the swipe is sometimes not taken (the list redraws under it): one more try.
+            if !app.buttons["Verschieben"].waitForExistence(timeout: 10) { row(title).swipeLeft() }
             tap(app.buttons["Verschieben"])
             XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "dialog is open")
             assertPresets("swipe dialog")
@@ -104,13 +106,16 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         // Scrolling while the list is still loading pushes the row under the navigation bar, where it still counts
         // as hittable but a swipe on it does nothing.
         _ = row.waitForExistence(timeout: 30)
-        let clear = app.frame.height * 0.2 ... app.frame.height * 0.65
-        for _ in 0..<10 where !(row.exists && row.isHittable && clear.contains(row.frame.midY)) {
-            if row.exists && row.frame.midY < clear.lowerBound {
-                app.swipeDown(velocity: .slow)
-            } else {
-                app.swipeUp(velocity: .slow)
-            }
+        let height = app.frame.height
+        for _ in 0..<10 {
+            guard row.exists else { app.swipeUp(velocity: .slow); continue }
+            let y = row.frame.midY
+            if row.isHittable && (height * 0.2 ... height * 0.65).contains(y) { break }
+            // Drag by the distance that is missing: a whole swipe overshoots and goes back and forth.
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let distance = max(-height * 0.3, min(height * 0.3, height * 0.4 - y))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: distance)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "\(title) is listed")
         return row

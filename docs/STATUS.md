@@ -18,6 +18,12 @@ Zweite Runde nach Lauf 53018855541 (`tours`, `server-e2e` grün; `assignments` n
 - Fälligkeit: der Test scrollte schon beim Laden und schob die Zeile unter die Kopfleiste (sichtbar seit dem Jahreswechsel). Er wartet jetzt und holt die Zeile zurück; Dialog-Wartezeit 5 → 30 s.
 - Wiederholung: zweiter Tipp auf die Zeile nur, wenn sie noch antippbar ist; Menü-Wartezeit 15 → 60 s.
 
+Dritte Runde nach Lauf 53061097954 (`decide` grün):
+
+- **App-Fehler behoben:** Wer „Assistent“ antippte, während die App noch lud, sah nichts (der Knopf meldete „geöffnet“, das Fenster kam nicht). Die Bindung las `isOpen` hinter einem nicht beobachteten Merker (`AssistantSheet`). Lokal mit gebremsten Server-Antworten vorher rot, nachher grün.
+- Fälligkeit: Die Zeile wird mit gemessenem Ziehen in die Bildmitte geholt (ein ganzer Wisch pendelte); die Wischgeste wird einmal wiederholt, wenn nichts aufklappt. Lokal hell und dunkel grün.
+- Assistent tippt erst, wenn die Tastatur da ist. Übergabe-Test wartet 90 statt 45 s auf die Karte.
+
 ## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
 
 - `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.
