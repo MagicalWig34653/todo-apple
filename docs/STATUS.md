@@ -91,6 +91,12 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - `iOS UI` auf main (bisher nur auf `ci/ios-ui/**`-Branches): Abbrechen veralteter Läufe, höchstens 3 Jobs gleichzeitig, Push testet nur betroffene Bereiche, manuell alles.
 - Offen: Branch `brain/iphone-for-you-59c7cac4` bringt eine eigene `ios-ui.yml` mit; beim Zusammenführen die Fassung von main nehmen (Gruppen stehen in `scripts/ci-areas.py`).
 
+## 24.12.2026 – Profilbild in der iPhone-App (`B05C5E03`, f-c4a0b7d3, PR #186)
+
+- Gebaut: `TodoCore/ProfilePicture.swift` (Zuschnitt, JPEG, API), `App/Shared/ProfilePictureViews.swift` (Kontotaste, Einstellungen → Profil, Zuschnitt), Neuladen über Live-Refresh, Zwischenspeicher je Version im Konto-Cache.
+- Server-Teil ist gemergt (todo#345). Stand 27.12. (f-01e04682): auf main nach dem iPhone-Umbau gebracht; auch die Kontotaste auf „Für dich“ zeigt das Bild.
+- Prüfung: CI-Bereich `profile` (`scripts/ci-areas.py`, Workflow „Tests“) gegen das öffentliche Server-main; iPad nur lokal.
+
 ## 24.12.2026 – Ohne Laden und Springen, zweite Abnahmerunde (`C5E985D4`, f-486944e5)
 
 - Karte: bis Anhänge, Verlauf und Aktivität da sind, stehen Platzhalter statt leerer Abschnitte. Bekanntes Konto öffnet beim Start sofort, ohne auf den Server zu warten. „Für dich“ und „Überblick“ zeigen beim Laden keine Nullen mehr. Begonnene Vorschaubild-Downloads laufen zu Ende, die ersten zwölf werden vorab geholt.

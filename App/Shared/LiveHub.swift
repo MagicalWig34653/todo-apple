@@ -76,6 +76,7 @@ final class LiveHub {
             guard foreground else { return }
             tick += 1
             await model.refreshCommandSummary()  // sidebar counters
+            await model.loadProfilePicture()
             for sub in Array(subscribers.values) {
                 guard sub.owner != nil else { continue }
                 await sub.refetch()
