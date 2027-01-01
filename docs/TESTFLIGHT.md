@@ -2,6 +2,12 @@
 
 Stand 27.10.2026. Dieses Repository bereitet den Build vor; Upload nur mit `TODO_UPLOAD=1`.
 
+## Build 114 iOS und macOS – ⌘N im offenen Projekt (Karte `60774370`, f-7f81b823), hochgeladen 28.12.
+
+- 0.1.1 (114) aus `f25c457c` (Branch `release/tf-60774370`: Stand von Build 111 plus die ⌘N-Korrektur `20c7e0b2`). `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`.
+- Upload nach grünem Upload-Tor. iOS-Build `6ac1d5af-3a11-40f9-9de9-fb50b4cbcf64`, Mac-Build `1a7564e5-e448-4bdb-bc25-41a24e7dc089`: beide `VALID`, Gruppe „intern“ (`IN_BETA_TESTING`), extern `READY_FOR_BETA_SUBMISSION` (nichts eingereicht), „Was testen“ (de-DE) zurückgelesen.
+- Build 106 ist überholt und wird nicht hochgeladen. Build 113 (Branch `brain/iphone-fast-open-c7c51871`) enthält weder den Stand von 111 noch diese Korrektur.
+
 ## Build 102 iOS und macOS – gespeicherte Filter wie in der Web-App (`5B836055`, f-c8d4efab), hochgeladen 24.12.
 
 - 0.1.1 (102) aus `62afe75` (PR #174) archiviert: `codesign --verify --deep --strict` ok, `ITSAppUsesNonExemptEncryption=false`. Enthält auch den Stand von Build 101.

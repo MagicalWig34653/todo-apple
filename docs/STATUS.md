@@ -33,6 +33,22 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Versucht und zurückgenommen: bauen, während der Simulator startet (Lauf 52237009038): bis zum ersten Test 20,6 statt 16,7 min; die Macs mit 3 Kernen bremsen sich gegenseitig.
 - Geändert: das gebaute Testdaten-Werkzeug (`TodoCore/.build`) kommt aus dem Zwischenspeicher, solange `TodoCore` und Xcode gleich bleiben. Kein Test geändert, der volle Lauf bleibt voll.
 - Warum nicht 10 min: schon Aufbau ohne einen Test braucht über 10 min; die Gruppe `for-you` 53 min, `chat` über 100 min. Dazu Wartezeit auf einen Mac (28.12.: 63 min).
+## 29.12.2026 – ⌘N-Korrektur geht nach `main` (`60774370`, f-177c885e)
+
+- Abnahme und Review `8FE0B394` angenommen. PR #221 enthält `main` (`c832ed4`); gemergt wird er erst nach grünem Mac-Lauf im Bündel `bundle/2026-12-29-60774370`.
+- Der Merge löst kein Deploy aus (`tests.yml` reagiert nicht auf `main`). Die Einträge vom 28.12. unten beschreiben den Stand vor dem Merge.
+
+## 28.12.2026: ⌘N-Korrektur auf TestFlight (Karte `60774370`, f-7f81b823)
+
+- Build 114 (iOS und macOS) hochgeladen, ersetzt das nie hochgeladene Archiv 106; Einzelheiten in `docs/TESTFLIGHT.md`. Gebaut aus `release/tf-60774370` (Stand 111 plus Korrektur).
+- Offen: Zusammenführen der Korrektur nach `main`; iPad-UI-Test nur auf dem Arbeitszweig gelaufen, nicht auf dem Release-Stand.
+
+## 28.12.2026 – ⌘N legt die Aufgabe im offenen Projekt an (`60774370`, f-7f81b823)
+
+- Branch `brain/cmd-n-project-60774370`. Befund: Auf der Projektseite stimmte ⌘N schon, im Überblick eines Projekts landete die Aufgabe in „Eingang“.
+- Fix: `AppModel.openProjectID` (Projektseite und Überblick) statt `selectedProjectID` für die Schnelleingabe aus dem Menü.
+- Prüfung: `scripts/mac-window-e2e.sh --cmd-n <App>` (echtes ⌘N über das Menü, echtes Backend, eigene Bundle-ID bauen), `OpenProjectMacTests`, iPad: `TodoUITests/testPadCommandNPreselectsOpenProject` (GitHub fährt nur iPhone, lokal mit `TODO_UITEST_TYPE`).
+- Stand: alle drei Prüfungen grün. TestFlight: Build 114 (siehe oben). Noch nicht nach `main` gemergt.
 
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
