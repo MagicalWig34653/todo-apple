@@ -80,7 +80,7 @@ final class LabelManagementUITests: XCTestCase {
         let delete = app.buttons["labelDeleteAction"]
         func isOnRow() -> Bool { delete.waitForExistence(timeout: 10) && abs(delete.frame.midY - r.frame.midY) < r.frame.height / 2 }
         for _ in 0..<2 where !isOnRow() {
-            r.swipeRight()   // closes whatever the first swipe opened
+            app.swipeUp(velocity: .slow)   // scrolling closes what was opened (a right swipe would leave the page)
             settleList(r)
             r.swipeLeft()
         }
