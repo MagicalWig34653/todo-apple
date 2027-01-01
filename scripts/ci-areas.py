@@ -37,9 +37,11 @@ GROUPS = [
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
-    {"group": "cards", "runs": [seeded(
-        "AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
-        "LabelManagementUITests QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
+    # Two calls: all classes in one call take longer than a call may on a slow Mac (CALL_LIMIT in ci-ui-run.py).
+    {"group": "cards", "runs": [
+        seeded("AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
+               "LabelManagementUITests", DEMO),
+        seeded("QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
     {"group": "system", "runs": [seeded(
         "BrainUITests DeployAllowListUITests DeviceLookUITests LogoutUnsentUITests NowBlockUITests PipelineUITests "
         "PipelineExecutionUITests ProjectsTabUITests", DEMO)]},
@@ -54,8 +56,9 @@ GROUPS = [
         tests("PushNavigationUITests", env=DECIDE),
         tests("DeletionBundleUITests", env={"TODO_UITEST_BUNDLES": "1"})]},
     {"group": "phone", "runs": [
-        seeded("IncomingCallUITests PhoneCallUITests PhoneEntryLiveUITests DeviceBarUITests", DEMO),
-        tests("IncomingCallUITests", env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_PHONE": "1"})]},
+        seeded("IncomingCallUITests PhoneCallUITests DeviceBarUITests", DEMO),
+        # A conversation is possible here (stand-in for OpenAI): the question in "Für dich" only then has its button.
+        tests("IncomingCallUITests PhoneEntryLiveUITests", env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_PHONE": "1"})]},
     {"group": "assistant", "runner": "1", "runs": [seeded("AssistantUITests", "CHAT", each=True)]},
     {"group": "server-e2e", "runs": [
         own_seed("ReviewFilesServerE2E", "testSeedReviewFiles"),
@@ -96,6 +99,24 @@ NOT_ON_CI = {
 def classes_of(run):
     return [name.split("/")[0] for name in run["tests"].split()]
 
+
+
+# Stage 2 (card 670699E0): before a merge a change to only these screens (App/Shared/<name>.swift) runs only the screen's
+# own tests, per group. Every night and in a run by hand everything runs. A screen not listed here keeps its whole areas.
+SCREENS = {
+    "AssistantView": {"assistant": "AssistantUITests"},
+    "BrainView": {"system": "BrainUITests"},
+    "CallLogViews": {"phone": "IncomingCallUITests"},
+    "ChatForYouSection": {"chat": "ChatForYouUITests"},
+    "PhoneCallView": {"phone": "PhoneCallUITests"},
+    "PhoneEntry": {"for-you": "PhoneEntryUITests"},
+    "PhoneForYou": {"for-you": "PhoneForYouUITests GeruestUITests/testForYouUsesTheNamesOfThePWA"},
+    "PipelineCard": {"system": "PipelineUITests PipelineExecutionUITests"},
+    "PipelineExecutionView": {"system": "PipelineExecutionUITests"},
+    "ProjectChatView": {"chat": "ChatTabUITests"},
+    "QuickAddSheet": {"cards": "QuickAddPreviewUITests DuePresetsEverywhereUITests",
+                      "main": "TodoUITests/testQuickAddReturnKeySaves TodoUITests/testAccessibilityAuditQuickAdd"},
+}
 
 
 # Files no iOS UI test sees.
@@ -139,8 +160,40 @@ def affected(paths):
     return found
 
 
-def matrix(names, classes):
-    """The jobs for these areas, without test classes the checkout does not have."""
+def screen_tests(paths):
+    """{group: test names} when every path is a listed screen or a UI test file; None = whole areas."""
+    picked = {}
+    for path in paths:
+        source = re.fullmatch(r"App/Shared/(\w+)\.swift", path)
+        test = re.fullmatch(r"App/UITests/(\w+)\.swift", path)
+        if source and source[1] in SCREENS:
+            found = SCREENS[source[1]]
+        elif test and test[1] in NOT_ON_CI:
+            continue
+        else:
+            found = {g["group"]: test[1] for g in GROUPS for run in g["runs"]
+                     if test and test[1] in classes_of(run)}
+            if not found:
+                return None
+        for group, entries in found.items():
+            picked.setdefault(group, set()).update(entries.split())
+    return picked
+
+
+def _narrow(names, wanted):
+    """The entries of a run's `names` that `wanted` asks for: a whole class keeps them as they are, a method narrows."""
+    kept = []
+    for name in names:
+        cls = name.split("/")[0]
+        if cls in wanted or name in wanted:
+            kept.append(name)
+        elif "/" not in name:
+            kept += sorted(entry for entry in wanted if entry.startswith(cls + "/"))
+    return kept
+
+
+def matrix(names, classes, only=None):
+    """The jobs for these areas, without test classes the checkout does not have. `only` (screen_tests) narrows them."""
     jobs = []
     for group in GROUPS:
         if group["group"] not in names:
@@ -148,6 +201,8 @@ def matrix(names, classes):
         runs = []
         for run in group["runs"]:
             there = [name for name in run["tests"].split() if name.split("/")[0] in classes]
+            if only is not None:
+                there = _narrow(there, only.get(group["group"], set()))
             if there:
                 runs.append({**run, "tests": " ".join(there)})
         if runs:

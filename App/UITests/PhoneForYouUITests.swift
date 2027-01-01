@@ -118,14 +118,17 @@ final class PhoneForYouUITests: XCTestCase {
         }
         func belowOption(_ identifier: String) throws -> XCUIElement {
             let all = app.descendants(matching: .any).matching(identifier: identifier).allElementsBoundByIndex
-            return try XCTUnwrap(all.first { $0.frame.minY > option.frame.maxY }, "\(identifier) of the question")
+            // Elements outside the screen report an infinite frame.
+            let below = all.filter { $0.frame.minY.isFinite && $0.frame.minY > option.frame.maxY }
+            return try XCTUnwrap(below.min { $0.frame.minY < $1.frame.minY }, "\(identifier) of the question")
         }
         let own = try belowOption("question.answer")
         own.tap()
         own.typeText("Erst beides skizzieren")
         try belowOption("question.send").tap()
-        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "Startseite zuerst auf Mobil"))
-            .element(boundBy: 0).waitForNonExistence(timeout: 20), "the answered question leaves the list")
+        // The prompt itself stays on the page, quoted by the "answered a question" post; the card is what leaves.
+        XCTAssertTrue(option.waitForNonExistence(timeout: 20), "the answered question leaves the list")
+        XCTAssertTrue(app.staticTexts["→ Erst beides skizzieren"].waitForExistence(timeout: 10), "the own answer was sent")
     }
 
     /// "Nur an mich" with everything the person can be responsible for (seed MINE), and the second step of a deletion,

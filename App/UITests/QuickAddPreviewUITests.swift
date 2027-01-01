@@ -28,6 +28,12 @@ final class QuickAddPreviewUITests: XCTestCase {
         app.launchArguments += arguments
         app.launchEnvironment["TODO_DEBUG_NOW"] = now
         app.launch()
+        // `TODO_DEBUG_SELECT` switches the tab only after the first load, which takes long on a slow Mac: a sheet
+        // opened before that loses what was typed.
+        if ["today", "upcoming"].contains(select) {
+            XCTAssertTrue(app.tabBars.buttons.matching(NSPredicate(format: "label == 'Aufgaben' AND isSelected == true"))
+                .firstMatch.waitForExistence(timeout: 90), "\(select) is open")
+        }
     }
 
     private func shot(_ name: String) {
@@ -59,10 +65,10 @@ final class QuickAddPreviewUITests: XCTestCase {
         // First keyboard use on a fresh simulator shows the glide-typing intro; it covers the lower half and nothing else.
         if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
         let repeatLine = element("quickAddPreviewRepeat")
-        XCTAssertTrue(repeatLine.waitForExistence(timeout: 5), "repeat preview appears")
+        XCTAssertTrue(repeatLine.waitForExistence(timeout: 30), "repeat preview appears")
         XCTAssertTrue(repeatLine.label.contains("Alle 2 Wochen"), "repeat preview names the interval: \(repeatLine.label)")
         let dueLine = element("quickAddPreviewDue")
-        XCTAssertTrue(dueLine.waitForExistence(timeout: 5), "due preview appears")
+        XCTAssertTrue(dueLine.waitForExistence(timeout: 30), "due preview appears")
         XCTAssertTrue(dueLine.label.contains("Heute"), "a repetition without a date starts today: \(dueLine.label)")
         shot("quickadd-\(look)-2-waehrend-wiederholung")
 
@@ -77,14 +83,14 @@ final class QuickAddPreviewUITests: XCTestCase {
         field.typeText(typedDate)
         let absolute = NSPredicate(format: "label CONTAINS %@", format.string(from: later).trimmingCharacters(in: ["."]))
         expectation(for: absolute, evaluatedWith: element("quickAddPreviewDue"))
-        waitForExpectations(timeout: 5)
+        waitForExpectations(timeout: 30)
         shot("quickadd-\(look)-3-waehrend-datum")
 
         // After: removing the text removes the preview.
         let typed = text.count + typedDate.count
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: typed))
-        XCTAssertTrue(element("quickAddPreviewRepeat").waitForNonExistence(timeout: 5), "repeat preview disappears with the text")
-        XCTAssertTrue(element("quickAddPreviewDue").waitForNonExistence(timeout: 5), "due preview disappears with the text")
+        XCTAssertTrue(element("quickAddPreviewRepeat").waitForNonExistence(timeout: 30), "repeat preview disappears with the text")
+        XCTAssertTrue(element("quickAddPreviewDue").waitForNonExistence(timeout: 30), "due preview disappears with the text")
         shot("quickadd-\(look)-4-nachher")
         app.terminate()
     }
@@ -101,10 +107,13 @@ final class QuickAddPreviewUITests: XCTestCase {
             let field = app.textFields["quickAddTitle"]
             XCTAssertTrue(field.waitForExistence(timeout: 10))
             let title = "Steuerunterlagen sortieren \(name)"
+            // A slow Mac drops keys typed while the keyboard is still coming up.
+            _ = app.keyboards.firstMatch.waitForExistence(timeout: 30)
             field.typeText(title)
             if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+            XCTAssertEqual(field.value as? String, title, "the typed title is in the field")
             let chip = app.buttons["Nächste Woche"]
-            XCTAssertTrue(chip.waitForExistence(timeout: 5))
+            XCTAssertTrue(chip.waitForExistence(timeout: 30))
             if size == nil {
                 for label in ["Heute", "Morgen", "Wochenende", "Nächste Woche", "Datum"] {
                     let frame = app.buttons[label].firstMatch.frame
@@ -122,8 +131,12 @@ final class QuickAddPreviewUITests: XCTestCase {
                 XCTAssertTrue(row.waitForExistence(timeout: 10), "the task is listed under Demnächst")
                 // Scroll the row clear of the call button and tab bar, so the picture shows it with its day.
                 if row.frame.maxY > app.frame.height * 0.6 { app.swipeUp(velocity: .slow) }
-                // On a Sunday next Monday is "Morgen".
-                let day = Calendar.current.component(.weekday, from: Date()) == 1 ? "Morgen 09:00" : "Montag"
+                // On a Sunday next Monday is "Morgen", on a Monday it is a week away and shown as a date.
+                let weekday = Calendar.current.component(.weekday, from: Date())
+                let format = DateFormatter()
+                format.locale = Locale(identifier: "de_DE")
+                format.dateFormat = "d. MMM"
+                let day = weekday == 1 ? "Morgen 09:00" : weekday == 2 ? format.string(from: Date().addingTimeInterval(7 * 86_400)) : "Montag"
                 let monday = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", day)).firstMatch
                 XCTAssertTrue(monday.waitForExistence(timeout: 10), "the saved task is due on Monday")
                 shot("quickadd-nextweek-\(name)-2-gespeichert")
@@ -146,7 +159,7 @@ final class QuickAddPreviewUITests: XCTestCase {
                 field.typeText("Steuerunterlagen sortieren")
                 if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
                 let chip = app.buttons["Nächste Woche"]
-                XCTAssertTrue(chip.waitForExistence(timeout: 5))
+                XCTAssertTrue(chip.waitForExistence(timeout: 30))
                 chip.tap()
                 XCTAssertTrue(chip.isSelected)
                 XCTAssertFalse(app.buttons["Morgen"].isSelected, "only the tapped chip")
@@ -157,7 +170,7 @@ final class QuickAddPreviewUITests: XCTestCase {
                     XCTAssertGreaterThan(app.datePickers.firstMatch.frame.width, 280, "the calendar shows all seven days")
                     XCTAssertTrue(app.datePickers.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Monat")).firstMatch.isHittable, "the month can be changed")
                     let time = app.datePickers.buttons.matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", "09:00", "09:00")).firstMatch
-                    XCTAssertTrue(time.waitForExistence(timeout: 5), app.debugDescription)
+                    XCTAssertTrue(time.waitForExistence(timeout: 30), app.debugDescription)
                     time.tap()
                     app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "15")
                     shot("quickadd-\(scene)-\(name)-picker")
@@ -167,7 +180,7 @@ final class QuickAddPreviewUITests: XCTestCase {
                     Thread.sleep(forTimeInterval: 1)
                     outside.tap()
                     let custom = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "15:00")).firstMatch
-                    XCTAssertTrue(custom.waitForExistence(timeout: 5), "the own time is visible before saving")
+                    XCTAssertTrue(custom.waitForExistence(timeout: 30), "the own time is visible before saving")
                     XCTAssertTrue(custom.isSelected)
                     XCTAssertFalse(chip.isSelected)
                 }

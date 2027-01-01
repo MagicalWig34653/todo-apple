@@ -246,10 +246,11 @@ struct PhoneEntryHost: ViewModifier {
         @Bindable var entry = app.phone
         content
             // Own sheet, not a system alert: its grey text on glass stayed below 4.5:1.
-            .sheet(isPresented: $entry.askConsent) {
+            // `onDismiss`, not the flag: on a slow device the sheet is still leaving long after the flag changed, and a call
+            // screen presented into that goes away again, which ends the conversation.
+            .sheet(isPresented: $entry.askConsent, onDismiss: { entry.sheetClosed(app) }) {
                 PhoneConsentSheet(usage: entry.account?.usage?.label, accept: { entry.accept(app) }, decline: { entry.askConsent = false })
             }
-            .onChange(of: entry.askConsent) { _, open in if !open { entry.sheetClosed(app) } }
             .fullScreenCover(item: $entry.call, onDismiss: { entry.ended(app) }) { call in
                 PhoneCallView(call: call, onStartFailure: { entry.startFailure = $0; entry.call = nil }, onRetry: {
                     // The cover has to be gone before the next one comes up (as after the consent sheet).

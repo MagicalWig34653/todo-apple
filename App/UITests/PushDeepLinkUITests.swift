@@ -132,7 +132,8 @@ final class PushDeepLinkUITests: XCTestCase {
         try control(proxy, ["live": ["status": 500], "live-head": ["status": 500]])
         addTeardownBlock { [self] in try control(proxy, [:]) }
         let file = NSTemporaryDirectory() + "push-\(UUID().uuidString).json"
-        let app = launch("@" + file, delay: 14, dark: false, server: proxy, select: "search")
+        // The payload file is written only after the project exists, which can take well over 14 s on a shared CI Mac.
+        let app = launch("@" + file, delay: 45, dark: false, server: proxy, select: "search")
         XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "app up")
         Thread.sleep(forTimeInterval: 4)   // the first sync is through, the next one is 30 s away
         let name = "Neu vom Agenten \(UUID().uuidString.prefix(4))"

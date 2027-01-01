@@ -15,57 +15,69 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         }
     }
 
-    func testEveryPlaceOffersTheSamePresets() async throws {
-        for (look, title) in [("hell", "Steuerunterlagen sortieren"), ("dunkel", "Winterreifen abholen")] {
-            try await appearance(dark: look == "dunkel")
+    // One test per look: both in one ran past the 15 minutes a single test may take on a slow Mac.
+    func testEveryPlaceOffersTheSamePresetsLight() async throws {
+        try await everyPlace("hell", "Steuerunterlagen sortieren")
+    }
 
-            // 1. Quick add
-            launch(select: "upcoming")
-            tap(app.buttons["quickAddButton"])
-            let field = app.textFields["quickAddTitle"]
-            XCTAssertTrue(field.waitForExistence(timeout: 10))
-            field.typeText(title)
-            if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
-            assertPresets("quick add")
-            tap(app.buttons["Nächste Woche"])
-            shot("\(look)-1-schnell-hinzufuegen")
-            app.buttons["quickAddSave"].tap()
-            XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 30))
-            arrived(title, days: daysUntil(weekday: 2, includingToday: false), time: "09:00", "\(look)-1-angekommen")
+    func testEveryPlaceOffersTheSamePresetsDark() async throws {
+        try await everyPlace("dunkel", "Winterreifen abholen")
+    }
 
-            // 2. Swipe dialog
-            launch(select: "upcoming")
-            row(title).swipeLeft()
-            tap(app.buttons["Verschieben"])
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "dialog is open")
-            assertPresets("swipe dialog")
-            shot("\(look)-2-wischen-dialog")
-            tapTopmost("Morgen")
-            settle()
-            arrived(title, days: 1, time: "09:00", "\(look)-2-angekommen")
+    private func everyPlace(_ look: String, _ title: String) async throws {
+        try await appearance(dark: look == "dunkel")
 
-            // 3. Context menu
-            launch(select: "upcoming")
-            row(title).press(forDuration: 1.2)
-            tap(app.buttons["Verschieben"])
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "submenu is open")
-            assertPresets("context menu")
-            shot("\(look)-3-kontextmenue")
-            tapTopmost("Wochenende")
-            settle()
-            let saturday = daysUntil(weekday: 7, includingToday: true)
-            arrived(title, days: saturday, time: "09:00", "\(look)-3-angekommen")
+        // 1. Quick add
+        launch(select: "upcoming")
+        tap(app.buttons["quickAddButton"])
+        let field = app.textFields["quickAddTitle"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // A slow Mac drops keys typed while the keyboard is still coming up.
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 30)
+        field.typeText(title)
+        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+        XCTAssertEqual(field.value as? String, title, "the typed title is in the field")
+        assertPresets("quick add")
+        tap(app.buttons["Nächste Woche"])
+        shot("\(look)-1-schnell-hinzufuegen")
+        app.buttons["quickAddSave"].tap()
+        XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 30))
+        arrived(title, days: daysUntil(weekday: 2, includingToday: false), time: "09:00", "\(look)-1-angekommen")
 
-            // 4. Task window (the app is still on the task)
-            tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", dueText(days: saturday, time: "09:00"))).firstMatch)
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "due menu is open")
-            assertPresets("task window")
-            shot("\(look)-4-aufgabenfenster")
-            tapTopmost("Heute")
-            settle()
-            arrived(title, days: 0, time: "17:00", "\(look)-4-angekommen")
-            app.terminate()
-        }
+        // 2. Swipe dialog
+        launch(select: "upcoming")
+        row(title).swipeLeft()
+        // On a slow Mac the swipe is sometimes not taken (the list redraws under it): one more try.
+        if !app.buttons["Verschieben"].waitForExistence(timeout: 10) { row(title).swipeLeft() }
+        tap(app.buttons["Verschieben"])
+        XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "dialog is open")
+        assertPresets("swipe dialog")
+        shot("\(look)-2-wischen-dialog")
+        tapTopmost("Morgen")
+        settle()
+        arrived(title, days: 1, time: "09:00", "\(look)-2-angekommen")
+
+        // 3. Context menu
+        launch(select: "upcoming")
+        row(title).press(forDuration: 1.2)
+        tap(app.buttons["Verschieben"])
+        XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "submenu is open")
+        assertPresets("context menu")
+        shot("\(look)-3-kontextmenue")
+        tapTopmost("Wochenende")
+        settle()
+        let saturday = daysUntil(weekday: 7, includingToday: true)
+        arrived(title, days: saturday, time: "09:00", "\(look)-3-angekommen")
+
+        // 4. Task window (the app is still on the task)
+        tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", dueText(days: saturday, time: "09:00"))).firstMatch)
+        XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "due menu is open")
+        assertPresets("task window")
+        shot("\(look)-4-aufgabenfenster")
+        tapTopmost("Heute")
+        settle()
+        arrived(title, days: 0, time: "17:00", "\(look)-4-angekommen")
+        app.terminate()
         try await appearance(dark: false)
     }
 
@@ -78,6 +90,12 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_SELECT"] = select
         app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
         app.launch()
+        // `TODO_DEBUG_SELECT` switches the tab only after the first load, which takes long on a slow Mac: a sheet
+        // opened before that loses what was typed.
+        if ["today", "upcoming"].contains(select) {
+            XCTAssertTrue(app.tabBars.buttons.matching(NSPredicate(format: "label == 'Aufgaben' AND isSelected == true"))
+                .firstMatch.waitForExistence(timeout: 90), "\(select) is open")
+        }
     }
 
     /// Relaunches on the task, so the due text comes from the server.
@@ -89,11 +107,22 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         shot(name)
     }
 
-    /// The row of the task, scrolled clear of the tab bar.
+    /// The row of the task, scrolled clear of the navigation bar and the tab bar.
     private func row(_ title: String) -> XCUIElement {
         let row = app.staticTexts[title].firstMatch
-        for _ in 0..<10 where !(row.exists && row.isHittable && row.frame.midY < app.frame.height * 0.65) {
-            app.swipeUp(velocity: .slow)
+        // Scrolling while the list is still loading pushes the row under the navigation bar, where it still counts
+        // as hittable but a swipe on it does nothing.
+        _ = row.waitForExistence(timeout: 30)
+        let height = app.frame.height
+        for _ in 0..<10 {
+            guard row.exists else { app.swipeUp(velocity: .slow); continue }
+            let y = row.frame.midY
+            if row.isHittable && (height * 0.2 ... height * 0.65).contains(y) { break }
+            // Drag by the distance that is missing: a whole swipe overshoots and goes back and forth.
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let distance = max(-height * 0.3, min(height * 0.3, height * 0.4 - y))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: distance)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
         }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "\(title) is listed")
         return row
@@ -130,7 +159,8 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         let date = Calendar.current.date(byAdding: .day, value: days, to: Date())!
         let format = DateFormatter()
         format.locale = Locale(identifier: "de_DE")
-        format.dateFormat = days < 7 ? "EEEE" : "d. MMM"
+        // Like the app: a date in another year carries the year (next week across New Year).
+        format.dateFormat = days < 7 ? "EEEE" : Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year) ? "d. MMM" : "d. MMM yyyy"
         let day = days == 0 ? "Heute" : days == 1 ? "Morgen" : format.string(from: date)
         return "\(day) \(time)"
     }

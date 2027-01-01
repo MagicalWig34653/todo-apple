@@ -183,7 +183,15 @@ final class ChatForYouUITests: XCTestCase {
     }
 
     private func openForYou() {
-        if pad { app.descendants(matching: .any)["sidebar.forYou"].tap() } else { app.tabBars.buttons["Für dich"].tap() }
+        guard !pad else { return app.descendants(matching: .any)["sidebar.forYou"].tap() }
+        let tab = app.tabBars.buttons["Für dich"]
+        // Scrolling down minimizes the tab bar to the selected tab; scrolling back up brings the others back.
+        for _ in 0..<2 where !tab.exists { app.swipeDown() }
+        // A conversation opened in "Projekte" stays at its newest message and cannot be scrolled up: like a person, tap
+        // the one remaining tab, which opens the bar again.
+        if !tab.exists { app.tabBars.buttons.firstMatch.tap() }
+        XCTAssertTrue(tab.waitForExistence(timeout: 10), "the tab bar shows all tabs again")
+        tab.tap()
     }
 
     /// The section sits below "Für mich" and the agent overview: scroll (either way) until the element is fully tappable, above the call bar.

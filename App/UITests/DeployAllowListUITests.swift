@@ -2,7 +2,7 @@ import XCTest
 
 /// Settings of an administrator (backend ADR 0039, card 209CC3F7): the real app shows the allow list of internal deploy
 /// targets, light and dark: filled, changed to empty, and gone when the settings cannot be read. Read only.
-/// The current server no longer has the setting, so the proxy answers the settings the way a server
+/// The current server no longer has the setting (server card D091535A), so the proxy answers the settings the way a server
 /// that still has it did. Needs `TODO_UITEST_TOKEN` of an administrator and `TODO_UITEST_DELAY_PROXY` (scripts/ui-tests.sh).
 final class DeployAllowListUITests: XCTestCase {
     private let key = "security.deployPrivateTargets"

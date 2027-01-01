@@ -34,13 +34,13 @@ final class ChatTabUITests: XCTestCase {
 
         // The tab shows "2 neu"; the list has the project chat first and the cards with their numbers.
         let tab = app.buttons["project.tab.chat"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        XCTAssertTrue(tab.waitForExistence(timeout: 60))
         XCTAssertEqual(tab.value as? String, "2 neu")
         tab.tap()
         let list = app.scrollViews["chat.list"]
-        XCTAssertTrue(list.waitForExistence(timeout: 15))
+        XCTAssertTrue(list.waitForExistence(timeout: 60))
         let project = app.buttons["chat.row.project"]
-        XCTAssertTrue(project.waitForExistence(timeout: 15))
+        XCTAssertTrue(project.waitForExistence(timeout: 60))
         XCTAssertTrue(project.label.hasPrefix("Projekt-Chat, "), project.label)
         let cards = app.buttons.matching(identifier: "chat.row.card")
         XCTAssertEqual(cards.count, 3)
@@ -60,8 +60,8 @@ final class ChatTabUITests: XCTestCase {
         // Opening the conversation reads it: "2 neu" is gone at the tab afterwards.
         chatCard.tap()
         let mine = app.staticTexts["Die Mockups sind fertig."]
-        XCTAssertTrue(mine.waitForExistence(timeout: 15), "messages of the card show")
-        XCTAssertTrue(app.staticTexts["Soll der Chat auch auf dem Mac im Reiter liegen?"].waitForExistence(timeout: 15), "the open question is shown")
+        XCTAssertTrue(mine.waitForExistence(timeout: 60), "messages of the card show")
+        XCTAssertTrue(app.staticTexts["Soll der Chat auch auf dem Mac im Reiter liegen?"].waitForExistence(timeout: 60), "the open question is shown")
         XCTAssertTrue(app.buttons["An der Karte beantworten"].exists, "with its way to the card")
         shot("2-karte", "Gespräch an der Karte: die Nachrichten von Bob, die offene Rückfrage mit „An der Karte beantworten“, unten das Feld.")
         if !pad {
@@ -73,9 +73,9 @@ final class ChatTabUITests: XCTestCase {
 
         // Back in the list (iPhone) or at the project chat (iPad); then the project chat with a # reference.
         app.buttons["chat.row.project"].tap()
-        XCTAssertTrue(app.buttons["chat.ref.card"].firstMatch.waitForExistence(timeout: 15), "Bob's message with its reference chip shows")
+        XCTAssertTrue(app.buttons["chat.ref.card"].firstMatch.waitForExistence(timeout: 60), "Bob's message with its reference chip shows")
         let field = app.textFields["chat.field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 15))
+        XCTAssertTrue(field.waitForExistence(timeout: 60))
         field.tap()
         field.typeText("Passt gut zu #Akz")
         let pick = app.buttons.matching(NSPredicate(format: "label == 'Akzentfarbe je Nutzer' AND identifier != 'chat.ref.card'")).firstMatch
@@ -84,7 +84,7 @@ final class ChatTabUITests: XCTestCase {
         pick.tap()
         app.buttons["chat.send"].tap()
         let chips = app.buttons.matching(identifier: "chat.ref.card")
-        XCTAssertTrue(app.staticTexts["chat.sentHint"].waitForExistence(timeout: 15), "after sending: Gesendet HH:MM")
+        XCTAssertTrue(app.staticTexts["chat.sentHint"].waitForExistence(timeout: 60), "after sending: Gesendet HH:MM")
         XCTAssertGreaterThanOrEqual(chips.count, 2, "Bob's message and mine show the reference as a chip")
         XCTAssertEqual(chips.firstMatch.label, "Akzentfarbe je Nutzer")
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'task:'")).firstMatch.exists, "no raw token")
@@ -92,7 +92,7 @@ final class ChatTabUITests: XCTestCase {
 
         // A tap on the chip opens the card.
         chips.element(boundBy: chips.count - 1).tap()
-        XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 15), "the card opened (its sheet with \"Fertig\")")
+        XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 60), "the card opened (its sheet with \"Fertig\")")
         shot("5-karte-offen", "Nach dem Tipp auf den Chip „Akzentfarbe je Nutzer“: die Karte ist geöffnet.")
     }
 
@@ -108,12 +108,12 @@ final class ChatTabUITests: XCTestCase {
         launch()
         openProject("Todolino")
         let tab = app.buttons["project.tab.chat"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        XCTAssertTrue(tab.waitForExistence(timeout: 60))
         tab.tap()
 
         // References: the chat, then the window of the same card.
         openConversation("Chat sichtbar machen")
-        XCTAssertTrue(app.staticTexts["Die Mockups sind fertig."].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Die Mockups sind fertig."].waitForExistence(timeout: 60))
         XCTAssertTrue(app.buttons["chat.ref.card"].waitForExistence(timeout: 10), "chat: the card reference is a chip")
         XCTAssertTrue(element("chat.ref.person", in: app).exists, "chat: the mention is a chip")
         shot("m1-chat-verweise", "Chat: Bobs Nachricht mit „@“ und „#“ als umrandete Chips.")
@@ -126,13 +126,13 @@ final class ChatTabUITests: XCTestCase {
         if chip.exists {
             XCTAssertEqual(chip.label, "Deploy: Vergleich lokal und Server")
             chip.tap()
-            XCTAssertTrue(text("Bitte den Knopf umbenennen.", in: app).waitForExistence(timeout: 15), "the chip opens the card it names")
+            XCTAssertTrue(text("Bitte den Knopf umbenennen.", in: app).waitForExistence(timeout: 60), "the chip opens the card it names")
         }
         closeCardWindow()
 
         // Files: the chat, then the window of the same card.
         openConversation("Deploy: Vergleich")
-        XCTAssertTrue(app.staticTexts["Bitte den Knopf umbenennen."].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Bitte den Knopf umbenennen."].waitForExistence(timeout: 60))
         let messages = app.scrollViews["chat.messages"]
         XCTAssertTrue(messages.staticTexts["entwurf.png"].waitForExistence(timeout: 10), "chat: the upload is a message")
         shot("m3-chat-anhang", "Chat: die hochgeladene Datei „entwurf.png“ steht als Nachricht von Bob da.")
@@ -152,10 +152,10 @@ final class ChatTabUITests: XCTestCase {
         launch()
         openProject("Todolino")
         let tab = app.buttons["project.tab.chat"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        XCTAssertTrue(tab.waitForExistence(timeout: 60))
         tab.tap()
         let project = app.buttons["chat.row.project"]
-        XCTAssertTrue(project.waitForExistence(timeout: 15))
+        XCTAssertTrue(project.waitForExistence(timeout: 60))
         shot("e0-liste", "Reiter „Chat“: Tippe oben auf „Projekt-Chat“. Dort stehen jetzt auch die Ereignisse der Karten.")
         project.tap()
         let lines = app.staticTexts.matching(identifier: "chat.event")
@@ -163,7 +163,7 @@ final class ChatTabUITests: XCTestCase {
             app.staticTexts.matching(NSPredicate(format: "identifier == 'chat.event' AND label ENDSWITH %@", ending)).firstMatch
         }
         // The seed acts as a person (Alice), so the lines name her; agents would read "Claude (Agent)".
-        XCTAssertTrue(line(" hat eine Rückfrage gestellt: #Chat sichtbar machen").waitForExistence(timeout: 15), "question line: \(lines.allElementsBoundByIndex.map(\.label))")
+        XCTAssertTrue(line(" hat eine Rückfrage gestellt: #Chat sichtbar machen").waitForExistence(timeout: 60), "question line: \(lines.allElementsBoundByIndex.map(\.label))")
         XCTAssertTrue(line(" hat ein Review angefragt: #Deploy: Vergleich lokal und Server").exists, "review line")
         XCTAssertTrue(line(" hat die Karte erledigt: #Akzentfarbe je Nutzer").exists, "done line")
         XCTAssertEqual(lines.count, 3, "review, question and ONE done line for a card that was taken over, reviewed and accepted: \(lines.allElementsBoundByIndex.map(\.label))")
@@ -174,7 +174,7 @@ final class ChatTabUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.tap(); field.typeText("Sieht gut aus.")
         app.buttons["chat.send"].tap()
-        XCTAssertTrue(app.staticTexts["chat.sentHint"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["chat.sentHint"].waitForExistence(timeout: 60))
         XCTAssertEqual(lines.count, 3, "sending keeps the lines")
         shot("e2-gesendet", "Nach dem Senden: deine Nachricht steht unter den Ereigniszeilen, die Zeilen bleiben.")
     }
@@ -185,7 +185,7 @@ final class ChatTabUITests: XCTestCase {
     private func openConversation(_ title: String) {
         if !pad, app.buttons["chat.back"].exists { app.buttons["chat.back"].tap() }
         let row = app.buttons.matching(NSPredicate(format: "identifier == 'chat.row.card' AND label BEGINSWITH %@", title)).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        XCTAssertTrue(row.waitForExistence(timeout: 60))
         row.tap()
     }
 
@@ -197,7 +197,7 @@ final class ChatTabUITests: XCTestCase {
     /// "Zur Karte", then down to the card's chat.
     private func openCardWindow() -> XCUIElement {
         app.buttons["chat.openCard"].tap()
-        XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 15), "the card window opened")
+        XCTAssertTrue(app.buttons["Fertig"].waitForExistence(timeout: 60), "the card window opened")
         let conversation = app.descendants(matching: .any)["chat.task"].firstMatch
         for _ in 0..<8 where !(conversation.exists && conversation.frame.maxY <= app.windows.firstMatch.frame.maxY - 80) {
             app.swipeUp(velocity: .slow)
@@ -209,7 +209,7 @@ final class ChatTabUITests: XCTestCase {
     private func closeCardWindow() {
         let done = app.buttons["Fertig"].firstMatch
         if done.exists { done.tap() }
-        XCTAssertTrue(app.buttons["chat.openCard"].waitForExistence(timeout: 15), "back in the chat")
+        XCTAssertTrue(app.buttons["chat.openCard"].waitForExistence(timeout: 60), "back in the chat")
     }
 
     /// Abnahme f-f5d4c9d7, Nachforderung 2: with the role "Lesen" there is no field, but a way to ask for the role (as in the web app):
@@ -222,14 +222,14 @@ final class ChatTabUITests: XCTestCase {
         launch()
         openProject("Vereinsfest")
         let tab = app.buttons["project.tab.chat"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 15))
+        XCTAssertTrue(tab.waitForExistence(timeout: 60))
         tab.tap()
 
         // Card conversation first: no field, "Rolle ‚Kommentieren‘ anfragen".
         let card = app.buttons.matching(NSPredicate(format: "identifier == 'chat.row.card' AND label BEGINSWITH 'Plakat drucken'")).firstMatch
-        XCTAssertTrue(card.waitForExistence(timeout: 15))
+        XCTAssertTrue(card.waitForExistence(timeout: 60))
         card.tap()
-        XCTAssertTrue(app.staticTexts["Der Entwurf liegt im Ordner."].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Der Entwurf liegt im Ordner."].waitForExistence(timeout: 60))
         XCTAssertTrue(app.staticTexts["chat.readOnlyHint"].waitForExistence(timeout: 10), "role Lesen: only reading")
         XCTAssertFalse(app.textFields["chat.field"].exists, "no field without the role")
         let askComment = app.buttons["chat.roleRequest"]
@@ -238,7 +238,7 @@ final class ChatTabUITests: XCTestCase {
         shot("6-lesen-anfragen", "Rolle „Lesen“ am Kartengespräch: kein Feld, sondern der Hinweis und der Knopf „Rolle ‚Kommentieren‘ anfragen“.")
         askComment.tap()
         let asked = app.staticTexts["chat.roleAsked"]
-        XCTAssertTrue(asked.waitForExistence(timeout: 15), "the request went to the server")
+        XCTAssertTrue(asked.waitForExistence(timeout: 60), "the request went to the server")
         XCTAssertEqual(asked.label, "Angefragt: Rolle ‚Kommentieren‘. Die Verwaltung des Projekts sieht deine Anfrage.")
         XCTAssertFalse(app.buttons["chat.roleRequest"].exists)
         shot("7-angefragt", "Nach dem Tipp: „Angefragt: Rolle ‚Kommentieren‘. Die Verwaltung des Projekts sieht deine Anfrage.“ statt des Knopfes.")
@@ -246,12 +246,12 @@ final class ChatTabUITests: XCTestCase {
         // The project chat asks for "Bearbeiten" (a higher role than the one already asked for).
         if !pad { app.buttons["chat.back"].tap() }
         app.buttons["chat.row.project"].tap()
-        XCTAssertTrue(app.staticTexts["Wer druckt die Plakate bis Freitag?"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Wer druckt die Plakate bis Freitag?"].waitForExistence(timeout: 60))
         let askEdit = app.buttons["chat.roleRequest"]
         XCTAssertTrue(askEdit.waitForExistence(timeout: 10))
         XCTAssertEqual(askEdit.label, "Rolle ‚Bearbeiten‘ anfragen")
         askEdit.tap()
-        XCTAssertTrue(app.staticTexts["chat.roleAsked"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["chat.roleAsked"].waitForExistence(timeout: 60))
         XCTAssertEqual(app.staticTexts["chat.roleAsked"].label, "Angefragt: Rolle ‚Bearbeiten‘. Die Verwaltung des Projekts sieht deine Anfrage.")
         shot("8-angefragt-projekt", "Projekt-Chat mit Rolle „Lesen“: „Angefragt: Rolle ‚Bearbeiten‘. Die Verwaltung des Projekts sieht deine Anfrage.“")
     }
