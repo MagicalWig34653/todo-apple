@@ -78,7 +78,7 @@ final class QuestionLinkUITests: XCTestCase {
 
     func testUnknownQuestionSaysSoInsteadOfFailing() throws {
         let app = launch(dark: true, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 90))
         shoot("unbekannt-dunkel-1-vorher")
         let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, Ask(id: UUID().uuidString, taskID: "", options: []))

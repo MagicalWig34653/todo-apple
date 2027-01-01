@@ -86,7 +86,9 @@ final class AssistantAccountsUITests: XCTestCase {
         let app = openSettings(seed.anna)
         let loading = app.descendants(matching: .any)["settings.assistant.loading"].firstMatch
         // Stop as soon as it is on screen: every further swipe waits for the placeholder's animation to end.
-        for _ in 0..<20 where !(loading.exists && loading.isHittable) { app.swipeUp() }
+        // By frame, not `isHittable`: the hit test of the placeholder retries for tens of seconds on a slow Mac.
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<20 where !(loading.exists && loading.frame.midY < window.height * 0.85) { app.swipeUp() }
         XCTAssertTrue(loading.exists, "the placeholder is shown while loading")
         XCTAssertTrue(app.staticTexts["Assistent"].exists, "the heading is there while loading")
         XCTAssertFalse(app.staticTexts["Noch keine Konten eingetragen."].exists, "not loaded is not empty")

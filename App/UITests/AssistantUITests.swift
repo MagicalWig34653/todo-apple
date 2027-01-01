@@ -672,7 +672,7 @@ final class AssistantUITests: XCTestCase {
             app.tabBars.buttons["Projekte"].tap()
         }
         let rows = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name))
-        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 30), "project \(name) is listed")
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 90), "project \(name) is listed")
         if pad { _ = app.staticTexts["Meine Projekte"].waitForExistence(timeout: 10) }
         // At large text sizes the row can lie under the call bar, where a tap goes to the bar.
         let bar = element("phone.entry")

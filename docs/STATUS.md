@@ -24,6 +24,12 @@ Dritte Runde nach Lauf 53061097954 (`decide` grün):
 - Fälligkeit: Die Zeile wird mit gemessenem Ziehen in die Bildmitte geholt (ein ganzer Wisch pendelte); die Wischgeste wird einmal wiederholt, wenn nichts aufklappt. Lokal hell und dunkel grün.
 - Assistent tippt erst, wenn die Tastatur da ist. Übergabe-Test wartet 90 statt 45 s auf die Karte.
 
+Vierte Runde nach Lauf 53092791834 (Fälligkeit, Freigabe, Übergabe grün; wieder vier andere Tests an Wartezeiten rot):
+
+- Konten-Platzhalter: Suche nach Lage statt `isHittable` (der Treffertest wiederholte sich auf dem langsamen Mac über 40 s, bis das Laden vorbei war).
+- Längere Wartezeiten: Frage-Link (Suchfeld 30 → 90 s), Projektliste im Assistent-Test (30 → 90 s), Schnell-Hinzufügen-Vorschau (5 → 30 s).
+- Übersetzt, lokal nicht gelaufen (Simulator belegt). Offen: Die GitHub-Macs sind so langsam, dass je Lauf andere Tests an Wartezeiten scheitern.
+
 ## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
 
 - `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.
