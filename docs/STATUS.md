@@ -11,6 +11,13 @@ Aus Lauf 52843048142 (nur `assignments` und `cards` rot). Vier Ursachen, kein Te
 - Lade-Test der Konten: der pulsierende Platzhalter ließ XCUITest bis zum Ende des Ladens warten. Im Test steht er still (`TODO_DEBUG_STILL_PLACEHOLDERS`).
 - `cards` über 120 Minuten je Aufruf: jetzt zwei Aufrufe mit denselben Klassen.
 
+Zweite Runde nach Lauf 53018855541 (`tours`, `server-e2e` grün; `assignments` nur ein Abfrage-Timeout im dunklen Lauf):
+
+- Push öffnet Frage (`PushNavigationUITests`): auch hier kam der Push nach fester Zeit. Er kommt jetzt auf Abruf, wenn die Seite steht.
+- Assistent, Antwort mit Formatierung: die gefragte Karte ist in den Testdaten erledigt und damit nicht im Kontext des Assistenten. Der Test öffnet sie zuerst wieder. Wartezeit auf die Freigabe 20 → 60 s.
+- Fälligkeit: der Test scrollte schon beim Laden und schob die Zeile unter die Kopfleiste (sichtbar seit dem Jahreswechsel). Er wartet jetzt und holt die Zeile zurück; Dialog-Wartezeit 5 → 30 s.
+- Wiederholung: zweiter Tipp auf die Zeile nur, wenn sie noch antippbar ist; Menü-Wartezeit 15 → 60 s.
+
 ## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
 
 - `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.

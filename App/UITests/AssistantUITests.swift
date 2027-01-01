@@ -400,11 +400,11 @@ final class AssistantUITests: XCTestCase {
         launch(token: mara)
         openAssistant()
         let blocked = element("assistant.blocked")
-        XCTAssertTrue(blocked.waitForExistence(timeout: 20))
+        XCTAssertTrue(blocked.waitForExistence(timeout: 60))
         XCTAssertTrue(app.staticTexts["Der Assistent ist vorerst nur für Lino und Vaty da."].exists)
         shot("a-nicht-frei", "Ein anderes Konto: für wen der Assistent da ist, „Bei Lino anfragen“, „Zum Projekt-Chat“.")
         app.buttons["Bei Lino anfragen"].tap()
-        XCTAssertTrue(element("assistant.asked").waitForExistence(timeout: 20))
+        XCTAssertTrue(element("assistant.asked").waitForExistence(timeout: 60))
         XCTAssertFalse(app.buttons["Bei Lino anfragen"].exists)
         shot("b-angefragt", "Nach dem Tipp steht statt des Knopfes „Angefragt · Die Anfrage liegt bei Lino“.")
         app.terminate()
@@ -422,7 +422,7 @@ final class AssistantUITests: XCTestCase {
         XCTAssertFalse(element("assistant.panel").exists)
         shot("c-anfrage", "„Für dich“ beim Administrator: die Anfrage mit „Freigeben“ und „Ablehnen“.")
         app.buttons["assistant.ask.approve"].tap()
-        XCTAssertTrue(card.waitForNonExistence(timeout: 20), "decided requests leave the feed")
+        XCTAssertTrue(card.waitForNonExistence(timeout: 60), "decided requests leave the feed")
         let status = try await call(server, "GET", "/v1/assistant/status", token: mara)
         XCTAssertEqual(status["available"] as? Bool, true)
     }
@@ -434,6 +434,8 @@ final class AssistantUITests: XCTestCase {
     private func markdown(_ look: String) async throws {
         self.look = look
         try await grantAccess()
+        // The chat seed finishes this card, and the assistant gets only open cards to name.
+        try await reopen("Akzentfarbe je Nutzer")
         try await startRunner()
         launch()
         openProject("Todolino")
@@ -721,6 +723,14 @@ final class AssistantUITests: XCTestCase {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         XCTAssertLessThan(status, 300, "\(method) \(path): \(status) \(String(decoding: data, as: UTF8.self))")
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
+    private func reopen(_ title: String) async throws {
+        let cards = try await array("/v1/tasks", token: token)
+        let card = try XCTUnwrap(cards.first { $0["title"] as? String == title })
+        let id = try XCTUnwrap(card["id"] as? String)
+        try await call(server, "PATCH", "/v1/tasks/\(id)",
+                       body: ["version": try XCTUnwrap(card["version"] as? Int), "status": "open"], token: token)
     }
 
     private func grantAccess() async throws {

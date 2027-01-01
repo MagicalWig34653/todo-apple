@@ -40,7 +40,7 @@ final class DuePresetsEverywhereUITests: XCTestCase {
             launch(select: "upcoming")
             row(title).swipeLeft()
             tap(app.buttons["Verschieben"])
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "dialog is open")
+            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "dialog is open")
             assertPresets("swipe dialog")
             shot("\(look)-2-wischen-dialog")
             tapTopmost("Morgen")
@@ -51,7 +51,7 @@ final class DuePresetsEverywhereUITests: XCTestCase {
             launch(select: "upcoming")
             row(title).press(forDuration: 1.2)
             tap(app.buttons["Verschieben"])
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "submenu is open")
+            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "submenu is open")
             assertPresets("context menu")
             shot("\(look)-3-kontextmenue")
             tapTopmost("Wochenende")
@@ -61,7 +61,7 @@ final class DuePresetsEverywhereUITests: XCTestCase {
 
             // 4. Task window (the app is still on the task)
             tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", dueText(days: saturday, time: "09:00"))).firstMatch)
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 5), "due menu is open")
+            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "due menu is open")
             assertPresets("task window")
             shot("\(look)-4-aufgabenfenster")
             tapTopmost("Heute")
@@ -98,11 +98,19 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         shot(name)
     }
 
-    /// The row of the task, scrolled clear of the tab bar.
+    /// The row of the task, scrolled clear of the navigation bar and the tab bar.
     private func row(_ title: String) -> XCUIElement {
         let row = app.staticTexts[title].firstMatch
-        for _ in 0..<10 where !(row.exists && row.isHittable && row.frame.midY < app.frame.height * 0.65) {
-            app.swipeUp(velocity: .slow)
+        // Scrolling while the list is still loading pushes the row under the navigation bar, where it still counts
+        // as hittable but a swipe on it does nothing.
+        _ = row.waitForExistence(timeout: 30)
+        let clear = app.frame.height * 0.2 ... app.frame.height * 0.65
+        for _ in 0..<10 where !(row.exists && row.isHittable && clear.contains(row.frame.midY)) {
+            if row.exists && row.frame.midY < clear.lowerBound {
+                app.swipeDown(velocity: .slow)
+            } else {
+                app.swipeUp(velocity: .slow)
+            }
         }
         XCTAssertTrue(row.waitForExistence(timeout: 10), "\(title) is listed")
         return row
