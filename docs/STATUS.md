@@ -2,6 +2,11 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
+
+- `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
+- Offen: Lino installiert die App (vorher die laufende beenden); `orchestrator` PR 3 ist noch nicht gemergt und hat Konflikte; alte launchd-Jobs nur mit Linos Okay abschalten.
+
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
 - Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
@@ -184,6 +189,13 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - Offen: Bei der größten Textgröße wird bei einem sehr langen Projektnamen die vierte Zeile halb abgeschnitten (`ProjectPage.header`). Vorschlag `.layoutPriority(1)` am Titelfeld, noch nicht geprüft.
 - Offen: echtes Gerät (Haptik), iPad, Aufnahme-Vollbild und die Neugestaltung von Für dich/Board/Aufgabe (nicht im ersten Schritt), Akzentwahl aus dem Konto.
 
+## 22.12.2026 – Mac-App Paket 5: notarisierter Wächter, ein Takt, eine Mitteilung (`3DC6164F`, f-ed1d4a40)
+
+- Code liegt in `todolino-waechter` (PR 11) und `orchestrator` (PR 3), beide noch nicht gemergt; dieses Repo hält nur den Stand.
+- Nachforderung nach der Abnahme (f-665b387d): Ein voller Lauf hält die schnellen Prüfungen nicht mehr auf; je Art läuft höchstens einer. `melde` schreibt unter Sperre. Anzeigename „Todolino Wächter“.
+- Gebaut und geprüft: Build 52 als `~/Downloads/Todolino-Waechter-52.dmg` (Commit `b04b1f3`, „Notarized Developer ID“, App und DMG angenommen). Erststart mit Download-Kennzeichen: macOS fragte einmal nach, dann lief die App. Bei geladenen launchd-Jobs startete sie in 3 Minuten keine Prüfung. Probe neben einem echten vollen launchd-Lauf: die schnellen Prüfungen liefen weiter. Ein Testereignis ergab eine Mitteilung. Bild (gezeichnet, kein Bildschirmfoto): `docs/screenshots/mac-release/summary-light.png` (dunkel: `summary-dark.png`).
+- Offen: Lino installiert die App; Merge von PR 3 und PR 11; Abschalten der zwei launchd-Jobs nur mit Linos Okay (`todolino-waechter/scripts/retire-launchd.sh --apply`).
+
 ## 22.12.2026 – Löschen nur nach Rückfrage (`0149A439`, f-0314810d)
 
 - Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.
@@ -303,7 +315,7 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - „Todolino Wächter“ bringt den Runner mit (`Contents/Helpers/todo-runner`, gebaut aus `TodoRunner`) und installiert ihn auf Knopfdruck nach `~/.local/bin`; ein vorhandener bleibt unangetastet. Die App zeigt „Der Runner fehlt noch“ mit „Runner installieren“; ohne mitgelieferten Runner bleibt die Anleitung.
 - Geprüft: Tests zuerst rot; `ThisMacPageMacTests` 23, WaechterKern 143, TodoCore 891, Runner 201. Ende zu Ende gegen den Server von origin/main: ohne Runner, ungekoppelt → installieren, koppeln, Ordner, erster Auftrag, Abbruch, Freigabe entfernen, Entkoppeln, alles per Klick.
 - Fehlt der Runner, zeigt die Seite nur Kopf, Band und Knopf (Befund der Selbstprüfung; Mac-Suite 158 grün).
-- Nicht per Oberfläche: der Wächter selbst (kein „Developer ID“-Zertifikat, Paket 5) und das Aktualisieren von Wächter und Runner.
+- Nicht per Oberfläche: der Wächter selbst (Paket 5, siehe oben: notarisiertes DMG) und das Aktualisieren von Wächter und Runner.
 - Ausgeliefert: PR #114 und todolino-waechter PR #10 gemergt, TestFlight macOS 0.1.1 (78).
 - Falle: Der Ende-zu-Ende-Test braucht einen aktuellen Server. Ein alter Build ohne die Widerruf-Route antwortet 404, die App wertet das als „schon entfernt“, und die Liste bleibt stehen.
 - TestFlight macOS 0.1.1 (79) enthält auch den Fix für „Nur ansehen“. Offen zu Linos Maßstab vom 3.12.: Der Wächter selbst lässt sich nur per Terminal installieren (Paket 5, Karte 3DC6164F). Ein Wächter ohne eingebauten Runner oder ein älterer zeigt „Der Runner hat ein Problem“ statt des Knopfs.
