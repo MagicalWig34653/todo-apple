@@ -70,10 +70,11 @@ final class PushResponseUITests: XCTestCase {
 
     private func assertHandlersCompleted(_ app: XCUIApplication, expecting names: [String] = ["willPresent", "didReceive"]) {
         let probe = app.otherElements["debug.pushProbe"]
-        XCTAssertTrue(probe.waitForExistence(timeout: 20), "probe present (app still running)")
+        // Generous: this proves "no crash", not speed, and one element query alone can take 8 s on a shared CI Mac.
+        XCTAssertTrue(probe.waitForExistence(timeout: 60), "probe present (app still running)")
         let all = NSPredicate(format: names.map { "label CONTAINS '\($0)'" }.joined(separator: " AND "))
         expectation(for: all, evaluatedWith: probe)
-        waitForExpectations(timeout: 20)
+        waitForExpectations(timeout: 60)
         // The crash came a moment after the handler call; give it time, then check the app lives and still shows its UI.
         sleep(3)
         XCTAssertEqual(app.state, .runningForeground, "app still running after the delegate calls (no crash)")

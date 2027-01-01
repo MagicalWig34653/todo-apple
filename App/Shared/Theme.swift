@@ -374,6 +374,13 @@ struct SkeletonRows: View {
     var count = 6
     @State private var pulse = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var still: Bool {
+        #if DEBUG
+        // XCUITest waits for the app to go idle, which an endless pulse only allows once the load is over.
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_STILL_PLACEHOLDERS"] == "1" { return true }
+        #endif
+        return reduceMotion
+    }
     var body: some View {
         VStack(spacing: 0) {
             ForEach(0..<count, id: \.self) { i in
@@ -389,7 +396,7 @@ struct SkeletonRows: View {
             }
         }
         .opacity(pulse ? 0.45 : 1)
-        .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true } } }
+        .onAppear { if !still { withAnimation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true)) { pulse = true } } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("loading"))
     }

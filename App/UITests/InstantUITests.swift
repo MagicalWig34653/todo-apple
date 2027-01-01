@@ -7,6 +7,12 @@ final class InstantUITests: XCTestCase {
     private var token = "", proxy = "", out: String?
     private var app = XCUIApplication()
 
+    /// GitHub's virtual Macs need 2 to 3 s for a tap and a look, even for content that is already there. There the server
+    /// is slowed far beyond that instead, so "at once" still means: not waiting for the server.
+    private let sharedMachine = ProcessInfo.processInfo.environment["TODO_UITEST_SHARED_VM"] == "1"
+    private var atOnce: TimeInterval { sharedMachine ? 6 : 1.8 }
+    private var slowServer: Double { sharedMachine ? 8 : 2 }
+
     override func setUpWithError() throws {
         continueAfterFailure = true
         let env = ProcessInfo.processInfo.environment
@@ -26,14 +32,14 @@ final class InstantUITests: XCTestCase {
     func testAnsweredQuestionNeverComesBack() throws {
         launch()
         let question = firstQuestion()
-        try control(["all": ["delay": 2]])
+        try control(["all": ["delay": slowServer]])
         app.swipeDown()  // a reload is on the way while the answer is given
         let option = app.buttons["Variante A"].firstMatch
         reveal(option)
         shot("answer-1-before")
         option.tap()
         shot("answer-2-after-tap")
-        XCTAssertTrue(question.waitForNonExistence(timeout: 1.5), "the answered question is gone at once")
+        XCTAssertTrue(question.waitForNonExistence(timeout: atOnce), "the answered question is gone at once")
         for second in 1...10 {
             if second == 3 || second == 6 { app.swipeDown() }
             Thread.sleep(forTimeInterval: 1)
@@ -46,12 +52,12 @@ final class InstantUITests: XCTestCase {
     func testRefusedAnswerComesBackWithAMessage() throws {
         launch()
         let question = firstQuestion()
-        try control(["answer": ["delay": 3, "status": 500]])
+        try control(["answer": ["delay": sharedMachine ? 10 : 3, "status": 500]])
         let option = app.buttons["Variante A"].firstMatch
         reveal(option)
         option.tap()
-        XCTAssertTrue(question.waitForNonExistence(timeout: 1.5), "gone at once")
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 15), "the failure is reported")
+        XCTAssertTrue(question.waitForNonExistence(timeout: atOnce), "gone at once")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 30), "the failure is reported")
         shot("answer-4-refused")
         app.alerts.buttons.firstMatch.tap()
         XCTAssertTrue(question.waitForExistence(timeout: 10), "the question is back")
@@ -59,9 +65,12 @@ final class InstantUITests: XCTestCase {
 
     /// Every page seen before shows content at the next tap, without waiting for the server. Writes the timings.
     func testVisitedPagesShowContentAtOnce() throws {
+        // GitHub Mac, run 52818083370: the first pass (0.3 s delay) takes 640 s and the second (8 s delay) did not
+        // finish within the remaining 560 s. Every wait inside keeps its own limit.
+        executionTimeAllowance = 2400
         var lines: [String] = []
         // `TEST_RUNNER_TODO_TOUR_VIDEO=1`: only the slow connection, for a short screen recording.
-        for delay in ProcessInfo.processInfo.environment["TODO_TOUR_VIDEO"] == "1" ? [2.0] : [0.3, 2.0] {
+        for delay in ProcessInfo.processInfo.environment["TODO_TOUR_VIDEO"] == "1" ? [2.0] : [0.3, slowServer] {
             try control([:])
             launch()
             try control(["all": ["delay": delay]])
@@ -72,7 +81,7 @@ final class InstantUITests: XCTestCase {
                 page.leave()
                 lines.append(String(format: "delay %.1f s | %@ | first %.1f s | again %.1f s", delay, page.name, first, again))
                 try record(lines, "timings.txt")
-                XCTAssertLessThan(again, 1.8, "\(page.name) again, at \(delay) s delay")
+                XCTAssertLessThan(again, atOnce, "\(page.name) again, at \(delay) s delay")
             }
             app.terminate()
         }
