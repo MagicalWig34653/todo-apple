@@ -81,8 +81,8 @@ final class AssistantAccountsUITests: XCTestCase {
     }
 
     func testLoadingShowsPlaceholderRowsUntilTheAccountsArrive() throws {
-        // Just under the request timeout: on a slow Mac reaching the section alone takes most of this.
-        try setRules(["assistant-access": ["delay": 55]])
+        // Held until the test releases it: on a slow Mac reaching the section can take longer than any fixed delay.
+        try setRules(["assistant-access": ["hold": true, "keepalive": true]])
         let app = openSettings(seed.anna)
         let loading = app.descendants(matching: .any)["settings.assistant.loading"].firstMatch
         // Stop as soon as it is on screen: every further swipe waits for the placeholder's animation to end.
@@ -93,6 +93,7 @@ final class AssistantAccountsUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Assistent"].exists, "the heading is there while loading")
         XCTAssertFalse(app.staticTexts["Noch keine Konten eingetragen."].exists, "not loaded is not empty")
         try shot(app, "7-laden")
+        try setRules([:])
         XCTAssertTrue(app.buttons["settings.assistant.add"].waitForExistence(timeout: 60), "the list replaces the placeholder")
         XCTAssertFalse(loading.exists)
     }

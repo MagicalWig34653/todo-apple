@@ -15,62 +15,69 @@ final class DuePresetsEverywhereUITests: XCTestCase {
         }
     }
 
-    func testEveryPlaceOffersTheSamePresets() async throws {
-        for (look, title) in [("hell", "Steuerunterlagen sortieren"), ("dunkel", "Winterreifen abholen")] {
-            try await appearance(dark: look == "dunkel")
+    // One test per look: both in one ran past the 15 minutes a single test may take on a slow Mac.
+    func testEveryPlaceOffersTheSamePresetsLight() async throws {
+        try await everyPlace("hell", "Steuerunterlagen sortieren")
+    }
 
-            // 1. Quick add
-            launch(select: "upcoming")
-            tap(app.buttons["quickAddButton"])
-            let field = app.textFields["quickAddTitle"]
-            XCTAssertTrue(field.waitForExistence(timeout: 10))
-            // A slow Mac drops keys typed while the keyboard is still coming up.
-            _ = app.keyboards.firstMatch.waitForExistence(timeout: 30)
-            field.typeText(title)
-            if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
-            XCTAssertEqual(field.value as? String, title, "the typed title is in the field")
-            assertPresets("quick add")
-            tap(app.buttons["Nächste Woche"])
-            shot("\(look)-1-schnell-hinzufuegen")
-            app.buttons["quickAddSave"].tap()
-            XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 30))
-            arrived(title, days: daysUntil(weekday: 2, includingToday: false), time: "09:00", "\(look)-1-angekommen")
+    func testEveryPlaceOffersTheSamePresetsDark() async throws {
+        try await everyPlace("dunkel", "Winterreifen abholen")
+    }
 
-            // 2. Swipe dialog
-            launch(select: "upcoming")
-            row(title).swipeLeft()
-            // On a slow Mac the swipe is sometimes not taken (the list redraws under it): one more try.
-            if !app.buttons["Verschieben"].waitForExistence(timeout: 10) { row(title).swipeLeft() }
-            tap(app.buttons["Verschieben"])
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "dialog is open")
-            assertPresets("swipe dialog")
-            shot("\(look)-2-wischen-dialog")
-            tapTopmost("Morgen")
-            settle()
-            arrived(title, days: 1, time: "09:00", "\(look)-2-angekommen")
+    private func everyPlace(_ look: String, _ title: String) async throws {
+        try await appearance(dark: look == "dunkel")
 
-            // 3. Context menu
-            launch(select: "upcoming")
-            row(title).press(forDuration: 1.2)
-            tap(app.buttons["Verschieben"])
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "submenu is open")
-            assertPresets("context menu")
-            shot("\(look)-3-kontextmenue")
-            tapTopmost("Wochenende")
-            settle()
-            let saturday = daysUntil(weekday: 7, includingToday: true)
-            arrived(title, days: saturday, time: "09:00", "\(look)-3-angekommen")
+        // 1. Quick add
+        launch(select: "upcoming")
+        tap(app.buttons["quickAddButton"])
+        let field = app.textFields["quickAddTitle"]
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // A slow Mac drops keys typed while the keyboard is still coming up.
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 30)
+        field.typeText(title)
+        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+        XCTAssertEqual(field.value as? String, title, "the typed title is in the field")
+        assertPresets("quick add")
+        tap(app.buttons["Nächste Woche"])
+        shot("\(look)-1-schnell-hinzufuegen")
+        app.buttons["quickAddSave"].tap()
+        XCTAssertTrue(app.buttons["quickAddSave"].waitForNonExistence(timeout: 30))
+        arrived(title, days: daysUntil(weekday: 2, includingToday: false), time: "09:00", "\(look)-1-angekommen")
 
-            // 4. Task window (the app is still on the task)
-            tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", dueText(days: saturday, time: "09:00"))).firstMatch)
-            XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "due menu is open")
-            assertPresets("task window")
-            shot("\(look)-4-aufgabenfenster")
-            tapTopmost("Heute")
-            settle()
-            arrived(title, days: 0, time: "17:00", "\(look)-4-angekommen")
-            app.terminate()
-        }
+        // 2. Swipe dialog
+        launch(select: "upcoming")
+        row(title).swipeLeft()
+        // On a slow Mac the swipe is sometimes not taken (the list redraws under it): one more try.
+        if !app.buttons["Verschieben"].waitForExistence(timeout: 10) { row(title).swipeLeft() }
+        tap(app.buttons["Verschieben"])
+        XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "dialog is open")
+        assertPresets("swipe dialog")
+        shot("\(look)-2-wischen-dialog")
+        tapTopmost("Morgen")
+        settle()
+        arrived(title, days: 1, time: "09:00", "\(look)-2-angekommen")
+
+        // 3. Context menu
+        launch(select: "upcoming")
+        row(title).press(forDuration: 1.2)
+        tap(app.buttons["Verschieben"])
+        XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "submenu is open")
+        assertPresets("context menu")
+        shot("\(look)-3-kontextmenue")
+        tapTopmost("Wochenende")
+        settle()
+        let saturday = daysUntil(weekday: 7, includingToday: true)
+        arrived(title, days: saturday, time: "09:00", "\(look)-3-angekommen")
+
+        // 4. Task window (the app is still on the task)
+        tap(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", dueText(days: saturday, time: "09:00"))).firstMatch)
+        XCTAssertTrue(app.buttons["Kein Datum"].waitForExistence(timeout: 30), "due menu is open")
+        assertPresets("task window")
+        shot("\(look)-4-aufgabenfenster")
+        tapTopmost("Heute")
+        settle()
+        arrived(title, days: 0, time: "17:00", "\(look)-4-angekommen")
+        app.terminate()
         try await appearance(dark: false)
     }
 

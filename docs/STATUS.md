@@ -36,6 +36,12 @@ Vierte Runde nach Lauf 53092791834 (Fälligkeit, Freigabe, Übergabe grün; wied
 - Übersetzt, lokal nicht gelaufen (Simulator belegt).
 - Lauf 53117972863: `assistant` ganz grün. Rot, **offen**: `AssistantAccountsUITests` Lade-Platzhalter (Abschnitt wird erst nach den 55 s Verzögerung erreicht), `DuePresetsEverywhere` über den 15 Minuten je Test, `LabelManagement` Lösch-Dialog nennt „0 Aufgaben“ (Ursache ungeklärt, kann ein App-Fehler sein). `main` eingearbeitet; PR #215 nicht zusammengeführt. Offen: Die GitHub-Macs sind so langsam, dass je Lauf andere Tests an Wartezeiten scheitern.
 
+Fünfte Runde (Frist bis 02.01. 12:00), die drei Ursachen aus Lauf 53117972863:
+
+- Konten-Platzhalter: Der Test-Proxy hält die Antwort offen und schickt alle 5 s ein Leerzeichen (`keepalive`), bis der Test sie freigibt. Vorher lief eine feste Verzögerung ab, bevor der Abschnitt erreicht war.
+- Fälligkeit: ein Test je Farbschema statt beide in einem (682 s in einem Lauf, im nächsten über dem Limit von 15 Minuten). Alle Prüfungen unverändert.
+- Label löschen: kein App-Fehler. Der Dialog gehörte zum Nachbar-Label „zuhause“ (hat in den Testdaten keine Aufgabe), weil der Wisch die Nachbarzeile traf. Der Test prüft jetzt, dass die Wisch-Knöpfe auf seiner Zeile liegen.
+
 ## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
 
 - `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.

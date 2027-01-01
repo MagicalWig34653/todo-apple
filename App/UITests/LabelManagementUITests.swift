@@ -76,6 +76,15 @@ final class LabelManagementUITests: XCTestCase {
         // land on a neighbouring row (seen once: the dialog named another label). Let the row stand still first.
         settleList(r)
         r.swipeLeft()
+        // The actions must belong to this row: if the list moved under the swipe, swipe again.
+        let delete = app.buttons["labelDeleteAction"]
+        func isOnRow() -> Bool { delete.waitForExistence(timeout: 10) && abs(delete.frame.midY - r.frame.midY) < r.frame.height / 2 }
+        for _ in 0..<2 where !isOnRow() {
+            r.swipeRight()   // closes whatever the first swipe opened
+            settleList(r)
+            r.swipeLeft()
+        }
+        XCTAssertTrue(isOnRow(), "the swipe actions of \(name) are open")
     }
 
     /// A fresh simulator shows the "Speed up your typing" tip on first keyboard use and covers the sheet.
