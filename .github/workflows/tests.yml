@@ -274,7 +274,8 @@ jobs:
     needs: level
     if: needs.level.outputs.matrix != '[]'
     runs-on: xcode-27
-    timeout-minutes: 180
+    # The assistant group starts a fresh backend for each of its 18 tests, about 12 minutes each on a slow Mac.
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       max-parallel: 3

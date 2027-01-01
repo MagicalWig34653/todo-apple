@@ -69,7 +69,10 @@ final class ConfirmationOrderUITests: XCTestCase {
 
         let second = before[1]
         let card = cards.allElementsBoundByIndex.first { $0.frame.contains(header(app, second).frame) }
-        try XCTUnwrap(card, "card of \(second)").buttons["confirm.reject"].tap()
+        let reject = try XCTUnwrap(card, "card of \(second)").buttons["confirm.reject"]
+        // Under the floating call bar a tap does not reach the button.
+        for _ in 0..<4 where !reject.isHittable || reject.frame.maxY > app.frame.height * 0.75 { app.swipeUp(velocity: .slow) }
+        reject.tap()
         // For the picture sequence only: shows the busy card when the server answers slowly, otherwise already the outcome.
         Thread.sleep(forTimeInterval: 0.5)
         shot("2-waehrend")

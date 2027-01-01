@@ -49,7 +49,9 @@ final class PhoneEntryLiveUITests: XCTestCase {
         XCTAssertTrue(entry.waitForExistence(timeout: 30))
         XCTAssertLessThan(entry.frame.maxY, app.tabBars.firstMatch.frame.minY + 1, "above the tab bar")
         let talk = app.buttons["phone.entry.question"].firstMatch
-        XCTAssertTrue(talk.waitForExistence(timeout: 30), "the open question in Für dich has its button")
+        // "Für dich" builds its cards lazily: with other requests above it, the new question exists only once scrolled to.
+        for _ in 0..<10 where !talk.waitForExistence(timeout: 3) { app.swipeUp() }
+        XCTAssertTrue(talk.exists, "the open question in Für dich has its button")
         shot(app, "01-live-fuer-dich")
         var tries = 0
         while !talk.isHittable && tries < 6 { app.swipeUp(); tries += 1 }

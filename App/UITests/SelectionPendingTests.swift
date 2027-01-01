@@ -50,11 +50,12 @@ final class SelectionPendingTests: XCTestCase {
     func testPreviewServerErrorEndsTheIndicator() throws {
         let row = try mandateRow()
         shot("vorschau-fehler-1-vorher")
-        try control(["preview": ["delay": 4, "status": 500]])
+        // Long delay: on a slow Mac the tap alone takes longer than a few seconds and the answer would be in already.
+        try control(["preview": ["delay": 30, "status": 500]])
         row.tap()
         assertPending()
         shot("vorschau-fehler-2-waehrend")
-        XCTAssertTrue(failed.waitForExistence(timeout: 20), "failure text")
+        XCTAssertTrue(failed.waitForExistence(timeout: 45), "failure text")
         XCTAssertFalse(loading.exists, "indicator gone")
         XCTAssertFalse(count.exists)
         shot("vorschau-fehler-3-nachher")
@@ -62,7 +63,7 @@ final class SelectionPendingTests: XCTestCase {
         flip("selection.project.Garten")
         assertPending()
         XCTAssertFalse(save.isEnabled, "locked while the new preview is pending")
-        XCTAssertTrue(failed.waitForExistence(timeout: 20))
+        XCTAssertTrue(failed.waitForExistence(timeout: 45))
         XCTAssertFalse(loading.exists)
         XCTAssertTrue(save.isEnabled, "free again after the failed preview")
         XCTAssertEqual(try slowRequests("preview").map(\.status), [500, 500])
@@ -73,7 +74,7 @@ final class SelectionPendingTests: XCTestCase {
         try mandateRow().tap()
         assertCount(3)
         shot("vorschau-wechsel-1-vorher")
-        try control(["preview": ["delay": 6]])
+        try control(["preview": ["delay": 30]])
         flip("selection.project.Garten")
         Thread.sleep(forTimeInterval: 1.5)
         shot("vorschau-wechsel-2-waehrend")
@@ -91,14 +92,15 @@ final class SelectionPendingTests: XCTestCase {
         try mandateRow().tap()
         assertCount(3)
         shot("vorschau-abbruch-aenderung-1-vorher")
-        try control(["preview": ["delay": 6]])
+        try control(["preview": ["delay": 30]])
         flip("selection.project.Garten")
-        Thread.sleep(forTimeInterval: 3)
+        let firstChange = Date()
+        Thread.sleep(forTimeInterval: 10)
         flip("selection.project.Umzug / Kueche")
         let secondChange = Date()
-        // The first answer arrives about 3 s after the second change; it belongs to a cancelled request and must not show.
-        Thread.sleep(forTimeInterval: 4)
-        XCTAssertLessThan(Date().timeIntervalSince(secondChange), 6, "still inside the second request")
+        // The first answer arrives while the second request still runs; it belongs to a cancelled request and must not show.
+        Thread.sleep(forTimeInterval: max(0, 31 - Date().timeIntervalSince(firstChange)))
+        XCTAssertLessThan(Date().timeIntervalSince(secondChange), 30, "still inside the second request")
         XCTAssertFalse(count.exists, "neither the old preview nor the cancelled answer shows: \(count.exists ? count.label : "")")
         XCTAssertTrue(loading.exists)
         XCTAssertFalse(save.isEnabled)
@@ -112,7 +114,7 @@ final class SelectionPendingTests: XCTestCase {
 
     func testPreviewCancelledByClosingTheSheet() throws {
         let row = try mandateRow()
-        try control(["preview": ["delay": 6]])
+        try control(["preview": ["delay": 30]])
         shot("vorschau-schliessen-1-vorher")
         row.tap()
         assertPending()
@@ -120,7 +122,7 @@ final class SelectionPendingTests: XCTestCase {
         app.buttons["sheet.cancel"].tap()
         XCTAssertTrue(waitGone(app.buttons["selection.save"]), "sheet closed")
         XCTAssertFalse(loading.exists, "indicator gone with the sheet")
-        Thread.sleep(forTimeInterval: 8) // the late answer has arrived
+        Thread.sleep(forTimeInterval: 32) // the late answer has arrived
         XCTAssertFalse(app.alerts.firstMatch.exists, "a cancelled preview reports nothing")
         XCTAssertFalse(loading.exists)
         XCTAssertTrue(row.isHittable)
@@ -262,7 +264,7 @@ final class SelectionPendingTests: XCTestCase {
 
     private func assertCount(_ n: Int, file: StaticString = #filePath, line: UInt = #line) {
         let wanted = NSPredicate(format: "exists == true AND label CONTAINS %@", "Wirkt jetzt auf \(n) Projekte")
-        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: wanted, object: count)], timeout: 20)
+        let result = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: wanted, object: count)], timeout: 45)
         // Seen once under load (28.11.2026): no preview and no preview request after the tap on the row. Say what is on
         // screen then, to tell "the editor never opened" from "it opened and asked nothing".
         var state = ""
