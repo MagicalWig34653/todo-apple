@@ -42,6 +42,8 @@ Fünfte Runde (Frist bis 02.01. 12:00), die drei Ursachen aus Lauf 53117972863:
 - Fälligkeit: ein Test je Farbschema statt beide in einem (682 s in einem Lauf, im nächsten über dem Limit von 15 Minuten). Alle Prüfungen unverändert.
 - Label löschen: kein App-Fehler. Der Dialog gehörte zum Nachbar-Label „zuhause“ (hat in den Testdaten keine Aufgabe), weil der Wisch die Nachbarzeile traf. Der Test prüft jetzt, dass die Wisch-Knöpfe auf seiner Zeile liegen.
 
+Sechste Runde: Lauf 53141426849 – `assignments` grün, `cards` 23 von 24. Rot war nur die Großschrift-Meldung „Zugriff verweigert“: Sie verschwindet nach 8 s, der langsame Mac misst später. In diesem Test bleibt sie stehen (`TODO_DEBUG_KEEP_SAVE_STATUS`).
+
 ## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
 
 - `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.
