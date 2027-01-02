@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Aufgabenseite am iPhone (`5A6D2F68`, f-966194b2, PR #206)
+
+- Stand: `origin/main` (mit PR #215, Nachtlauf-Korrekturen) ist eingemischt; Fragen und Abnahme stehen sofort da und bleiben beim Nachladen (`64f52b12`).
+- Rot im vollen Lauf 52867982999 (Stand `fc59d475`): Detail-Audit „Fortschritt“ und die Notiz-Sperre passen zu `64f52b12`; die übrigen Fälle sind vermutlich mit PR #215 behoben. Beides noch nicht nachgewiesen.
+- Offen: voller Mac-Lauf über `bundle/2027-01-02-5a6d2f68` (Mac-Warteschlange), dann Merge, Bilder aus dem Lauf neu, Upload-Tor, TestFlight.
+- Lokal nicht gelaufen: UI-Tests dieses Stands (Rechner-Last um 800).
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
@@ -121,6 +128,21 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - Enthält PR #191. Der Zeitplan wirkt erst auf `main`.
 - 26.12. (f-0f417b45): `main` (PR #188, #194) und PR #191 eingearbeitet, Selbsttest läuft mit `PhoneForYouUITests`, Gruppe `tours` neu, Meldung roter Nachtläufe nur noch mit Testgruppen auf Deutsch. PR #198 (Teststufen) enthält PR #192 und ersetzt `ios-ui.yml`; nach dem Merge von #192 dort `main` einarbeiten.
 - Offen: erste Nachtläufe werden voraussichtlich rot (frühere Teil-Läufe waren es); Fehler einzeln nachziehen. `DeployCompareUITests` laufen nicht auf GitHub.
+
+## 31.12.2026 – Aufgabenseite iPhone: Rest (`5A6D2F68`, f-9cfa8500, PR #206)
+
+- Schalter „Zum geplanten Start automatisch beginnen“ unter „Weitere Felder“ (`AutoStart.swift`, `AutoStartTests`).
+- Status und Projekt je einmal (Marke unter dem Titel, Name oben); VoiceOver nennt Fortschritt und Unteraufgabe am Haken.
+
+## 30.12.2026 – Aufgaben-Detail am iPhone wie die Handy-Web-App (`5A6D2F68`, f-52614ee2 → f-f0d62dbd, PR #206)
+
+- `App/Shared/PhoneTaskDetail.swift`: Kopf, Rückfrage (samt „Frage zurückziehen“), Felder, Bildergalerie, formatierte Beschreibung, Reiter Übersicht/Verlauf mit offenen Fragen. iPad und Mac unverändert (Mac nicht lokal gebaut).
+- Lokal grün (iPhone 18 Pro Simulator): `PhoneTaskDetailUITests` 5/5 (Stand `ac050a53`). Tempo beim erneuten Öffnen: Median 1,92 s gegen 1,93 s auf `main` (8 Öffnungen).
+- Bildvergleich Web neben App (hell, dunkel, größte Schrift) und iPad vorher/nachher: `docs/screenshots/iphone-task-detail-5A6D2F68/`.
+- Offen: grüner Mac-Lauf (`bundle/2026-12-30-5a6d2f68`, Stand `4aa6d2d0`, seit 05:07 in der Warteschlange), Merge von PR #206, Bildsichtung durchs Brain, Upload-Tor, TestFlight-Build.
+- Abweichungen zum Web: keine Pfeile zur vorigen/nächsten Karte, Auswahlfelder sind Apple-Menüs, Anhänge im App-Aufbau, kein Schalter „automatisch beginnen“, keine Abhängigkeiten/Meilensteine anlegen, keine Zeile „Typ“.
+- Nebenfunde (schon vorher so): iPad zeigt `**` in der Beschreibung roh; ohne Verbindung steht die gespeicherte Karte ohne Hinweis da.
+- 30.12. (f-38868bd7): Mac-Bündel 4aa6d2d0 war rot. Ursachen aus der neuen Seite behoben: Kriterienzeile ohne Testkennung/Zustand, zwei zu kleine Barrierefreiheits-Elemente, Lücke unter „Weitergeben“, Variantenwahl trotz Notiztext aktiv. Prüftests an die Handy-Seite angeglichen („Freigeben“, Notizfeld ohne „Abbrechen“). Lokal grün: ReviewNoteLock, PhoneTaskDetail, Kriterien, Audit, Übergabe-Abstände. Die übrigen Fehler des Bündels standen schon im Nachtlauf vom 29.12. auf main.
 
 ## 25.12.2026 – Keine alten Reiterleisten in der App (`11F45981`, f-defd939e)
 

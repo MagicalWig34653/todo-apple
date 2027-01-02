@@ -37,6 +37,11 @@ final class TaskDetailModel {
     /// The start right (project owner) and the edit right (retry); they only hide controls, the server checks them.
     var mayStart = false
     var canEdit = false
+    /// The automatic start of the card (iPhone, behind "Weitere Felder"). The rights are unknown while offline.
+    var rightsKnown = false
+    var autoStartAllowed: Bool?
+    var autoStartSaving = false
+    var autoStartError: String.LocalizationValue?
     /// Only the answer of the latest pipeline read (or action) is applied: an older poll never overwrites a newer state.
     private var pipelineSequence = 0
     var executionActing: PipelineExecutionAction?
@@ -134,6 +139,8 @@ final class TaskDetailModel {
         if canEdit != (rights?.canEdit ?? false) { canEdit = rights?.canEdit ?? false }
         var found: [PipelineStartBinding] = []
         if owner, let devices = try? await client.agentDevices() { found = PipelineStartBinding.forProject(task.projectID, devices: devices) }
+        if owner { autoStartAllowed = (try? await client.autoStartAllowed()) ?? autoStartAllowed }
+        rightsKnown = rights != nil
         if mayStart != owner { mayStart = owner }
         if startBindings != found { startBindings = found }
         if !found.contains(where: { $0.id == bindingID }) { bindingID = found.first?.id }
@@ -238,12 +245,21 @@ final class TaskDetailModel {
         await app.refreshCommandSummary()
     }
 
-    func answer(_ question: Question, with text: String, _ app: AppModel) async {
+    func withdraw(_ question: Question, _ app: AppModel) async {
+        guard let client = app.client, !agentBusy else { return }
+        agentBusy = true; defer { agentBusy = false }
+        do { _ = try await client.withdrawQuestion(question.id); Haptics.success() }
+        catch { await app.handle(error) }
+        await loadSubtasks(app)
+        await app.refreshCommandSummary()
+    }
+
+    func answer(_ question: Question, with text: String, freeText: Bool = false, _ app: AppModel) async {
         guard let client = app.client, !agentBusy else { return }
         agentBusy = true; defer { agentBusy = false }
         app.sentAnswers[question.id] = text
         app.settle(question.id, as: .question)
-        do { _ = try await client.answerQuestion(question.id, answer: text); Haptics.success() }
+        do { _ = try await client.answerQuestion(question.id, answer: text, freeText: freeText); Haptics.success() }
         // Somebody else was faster: it stays gone.
         catch APIError.conflict { await app.handle(APIError.conflict(reason: nil)) }
         catch { app.unsettle(question.id); await app.handle(error) }
@@ -426,7 +442,49 @@ final class TaskDetailModel {
         let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let update = textUpdate(title: title, description: description)
         guard !title.isEmpty, update.title != nil || update.description != nil else { return }
-        if let updated = await app.updateTask(textBase, update) { task = updated; textBase = updated }
+        if let updated = await app.updateTask(textBase, update) {
+            task = updated; textBase = updated
+            planning.autoStart = false  // the server takes the permission back when title or description change
+        }
+    }
+
+    // MARK: Automatic start
+
+    func setAutoStart(_ enabled: Bool, device: UUID?, _ app: AppModel) async {
+        guard let client = app.client, !autoStartSaving else { return }
+        if enabled, device == nil, Set(startBindings.map(\.deviceID)).count > 1 { autoStartError = "phone.task.autostart.error.device"; return }
+        autoStartSaving = true
+        autoStartError = nil
+        defer { autoStartSaving = false }
+        do {
+            let answer = try await client.setAutoStart(taskID: task.id, version: task.version, enabled: enabled, deviceID: device)
+            task = answer.task
+            planning.autoStart = answer.planning.autoStart
+            planning.autoStartedAt = answer.planning.autoStartedAt
+            app.apply(answer.task)
+            Haptics.success()
+        } catch {
+            autoStartError = Self.autoStartMessage(error)
+            // Read the card again, so that the next try has the current version.
+            if let fresh = try? await client.planning(taskID: task.id) {
+                task = fresh.task
+                planning.autoStart = fresh.planning.autoStart
+                app.apply(fresh.task)
+            }
+        }
+    }
+
+    private static func autoStartMessage(_ error: Error) -> String.LocalizationValue {
+        switch error {
+        case APIError.versionConflict: "phone.task.autostart.error.version"
+        case APIError.conflict(reason: "task_done"): "phone.task.autostart.error.done"
+        case APIError.conflict(reason: "planned_start_required"): "phone.task.autostart.block.start"
+        case APIError.conflict(reason: "all_day_not_allowed"): "phone.task.autostart.block.allDay"
+        case APIError.conflict(reason: "no_binding"): "phone.task.autostart.block.binding"
+        case APIError.conflict(reason: "device_required"): "phone.task.autostart.error.device"
+        case APIError.forbidden: "phone.task.autostart.block.owner"
+        default: "phone.task.autostart.error.generic"
+        }
     }
 
     // MARK: Responsibility ("Zuständig", card E9300901)
@@ -481,22 +539,27 @@ final class TaskDetailModel {
 }
 
 struct TaskDetailView: View {
-    @Environment(AppModel.self) private var app
-    @Environment(TaskMeta.self) private var meta
+    @Environment(AppModel.self) var app
+    @Environment(TaskMeta.self) var meta
     @Environment(\.dismiss) private var dismiss
-    @State private var model: TaskDetailModel
+    @State var model: TaskDetailModel
     @Environment(\.dynamicTypeSize) private var typeSize
-    @State private var title: String
-    @State private var text: String
-    @State private var newLabel = ""
-    @State private var newSubtask = ""
-    @State private var pickingDate = false
-    @State private var showActivity = false
-    @State private var pendingDelete: PendingDelete?
+    @State var title: String
+    @State var text: String
+    @State var newLabel = ""
+    @State var newSubtask = ""
+    @State var pickingDate = false
+    @State var showActivity = false
+    @State var pendingDelete: PendingDelete?
     /// The push asked for a question or review that is answered, withdrawn or replaced meanwhile.
-    @State private var focusClosed = false
+    @State var focusClosed = false
+    // The iPhone page (`PhoneTaskDetail.swift`): chosen tab, "Weitere Felder" and the description being edited.
+    @State var phoneTab = "overview"
+    @State var phoneMore = false
+    @State var editingDescription = false
+    @FocusState var descriptionFocused: Bool
     /// Width of the icon column of property rows; reminder chips and the new-label field align to it.
-    @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = 26
+    @ScaledMetric(relativeTo: .body) var iconSide: CGFloat = 26
 
     init(task: TodoTask) {
         _model = State(initialValue: TaskDetailModel(task: task))
@@ -504,13 +567,13 @@ struct TaskDetailView: View {
         _text = State(initialValue: task.description)
     }
 
-    private var statusBinding: Binding<TaskStatus> {
+    var statusBinding: Binding<TaskStatus> {
         Binding(
             get: { TaskStatus(rawValue: model.task.status) ?? .open },
             set: { s in Task { await model.setStatus(s, app) } })
     }
 
-    @ViewBuilder private func statusLabel(_ s: TaskStatus) -> some View {
+    func statusLabel(_ s: TaskStatus) -> Text {
         switch s {
         case .open: Text("status.open")
         case .inProgress: Text("status.in_progress")
@@ -519,12 +582,12 @@ struct TaskDetailView: View {
         }
     }
 
-    private func priorityLabel(_ p: Int) -> Text { Text(TaskRow.priorityName(p)) }
+    func priorityLabel(_ p: Int) -> Text { Text(TaskRow.priorityName(p)) }
 
-    private var project: Project? { app.projects.first { $0.id == model.task.projectID } }
-    private var management: Bool { app.mode(for: model.task.projectID) == .management }
+    var project: Project? { app.projects.first { $0.id == model.task.projectID } }
+    var management: Bool { app.mode(for: model.task.projectID) == .management }
 
-    private func executionState(_ pipeline: TaskPipeline) -> PipelineCard.Execution {
+    func executionState(_ pipeline: TaskPipeline) -> PipelineCard.Execution {
         PipelineCard.Execution(
             section: pipeline.executionSection(bindings: model.startBindings, mayStart: model.mayStart),
             bindings: model.startBindings, bindingID: $model.bindingID, mayStart: model.mayStart, canEdit: model.canEdit,
@@ -568,10 +631,10 @@ struct TaskDetailView: View {
 
     /// Kept in the app model until the card is closed, so a rebuild of this view (tab change under the sheet, text size)
     /// does not lose the target.
-    private var focusRequest: AppModel.CardFocusRequest? { app.cardFocus.flatMap { $0.taskID == model.task.id ? $0 : nil } }
+    var focusRequest: AppModel.CardFocusRequest? { app.cardFocus.flatMap { $0.taskID == model.task.id ? $0 : nil } }
 
     /// Question or review a push or "Für mich" asked for (outlined).
-    private var focused: UUID? {
+    var focused: UUID? {
         guard let request = focusRequest, let context = model.context else { return nil }
         return switch request.focus {
         // A link can name a question that is answered by now: outline that one, not another open one.
@@ -583,21 +646,121 @@ struct TaskDetailView: View {
     }
 
     /// Open questions and a pending review can be answered here whatever the project mode.
-    private func needsAnAnswer(_ context: TaskContext) -> Bool {
+    func needsAnAnswer(_ context: TaskContext) -> Bool {
         context.questions.contains(where: \.isOpen) || context.review?.isPending == true
     }
 
-    private static let chatAnchor = "card.chat"
+    static let chatAnchor = "card.chat"
 
     /// The scroll targets appear with the loaded card.
-    private func untilReady() async {
+    func untilReady() async {
         while !model.ready, !Task.isCancelled { try? await Task.sleep(for: .milliseconds(100)) }
     }
 
     /// Agent work sits above the short detail: showing that first and pushing it down later would jump.
-    private var awaitsAgentWork: Bool { !model.ready && (management || meta.agentState(for: model.task) != nil) }
+    var awaitsAgentWork: Bool { !model.ready && (management || meta.agentState(for: model.task) != nil) }
 
-    private var detail: some View {
+    static var leadingPlacement: ToolbarItemPlacement {
+        #if os(iOS)
+        .topBarLeading
+        #else
+        .principal
+        #endif
+    }
+
+    var isPhone: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
+    @ViewBuilder var page: some View {
+        #if os(iOS)
+        if isPhone { phonePage } else { widePage }
+        #else
+        widePage
+        #endif
+    }
+
+    var detail: some View {
+        page
+        .reviewUndoBar()
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !isPhone { commentComposer } }
+        .navigationTitle("")
+        .deleteConfirmation($pendingDelete) { app.path = []; dismiss() }
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+            // iPhone like the web app: the project on the left, close on the right.
+            ToolbarItem(placement: isPhone ? .primaryAction : .cancellationAction) {
+                if isPhone {
+                    Button { saveText(); app.path = []; dismiss() } label: { Image(systemName: "xmark") }.accessibilityLabel(Text("done"))
+                } else {
+                    Button("done") { saveText(); app.path = []; dismiss() }.fontWeight(.semibold)
+                }
+            }
+            ToolbarItem(placement: isPhone ? Self.leadingPlacement : .principal) {
+                // Named once and changed in the same place: on the iPhone there is no second project field on the page.
+                if isPhone { breadcrumb.fixedSize().accessibilityIdentifier("card.project") } else { breadcrumb }
+            }
+            if app.detailAsSheet {
+                ToolbarItem(placement: .primaryAction) {
+                    if isPhone {
+                        // The web app's sparkles: the word would squeeze the project name to one letter.
+                        Button { app.toggleAssistant() } label: { Image(systemName: "sparkles") }
+                            .accessibilityLabel(Text("assistant.title"))
+                            .accessibilityIdentifier("assistant.open")
+                    } else {
+                        AssistantButton()
+                    }
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button { Task { await model.setStatus(model.task.isDone ? .open : .done, app) } } label: {
+                        Label(model.task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle")
+                    }
+                    Button(role: .destructive) {
+                        pendingDelete = .task(model.task)
+                    } label: { Label("task.delete", systemImage: "trash") }
+                } label: { Image(systemName: "ellipsis.circle") }
+                .accessibilityLabel(Text("project.more"))
+            }
+        }
+        .task {
+            restoreDrafts()
+            let initialTitle = title, initialDescription = text
+            await model.load(app, meta: meta)
+            let merged = model.initialText(title: title, description: text, initialTitle: initialTitle, initialDescription: initialDescription)
+            title = merged.title; text = merged.description
+        }
+        // While an execution runs, the runner's progress is read every few seconds (the live channel does not carry it).
+        .task(id: model.pipeline?.execution.flatMap { $0.isActive ? $0.id : nil }) {
+            guard model.pipeline?.execution?.isActive == true else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(3))
+                if Task.isCancelled { break }
+                await model.loadPipeline(app)
+            }
+        }
+        .onChange(of: app.reviewUndoGeneration) { _, _ in Task { await model.loadSubtasks(app) } }
+        .onChange(of: newSubtask) { _, new in keepDraft(\.subtask, new) }
+        .onChange(of: newLabel) { _, new in keepDraft(\.label, new) }
+        .onChange(of: model.chat.draft) { _, new in keepDraft(\.message, new) }
+        .onDisappear {
+            saveText()
+            // Closed (or another task opened) rather than rebuilt for a text size change: the open task is gone from the path.
+            if app.path.last?.id != model.task.id {
+                app.detailDrafts[model.task.id] = nil
+                if app.cardFocus?.taskID == model.task.id { app.cardFocus = nil }
+            }
+        }
+    }
+
+    var widePage: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: Space.l) {
                 header
@@ -662,90 +825,45 @@ struct TaskDetailView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color.canvas)
-        .reviewUndoBar()
-        .safeAreaInset(edge: .bottom, spacing: 0) { commentComposer }
-        .navigationTitle("")
-        .deleteConfirmation($pendingDelete) { app.path = []; dismiss() }
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        #endif
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("done") { saveText(); app.path = []; dismiss() }.fontWeight(.semibold) }
-            ToolbarItem(placement: .principal) { breadcrumb }
-            if app.detailAsSheet { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
-            ToolbarItem(placement: .primaryAction) {
-                Menu {
-                    Button { Task { await model.setStatus(model.task.isDone ? .open : .done, app) } } label: {
-                        Label(model.task.isDone ? "task.markOpen" : "task.markDone", systemImage: "checkmark.circle")
-                    }
-                    Button(role: .destructive) {
-                        pendingDelete = .task(model.task)
-                    } label: { Label("task.delete", systemImage: "trash") }
-                } label: { Image(systemName: "ellipsis.circle") }
-                .accessibilityLabel(Text("project.more"))
-            }
-        }
-        .task {
-            restoreDrafts()
-            let initialTitle = title, initialDescription = text
-            await model.load(app, meta: meta)
-            let merged = model.initialText(title: title, description: text, initialTitle: initialTitle, initialDescription: initialDescription)
-            title = merged.title; text = merged.description
-        }
-        // While an execution runs, the runner's progress is read every few seconds (the live channel does not carry it).
-        .task(id: model.pipeline?.execution.flatMap { $0.isActive ? $0.id : nil }) {
-            guard model.pipeline?.execution?.isActive == true else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .seconds(3))
-                if Task.isCancelled { break }
-                await model.loadPipeline(app)
-            }
-        }
-        .onChange(of: app.reviewUndoGeneration) { _, _ in Task { await model.loadSubtasks(app) } }
-        .onChange(of: newSubtask) { _, new in keepDraft(\.subtask, new) }
-        .onChange(of: newLabel) { _, new in keepDraft(\.label, new) }
-        .onChange(of: model.chat.draft) { _, new in keepDraft(\.message, new) }
-        .onDisappear {
-            saveText()
-            // Closed (or another task opened) rather than rebuilt for a text size change: the open task is gone from the path.
-            if app.path.last?.id != model.task.id {
-                app.detailDrafts[model.task.id] = nil
-                if app.cardFocus?.taskID == model.task.id { app.cardFocus = nil }
-            }
-        }
     }
 
     /// Unsent input survives the rebuild when a text size change swaps inspector and sheet (see `AppModel.DetailDraft`).
-    private func keepDraft(_ field: WritableKeyPath<AppModel.DetailDraft, String>, _ value: String) {
+    func keepDraft(_ field: WritableKeyPath<AppModel.DetailDraft, String>, _ value: String) {
         var draft = app.detailDrafts[model.task.id] ?? AppModel.DetailDraft()
         draft[keyPath: field] = value
         app.detailDrafts[model.task.id] = draft.isEmpty ? nil : draft
     }
 
-    private func restoreDrafts() {
+    func restoreDrafts() {
         guard let draft = app.detailDrafts[model.task.id] else { return }
         newSubtask = draft.subtask; newLabel = draft.label; model.chat.draft = draft.message
     }
 
-    private var breadcrumb: some View {
+    var breadcrumb: some View {
         Menu {
             ForEach(app.projects) { p in
                 Button { moveTask(to: p.id) } label: { Label(p.name, systemImage: p.id == model.task.projectID ? "checkmark" : "number") }
             }
         } label: {
             HStack(spacing: Space.xs) {
-                ProjectDot(id: model.task.projectID, size: 8)
-                Text(verbatim: project?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+                projectName
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).foregroundStyle(Color.textSecondary)
             }
-            .foregroundStyle(Color.primary)
             .tapTarget()
         }
     }
 
+    private var projectName: some View {
+        HStack(spacing: Space.xs) {
+            ProjectDot(id: model.task.projectID, size: 8)
+            Text(verbatim: project?.name ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+        }
+        .foregroundStyle(Color.primary)
+    }
+
     // MARK: header (checkbox, title, description)
 
-    private var header: some View {
+    var header: some View {
         // Always side by side (like TaskRow): the checkbox keeps its 44 pt target without negative padding and the
         // title wraps next to it at accessibility sizes instead of leaving a lone circle above.
         HStack(alignment: .top, spacing: Space.xs) {
@@ -779,7 +897,7 @@ struct TaskDetailView: View {
 
     // MARK: properties
 
-    private var propertiesCard: some View {
+    var propertiesCard: some View {
         VStack(spacing: 0) {
             if app.directory.supported {
                 assigneeRow
@@ -803,9 +921,9 @@ struct TaskDetailView: View {
         .cardSurface()
     }
 
-    private var divider: some View { Divider().padding(.leading, iconSide + Space.m) }
+    var divider: some View { Divider().padding(.leading, iconSide + Space.m) }
 
-    private func propertyRow<Value: View>(_ icon: String, _ tint: Color, _ label: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
+    func propertyRow<Value: View>(_ icon: String, _ tint: Color, _ label: LocalizedStringKey, @ViewBuilder value: () -> Value) -> some View {
         // From the accessibility sizes the value moves below the label, but only when label and value do not fit on one
         // line (wide iPad inspector / Mac keep them side by side instead of a tall stack).
         let stacked = typeSize.isAccessibilitySize
@@ -815,7 +933,20 @@ struct TaskDetailView: View {
         }
         let valueView = value().foregroundStyle(Color.textSecondary).tapTarget()
         return Group {
-            if stacked {
+            if isPhone {
+                // The web app's card names the field in the section title: no icon tile, and no second label under its own title.
+                // At accessibility sizes the value goes below the label; beside it, it wraps letter by letter.
+                let row = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.m))
+                row {
+                    if !["flag.fill", "tag.fill", "bell.fill", "arrow.triangle.2.circlepath"].contains(icon) {
+                        Text(label).foregroundStyle(Color.primary)
+                        if !stacked { Spacer(minLength: Space.s) }
+                    }
+                    #if os(iOS)
+                    valueView.menuStyle(.button).buttonStyle(PhoneSelectKey()).multilineTextAlignment(.leading)
+                    #endif
+                }
+            } else if stacked {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: Space.m) { head; Spacer(minLength: Space.s); valueView.multilineTextAlignment(.trailing) }
                     VStack(alignment: .leading, spacing: Space.xs) {
@@ -834,7 +965,7 @@ struct TaskDetailView: View {
     }
 
     /// "Zuständig": the person or "Niemand"; a choice for whoever may edit the project, text for everybody else.
-    private var assigneeRow: some View {
+    var assigneeRow: some View {
         let current = model.responsible
         let projectID = model.task.projectID
         let name = current.id.map { app.directory.label($0, serverName: current.name, projectID: projectID, me: app.user) }
@@ -859,15 +990,15 @@ struct TaskDetailView: View {
         .task(id: projectID) { await app.directory.load(projectID, app) }
     }
 
-    @ViewBuilder private func checked(_ key: LocalizedStringKey, _ on: Bool) -> some View {
+    @ViewBuilder func checked(_ key: LocalizedStringKey, _ on: Bool) -> some View {
         if on { Label(key, systemImage: "checkmark") } else { Text(key) }
     }
 
-    private func assign(_ person: UUID?) {
+    func assign(_ person: UUID?) {
         Task { await model.assign(to: person, title: title, description: text, app) }
     }
 
-    private var dueRow: some View {
+    var dueRow: some View {
         let due = model.planning.dueAt
         return propertyRow("calendar", .tileGreen, "task.due") {
             Menu {
@@ -886,13 +1017,13 @@ struct TaskDetailView: View {
         }
     }
 
-    private var datePickerRow: some View {
+    var datePickerRow: some View {
         DatePicker("", selection: Binding(get: { model.planning.dueAt ?? DueFormat.tomorrow() }, set: { setDue($0) }),
                    displayedComponents: [.date, .hourAndMinute])
             .datePickerStyle(.graphical).labelsHidden()
     }
 
-    private var repeatRow: some View {
+    var repeatRow: some View {
         let rule = model.planning.recurrence
         return propertyRow("arrow.triangle.2.circlepath", .tileTeal, "task.repeat") {
             Menu {
@@ -908,7 +1039,7 @@ struct TaskDetailView: View {
     }
 
     /// The parts of a rule that depend on it: weekdays (weekly), day of the month (monthly) and what it counts from.
-    @ViewBuilder private func recurrenceDetails(_ rule: RecurrenceRule) -> some View {
+    @ViewBuilder func recurrenceDetails(_ rule: RecurrenceRule) -> some View {
         if rule.frequency == .weekly {
             WeekdayPicker(selected: Set(rule.weekdays ?? [])) { day in editRule { $0.toggle(weekday: day) } }
                 .padding(.bottom, Space.s)
@@ -921,7 +1052,7 @@ struct TaskDetailView: View {
         basisRow(rule)
     }
 
-    private func monthDayRow(_ rule: RecurrenceRule) -> some View {
+    func monthDayRow(_ rule: RecurrenceRule) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             propertyRow("calendar.circle", .tileTeal, "task.repeat.monthDay") {
                 Menu {
@@ -944,7 +1075,7 @@ struct TaskDetailView: View {
         }
     }
 
-    private func basisRow(_ rule: RecurrenceRule) -> some View {
+    func basisRow(_ rule: RecurrenceRule) -> some View {
         let basis = rule.basis ?? .due
         return propertyRow("arrow.turn.down.right", .tileTeal, "task.repeat.basis") {
             Menu {
@@ -959,15 +1090,15 @@ struct TaskDetailView: View {
         }
     }
 
-    private static func basisKey(_ basis: RecurrenceRule.Basis) -> LocalizedStringKey {
+    static func basisKey(_ basis: RecurrenceRule.Basis) -> LocalizedStringKey {
         basis == .completion ? "repeat.basis.completion" : "repeat.basis.due"
     }
 
-    private static func repeatKey(_ f: RecurrenceRule.Frequency) -> LocalizedStringKey {
+    static func repeatKey(_ f: RecurrenceRule.Frequency) -> LocalizedStringKey {
         switch f { case .daily: "repeat.daily"; case .weekly: "repeat.weekly"; case .monthly: "repeat.monthly" }
     }
 
-    private var reminderRow: some View {
+    var reminderRow: some View {
         VStack(alignment: .leading, spacing: 0) {
             propertyRow("bell.fill", .tilePurple, "task.reminders") {
                 Menu {
@@ -1007,7 +1138,7 @@ struct TaskDetailView: View {
         }
     }
 
-    private var priorityRow: some View {
+    var priorityRow: some View {
         let p = model.planning.priority
         return propertyRow("flag.fill", Color.priority(p == 0 ? 3 : p), "task.priority") {
             Menu {
@@ -1025,7 +1156,7 @@ struct TaskDetailView: View {
         }
     }
 
-    private var labelsRow: some View {
+    var labelsRow: some View {
         VStack(alignment: .leading, spacing: 0) {
             propertyRow("tag.fill", .tileOrange, "task.labels") {
                 Menu {
@@ -1048,7 +1179,7 @@ struct TaskDetailView: View {
         }
     }
 
-    private var statusRow: some View {
+    var statusRow: some View {
         propertyRow("circle.dotted.circle", .tileBlue, "task.status") {
             Picker("task.status", selection: statusBinding) {
                 ForEach(TaskStatus.allCases, id: \.self) { statusLabel($0).tag($0) }
@@ -1059,7 +1190,7 @@ struct TaskDetailView: View {
 
     // MARK: subtasks
 
-    private var subtasksCard: some View {
+    var subtasksCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
                 Text("task.subtasks").font(.sectionTitle)
@@ -1096,7 +1227,7 @@ struct TaskDetailView: View {
 
     // MARK: comments / activity
 
-    private var commentComposer: some View {
+    var commentComposer: some View {
         ChatComposer(model: model.chat)
             .padding(.vertical, Space.s)
             .pageMargins()
@@ -1105,7 +1236,7 @@ struct TaskDetailView: View {
             .background(.bar)
     }
 
-    @ViewBuilder private var activityCard: some View {
+    @ViewBuilder var activityCard: some View {
         if !model.activity.isEmpty {
             VStack(alignment: .leading, spacing: Space.s) {
                 Button { withAnimation { showActivity.toggle() } } label: {
@@ -1140,20 +1271,28 @@ struct TaskDetailView: View {
 
     // MARK: actions
 
-    private func setDue(_ date: Date?) {
+    func setDue(_ date: Date?) {
         Haptics.select()
         model.planning.dueAt = date
         if date == nil { model.planning.recurrence = nil; model.planning.reminders = [] }
         Task { await model.savePlanning(app); await meta.refresh(app) }
     }
 
-    private func setPriority(_ p: Int) {
+    /// Takes the planned start off the card; the server then also takes back the automatic start.
+    func removePlannedStart() {
+        Haptics.select()
+        model.planning.plannedAt = nil; model.planning.plannedMinutes = nil; model.planning.plannedAllDay = false
+        model.planning.autoStart = false
+        Task { await model.savePlanning(app); await meta.refresh(app) }
+    }
+
+    func setPriority(_ p: Int) {
         Haptics.select()
         model.planning.priority = p
         Task { await model.savePlanning(app); await meta.refresh(app) }
     }
 
-    private func setRecurrence(_ f: RecurrenceRule.Frequency?) {
+    func setRecurrence(_ f: RecurrenceRule.Frequency?) {
         // An existing rule keeps what still fits the new frequency (end, basis, fields of newer servers).
         let rule = f.map { model.planning.recurrence?.changing(frequency: $0) ?? RecurrenceRule(frequency: $0) }
         guard rule != model.planning.recurrence else { return }
@@ -1163,7 +1302,7 @@ struct TaskDetailView: View {
         Task { await model.savePlanning(app); await meta.refresh(app) }
     }
 
-    private func editRule(_ change: (inout RecurrenceRule) -> Void) {
+    func editRule(_ change: (inout RecurrenceRule) -> Void) {
         guard var rule = model.planning.recurrence else { return }
         change(&rule)
         guard rule != model.planning.recurrence else { return }
@@ -1172,19 +1311,19 @@ struct TaskDetailView: View {
         Task { await model.savePlanning(app); await meta.refresh(app) }
     }
 
-    private func addReminder(_ date: Date) {
+    func addReminder(_ date: Date) {
         Haptics.select()
         if !model.planning.reminders.contains(date) { model.planning.reminders.append(date) }
         model.planning.reminders.sort()
         Task { await model.savePlanning(app) }
     }
 
-    private func removeReminder(_ date: Date) {
+    func removeReminder(_ date: Date) {
         model.planning.reminders.removeAll { $0 == date }
         Task { await model.savePlanning(app) }
     }
 
-    private func moveTask(to projectID: UUID) {
+    func moveTask(to projectID: UUID) {
         guard projectID != model.task.projectID, let client = app.client else { return }
         Task {
             do {
@@ -1194,10 +1333,10 @@ struct TaskDetailView: View {
         }
     }
 
-    private func saveText() { Task { await model.saveText(title: title, description: text, app) } }
+    func saveText() { Task { await model.saveText(title: title, description: text, app) } }
 }
 
-/// Literal keys so the string catalog resolves them; unknown kinds from newer servers show the raw kind.
+/// Literal keys so the string catalog resolves them; kinds of newer servers read as a plain change.
 @ViewBuilder func activityText(_ kind: String) -> some View {
     switch kind {
     case "task.created": Text("activity.task_created")
@@ -1219,7 +1358,36 @@ struct TaskDetailView: View {
     case "plan.changes_requested": Text("activity.plan_changes_requested")
     case "pipeline.step": Text("activity.pipeline_step")
     case "pipeline.execution": Text("activity.pipeline_execution")
-    default: Text(verbatim: kind)
+    case "task.scheduled": Text("activity.task_scheduled")
+    case "agent.question": Text("activity.agent_question")
+    case "agent.resume": Text("activity.agent_resume")
+    case "agent.submit": Text("activity.agent_submit")
+    case "agent.stop": Text("activity.agent_stop")
+    case "agent.fail": Text("activity.agent_fail")
+    case "agent.accept": Text("activity.agent_accept")
+    case "agent.request_changes": Text("activity.agent_request_changes")
+    case "task.claimed": Text("activity.task_claimed")
+    case "task.assigned": Text("activity.task_assigned")
+    case "question.assigned": Text("activity.question_assigned")
+    case "review.assigned": Text("activity.review_assigned")
+    case "task.released": Text("activity.task_released")
+    case "task.blocked": Text("activity.task_blocked")
+    case "task.unblocked": Text("activity.task_unblocked")
+    case "task.dependency_added": Text("activity.task_dependency_added")
+    case "task.dependency_removed": Text("activity.task_dependency_removed")
+    case "build.status_changed": Text("activity.build_status_changed")
+    case "build.added": Text("activity.build_added")
+    case "attachment.deleted": Text("activity.attachment_deleted")
+    case "progress.posted": Text("activity.progress_posted")
+    case "question.asked": Text("activity.question_asked")
+    case "question.answered": Text("activity.question_answered")
+    case "question.withdrawn": Text("activity.question_withdrawn")
+    case "review.requested": Text("activity.review_requested")
+    case "review.accepted": Text("activity.review_accepted")
+    case "review.changes_requested": Text("activity.review_changes_requested")
+    case "review.undone": Text("activity.review_undone")
+    case "review.withdrawn": Text("activity.review_withdrawn")
+    default: Text("activity.other")
     }
 }
 

@@ -34,6 +34,9 @@ GROUPS = [
     {"group": "for-you", "runs": [
         seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
         seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
+    # The iPhone task page (card 5A6D2F68) has its own invented cards.
+    {"group": "detail", "runs": [tests("PhoneTaskDetailUITests",
+                                       env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_TASK_DETAIL": "1"})]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
@@ -126,6 +129,8 @@ RULES = [
     (r"App/Shared/(ForMe|ChatForYou)", {"for-you", "pairs", "chat", "main"}),
     (r"App/Shared/(Chat|Conversation|ProjectChat)", {"chat", "main"}),
     (r"App/Shared/Assistant", {"assistant", "main"}),
+    (r"App/Shared/PhoneTask", {"detail", "cards", "main"}),
+    (r"App/Shared/TaskDetail", {"detail", "cards", "main", "overview"}),
     (r"App/Shared/(Phone|Call|Voice)", {"phone", "for-you", "main"}),
     (r"App/Shared/Push", {"push", "decide", "for-you", "main"}),
     (r"App/Shared/(OverviewFilter|CommandCenter)", {"overview", "main"}),

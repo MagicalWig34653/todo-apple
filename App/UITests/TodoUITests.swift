@@ -783,6 +783,12 @@ final class TodoUITests: XCTestCase {
         waitForExpectations(timeout: 10)
 
         let links = any("links.card")
+        // The iPhone page keeps the links under "Weitere Felder" like the web app.
+        let more = app.buttons["card.moreFields"]
+        if more.exists {
+            for _ in 0..<8 where !more.isHittable { app.swipeDown() }
+            more.tap()
+        }
         scrollTo(links)
         XCTAssertTrue(links.waitForExistence(timeout: 10), "links card")
         XCTAssertTrue(element(containing: "Rechnung Hosting pruefen").exists, "prerequisite")

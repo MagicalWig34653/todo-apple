@@ -79,6 +79,11 @@ extension AppModel {
     }
 }
 
+extension EnvironmentValues {
+    /// The iPhone task page shows "Jemand anderem geben" in the text colour, like the web app's card.
+    @Entry var plainHandover = false
+}
+
 /// One line of a question or review: "Für <Name>" (or "Entscheidet: <Name>" when somebody else has to decide a named
 /// review) and "Weitergeben" with the assignable people. Nothing to show and nothing to do: no line.
 struct ResponsibilityLine: View {
@@ -94,11 +99,12 @@ struct ResponsibilityLine: View {
     let onChanged: () async -> Void
     @State private var busy = false
     @Environment(\.pwaLook) private var pwa
+    @Environment(\.plainHandover) private var plain
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var handoverColor: Color {
 #if os(iOS)
-        if pwa { return PWA.handover }
+        if pwa { return plain ? PWA.text : PWA.handover }
 #endif
         return Color.brandText
     }

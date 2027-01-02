@@ -13,10 +13,17 @@ final class ReviewNoteLockUITests: XCTestCase {
     private var token = ""
     private var projects: [String] = []
 
-    private let accept = "Annehmen"
+    /// The iPhone task page says "Freigeben" like the web app, the other places "Annehmen".
+    private var accept: String { inline ? "Freigeben" : "Annehmen" }
     private let requestChanges = "Änderungen anfordern"
     private let send = "Änderungen senden"
     private let cancel = "Abbrechen"
+    /// The iPhone task page (card 5A6D2F68) shows the note field at once, like the web app: no step to open it and no
+    /// "Abbrechen"; the button beside the field is "Änderungen anfordern" and stays active (an empty note is asked for).
+    private var inline = false
+    private var sendButton: XCUIElement { button(inline ? requestChanges : send) }
+    /// Where the tests scroll to before a picture.
+    private var lastButton: XCUIElement { button(inline ? accept : cancel) }
     private let hint = "Mit Text: Änderungen anfordern"
     private let placeholder = "Was soll geändert werden?"
 
@@ -47,16 +54,17 @@ final class ReviewNoteLockUITests: XCTestCase {
             XCTAssertTrue(button(accept).exists, "\(look): 'Annehmen' stays while the note field is open")
             XCTAssertTrue(button(accept).isEnabled, "\(look): empty field, accept active")
             XCTAssertFalse(app.staticTexts[hint].exists, "\(look): no hint on an empty field")
-            XCTAssertFalse(button(send).isEnabled, "\(look): nothing to send yet")
-            reveal(button(cancel))
+            if !inline { XCTAssertFalse(sendButton.isEnabled, "\(look): nothing to send yet") }
+            reveal(lastButton)
             shot(look, "1-vorher")
 
             type("Bitte noch ändern")
             XCTAssertTrue(waitEnabled(button(accept), false), "\(look): text locks accept")
             XCTAssertTrue(app.staticTexts[hint].waitForExistence(timeout: 5), "\(look): the hint says why")
-            XCTAssertTrue(button(send).isEnabled, "\(look): the text can be sent")
+            XCTAssertTrue(sendButton.isEnabled, "\(look): the text can be sent")
             // Scrolled to the last button, field, hint and the greyed "Annehmen" are on screen together.
-            reveal(button(cancel))
+            // On the iPhone page the hint is the lowest of the three, elsewhere "Abbrechen".
+            reveal(inline ? app.staticTexts[hint] : button(cancel))
             shot(look, "2-waehrend")
             let shown = lowerEdge(app.windows.firstMatch.frame.height)
             for element in [noteField, app.staticTexts[hint], button(accept)] {
@@ -81,14 +89,14 @@ final class ReviewNoteLockUITests: XCTestCase {
             type("   ")
             XCTAssertTrue(waitEnabled(button(accept), true), "\(look): blanks only, accept active")
             XCTAssertTrue(app.staticTexts[hint].waitForNonExistence(timeout: 5), "\(look): hint gone with blanks")
-            XCTAssertFalse(button(send).isEnabled, "\(look): blanks cannot be sent")
+            if !inline { XCTAssertFalse(sendButton.isEnabled, "\(look): blanks cannot be sent") }
 
             type("a")
             XCTAssertTrue(waitEnabled(button(accept), false), "\(look): a letter after blanks locks again")
             clearNote()
             XCTAssertTrue(waitEnabled(button(accept), true), "\(look): emptied field, accept active again")
             XCTAssertTrue(app.staticTexts[hint].waitForNonExistence(timeout: 5), "\(look): hint gone")
-            reveal(button(cancel))
+            reveal(lastButton)
             shot(look, "3-nachher")
 
             // The unlocked button really accepts.
@@ -105,8 +113,16 @@ final class ReviewNoteLockUITests: XCTestCase {
         let card = try makeReview("Abbrechen")
         openCard(card)
         openNote()
+        if inline {
+            // No "Abbrechen" on the iPhone page: an empty note is refused with a sentence and nothing is decided.
+            reveal(sendButton)
+            sendButton.tap()
+            XCTAssertTrue(app.staticTexts["review.noteRequired"].waitForExistence(timeout: 5), "the note is asked for")
+            XCTAssertEqual(try state(of: card).state, "pending")
+            return
+        }
         type("Verworfener Text")
-        reveal(button(cancel))
+        reveal(lastButton)
         button(cancel).tap()
         XCTAssertTrue(noteField.waitForNonExistence(timeout: 5), "field closed")
         XCTAssertTrue(waitEnabled(button(accept), true), "accept active after cancel")
@@ -114,7 +130,7 @@ final class ReviewNoteLockUITests: XCTestCase {
         openNote()
         XCTAssertFalse(noteValue.contains("Verworfener"), "the text is gone: \(noteValue)")
         XCTAssertTrue(button(accept).isEnabled, "accept active on the reopened field")
-        XCTAssertFalse(button(send).isEnabled, "nothing left to send")
+        XCTAssertFalse(sendButton.isEnabled, "nothing left to send")
         let untouched = try state(of: card)
         XCTAssertEqual(untouched.state, "pending")
     }
@@ -125,8 +141,8 @@ final class ReviewNoteLockUITests: XCTestCase {
         openNote()
         type("Bitte mit Test")
         let typed = noteValue
-        reveal(button(send))
-        button(send).tap()
+        reveal(sendButton)
+        sendButton.tap()
         let decided = try poll(card, until: "changes_requested")
         XCTAssertEqual(decided.state, "changes_requested", "the server has the change request")
         XCTAssertEqual(decided.note, typed.trimmingCharacters(in: .whitespacesAndNewlines))
@@ -136,14 +152,22 @@ final class ReviewNoteLockUITests: XCTestCase {
     func testVariantsCannotBeChosenWithText() throws {
         let card = try makeReview("Varianten", variants: [["id": "a", "label": "Erster Weg"], ["id": "b", "label": "Zweiter Weg"]])
         openCard(card)
-        let choose = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wählen: '"))
-        XCTAssertTrue(choose.firstMatch.waitForExistence(timeout: 10), "choices offered")
         openNote()
+        let choose = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Wählen: '"))
+        // The choices are a lazy grid: they exist once they are near the screen.
+        if inline { reveal(noteField) }
+        XCTAssertTrue(choose.firstMatch.waitForExistence(timeout: 10), "choices offered")
         type("Beides nicht")
         XCTAssertEqual(choose.allElementsBoundByIndex.filter(\.isEnabled).count, 0, "no active choice with text")
         XCTAssertFalse(button(accept).exists, "no plain accept on a review with variants")
-        reveal(button(cancel))
+        reveal(app.staticTexts[hint])
         shot("hell", "4-varianten-mit-text")
+        if inline {
+            clearNote()
+            XCTAssertTrue(waitEnabled(choose.firstMatch, true), "choices back without text")
+            XCTAssertEqual(try state(of: card).state, "pending")
+            return
+        }
         button(cancel).tap()
         XCTAssertTrue(choose.firstMatch.waitForExistence(timeout: 5), "choices back after cancel")
         XCTAssertTrue(choose.firstMatch.isEnabled)
@@ -165,7 +189,7 @@ final class ReviewNoteLockUITests: XCTestCase {
             type("Bitte noch ändern")
             XCTAssertTrue(waitEnabled(button(accept), false), "\(name) \(look): locked")
             let width = app.windows.firstMatch.frame.width
-            for element in [button(accept), button(send), button(cancel), app.staticTexts[hint]] {
+            for element in [button(accept), sendButton, app.staticTexts[hint]] + (inline ? [] : [button(cancel)]) {
                 reveal(element)
                 XCTAssertGreaterThanOrEqual(element.frame.minX, 0, "\(name) \(look): inside the screen \(element)")
                 XCTAssertLessThanOrEqual(element.frame.maxX, width + 0.5, "\(name) \(look): inside the screen \(element)")
@@ -181,7 +205,7 @@ final class ReviewNoteLockUITests: XCTestCase {
             }
             clearNote()
             XCTAssertTrue(waitEnabled(button(accept), true), "\(name) \(look): active again")
-            reveal(button(cancel))
+            reveal(lastButton)
             shot(look, "6-\(name)-aktiv")
             app.terminate()
         }
@@ -218,6 +242,8 @@ final class ReviewNoteLockUITests: XCTestCase {
     }
 
     private func openNote() {
+        inline = noteField.exists && !button(cancel).exists
+        if inline { return }
         reveal(button(requestChanges))
         button(requestChanges).tap()
         XCTAssertTrue(noteField.waitForExistence(timeout: 10), "note field opens")

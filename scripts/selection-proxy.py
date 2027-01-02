@@ -77,6 +77,8 @@ def rule_name(method, path):
         return "assistant-action"
     if method == "GET" and path.startswith("/v1/attachments/") and path.endswith("/preview"):
         return "attachment-preview"
+    if method == "GET" and path.startswith("/v1/tasks/") and path.endswith("/planning"):
+        return "task-planning"
     return RULES.get((method, path))
 
 

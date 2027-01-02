@@ -114,12 +114,15 @@ public struct PipelineStartBinding: Sendable, Equatable, Identifiable {
     public let id: UUID
     public let label: String
     public let deviceLabel: String
-    public init(id: UUID, label: String, deviceLabel: String) { self.id = id; self.label = label; self.deviceLabel = deviceLabel }
+    public let deviceID: UUID
+    public init(id: UUID, label: String, deviceLabel: String, deviceID: UUID = UUID()) {
+        self.id = id; self.label = label; self.deviceLabel = deviceLabel; self.deviceID = deviceID
+    }
 
     /// Bindings of paired, not revoked devices for the project, in the server's order.
     public static func forProject(_ projectID: UUID, devices: [RunnerDevice]) -> [PipelineStartBinding] {
         devices.filter { $0.paired && $0.revokedAt == nil }.flatMap { d in
-            d.bindings.filter { $0.projectID == projectID }.map { PipelineStartBinding(id: $0.id, label: $0.label, deviceLabel: d.label) }
+            d.bindings.filter { $0.projectID == projectID }.map { PipelineStartBinding(id: $0.id, label: $0.label, deviceLabel: d.label, deviceID: d.id) }
         }
     }
 }

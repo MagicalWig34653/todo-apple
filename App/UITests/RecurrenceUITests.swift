@@ -94,7 +94,15 @@ final class RecurrenceUITests: XCTestCase {
         row.tap()
         // Only tap again while the row is still there: a slow Mac may just need longer to open the detail.
         if !app.buttons["Fertig"].waitForExistence(timeout: 10), row.exists, row.isHittable { row.tap() }
+        // iPhone like the web app: repeat waits behind "Weitere Felder" (card 5A6D2F68).
+        let more = app.buttons["card.moreFields"]
+        if UIDevice.current.userInterfaceIdiom == .phone, more.waitForExistence(timeout: 15) {
+            for _ in 0..<8 where !more.isHittable { app.swipeUp(velocity: .slow) }
+            more.tap()
+        }
         XCTAssertTrue(element("task.repeat.menu").waitForExistence(timeout: 60), "detail with the repeat row")
+        // The weekday rows are built only once they are near the screen.
+        if UIDevice.current.userInterfaceIdiom == .phone { reveal(element("task.repeat.menu")) }
     }
 
     /// Opens a menu of the detail and picks an entry; long menus (day of the month) are scrolled until the entry is there.
@@ -222,7 +230,7 @@ final class RecurrenceUITests: XCTestCase {
         openCard(card.title)
         XCTAssertTrue(weekday(2).waitForExistence(timeout: 10))
         XCTAssertTrue(weekday(2).isSelected && weekday(5).isSelected)
-        pick("task.priority.menu", "Priorität 1")
+        pick("task.priority.menu", UIDevice.current.userInterfaceIdiom == .phone ? "P1 · Hoch" : "Priorität 1")
         for _ in 0..<40 {
             if try await storedPlanning(card.id)["priority"] as? Int == 3 { break }
             try await Task.sleep(for: .milliseconds(500))
