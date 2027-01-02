@@ -204,6 +204,7 @@ import XCTest
     func testPicturesOfLoadingAndOffline() async throws {
         let proxy = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        app.launchEnvironment["TODO_DEBUG_FIRST_LOAD"] = "1"  // no remembered answers, so the first load is visible
         for look in ["light", "dark"] {
             try await appearance(look)
             try await control(proxy, ["all": ["delay": 12]])
