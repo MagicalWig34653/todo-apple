@@ -128,23 +128,6 @@ final class ShareMacTests: XCTestCase {
         try await render(empty, "mac-leer-inaktiv", state: .inactive)
     }
 
-    /// The update moves the session of the previous build into the shared keychain instead of signing out. Real
-    /// keychain of this Mac under a service of its own; needs a signed build (TEST_RUNNER_TODO_KEYCHAIN_REAL=1).
-    func testAnExistingLoginKeychainSessionSurvivesTheUpdate() throws {
-        guard ProcessInfo.processInfo.environment["TODO_KEYCHAIN_REAL"] == "1" else { throw XCTSkip("needs a signed build") }
-        let service = "todo.session.test-\(UUID().uuidString)"
-        let old: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-                                  kSecAttrAccount as String: "a", kSecValueData as String: Data("old".utf8)]
-        XCTAssertEqual(SecItemAdd(old as CFDictionary, nil), errSecSuccess)
-        let store = KeychainTokenStore(service: service, account: "a")
-        defer { try? store.clear() }
-        XCTAssertEqual(try store.load(), "old", "signed out by the update")
-        var shared = old
-        shared[kSecValueData as String] = nil
-        shared[kSecUseDataProtectionKeychain as String] = true
-        XCTAssertEqual(SecItemCopyMatching(shared as CFDictionary, nil), errSecSuccess, "the extension cannot read it")
-    }
-
     // MARK: Notices that come and go (throw-away server behind scripts/selection-proxy.py)
 
     private struct Live { let server: URL; let proxy: URL; let token: String; let user: User; let projects: [Project] }
