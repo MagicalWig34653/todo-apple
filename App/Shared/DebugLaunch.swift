@@ -29,6 +29,12 @@ enum DebugLaunch {
             UserDefaults.standard.removeObject(forKey: "cachedUser." + server)
             UserDefaults.standard.set(token, forKey: "debug.token")
         }
+        #if os(iOS)
+        // The share extension is its own process: it reads the session from the keychain.
+        if let url = URL(string: server), let token = env["TODO_DEBUG_TOKEN"] {
+            try? SessionStores.forServer(ServerIdentity.origin(url)).save(token)
+        }
+        #endif
     }
 
     /// `TODO_DEBUG_ACTIONS` (semicolon separated, run after the selection; they call the same model code the UI uses,

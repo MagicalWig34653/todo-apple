@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<!-- Mailbox shared with the share extension (card 2ED1127F). -->
+	<key>TodoAppGroup</key>
+	<string>group.$(TODO_BUNDLE_ID_PREFIX)</string>
 	<!-- Keys the generated Info.plist cannot express; merged with GENERATE_INFOPLIST_FILE (card 20B90D05). -->
 	<!-- VoIP pushes (PushKit) for brain calls through CallKit. -->
 	<key>UIBackgroundModes</key>
