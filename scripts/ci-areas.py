@@ -70,6 +70,7 @@ GROUPS = [
         own_seed("NewProjectAccessTour", "testSeedAccessTour"),
         tests("CalendarPreviewTour")]},
     {"group": "overview", "runs": [tests("OverviewFilterUITests")]},
+    {"group": "profile", "runs": [tests("ProfilePictureUITests")]},
     {"group": "speed", "runs": [tests("InstantUITests", env={"TODO_UITEST_LOAD": "1"})]},
     {"group": "assignments", "runs": [
         tests("AssignmentUITests", **ASSIGN),
@@ -129,6 +130,7 @@ RULES = [
     (r"App/Shared/(Phone|Call|Voice)", {"phone", "for-you", "main"}),
     (r"App/Shared/Push", {"push", "decide", "for-you", "main"}),
     (r"App/Shared/(OverviewFilter|CommandCenter)", {"overview", "main"}),
+    (r"App/Shared/(AppModel\+)?ProfilePicture", {"profile", "for-you", "main"}),
     (r"App/Shared/(Responsibility|RoleAsk)", {"assignments", "main"}),
     (r"App/Shared/(Attachment|Recurrence|Label|Due|QuickAdd|Question|Review|Disclosure)", {"cards", "main"}),
     (r"App/Shared/(Agenda|Brain|Calendar|Deploy|Office|Pipeline|ThisMac|Watchdog)", {"system", "main"}),
