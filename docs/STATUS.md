@@ -2,10 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
-## 02.01.2027 – Build 119 in TestFlight (`648EAA28`)
+## 02.01.2027 – Build 119 in TestFlight; PR #225 nur per Squash mergen (`648EAA28`)
 
-- Brain hat den Nachweis freigegeben; iOS 0.1.1 (119) aus `release/tf-648eaa28` (455dced7) hochgeladen, VALID, Gruppe „intern“ (bekommt alle Builds), „Was testen“ (de-DE) gesetzt und zurückgelesen.
-- Offen nur: grüner Mac-Lauf für PR #225 (Bündel c702de8d wartet), dann mergen. Die roten Tests auf `main` brauchen eine eigene Karte.
+- Brain hat den Nachweis freigegeben; iOS 0.1.1 (119) aus `release/tf-648eaa28` (455dced7) hochgeladen, VALID, Gruppe „intern“, „Was testen“ (de-DE) gesetzt und zurückgelesen.
+- Fehler der Session: `release/tf-648eaa28` wurde in diesen Zweig gemischt (1b62cd8b, mit Fremdänderungen und Konfliktmarken). Der Folgecommit stellt den Stand 0bfb3e36 wieder her (plus Buildnummer 119).
+- Die Historie enthält den Merge noch: PR #225 **nur per Squash** mergen, oder den Zweig durch `brain/iphone-board-list-648eaa28-clean` ersetzen. Sonst fehlen die Fremdänderungen später beim Merge von PR #196/#221.
+- Offen: grüner Mac-Lauf (Bündel c702de8d), dann mergen. Die roten Tests auf `main` brauchen eine eigene Karte.
 
 ## 02.01.2027 – Mac-Lauf zu PR #225 neu angestellt (`648EAA28`)
 
@@ -100,11 +102,6 @@ Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtsw
 - Ergebnis: Anmeldung, Chat, „Für dich“ grün. Rot: `IncomingCallUITests` angenommener Anruf (2), `DuePresetsEverywhere` und `QuickAddPreview/testNextWeekPreset` (getippter Titel kommt auf dem langsamen Mac nicht im Feld an, Ursache offen), Tempo-Test über 15 min (Zeitrahmen jetzt 20 min), `AssignmentUITests` test6 (Kaltstart per Push zeigt „Für dich“ statt Karte) und einmal test4, `SelectionPendingTests` alle 8 (Skript startete ohne deutsche Sprache; behoben, noch ungeprüft).
 - Assistent-Gruppe seit den Änderungen nicht gelaufen. **`main` ist nicht grün** (letzter voller Lauf 52626337039 rot), PR #215 nicht gemergt.
 
-<<<<<<< HEAD
-=======
-
-
->>>>>>> release/tf-648eaa28
 ## 30.12.2026 – Board und Liste am iPhone wie die Web-App (`648EAA28`, f-3ccfaa9e)
 
 - Neu: `App/Shared/PhoneProject.swift`, `PhoneProjectBoard.swift`, `PhoneProjectList.swift`; nur iPhone. Vorlage: `todo` origin/main `c1f1bb5c`.
@@ -116,10 +113,7 @@ Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtsw
 - **Offener Fehler:** Beim Anlegen im Board verdeckt die Tastatur die Eingabezeile (Liste nicht geprüft). `scrollTo` auf die Zeile im waagerechten Scrollbereich wirkte nicht; `app.keyboards.frame` enthält die Vorschlagsleiste nicht und taugt deshalb nicht als Prüfung.
 - TestFlight-Build 116 (Branch `release/tf-648eaa28` = Stand 114 + diese Seite) ist archiviert, wird wegen dieses Fehlers **nicht** hochgeladen. Nächste Nummer: 117.
 - PR #225 ist offen; der Mac-Lauf auf `bundle/2026-12-30-648eaa28` wartet.
-<<<<<<< HEAD
 
-=======
->>>>>>> release/tf-648eaa28
 
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
@@ -153,22 +147,6 @@ Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtsw
 - Offen aus 52037687117 ohne Fix: `AssignmentUITests.test6` (kalter Push öffnet die Karte nicht), `AssistantAccountsUITests.testLoadingShowsPlaceholderRows…`, `AssistantUITests` (gespeicherte Frage), `IncomingCallUITests` (Gespräch), Gruppe `selection` noch ohne Ergebnis.
 - Nebenfund: Der Server hat `security.deployPrivateTargets` entfernt; `TodoCore/Sources/TodoCore/DeployAllowList.swift` und der Abschnitt in der App sind damit ohne Wirkung (eigene Entscheidung nötig).
 - Nächster Schritt: 52388972202 auswerten, danach `for-you` und rote Gruppen auf dem Kopf neu starten, #215 mergen, Lauf aller Gruppen auf `main`, #212 schließen.
-
-## 28.12.2026: ⌘N-Korrektur auf TestFlight (Karte `60774370`, f-7f81b823)
-
-- Build 114 (iOS und macOS) hochgeladen, ersetzt das nie hochgeladene Archiv 106; Einzelheiten in `docs/TESTFLIGHT.md`. Gebaut aus `release/tf-60774370` (Stand 111 plus Korrektur).
-- Offen: Zusammenführen der Korrektur nach `main`; iPad-UI-Test nur auf dem Arbeitszweig gelaufen, nicht auf dem Release-Stand.
-
-## 26.12.2026: Sicherheitsalarme zeitkritisch und in der App erkennbar (Karte `6B3F41C9`, f-9f44d66b, PR #196)
-
-- Keine Critical Alerts: Schalter, Entitlement und Build-Flag entfernt. Die App hat `com.apple.developer.usernotifications.time-sensitive` (Vorlage ShowerNow); der Server setzt `interruption-level: time-sensitive` nur für Alarme (todo#372).
-- Alarm erkennbar in Karte, „Für dich“, „Jetzt“ und Karten-Chat.
-- Geprüft: `SecurityAlarmUITests` auf einem iPhone-Simulator (iOS 27.3), hell und dunkel, gegen ein Wegwerf-Backend: bestanden. Die Nutzlasten aus `PushMessage.payload()` kommen per `simctl push` an; iOS zeigt beim Alarm „DRINGLICH“ (zeitkritisch), bei der normalen Rückfrage nicht (dafür `TEST_RUNNER_TODO_UITEST_PUSH_DIR`, signierter Simulator-Build). In CI prüft der Test nur die Ankunft. Kontrast des Kennzeichens im dunklen Karten-Chat 5,50 : 1. Zustellung über APNs und das Durchbrechen eines Fokus sind nicht auf einem Gerät geprüft.
-## 28.12.2026 – ⌘N legt die Aufgabe im offenen Projekt an (`60774370`, f-7f81b823)
-
-- Branch `brain/cmd-n-project-60774370`. Befund: Auf der Projektseite stimmte ⌘N schon, im Überblick eines Projekts landete die Aufgabe in „Eingang“.
-- Fix: `AppModel.openProjectID` (Projektseite und Überblick) statt `selectedProjectID` für die Schnelleingabe aus dem Menü.
-- Prüfung: `scripts/mac-window-e2e.sh --cmd-n <App>` (echtes ⌘N über das Menü, echtes Backend, eigene Bundle-ID bauen), `OpenProjectMacTests`, iPad: `TodoUITests/testPadCommandNPreselectsOpenProject` (GitHub fährt nur iPhone, lokal mit `TODO_UITEST_TYPE`).
 
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 

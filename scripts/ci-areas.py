@@ -47,8 +47,7 @@ GROUPS = [
         "PipelineExecutionUITests ProjectsTabUITests", DEMO)]},
     {"group": "push", "runs": [
         tests("PushAccountUITests", env={"TODO_UITEST_SEEDS": DEMO}),
-        tests("PushBriefPersistenceUITests PushDeepLinkUITests PushGroupingUITests PushOpenUITests PushResponseUITests "
-              "SecurityAlarmUITests",
+        tests("PushBriefPersistenceUITests PushDeepLinkUITests PushGroupingUITests PushOpenUITests PushResponseUITests",
               env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_CONFIRMATIONS": "1"})]},
     # These tests decide requests, so each class gets its own backend.
     {"group": "decide", "runs": [

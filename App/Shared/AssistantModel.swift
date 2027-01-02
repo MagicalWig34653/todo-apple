@@ -360,7 +360,11 @@ final class AssistantModel {
 extension AppModel {
     /// What the current view gives the assistant: the open card wins over the open project.
     var assistantViewContext: AssistantViewContext {
-        let project = projects.first { $0.id == openProjectID }.map { (id: $0.id, name: $0.name) }
+        let projectID: UUID? = switch selection {
+        case .project(let id), .projectCommandCenter(let id): id
+        default: nil
+        }
+        let project = projects.first { $0.id == projectID }.map { (id: $0.id, name: $0.name) }
         let card = path.last.map { (id: $0.id, title: $0.title, projectID: Optional($0.projectID)) }
         return .derive(project: project, card: card)
     }

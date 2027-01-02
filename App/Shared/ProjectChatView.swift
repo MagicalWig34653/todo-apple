@@ -460,9 +460,6 @@ struct ChatQuestionRow: View {
         VStack(alignment: .leading, spacing: Space.xs) {
             Text(verbatim: ChatWording.questionIsForMe(addressedToMe: thread.openQuestionForMe, canAnswer: canAnswer) ? String(localized: "chat.question.me \(name)") : String(localized: "chat.question.other \(name)"))
                 .font(.caption.weight(.semibold)).foregroundStyle(Color.questionText)
-            if question.alarm == true {
-                Label("question.alarm", systemImage: "exclamationmark.triangle.fill").font(.caption.weight(.semibold)).foregroundStyle(Color.dueOverdue)
-            }
             Text(verbatim: question.prompt).font(.subheadline)
             if !canAnswer {
                 Text(verbatim: ChatWording.questionNeedsRole).font(.caption).foregroundStyle(Color.textSecondary)
@@ -471,8 +468,7 @@ struct ChatQuestionRow: View {
             }
         }
         .padding(Space.m).frame(maxWidth: .infinity, alignment: .leading)
-        // An alarm sits on a red tint like in Now: red text on the yellow question fill is below 4.5:1 in dark mode.
-        .background(question.alarm == true ? Color.dueOverdue.opacity(0.14) : Color.questionFill, in: RoundedRectangle(cornerRadius: Radius.l))
+        .background(Color.questionFill, in: RoundedRectangle(cornerRadius: Radius.l))
         .accessibilityIdentifier("chat.question")
     }
 }

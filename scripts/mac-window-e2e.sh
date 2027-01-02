@@ -6,8 +6,7 @@
 #    activation policy .prohibited, a real NSWindow with NSHostingController, sidebar rows selected through the real AppKit
 #    outline view, window never ordered front; PNGs of light/dark per screen plus report.json,
 #  - `scripts/verify-mac-window.py` checks the claims.
-# Usage: scripts/mac-window-e2e.sh [--review-files|--cmd-n] [app-executable]   env: TODO_MAIN_REPO, E2E_PORT, TODO_WINDOW_OUT, KEEP=1
-#  --cmd-n: card 60774370, ⌘N through the real menu; the new task must land in the open project (also from its overview).
+# Usage: scripts/mac-window-e2e.sh [--review-files] [app-executable]   env: TODO_MAIN_REPO, E2E_PORT, TODO_WINDOW_OUT, KEEP=1
 #  --review-files: pictures for card BE8064D1 on the review-files seed (task "Angebot Küche").
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -20,8 +19,6 @@ if [ "${1:-}" = --review-files ]; then
   REVIEW_FILES=1; shift
   export TODO_DEBUG_WINDOW_ONLY="${TODO_DEBUG_WINDOW_ONLY:-reviewfiles}" VERIFY_SCREENS="${VERIFY_SCREENS:-reviewfiles}"
 fi
-CMDN=0
-if [ "${1:-}" = --cmd-n ]; then CMDN=1; shift; fi
 APP="${1:-${TODO_MAC_APP:-}}"
 [ -x "$APP" ] || { echo "usage: $0 <path to Todo.app/Contents/MacOS/Todo> (Debug build)"; exit 2; }
 # Safety: a build without the window-shots mode would open a normal window on the desktop. Refuse to start it then.
@@ -65,29 +62,6 @@ if [ -n "${E2E_ASSISTANT_RUNNER:-}" ]; then
     kill "$RUNNER_PID"; RUNNER_PID=""
     for _ in $(seq 1 75); do api GET /v1/assistant/status | grep -q '"runner":"offline"' && break; sleep 2; done
   fi
-fi
-
-if [ "$CMDN" = 1 ]; then
-  for scheme in light dark; do
-    mkdir -p "$OUT/$scheme"
-    env TODO_DEBUG_SERVER="$ORIGIN" TODO_DEBUG_TOKEN="$TOKEN" TODO_DEBUG_WINDOW_SHOTS="$OUT/$scheme" TODO_DEBUG_WINDOW_SCHEME="$scheme" \
-      TODO_DEBUG_WINDOW_CMDN=1 TODO_DEBUG_WINDOW_ACTIVE=1 "$APP" >"$WORK/app-$scheme.log" 2>&1 \
-      || { echo "app ($scheme) exited with $?"; tail -20 "$WORK/app-$scheme.log"; exit 1; }
-  done
-  python3 -I - "$OUT" <<'PY'
-import json, os, sys
-want = {"projekt": "Website-Relaunch", "ueberblick": "Website-Relaunch", "heute": "Eingang"}
-bad = 0
-for scheme in ("light", "dark"):
-    r = json.load(open(os.path.join(sys.argv[1], scheme, "cmdn.json")))
-    bad += r["appActive"] or not r["policyProhibited"]
-    for c in r["cases"]:
-        ok = c["menu"] and c["sheet"] and c["project"] == want[c["case"]]
-        bad += not ok
-        print("ok  " if ok else "FAIL", scheme, c)
-sys.exit(1 if bad else 0)
-PY
-  echo "shots: $OUT"; exit 0
 fi
 
 # One scheme per app run: switching appearance inside a run leaves the sidebar cells/selection as drawn before (never-key window).

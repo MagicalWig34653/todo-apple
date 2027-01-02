@@ -244,11 +244,6 @@ enum DebugWindowShots {
             exit(0)
         }
 
-        if ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_CMDN"] == "1" {
-            await runCmdN(model: model, window: window, out: out)
-            exit(0)
-        }
-
         // Baseline: where the outline view puts "Für dich" (the model drives this one selection).
         model.selection = .feed
         try? await Task.sleep(for: .seconds(2))
@@ -297,84 +292,6 @@ enum DebugWindowShots {
             try? data.write(to: out.appendingPathComponent("report.json"))
         }
         exit(0)
-    }
-
-    /// Card 60774370: ⌘N through the real main menu, a typed title and Return, in a project, in its overview and outside
-    /// any project. `cmdn.json` says where each task landed; one picture of the open sheet per case.
-    private static func runCmdN(model: AppModel, window: NSWindow, out: URL) async {
-        let scheme = ProcessInfo.processInfo.environment["TODO_DEBUG_WINDOW_SCHEME"] == "dark" ? "dark" : "light"
-        window.appearance = NSAppearance(named: scheme == "dark" ? .darkAqua : .aqua)
-        for _ in 0..<150 where !model.projects.contains(where: { $0.name == "Website-Relaunch" }) { try? await Task.sleep(for: .milliseconds(100)) }
-        guard let project = model.projects.first(where: { $0.name == "Website-Relaunch" }) else { fputs("cmd-n: no project\n", stderr); exit(3) }
-        let cases: [(key: String, selection: SidebarItem, title: String)] = [
-            ("projekt", .project(project.id), "Impressum aktualisieren"),
-            ("ueberblick", .projectCommandCenter(project.id), "Kontaktformular testen"),
-            ("heute", .today, "Blumen giessen"),
-        ]
-        var results: [[String: Any]] = []
-        for c in cases {
-            model.selection = c.selection
-            try? await Task.sleep(for: .seconds(3))
-            var result: [String: Any] = ["case": c.key, "menu": false, "sheet": false, "project": ""]
-            // AppKit refreshes a menu when it opens or a key equivalent looks into it; nothing opens here, so ask for it.
-            for top in NSApp.mainMenu?.items ?? [] {
-                if let submenu = top.submenu { submenu.delegate?.menuNeedsUpdate?(submenu); submenu.update() }
-            }
-            try? await Task.sleep(for: .milliseconds(500))
-            if let n = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: .command, timestamp: 0, windowNumber: window.windowNumber,
-                                        context: nil, characters: "n", charactersIgnoringModifiers: "n", isARepeat: false, keyCode: 45) {
-                result["menu"] = NSApp.mainMenu?.performKeyEquivalent(with: n) ?? false
-            }
-            for _ in 0..<50 where window.attachedSheet == nil { try? await Task.sleep(for: .milliseconds(100)) }
-            if let sheet = window.attachedSheet {
-                result["sheet"] = true
-                try? await Task.sleep(for: .seconds(2))
-                if let field = sheet.firstResponder as? NSTextView {
-                    field.insertText(c.title, replacementRange: field.selectedRange())
-                    try? await Task.sleep(for: .seconds(1))
-                    window.layoutIfNeeded(); sheet.contentView?.layoutSubtreeIfNeeded(); sheet.displayIfNeeded()
-                    composite(window: window, name: "cmdn-\(c.key)-\(scheme).png", out: out, scheme: scheme)
-                    field.insertNewline(nil)
-                }
-                for _ in 0..<100 where !model.tasks.contains(where: { $0.title == c.title }) { try? await Task.sleep(for: .milliseconds(100)) }
-                if let task = model.tasks.first(where: { $0.title == c.title }) {
-                    result["project"] = model.projects.first { $0.id == task.projectID }?.name ?? ""
-                }
-                for _ in 0..<50 where window.attachedSheet != nil { try? await Task.sleep(for: .milliseconds(100)) }
-                if let left = window.attachedSheet { window.endSheet(left) }
-            }
-            try? await Task.sleep(for: .seconds(2))
-            window.layoutIfNeeded(); window.contentView?.layoutSubtreeIfNeeded(); window.displayIfNeeded()
-            composite(window: window, name: "cmdn-\(c.key)-danach-\(scheme).png", out: out, scheme: scheme)
-            results.append(result)
-        }
-        let report: [String: Any] = ["cases": results, "appActive": NSApp.isActive,
-                                     "policyProhibited": NSApp.activationPolicy() == .prohibited]
-        if let data = try? JSONSerialization.data(withJSONObject: report, options: [.prettyPrinted, .sortedKeys]) {
-            try? data.write(to: out.appendingPathComponent("cmdn.json"))
-        }
-    }
-
-    /// The window with its attached sheet drawn onto it.
-    private static func composite(window: NSWindow, name: String, out: URL, scheme: String) {
-        func picture(_ w: NSWindow, _ file: String) -> NSImage? {
-            _ = capture(window: w, name: file, to: out, step: Step(key: "composite", item: nil, offset: nil) { _ in }, scheme: scheme)
-            return NSImage(contentsOf: out.appendingPathComponent(file)) ?? NSImage(contentsOf: out.appendingPathComponent("cd-" + file))
-        }
-        guard let base = picture(window, "raw-\(name)"), let cg = base.cgImage(forProposedRect: nil, context: nil, hints: nil),
-              let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: cg.width, pixelsHigh: cg.height, bitsPerSample: 8, samplesPerPixel: 4,
-                                         hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
-              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { fputs("composite: no picture \(name)\n", stderr); return }
-        let top = window.attachedSheet.flatMap { sheet in picture(sheet, "raw-sheet-\(name)").map { (sheet.frame, $0) } }
-        NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = ctx
-        let scale = CGFloat(cg.width) / window.frame.width
-        base.draw(in: NSRect(x: 0, y: 0, width: cg.width, height: cg.height))
-        if let (frame, image) = top {
-            image.draw(in: NSRect(x: (frame.minX - window.frame.minX) * scale, y: (frame.minY - window.frame.minY) * scale,
-                                  width: frame.width * scale, height: frame.height * scale))
-        }
-        NSGraphicsContext.restoreGraphicsState()
-        try? rep.representation(using: .png, properties: [:])?.write(to: out.appendingPathComponent(name))
     }
 
     /// The window before and after the link (only after it for a cold start); an alert sheet is drawn onto the picture.

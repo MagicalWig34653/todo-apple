@@ -72,7 +72,7 @@ struct MainView: View {
         .onChange(of: model.quickAddRequests) { _, _ in showQuickAdd = true }
         .modifier(LiveRefreshLifecycle())
         .onChange(of: model.newProjectRequests) { _, _ in newProjectName = ""; newProjectParent = .some(nil) }
-        .sheet(isPresented: $showQuickAdd) { QuickAddSheet(projectID: model.openProjectID, dueDate: nil).environment(model).environment(meta) }
+        .sheet(isPresented: $showQuickAdd) { QuickAddSheet(projectID: model.selectedProjectID, dueDate: nil).environment(model).environment(meta) }
         .task(id: TaskMeta.refreshKey(model)) { await meta.refresh(model) }
         .onChange(of: model.outboxSnapshot, initial: true) { _, new in meta.overlay = new }
         .onChange(of: model.feedPlanning, initial: true) { _, _ in meta.adoptFeed(model) }
