@@ -256,6 +256,30 @@ Nachtrag 30.12.2026 (f-df2b71a2, nach der Abnahme von f-ee0e623e), ersetzt den S
 - „Server“ und „Zustellung“ stehen in der Liste und öffnen die Web-App im Browser; ebenso die Web-Abschnitte, die die App nicht hat, als Link auf der Unterseite. Grund: die Liste ist vollständig, ohne eine zweite Verwaltung in der App zu bauen.
 - Die Deploy-Seite am iPhone ist die Web-Seite. Vergleich nach Größe, „Alles hochladen“ und das Quell-Datum (nur App) liegen unter „Stand ändern“. Wer nur lesen darf, sieht statt der Aktion die Sperr-Karte.
 
+## Teilen-Menü: Konzept (22.12.2026, Karte 2ED1127F, f-94eb8567)
+
+- Stand: nur Konzept (`docs/concepts/share-menu/concept.pdf`), nichts gebaut. Gebaut wird erst nach Linos Ja. Linos Vorgabe (22.12. 16:02): „Ja, auch für Fotos und Dateien“.
+- Offen bei Lino (Empfehlung jeweils zuerst): alle Dateiarten oder nur Fotos/PDF; kurzes Formular oder sofort speichern; 10 MB oder 25 MB je Datei.
+- Vorschlag: Jedes Teilen wird zuerst in der App Group abgelegt und dann gesendet; ohne Netz sendet die App beim nächsten Öffnen. Grund: Anhänge haben heute keine Offline-Warteschlange, und iOS sendet im Hintergrund nicht zuverlässig. Aufgaben-ID vom Client gegen Dopplungen.
+- Vorschlag: Standardprojekt „Eingang“ wie beim schnellen Anlegen. Grund: keine zweite Regel.
+- Nachbesserung nach Abnahme (22.12.): Beim Teilen ist kein Datum vorbelegt und die Notiz leer. Grund: wie beim allgemeinen Anlegen in der App (`dueDate: nil`). Nach dem Anlegen gibt es beim Senden und bei fehlender Datei kein „Abbrechen“ mehr. Nicht oder nicht mehr angemeldet: das Geteilte wird in beiden Fällen aufgehoben.
+
+## Teilen-Menü: Bau (23.12.2026, Karte 2ED1127F, f-68796b79)
+
+- Lino hat das Konzept ohne Anmerkung angenommen (22.12. 16:58): es gelten die Empfehlungen (alle Dateiarten, kurzes Formular, 10 MB).
+- Gebaut: iPhone und iPad. Jedes Teilen wird zuerst als Paket in der App-Gruppe `group.<Bundle-ID>` abgelegt (`TodoCore/ShareBox.swift`) und dann gesendet; Aufgaben- und Änderungs-IDs stehen im Paket, deshalb legt Wiederholen nichts doppelt an. Die App sendet Liegengebliebenes bei jedem `syncNow`.
+- Die Erweiterung liest die Sitzung der App über deren eigene Keychain-Gruppe. Grund: kein Umzug des vorhandenen Tokens nötig (anders als im Konzept angenommen).
+- 23.12. (Abnahme): Das Formular hat „Labels“ (vorhandene Labels wählen), wie im Konzept-Mockup; die frühere Begründung, das Mockup verlange sie nicht, war falsch. Abgelehnte Dateien lassen sich erneut senden oder weglassen, die übrigen gehen trotzdem hoch. Ein abgelehntes Teilen kann in ein beliebiges Projekt gelegt werden (ersetzt „In den Eingang legen“).
+- 23.12., PR #163 bleibt offen, bis die App-Gruppe `group.de.linolaske.todo` im Apple-Entwicklerkonto angelegt und den App-IDs `de.linolaske.todo` und `de.linolaske.todo.share` zugewiesen ist. Grund: Ohne sie scheitert jedes signierte iOS-Archiv (Build 97: Profile mit leerer Gruppenliste), ein Merge würde also auch die TestFlight-Builds anderer Karten aus `main` blockieren.
+
+## 29.12.2026: Teilen-Menü fertig wie angenommen (Karte 2ED1127F, f-7ea402c7)
+
+- Alle Dateiarten: Fotos und PDF wie bisher, alles andere als `application/octet-stream` (nur Herunterladen/Öffnen). Braucht den Server-Stand aus todo#444; bis zu dessen Einspielen meldet das Teilen-Fenster die Datei als nicht angekommen, die Aufgabe bleibt erhalten und die Datei lässt sich erneut senden. HEIC und TIFF werden wie bisher zu JPEG.
+- Mac: eigene Teilen-Erweiterung (`Todo-macOS-Share`) mit derselben Ansicht und demselben Postfach.
+- Damit die Erweiterung am Mac die Anmeldung lesen kann, liegt sie jetzt im geschützten Schlüsselbund (Data Protection, Gruppe der App). Eine vorhandene Anmeldung wird beim nächsten Start umgezogen, ohne Abmelden; ohne die Berechtigung (unsignierte Baustände) bleibt der bisherige Ort.
+- Die App-Gruppe `group.de.linolaske.todo` steht seit dem 29.12. in den automatisch erzeugten Profilen (`-allowProvisioningUpdates`); die Sperre für den Merge von PR #163 entfällt.
+- Abmelden wartet nicht auf `setBadgeCount`: der Aufruf dauerte im Simulator 21 s und kam einmal gar nicht zurück, die App blieb dabei sichtbar angemeldet.
+
 ## CI-Zeit kleiner iPhone-Änderungen (28.12.2026, Karte 670699E0, f-f2def26a)
 
 - Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.
@@ -263,3 +287,13 @@ Nachtrag 30.12.2026 (f-df2b71a2, nach der Abnahme von f-ee0e623e), ersetzt den S
 - Gruppe `main` nicht geteilt. Grund: bringt das 10-Minuten-Ziel nicht und belegt einen Mac mehr, während Läufe schon über eine Stunde auf einen Mac warten.
 | 30.12.2026 | Nachtlauf rot, Nachfolger (Issue 212, f-6ce37f65): kein Test gestrichen. (1) Lasttest-Daten: die letzten Fragen entstehen nach den Reviews, weil der Server auf „Für dich“ jetzt nur die zehn neuesten zeigt. (2) `PhoneEntryLiveUITests` läuft in der Telefon-Gruppe mit Ersatz-Server für OpenAI: ohne mögliches Gespräch hat die Frage auf dem iPhone keinen Anruf-Knopf. (3) Ein UI-Job darf 360 statt 180 Minuten dauern (Assistent: 18 Tests zu je rund 12 min). (4) Der Test-Schalter `TODO_DEBUG_SELECT` navigiert nicht mehr, wenn inzwischen schon jemand getippt hat. | Der Server-Stand hat sich geändert; langsame Test-Macs lösten Wettläufe aus. |
 | 31.12.2026 | Nachtlauf, letzte rote Gruppen (Issue 212, f-7ce1199f): Tests warten auf den Zustand statt auf eine feste Zeit; in Tests steht der Lade-Platzhalter still; die Gruppe `cards` läuft in zwei Aufrufen. Keine Prüfung gestrichen, keine Wiederholung ergänzt. | Langsame GitHub-Macs haben Wettläufe ausgelöst; eine endlose Animation hält XCUITest fest; ein Aufruf darf 120 Minuten dauern. |
+
+## 01.01.2027: Teilen-Menü, Nachbesserung (Karte 2ED1127F, f-6d8b10c8)
+
+- Der Hinweis „kein Schreibrecht“ gehört zum abgelehnten Projekt und verschwindet, sobald ein anderes gewählt ist. Grund: Er beschrieb sonst eine Wahl, die nicht mehr gilt.
+- Vor dem ersten Abgleich eines App-Starts (auch ohne Netz) bleiben die für die Erweiterung abgelegten Labels stehen. Grund: Die App kennt sie dann noch nicht und hat sie vorher mit einer leeren Liste überschrieben.
+
+## 02.01.2027 – Roter Test vor dem Merge von PR #163 (`2ED1127F`, f-6d8b10c8)
+- Bündellauf 53230332457 (`36669b01`): alles grün außer `SidebarAttentionUITests/testLight`. Derselbe Fehler steht auf `main` (`5f7512d5`, Lauf 53203677710), er kommt nicht vom Teilen-Menü.
+- Ursache im Test: Steht die Liste schon oben, klappt Wischen die eingeklappte Tab-Leiste nicht mehr auf; der Test tippt jetzt den eingeklappten Reiter an. App unverändert, Build 118 bleibt.
+- Prüfung nur mit der iPhone-Gruppe `for-you` (`tests.yml`, `areas`), kein zweiter ganzer Bündellauf. Grund: geändert ist nur diese eine Testdatei.
