@@ -2,6 +2,10 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Assistent API/Runner (`152C59C9`, f-98112f83)
+- `bundle/2026-12-27-1` enthält #197 und jetzt `main` mit den Testreparaturen aus #215. Lauf 52598414734 (29.12.) hatte grüne Mac-Jobs, aber rote iPhone-Gruppen auf altem Stand.
+- Lokal nach dem Merge: TodoCore 960 Tests ohne Fehler, Mac `build-for-testing` erfolgreich.
+- Offen: grüner Lauf, dann #197 zusammenführen, Mac-Bild aus dem Artefakt `mac-pictures` ansehen, TestFlight.
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
