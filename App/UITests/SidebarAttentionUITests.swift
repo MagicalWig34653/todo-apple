@@ -189,7 +189,11 @@ final class SidebarAttentionUITests: XCTestCase {
     /// Scrolling down minimizes the tab bar to the selected tab; scrolling back up brings the others back.
     private func tabButton(_ name: String) -> XCUIElement {
         let button = app.tabBars.buttons[name]
-        for _ in 0..<8 where !button.exists { app.swipeDown() }
+        for _ in 0..<8 where !button.exists {
+            // With the list already at its top a swipe cannot bring the bar back; a tap on the minimized tab does.
+            let minimized = app.tabBars.buttons.matching(NSPredicate(format: "value == 'Reduziert'")).firstMatch
+            if minimized.exists { minimized.tap() } else { app.swipeDown() }
+        }
         return button
     }
 

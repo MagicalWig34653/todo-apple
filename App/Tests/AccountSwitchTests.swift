@@ -187,6 +187,17 @@ final class AccountSwitchTests: XCTestCase {
         XCTAssertNil(PushCoordinator.shared.pendingLink)
     }
 
+    /// `setBadgeCount` can take half a minute or never return; the sign-out must not wait for it.
+    func testSignOutDoesNotWaitForTheBadge() async {
+        await signIn("anna")
+        let (gate, open) = AsyncStream<Void>.makeStream()
+        push.beforeBadge = { for await _ in gate {} }
+        let signedOut = expectation(description: "signed out")
+        Task { await app.logout(); signedOut.fulfill() }
+        await fulfillment(of: [signedOut], timeout: 10)
+        open.finish()
+    }
+
     func testLinkTappedAfterSessionExpiryDoesNotOpenForAnotherAccount() async throws {
         await signIn("anna")
         await app.handle(APIError.unauthorized(reason: nil))
