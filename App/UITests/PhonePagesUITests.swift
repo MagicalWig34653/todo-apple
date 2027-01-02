@@ -164,6 +164,15 @@ final class PhonePagesUITests: XCTestCase {
         // The iPad starts with its sidebar hidden in portrait.
         let sidebar = app.buttons["Seitenleiste einblenden"]
         if sidebar.waitForExistence(timeout: 5) { sidebar.tap() }
+        // The settings first: the sidebar with the account menu is open now, later it is folded away again.
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 10), "account menu")
+        app.buttons["accountMenu"].tap()
+        let entry = app.buttons["Einstellungen"]
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "entry of the settings")
+        entry.tap()
+        try await Task.sleep(for: .seconds(3))
+        try await shot("pad-settings")
+        if sidebar.waitForExistence(timeout: 5) { sidebar.tap() }
         // The sidebar row, not the header or a card that names the project.
         let rows = app.staticTexts.matching(NSPredicate(format: "label == 'Todolino'"))
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20), "projects in the sidebar")
@@ -178,15 +187,6 @@ final class PhonePagesUITests: XCTestCase {
             try await Task.sleep(for: .seconds(8))
             try await shot("pad-deploy")
         }
-        // A hidden sidebar keeps its avatar in the tree, just not on screen.
-        if !app.buttons["accountMenu"].isHittable, sidebar.exists { sidebar.tap() }
-        if app.buttons["accountMenu"].waitForExistence(timeout: 5) { app.buttons["accountMenu"].tap() }
-        let entry = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Einstellungen'")).firstMatch
-        if !entry.waitForExistence(timeout: 5) { app.buttons["accountMenu"].press(forDuration: 0.1) }
-        XCTAssertTrue(entry.waitForExistence(timeout: 10), "entry of the settings")
-        entry.tap()
-        try await Task.sleep(for: .seconds(3))
-        try await shot("pad-settings")
     }
 
     /// Without the right to change the project the deploy page says so instead of offering the action (needs the seed READONLY).

@@ -186,6 +186,8 @@ final class DeployCompareUITests: XCTestCase {
         try shot(app, "wartend-jetzt", scheme)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
+        // The iPhone folds the tab bar away while scrolled down.
+        for _ in 0..<3 where !app.tabBars.buttons["Für dich"].exists { app.swipeDown() }
         app.tabBars.buttons["Für dich"].tap() // to the top: a row further down can lie under the call bar
         row("Webseite Prod").tap()
         XCTAssertTrue(app.staticTexts["deploy.plan.summary"].waitForExistence(timeout: 60)) // the buttons are further down
@@ -445,7 +447,7 @@ final class DeployCompareUITests: XCTestCase {
         filter.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 10) + "\n")
 
         // By size: about.php (same size) counts as equal, css/app.css (other line endings) as different.
-        XCTAssertTrue(find(app, app.staticTexts["deploy.selection"]).label.hasPrefix("2 hochladen"))
+        XCTAssertTrue(find(app, app.staticTexts["deploy.selection"]).label.hasPrefix("1 hochladen")) // about.php is a conflict
         openSourceSettings(app)
         find(app, app.buttons["Größe"]).tap()
         XCTAssertTrue(find(app, app.staticTexts["deploy.selection"]).label.hasPrefix("2 hochladen"), "css/app.css instead of about.php")
@@ -509,8 +511,9 @@ final class DeployCompareUITests: XCTestCase {
         let id = try addTarget("Webseite Test")
         try mapRepository()
         let app = try openCompared(scheme)
-        XCTAssertEqual(chosen(app, "about.php"), "Hochladen", "changed files are uploaded by default")
-        XCTAssertEqual(chosen(app, "kontakt.php"), "Hochladen")
+        // The server's about.php is newer than the repository's state: a conflict, as in the web app.
+        XCTAssertEqual(chosen(app, "about.php"), "Überspringen", "a conflict is never overwritten by default")
+        XCTAssertEqual(chosen(app, "kontakt.php"), "Hochladen", "new files are uploaded by default")
         XCTAssertEqual(chosen(app, "designer.html"), "Überspringen", "a delete is never chosen by default")
         let row = fileRow(app, "about.php")
         XCTAssertTrue(row.label.contains("Server"), "size and server date are named: \(row.label)")
@@ -624,7 +627,8 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertEqual(app.staticTexts["deploy.diff.count"].label, "Nur die Zeilenenden unterscheiden sich.")
         try shot(app, "sync-diff-zeilenenden", scheme)
         back(app, from: "app.css")
-        // A file that looks like a secret is never shown.
+        // A file that looks like a secret is never shown. The iPhone shows one filter at a time, so the differing files again.
+        if phone { find(app, kind(app, "different")).tap() }
         openFile(app, "inc/config.php")
         let notice = app.staticTexts["deploy.diff.notice"]
         XCTAssertTrue(notice.waitForExistence(timeout: 60), "secret")
@@ -1011,6 +1015,11 @@ final class DeployCompareUITests: XCTestCase {
         for _ in 0..<14 where !(row.waitForExistence(timeout: 3) && row.isHittable) { app.swipeUp(velocity: .slow) }
         XCTAssertTrue(row.exists, "project \(projectName)")
         row.tap()
+        // A row under the call bar counts as hittable, but the bar takes the tap.
+        if !app.navigationBars.buttons["Mehr"].waitForExistence(timeout: 10) {
+            app.swipeUp(velocity: .slow)
+            row.tap()
+        }
         return app
     }
 
@@ -1056,9 +1065,13 @@ final class DeployCompareUITests: XCTestCase {
 
     /// The spinner of a delayed request, photographed while it runs.
     private func shotWhileLoading(_ app: XCUIApplication, _ name: String, _ scheme: String) throws {
-        // The iPhone page shows the web app's progress bar, the other screens a spinner.
-        let progress = phone && app.progressIndicators.firstMatch.waitForExistence(timeout: 4)
-        XCTAssertTrue(progress || app.activityIndicators.firstMatch.waitForExistence(timeout: 4), "loading indicator \(name)")
+        // The iPhone page shows the web app's progress bar, the other screens a spinner. Look for both at once: waiting for
+        // one after the other would outlast the delayed request.
+        let deadline = Date(timeIntervalSinceNow: 5)
+        var seen = false
+        repeat { seen = app.activityIndicators.firstMatch.exists || (phone && app.progressIndicators.firstMatch.exists) }
+        while !seen && Date() < deadline
+        XCTAssertTrue(seen, "loading indicator \(name)")
         try shot(app, name, scheme)
     }
 
