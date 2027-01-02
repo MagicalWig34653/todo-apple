@@ -19,16 +19,16 @@ extension TaskDetailView {
                         .padding(16).frame(maxWidth: .infinity, alignment: .leading).pwaModule()
                         .accessibilityIdentifier("card.closed")
                 }
+                // Questions and the review come with the card's context: they are there at once and stay while the rest
+                // loads. The fields wait: editing them before they have arrived would overwrite them.
+                phoneQuestions
                 if !awaitsAgentWork {
-                    phoneQuestions
                     phoneProperties
                     phoneTabs
-                    if phoneTab == "history" { phoneHistory }
-                    else if phoneTab == "tech", showsPipeline { phonePipeline }
-                    else { phoneOverview }
-                } else {
-                    SkeletonRows(count: 4).padding(16).pwaModule().accessibilityIdentifier("card.loading")
                 }
+                if !awaitsAgentWork, phoneTab == "history" { phoneHistory }
+                else if !awaitsAgentWork, phoneTab == "tech", showsPipeline { phonePipeline }
+                else { phoneOverview }
             }
             .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 40)
             .foregroundStyle(PWA.text)
@@ -139,10 +139,10 @@ extension TaskDetailView {
             }
             .accessibilityHidden(true)
             Spacer(minLength: 8)
+            // VoiceOver reads the number as a sentence; a container of its own would be a too small control to the audit.
             Text(verbatim: "\(percent) %").font(PWA.font(12, .medium, relativeTo: .caption)).monospacedDigit()
+                .accessibilityLabel(Text("phone.task.progress.a11y \(percent)"))
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("phone.task.progress.a11y \(percent)"))
     }
 
     // MARK: Questions
@@ -399,6 +399,14 @@ extension TaskDetailView {
             phoneTarget(review.id, "review") { phoneReview(review, context: context) }
             PhoneThreadConversation(taskID: context.task.id, thread: .review(review.id), title: "chat.title.review", attached: attachmentList).id(review.id)
         }
+        if awaitsAgentWork {
+            SkeletonRows(count: 4).padding(16).pwaModule().accessibilityIdentifier("card.loading")
+        } else {
+            phoneOverviewFields
+        }
+    }
+
+    @ViewBuilder private var phoneOverviewFields: some View {
         phoneDescription
         if let builds = model.context?.builds, !builds.isEmpty { BuildStrip(builds: builds, total: builds.count) }
         let pictures = model.attachments.filter { $0.isImage && $0.supersededAt == nil }

@@ -321,6 +321,26 @@ final class PhoneTaskDetailUITests: XCTestCase {
         try await rules("{}")
     }
 
+    /// What waits for a decision is there as soon as the card's context is, and stays while the rest is still loading.
+    func testReviewIsThereWhileTheRestLoads() async throws {
+        let proxy = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
+        func rules(_ json: String) async throws {
+            var request = URLRequest(url: try XCTUnwrap(URL(string: "\(proxy)/__control")))
+            request.httpMethod = "POST"
+            request.httpBody = Data(json.utf8)
+            _ = try await URLSession.shared.data(for: request)
+        }
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        try await rules(#"{"task-planning": {"delay": 40}}"#)
+        open("Getränke")
+        let accept = app.buttons["review.accept"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 15), "the review is there before the planning has arrived")
+        XCTAssertFalse(app.buttons["card.moreFields"].exists, "nothing to edit before the fields have arrived")
+        XCTAssertTrue(app.buttons["card.moreFields"].waitForExistence(timeout: 60), "the rest follows")
+        XCTAssertTrue(accept.exists, "and the review stays")
+        try await rules("{}")
+    }
+
     func testBareAndReviewCardInLight() async throws {
         try await appearance("light")
         open("Zelt")
