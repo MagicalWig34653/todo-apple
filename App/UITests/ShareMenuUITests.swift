@@ -68,6 +68,32 @@ final class ShareMenuUITests: XCTestCase {
         shot("board-hell")
     }
 
+    /// While the shared page is read the sheet shows the shape of the form, then the form itself.
+    func testReadingShowsPlaceholderRows() throws {
+        try call(helper + "/appearance/light")
+        app.launchEnvironment["TODO_DEBUG_SHARE_READ_DELAY"] = "12"
+        signIn()
+        page.title = "Angebot Garage"
+        safari.launch()
+        safari.open(URL(string: "http://127.0.0.1:28099/")!)
+        XCTAssertTrue(safari.staticTexts["Angebot Garage"].waitForExistence(timeout: 40), safari.debugDescription)
+        tapShare()
+        let reading = safari.descendants(matching: .any).matching(identifier: "shareReading").firstMatch
+        XCTAssertTrue(reading.waitForExistence(timeout: 20), safari.debugDescription)
+        shot("lesen-hell")
+        try call(helper + "/appearance/dark")
+        Thread.sleep(forTimeInterval: 2)
+        shot("lesen-dunkel")
+        try call(helper + "/appearance/light")
+        XCTAssertTrue(reading.waitForNonExistence(timeout: 30), "still reading")
+        XCTAssertTrue(safari.buttons["shareSave"].exists)
+        safari.buttons["shareCancel"].tap()
+        // The next start without the variable takes the delay away again.
+        app.terminate()
+        app.launchEnvironment["TODO_DEBUG_SHARE_READ_DELAY"] = nil
+        signIn()
+    }
+
     func testShareWithoutConnectionIsSentLater() throws {
         try call(helper + "/appearance/light")
         signIn()
@@ -91,6 +117,11 @@ final class ShareMenuUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(barButton.frame.minY, banner.frame.maxY, "banner covers the navigation bar")
         XCTAssertFalse(app.staticTexts["Änderungen warten auf Übertragung"].exists, "shared item counted twice")
         shot("offline-wartet-hell")
+        try call(helper + "/appearance/dark")
+        Thread.sleep(forTimeInterval: 2)
+        shot("offline-wartet-dunkel")
+        try call(helper + "/appearance/light")
+        Thread.sleep(forTimeInterval: 1)
         banner.tap()
         XCTAssertTrue(app.staticTexts["Wartet auf Netz"].waitForExistence(timeout: 10))
         shot("offline-liste-hell")
@@ -269,12 +300,14 @@ final class ShareMenuUITests: XCTestCase {
         let notice = photos.staticTexts.matching(NSPredicate(format: "label CONTAINS 'größer als 10 MB'")).firstMatch
         XCTAssertTrue(notice.waitForExistence(timeout: 10), photos.debugDescription)
         shot("datei-zu-gross-hell")
-        // Nothing of the file comes along, so there is no title yet.
+        // Nothing of the file comes along, so there is no title yet, and the form says why it cannot be saved.
+        XCTAssertTrue(photos.staticTexts["shareTitleMissing"].exists, photos.debugDescription)
         let field = photos.textViews["shareTitle"].exists ? photos.textViews["shareTitle"] : photos.textFields["shareTitle"]
         field.tap()
         let tip = photos.buttons["Continue"]
         if tip.waitForExistence(timeout: 3) { tip.tap() }
         field.typeText("Video ansehen")
+        XCTAssertTrue(photos.staticTexts["shareTitleMissing"].waitForNonExistence(timeout: 10))
         // The confirmation closes itself; a slow proxy keeps the sheet long enough to see it without the note.
         try call(proxy + "/__control", body: #"{"mutations":{"delay":6}}"#)
         save.tap()
@@ -312,6 +345,11 @@ final class ShareMenuUITests: XCTestCase {
         safari.launch()
         safari.open(URL(string: "http://127.0.0.1:28099/")!)
         XCTAssertTrue(safari.staticTexts[title].waitForExistence(timeout: 40), safari.debugDescription)
+        tapShare()
+        XCTAssertTrue(safari.buttons["shareSave"].waitForExistence(timeout: 30), safari.debugDescription)
+    }
+
+    private func tapShare() {
         let share = safari.buttons.matching(NSPredicate(format: "identifier == 'ShareButton' OR label == 'Teilen' OR label == 'Share'")).firstMatch
         if !share.waitForExistence(timeout: 5) {
             // Compact layout: the share entry sits in the page menu.
@@ -322,7 +360,6 @@ final class ShareMenuUITests: XCTestCase {
         }
         share.tap()
         chooseTodolino(in: safari)
-        XCTAssertTrue(safari.buttons["shareSave"].waitForExistence(timeout: 30), safari.debugDescription)
     }
 
     private func chooseTodolino(in host: XCUIApplication) {
@@ -335,7 +372,8 @@ final class ShareMenuUITests: XCTestCase {
             for _ in 0..<4 where !entry.exists { row.swipeLeft() }
         }
         XCTAssertTrue(entry.waitForExistence(timeout: 10), host.debugDescription)
-        shot("teilen-menue-hell")
+        // Photos and Safari each keep their own picture; one name would let the later test overwrite the earlier.
+        shot(host === safari ? "teilen-menue-hell" : "fotos-menue-hell")
         entry.tap()
     }
 

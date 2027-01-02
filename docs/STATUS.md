@@ -7,6 +7,10 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
 - Offen: Lino installiert die App (vorher die laufende beenden); `orchestrator` PR 3 ist noch nicht gemergt und hat Konflikte; alte launchd-Jobs nur mit Linos Okay abschalten.
 
+## 02.01.2027 – Teilen-Menü: Abnahme-Befunde behoben (`2ED1127F`, f-6d8b10c8, Build 120)
+
+- Kontrast der Knöpfe (Mac und iPhone), Hinweis bei fehlendem Titel, neue Bilder (Safari, Lesen, iPad hell/dunkel). Server-Teil (todo #444) ist weiter offen.
+
 ## 01.01.2027 – Teilen-Menü: Nachforderung zum Upload-Tor (`2ED1127F`, f-6d8b10c8, Build 118)
 
 - Mac: „Fertig“ ist auch im inaktiven Fenster lesbar. Der Hinweis „kein Schreibrecht“ verschwindet beim Projektwechsel. Die Labels im Teilen-Menü bleiben erhalten, solange die App noch nicht abgeglichen hat.

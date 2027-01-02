@@ -122,10 +122,53 @@ final class ShareMacTests: XCTestCase {
         try await render(model, "mac-senden")
         model.phase = .done(.signedOut)
         try await render(model, "mac-anmelden")
+        model.phase = .done(.fileMissing)
+        try await render(model, "mac-datei-fehlt-knoepfe")
+        model.phase = .reading
+        try await render(model, "mac-lesen")
         let empty = try await self.model([])
         XCTAssertEqual(empty.phase, .empty)
         try await render(empty, "mac-leer")
         try await render(empty, "mac-leer-inaktiv", state: .inactive)
+    }
+
+    // MARK: Contrast
+
+    /// White on the brand orange is too faint: the words on the orange "Speichern" are the dark ink.
+    func testTheSaveButtonCarriesDarkInkOnOrange() async throws {
+        let model = try await model([link()])
+        let image = try await bitmap(ShareView(model: model), size: NSSize(width: 440, height: 560), appearance: .aqua)
+        var box = (minX: Int.max, minY: Int.max, maxX: 0, maxY: 0)
+        // The button bar at the bottom; higher up the project picker is orange too.
+        for y in (image.pixelsHigh * 92 / 100)..<image.pixelsHigh {
+            for x in 0..<image.pixelsWide where try isBrandOrange(image, x, y) {
+                box = (min(box.minX, x), min(box.minY, y), max(box.maxX, x), max(box.maxY, y))
+            }
+        }
+        XCTAssertLessThan(box.minX, box.maxX, "no orange button")
+        XCTAssertLessThan(box.maxX - box.minX, image.pixelsWide / 4, "orange beside the save button")
+        let inner = try (box.minY + 6..<box.maxY - 6).flatMap { y in
+            try (box.minX + 12..<box.maxX - 12).map { x in try XCTUnwrap(image.colorAt(x: x, y: y)) }
+        }
+        XCTAssertTrue(inner.contains { $0.redComponent < 0.35 && $0.greenComponent < 0.3 }, "no dark ink on the button")
+        XCTAssertFalse(inner.contains { $0.greenComponent > 0.9 && $0.blueComponent > 0.9 }, "white ink on orange")
+    }
+
+    /// The second button of a sheet has an orange wash; orange words on it cannot be read.
+    func testTheSecondButtonIsNotWrittenInOrange() async throws {
+        let model = try await model([link()])
+        model.phase = .sending
+        let image = try await bitmap(ShareView(model: model), size: NSSize(width: 440, height: 560), appearance: .aqua)
+        var orange = 0
+        for y in 0..<image.pixelsHigh {
+            for x in 0..<image.pixelsWide where try isBrandOrange(image, x, y) { orange += 1 }
+        }
+        XCTAssertEqual(orange, 0, "orange words on the sending sheet")
+    }
+
+    private func isBrandOrange(_ image: NSBitmapImageRep, _ x: Int, _ y: Int) throws -> Bool {
+        let color = try XCTUnwrap(image.colorAt(x: x, y: y))
+        return color.redComponent > 0.85 && (0.3...0.55).contains(color.greenComponent) && color.blueComponent < 0.2
     }
 
     // MARK: Notices that come and go (throw-away server behind scripts/selection-proxy.py)
@@ -263,25 +306,31 @@ final class ShareMacTests: XCTestCase {
     private func picture(_ view: some View, _ name: String, size: NSSize, state: ControlActiveState = .key) async throws {
         guard ProcessInfo.processInfo.environment["TODO_TOUR_OUT"] != nil else { return }
         for (look, appearance) in [("hell", NSAppearance.Name.aqua), ("dunkel", .darkAqua)] {
-            let host = NSHostingView(rootView: view.environment(\.locale, Locale(identifier: "de_DE"))
-                .environment(\.controlActiveState, state)
-                .frame(width: size.width, height: size.height)
-                .background(Color(nsColor: .windowBackgroundColor)))
-            let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size), styleMask: [.titled],
-                                  backing: .buffered, defer: false)
-            window.isReleasedWhenClosed = false
-            window.appearance = NSAppearance(named: appearance)
-            window.contentView = host
-            try await Task.sleep(for: .seconds(1))
-            host.layoutSubtreeIfNeeded()
-            let image = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
-            host.cacheDisplay(in: host.bounds, to: image)
+            let image = try await bitmap(view, size: size, appearance: appearance, state: state)
             let png = try XCTUnwrap(image.representation(using: .png, properties: [:]))
             let attachment = XCTAttachment(data: png, uniformTypeIdentifier: UTType.png.identifier)
             attachment.name = "\(name)-\(look)"
             attachment.lifetime = .keepAlways
             add(attachment)
-            window.close()
         }
+    }
+
+    private func bitmap(_ view: some View, size: NSSize, appearance: NSAppearance.Name,
+                        state: ControlActiveState = .key) async throws -> NSBitmapImageRep {
+        let host = NSHostingView(rootView: view.environment(\.locale, Locale(identifier: "de_DE"))
+            .environment(\.controlActiveState, state)
+            .frame(width: size.width, height: size.height)
+            .background(Color(nsColor: .windowBackgroundColor)))
+        let window = NSWindow(contentRect: NSRect(origin: NSPoint(x: -20000, y: -20000), size: size), styleMask: [.titled],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: appearance)
+        window.contentView = host
+        defer { window.close() }
+        try await Task.sleep(for: .seconds(1))
+        host.layoutSubtreeIfNeeded()
+        let image = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: host.bounds))
+        host.cacheDisplay(in: host.bounds, to: image)
+        return image
     }
 }

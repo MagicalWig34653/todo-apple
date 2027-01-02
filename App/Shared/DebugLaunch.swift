@@ -30,6 +30,10 @@ enum DebugLaunch {
             UserDefaults.standard.set(token, forKey: "debug.token")
         }
         #if os(iOS)
+        // Seconds the share sheet stays in its reading state; zero without the variable, so nothing stays behind.
+        if let group = Bundle.main.object(forInfoDictionaryKey: "TodoAppGroup") as? String {
+            UserDefaults(suiteName: group)?.set(Double(env["TODO_DEBUG_SHARE_READ_DELAY"] ?? "") ?? 0, forKey: "debug.shareReadDelay")
+        }
         // The share extension is its own process: it reads the session from the keychain.
         if let url = URL(string: server), let token = env["TODO_DEBUG_TOKEN"] {
             try? SessionStores.forServer(ServerIdentity.origin(url)).save(token)
