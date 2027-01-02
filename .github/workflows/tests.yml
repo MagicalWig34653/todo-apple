@@ -351,7 +351,7 @@ jobs:
           if [[ "$RUNNER_TESTS" == 1 ]]; then export TODO_UITEST_RUNNER_BIN="$PWD/TodoRunner/.build/debug/todo-runner"; fi
           if [[ "$WEB" == 1 && -f scripts/pwa-foryou-shots.mjs ]]; then
             export WEB_ROOT="$PWD/server/web/build" PLAYWRIGHT_DIR="$PWD/server/web"
-            export TODO_UITEST_POST_CMD="node scripts/pwa-foryou-shots.mjs"
+            export TODO_UITEST_POST_CMD="node scripts/pwa-foryou-shots.mjs && node scripts/pwa-projects-shots.mjs"
           fi
           scripts/ci-ui-run.py
       - uses: actions/upload-artifact@v4

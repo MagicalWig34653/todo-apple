@@ -13,16 +13,20 @@ const projects = await (await fetch(`${base}/v1/projects`, { headers })).json();
 const project = (projects.items ?? projects).find((p) => p.name === 'Website-Relaunch');
 
 const browser = await chromium.launch();
-for (const colorScheme of ['light', 'dark']) {
+// "large" is the browser's 150 % zoom, the web counterpart of the large text size on the iPhone.
+for (const [look, zoom] of [['light', 1], ['dark', 1], ['large', 1.5]]) {
+  const colorScheme = look === 'dark' ? 'dark' : 'light';
+  const width = Math.round(402 / zoom);
+  const screen = Math.round(874 / zoom);
   const context = await browser.newContext({
-    viewport: { width: 402, height: 874 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, colorScheme,
+    viewport: { width, height: screen }, deviceScaleFactor: 3 * zoom, isMobile: true, hasTouch: true, colorScheme,
     locale: 'de-DE', timezoneId: Intl.DateTimeFormat().resolvedOptions().timeZone, extraHTTPHeaders: headers,
   });
   await context.addInitScript(() => localStorage.setItem('todo.hadSession', '1'));
   const page = await context.newPage();
   const shot = async (name, path, section) => {
     // The web app keeps a connection open, so "network idle" never comes: let the page settle instead.
-    await page.setViewportSize({ width: 402, height: 874 });
+    await page.setViewportSize({ width, height: screen });
     await page.goto(base + path);
     await page.waitForTimeout(3500);
     if (section) {
@@ -30,9 +34,9 @@ for (const colorScheme of ['light', 'dark']) {
       await page.waitForTimeout(2000);
     }
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
-    await page.setViewportSize({ width: 402, height: Math.min(Math.max(height, 874), 4000) });
+    await page.setViewportSize({ width, height: Math.min(Math.max(height, screen), 4000) });
     await page.waitForTimeout(500);
-    await page.screenshot({ path: `${out}/pwa-${colorScheme}-${name}.png` });
+    await page.screenshot({ path: `${out}/pwa-${look}-${name}.png` });
   };
   await shot('projects', '/projects');
   await shot('overview-board', `/project/${project.id}/overview`);
