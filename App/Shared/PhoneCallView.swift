@@ -23,7 +23,7 @@ struct PhoneConsentSheet: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, Space.l)
             }
-            Button(action: accept) { Text("phone.consent.accept").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+            Button(action: accept) { Text("phone.consent.accept").frame(maxWidth: .infinity) }
                 .buttonStyle(.primaryKey).accessibilityIdentifier("phone.consent.accept")
             Button(action: decline) { Text("voice.consent.decline").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
                 .accessibilityIdentifier("phone.consent.decline")
@@ -72,7 +72,7 @@ struct PhoneFailureSheet: View {
             }
             // Without the right or against an old server a retry cannot help.
             if failure != .notAllowed, failure != .serverTooOld, failure != .signedOut {
-                Button(action: retry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                Button(action: retry) { Text("phone.retry").frame(maxWidth: .infinity) }
                     .buttonStyle(.primaryKey).accessibilityIdentifier("phone.retry")
             }
             // Signed out nothing can be written, so this sheet only closes.
@@ -83,13 +83,6 @@ struct PhoneFailureSheet: View {
         .padding(Space.l)
         .presentationDetents([.medium, .large])
         .presentationBackground(Color.canvas)
-    }
-}
-
-private struct Breathing: ViewModifier {
-    let active: Bool
-    func body(content: Content) -> some View {
-        if #available(iOS 18, *) { content.symbolEffect(.breathe.plain, isActive: active) } else { content }
     }
 }
 
@@ -141,16 +134,16 @@ struct PhoneCallView: View {
             if ended {
                 // A failed call can be tried again (not without the right, against an old server or without a sign-in).
                 if let failure = call.failure, failure.canRetry {
-                    Button(action: onRetry) { Text("phone.retry").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                    Button(action: onRetry) { Text("phone.retry").frame(maxWidth: .infinity) }
                         .buttonStyle(.primaryKey).accessibilityIdentifier("phone.retry")
                     Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
                         .buttonStyle(.bordered).controlSize(.large).tint(.brand).accessibilityIdentifier("phone.write")
                 } else if call.failure != nil, call.failure != .actionFailed, call.failure != .signedOut {
                     // Same way out as on the start sheet and in the PWA; „Fertig“ stays for a call that ended normally.
-                    Button { dismiss() } label: { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                    Button { dismiss() } label: { Text("phone.write").frame(maxWidth: .infinity) }
                         .buttonStyle(.primaryKey).accessibilityIdentifier("phone.write")
                 } else {
-                    Button { dismiss() } label: { Text("phone.done").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+                    Button { dismiss() } label: { Text("phone.done").frame(maxWidth: .infinity) }
                         .buttonStyle(.primaryKey)
                         .accessibilityIdentifier("phone.done")
                 }
@@ -304,7 +297,7 @@ struct PhoneCallView: View {
             } else if let proposal = state.proposal {
                 Text(proposal).accessibilityIdentifier("phone.proposal")
                 HStack {
-                    Button { Task { await call.confirm() } } label: { Text("phone.yes").foregroundStyle(Color.onBrand) }
+                    Button { Task { await call.confirm() } } label: { Text("phone.yes") }
                         .buttonStyle(.primaryKey).accessibilityIdentifier("phone.yes")
                     Button { call.reject() } label: { Text("phone.no").foregroundStyle(Color.primary) }
                         .buttonStyle(.bordered).tint(.chipPurple).accessibilityIdentifier("phone.no")

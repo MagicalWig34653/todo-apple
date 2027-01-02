@@ -39,7 +39,7 @@ RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/sett
          ("GET", "/v1/for-me"): "for-me", ("GET", "/v1/me/chat/unread"): "chat-unread", ("GET", "/v1/questions"): "questions", ("GET", "/v1/planning/milestones"): "milestones", ("GET", "/v1/filters"): "filters", ("GET", "/v1/planning/up-next"): "up-next", ("GET", "/v1/admin/settings"): "admin-settings", ("GET", "/v1/admin/assistant-access"): "assistant-access",
          ("GET", "/v1/assistant/status"): "assistant-status", ("POST", "/v1/assistant/messages"): "assistant-send",
          ("POST", "/v1/action-requests/decide"): "decide", ("POST", "/v1/voice/conversations"): "phone-start",
-         ("POST", "/v1/sync/mutations"): "mutations",
+         ("POST", "/v1/sync/mutations"): "mutations", ("POST", "/v1/channels/brain/messages"): "brain-post",
          ("POST", "/v1/attachments/begin"): "attachment-begin"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []

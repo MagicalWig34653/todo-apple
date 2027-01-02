@@ -14,6 +14,8 @@ struct TalkAccessory: View {
     @Environment(\.tabViewBottomAccessoryPlacement) private var placement
     /// "Sent" or "not sent", for a few seconds after a voice message.
     @State private var outcome: LocalizedStringKey?
+    /// Holding is invisible, so the row says it until the key was held once.
+    @AppStorage(TalkKey.holdLearned) private var learned = false
 
     private var progress: DayProgress {
         DayProgress(items: app.tasks.filter { !meta.isSubtask($0.id) }.map { (due: meta.planning(for: $0.id)?.dueAt, done: $0.isDone) },
@@ -38,13 +40,13 @@ struct TalkAccessory: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("talk.recording")
                 } else {
-                    DayMeter(progress: progress, note: outcome ?? brain.hintKey.map { LocalizedStringKey($0) } ?? app.phone.note,
+                    DayMeter(progress: progress, note: outcome ?? brain.hintKey.map { LocalizedStringKey($0) } ?? app.phone.note ?? holdHint,
                              ticks: placement == .inline ? 16 : 30)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             TalkKey(brain: brain) { sent in
-                outcome = sent ? "talk.sent" : "talk.failed"
+                outcome = LocalizedStringKey(brain.reportDelivery(sent: sent, app))
                 Task { try? await Task.sleep(for: .seconds(4)); outcome = nil }
             }
         }
@@ -52,11 +54,18 @@ struct TalkAccessory: View {
         // Bar chrome, capped like other bars (card 152847DF); VoiceOver and the large content viewer still read all of it.
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .task { if app.phone.account == nil { await app.phone.load(app) } }
+        #if DEBUG
+        .task { if ProcessInfo.processInfo.environment["TODO_DEBUG_TALK_RESET"] == "1" { learned = false } }
+        #endif
     }
+
+    /// Not in the shrunk bar: there is no room for a sentence.
+    private var holdHint: LocalizedStringKey? { learned || placement == .inline ? nil : "talk.holdHint" }
 }
 
 /// The round orange key.
 struct TalkKey: View {
+    static let holdLearned = "talk.holdLearned"
     @Environment(AppModel.self) private var app
     let brain: BrainModel
     let delivered: (Bool) -> Void
@@ -127,12 +136,15 @@ struct TalkKey: View {
     }
 
     private func begin() async {
+        UserDefaults.standard.set(true, forKey: Self.holdLearned)
         brain.consent.load(app)
         await brain.beginHold(app)
     }
 
     private func finish(cancelled: Bool) async {
         let recording = brain.recorder.isRecording
+        // Older unsent recordings first, or they would count as this one (after a restart they load only when needed).
+        brain.restorePending(app)
         let before = Set(brain.outgoing.map(\.id))
         await brain.endHold(cancelled: cancelled, app)
         guard recording, !cancelled, brain.hintKey == nil else { return }

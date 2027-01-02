@@ -2,6 +2,20 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – PR 219 im Bündel (`622FE789`, f-f78ee11d)
+
+- Der Lauf von Hand 53274785762 wurde um 12:55 abgebrochen, ohne dass seine Mac-Jobs einen Runner hatten.
+- Neueres `main` (d860f1ed) eingearbeitet (8542601e), Bündel `bundle/2027-01-02-622fe789` gepusht, Lauf 53294158121. Der Platz für wartende Bündel war frei.
+- Offen: grün → PR 219 mergen, dann TestFlight.
+
+## 02.01.2027 – PR 219: main eingearbeitet, Mac-Lauf von Hand (`622FE789`, f-f78ee11d)
+
+- Das Bündel `bundle/2026-12-27-c7c51871` ist nicht mehr wartend: Lauf 52173317786 endete rot/abgebrochen, sein Inhalt ist nicht in `main`.
+- `origin/main` (61f10f00) ist in `brain/resume-f-c1f56a88` eingearbeitet (81f5c4a2, Konflikte nur in der Doku). Mac-Tests der eigenen Änderung 12/12 grün, iPhone-Testbau erfolgreich; die iPhone-Oberflächentests liefen lokal nicht erneut (Simulator belegt).
+- Im Bündelplatz wartet `bundle/2026-12-27-1`; ein neuer `bundle/**`-Push hätte ihn verdrängt. Darum Volllauf von Hand auf dem Arbeitszweig: 53274785762.
+- Offen: Lauf grün → PR 219 mergen → TestFlight (`tools/upload-tor.py`, dann `tools/testflight-upload.sh`).
+- Nebenfund auf `main`: in `scripts/ui-tests.sh` fehlt ein Leerzeichen vor `CODE_SIGNING_ALLOWED=NO` (`2400CODE_SIGNING_ALLOWED=NO`).
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
@@ -102,6 +116,22 @@ Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtsw
 - Offen aus 52037687117 ohne Fix: `AssignmentUITests.test6` (kalter Push öffnet die Karte nicht), `AssistantAccountsUITests.testLoadingShowsPlaceholderRows…`, `AssistantUITests` (gespeicherte Frage), `IncomingCallUITests` (Gespräch), Gruppe `selection` noch ohne Ergebnis.
 - Nebenfund: Der Server hat `security.deployPrivateTargets` entfernt; `TodoCore/Sources/TodoCore/DeployAllowList.swift` und der Abschnitt in der App sind damit ohne Wirkung (eigene Entscheidung nötig).
 - Nächster Schritt: 52388972202 auswerten, danach `for-you` und rote Gruppen auf dem Kopf neu starten, #215 mergen, Lauf aller Gruppen auf `main`, #212 schließen.
+
+## 28.12.2026 – Rest zu PR 219 (`622FE789`, f-f78ee11d)
+
+- Größte Schrift, Projektseite: Deploy lag außerhalb des Bildschirms. Jetzt stehen Aufgaben, Chat und Deploy fest unter Name und Beschreibung (`DeviceLookUITests/testProjectTabsAtTheLargestText`, rot `ba97039c`).
+- VoiceOver: Ergebnis einer Sprachnachricht wird angesagt. „Bewegung reduzieren“: das Zeichen im Gespräch pulsiert nicht mehr (`DeviceStyleMacTests`).
+- „Die Aufnahme liegt im Brain“ belegt: Für dich > Brain zeigt sie mit „Erneut versuchen“, auch nach Neustart (`DeviceTalkUITests`).
+- Offen: VoiceOver und Haptik am Gerät (im Simulator nur Bedienungsbaum und Apples Prüfung); Merge wartet auf das Bündel nach `bundle/2026-12-27-c7c51871` (dessen Mac-Lauf stand am 28.12. 03:35 noch aus); kein TestFlight.
+
+## 28.12.2026 – Nacharbeit Leiste und Sprechtaste (`622FE789`, f-83ad1a15)
+
+- Behoben: Rohschlüssel `talk.recording` während der Aufnahme; „Nicht gesendet“ trotz gelungener Sendung nach Neustart; Halten wird angesagt; Haptik während der Aufnahme erlaubt; gleiche Zustimmungs-Taste; „Automatisch“ als Liste; Creme in den Einstellungen; Projektname bei größter Schrift.
+- Behoben auch: dunkle, unlesbare Schrift auf der schwarzen Haupttaste der Gesprächsansichten. PR 219; Mac- und iPhone-Lauf kommt mit dem nächsten Bündel, erst danach Merge.
+- B1 (Durchscheinen hinter der Tagesanzeige) gilt auf main noch auf „Aufgaben“, Projektseiten und Einstellungen; behoben durch PR 190/201 im Bündel `bundle/2026-12-27-c7c51871`.
+- Zusammenführen mit dem Bündel: ein Konflikt in `App/Shared/TalkAccessory.swift` (beide ändern den `DayMeter`-Aufruf; `loading:` und `?? holdHint` behalten).
+- PR 205 (Entwurf) baut die iPhone-Einstellungen neu: dort Creme-Grund und Darstellungsliste mitnehmen.
+- Offen: Haptik nur am Gerät prüfbar; VoiceOver und „Bewegung reduzieren“ ohne Durchlauf; kein TestFlight.
 
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 

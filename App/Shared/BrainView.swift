@@ -486,16 +486,25 @@ struct VoiceConsentSheet: View {
 
     private var buttons: some View {
         VStack(spacing: Space.s) {
-                    Button(action: onAccept) {
-                        Text("voice.consent.accept").font(.headline).foregroundStyle(Color.onBrand)
-                            .frame(maxWidth: .infinity).tapTarget()
-                            .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
-                    }
-                    .buttonStyle(PressableStyle())
-                    .accessibilityIdentifier("voice.consent.accept")
+                    acceptKey.accessibilityIdentifier("voice.consent.accept")
                     Button("voice.consent.decline", action: onDecline).tapTarget()
                         .accessibilityIdentifier("voice.consent.decline")
                 }
+    }
+
+    /// iPhone and iPad: the same key as the consent of the live conversation (card 622FE789). The Mac keeps its button.
+    @ViewBuilder private var acceptKey: some View {
+        #if os(iOS)
+        Button(action: onAccept) { Text("voice.consent.accept").frame(maxWidth: .infinity) }
+            .buttonStyle(.primaryKey)
+        #else
+        Button(action: onAccept) {
+            Text("voice.consent.accept").font(.headline).foregroundStyle(Color.onBrand)
+                .frame(maxWidth: .infinity).tapTarget()
+                .background(Color.brand, in: RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+        }
+        .buttonStyle(PressableStyle())
+        #endif
     }
 
     var body: some View {

@@ -20,6 +20,56 @@ import XCTest
         }
     }
 
+    /// iOS mutes haptics while the microphone records unless the session asks for them (finding of card 622FE789).
+    func testRecordingKeepsHaptics() throws {
+        final class Session: HapticCapableSession {
+            var allowed: Bool?
+            func setAllowHapticsAndSystemSoundsDuringRecording(_ value: Bool) throws { allowed = value }
+        }
+        let session = Session()
+        VoiceRecorder.keepHaptics(session)
+        XCTAssertEqual(session.allowed, true)
+    }
+
+    /// VoiceOver sees nothing of the row under the finger: what became of a voice message is spoken.
+    func testWhatBecameOfAVoiceMessageIsAnnounced() {
+        let app = AppModel(), brain = BrainModel()
+        var said: [String] = []
+        app.announce = { said.append($0) }
+        XCTAssertEqual(brain.reportDelivery(sent: true, app), "talk.sent")
+        XCTAssertEqual(brain.reportDelivery(sent: false, app), "talk.failed")
+        brain.show(hint: "brain.hint.cancelled", app)
+        brain.show(hint: "brain.hint.tooShort", app)
+        XCTAssertEqual(brain.hintKey, "brain.hint.tooShort")
+        let german = ["talk.sent", "talk.failed", "brain.hint.cancelled", "brain.hint.tooShort"].map { german($0) }
+        XCTAssertEqual(said, german)
+    }
+
+    /// "Reduce Motion": the glyph of a live call holds still.
+    func testCallGlyphHoldsStillWithReducedMotion() {
+        XCTAssertTrue(Breathing.runs(active: true, reduceMotion: false))
+        XCTAssertFalse(Breathing.runs(active: true, reduceMotion: true))
+        XCTAssertFalse(Breathing.runs(active: false, reduceMotion: false))
+    }
+
+    private func german(_ key: String) -> String {
+        Bundle.main.path(forResource: "de", ofType: "lproj").flatMap(Bundle.init(path:))?.localizedString(forKey: key, value: nil, table: nil) ?? ""
+    }
+
+    /// The same word as in the web app (`appearance.mode.system`).
+    func testFollowingTheDeviceIsCalledAutomatic() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj"))
+        let german = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(german.localizedString(forKey: "settings.appearance.system", value: nil, table: nil), "Automatisch")
+    }
+
+    /// The bar builds its key from an interpolated duration, so the catalogue needs the placeholder in the key.
+    func testRecordingRowHasAGermanText() throws {
+        let path = try XCTUnwrap(Bundle.main.path(forResource: "de", ofType: "lproj"))
+        let german = try XCTUnwrap(Bundle(path: path))
+        XCTAssertEqual(german.localizedString(forKey: "talk.recording %@", value: nil, table: nil), "Aufnahme %@")
+    }
+
     func testSendingIsADoubleClick() async throws {
         let center = HapticCenter.shared
         let before = center.tick

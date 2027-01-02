@@ -306,7 +306,7 @@ struct PhoneEntryExplanation: View {
                 }
                 .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, Space.l)
             }
-            Button(action: write) { Text("phone.write").foregroundStyle(Color.onBrand).frame(maxWidth: .infinity) }
+            Button(action: write) { Text("phone.write").frame(maxWidth: .infinity) }
                 .buttonStyle(.primaryKey).accessibilityIdentifier("phone.entry.write")
             Button(action: close) { Text("phone.entry.close").foregroundStyle(Color.primary).frame(maxWidth: .infinity) }
                 .buttonStyle(.bordered).accessibilityIdentifier("phone.entry.close")

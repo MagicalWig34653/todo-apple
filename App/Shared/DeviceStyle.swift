@@ -115,6 +115,18 @@ struct CheckKeyFace: View {
 
 // MARK: Day meter
 
+/// The pulsing glyph of a live conversation.
+struct Breathing: ViewModifier {
+    let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    static func runs(active: Bool, reduceMotion: Bool) -> Bool { active && !reduceMotion }
+    func body(content: Content) -> some View {
+        if #available(iOS 18, macOS 15, *) {
+            content.symbolEffect(.breathe.plain, isActive: Self.runs(active: active, reduceMotion: reduceMotion))
+        } else { content }
+    }
+}
+
 /// "Today 8 of 12" as a row of ticks; the newest done one is yellow. `note` replaces the ticks when the talk key has
 /// something to say (no right, limit reached, Mac offline).
 struct DayMeter: View {

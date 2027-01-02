@@ -260,11 +260,11 @@ final class BrainModel {
         if cancelled || wasArmed {
             recorder.cancel()
             Haptics.warning()
-            hintKey = "brain.hint.cancelled"
+            show(hint: "brain.hint.cancelled", app)
             return
         }
         guard let recording = recorder.finish() else {
-            hintKey = "brain.hint.tooShort"
+            show(hint: "brain.hint.tooShort", app)
             Haptics.warning()
             return
         }
@@ -272,6 +272,19 @@ final class BrainModel {
         guard enqueue(item, app) else { return }
         Haptics.talkSent()
         await deliver(item.id, app)
+    }
+
+    /// The short line after a voice message, also spoken: VoiceOver stays on the key and would not come across it.
+    func show(hint key: String, _ app: AppModel) {
+        hintKey = key
+        app.announce(String(localized: String.LocalizationValue(key)))
+    }
+
+    /// Whether a voice message from the bar got through; returns the key of the line shown.
+    func reportDelivery(sent: Bool, _ app: AppModel) -> String {
+        let key = sent ? "talk.sent" : "talk.failed"
+        app.announce(String(localized: String.LocalizationValue(key)))
+        return key
     }
 
     /// VoiceOver has no "hold": the default action starts, the next one sends.

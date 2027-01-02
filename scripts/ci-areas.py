@@ -44,7 +44,9 @@ GROUPS = [
         seeded("QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
     {"group": "system", "runs": [seeded(
         "BrainUITests DeployAllowListUITests DeviceLookUITests LogoutUnsentUITests NowBlockUITests PipelineUITests "
-        "PipelineExecutionUITests ProjectsTabUITests", DEMO)]},
+        "PipelineExecutionUITests ProjectsTabUITests", DEMO),
+        # Its own backend and simulator: it leaves an unsent voice message behind, which would greet the logout tests.
+        seeded("DeviceTalkUITests", DEMO)]},
     {"group": "push", "runs": [
         tests("PushAccountUITests", env={"TODO_UITEST_SEEDS": DEMO}),
         tests("PushBriefPersistenceUITests PushDeepLinkUITests PushGroupingUITests PushOpenUITests PushResponseUITests",

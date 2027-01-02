@@ -10,7 +10,7 @@ app can), and `xcrun simctl ui <udid> content_size` runs on the host. The test t
   GET /shot/<name>                      framebuffer screenshot into <shots dir>/<name>.png (only with a shots dir): XCUITest
                                         screenshots of a rotated iPad come out as a cropped portrait buffer
 
-Only the simulator UDID given on the command line is ever touched, and only these three simctl options. Headless: no
+Only the simulator UDID given on the command line is ever touched. Headless: no
 Simulator window is opened or activated.
 Usage: python3 -I sim-text-size-helper.py <udid> <port> [<shots dir>]   (stop with SIGTERM; scripts/ui-tests.sh starts and stops it)
 """
@@ -53,6 +53,11 @@ class Handler(BaseHTTPRequestHandler):
             # "Bold Text" has no `simctl ui` option; apps launched afterwards read this setting.
             ok = subprocess.run(["xcrun", "simctl", "spawn", udid, "defaults", "write", "com.apple.Accessibility",
                                  "EnhancedTextLegibilityEnabled", "-bool", "YES" if rest == "on" else "NO"],
+                                capture_output=True).returncode == 0
+        elif kind == "reduce_motion" and rest in {"on", "off"}:
+            # Like "Bold Text": no `simctl ui` option; apps launched afterwards read this setting.
+            ok = subprocess.run(["xcrun", "simctl", "spawn", udid, "defaults", "write", "com.apple.Accessibility",
+                                 "ReduceMotionEnabled", "-bool", "YES" if rest == "on" else "NO"],
                                 capture_output=True).returncode == 0
         elif kind == "shot" and shots and re.fullmatch(r"[A-Za-z0-9_.-]+", rest):
             ok = subprocess.run(["xcrun", "simctl", "io", udid, "screenshot", f"{shots}/{rest}.png"], capture_output=True).returncode == 0

@@ -8514,7 +8514,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "System"
+            "value": "Automatisch"
           }
         }
       }
@@ -20114,6 +20114,16 @@
         }
       }
     },
+    "talk.holdHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halten: Sprachnachricht"
+          }
+        }
+      }
+    },
     "talk.hint": {
       "localizations": {
         "de": {
@@ -20124,7 +20134,7 @@
         }
       }
     },
-    "talk.recording": {
+    "talk.recording %@": {
       "localizations": {
         "de": {
           "stringUnit": {

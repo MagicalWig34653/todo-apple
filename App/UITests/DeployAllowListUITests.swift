@@ -41,7 +41,7 @@ final class DeployAllowListUITests: XCTestCase {
         // Before: the answer with the list is held back, the section is not there yet.
         try rules(["admin-settings": settings(entries).merging(["delay": 45]) { $1 }])
         app.buttons["Einstellungen"].tap()
-        XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 15), "settings hub")
+        XCTAssertTrue(app.buttons["Creme"].waitForExistence(timeout: 15), "settings hub")
         // The list is lazy: the section exists only once scrolled to.
         let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Sicherheit & interne Ziele'")).firstMatch
         toEnd(app)
