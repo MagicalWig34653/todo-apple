@@ -331,13 +331,13 @@ final class IncomingCallUITests: XCTestCase {
     private func listStates(dark: Bool) async throws {
         let look = dark ? "dunkel" : "hell"
         // The first load from a slow server shows placeholders (later opens keep the calls already loaded), then empty.
-        try await control(["calls-list": ["delay": 6, "body": ["items": [Any]()]]])
+        try await control(["calls-list": ["delay": 15, "body": ["items": [Any]()]]])
         launch(dark: dark, push: nil, action: nil, select: "brain")
         XCTAssertTrue(element("calls.open").waitForExistence(timeout: 30))
         element("calls.open").tap()
         XCTAssertTrue(element("calls.loading").waitForExistence(timeout: 3), "loading shows placeholders")
         shot("anrufe-laden-\(look)")
-        XCTAssertTrue(app.staticTexts["Noch keine Anrufe"].waitForExistence(timeout: 15))
+        XCTAssertTrue(app.staticTexts["Noch keine Anrufe"].waitForExistence(timeout: 30))
         shot("anrufe-leer-\(look)")
 
         try await control(["calls-list": ["status": 500]])

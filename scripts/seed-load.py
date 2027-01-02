@@ -76,14 +76,22 @@ for i in range(1500 if big else 600):
         "description": "Beschreibung mit etwas Inhalt. " * (1 + i % 5),
     }))
 
-for i in range(24):
+def ask(i):
     call("POST", f"/v1/tasks/{tasks[i * 7]['id']}/questions", {
         "prompt": f"Lastfrage {i + 1:02d}: Welche Variante soll gebaut werden?",
         "options": ["Variante A", "Variante B"], "blocking": i % 2 == 0, "agentName": "Claude"})
 
+
+# "Für dich" lists only the newest needs, so the last questions come after the reviews: both kinds are on the page.
+for i in range(18):
+    ask(i)
+
 for i in range(16):
     call("POST", f"/v1/tasks/{tasks[300 + i * 9]['id']}/review",
          {"summary": f"Lastabnahme {i + 1:02d}: bitte ansehen.", "agentName": "Claude"})
+
+for i in range(18, 24):
+    ask(i)
 
 for i in range(40):
     call("POST", f"/v1/tasks/{tasks[i * 11]['id']}/progress-notes",

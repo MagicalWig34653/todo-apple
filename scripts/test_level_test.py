@@ -21,6 +21,12 @@ def groups(outputs):
     return [job["group"] for job in tl.json.loads(outputs["matrix"])]
 
 
+def runs(outputs):
+    """{group: the test names of each call} of the selected iPhone jobs."""
+    return {job["group"]: [run["tests"] for run in tl.json.loads(job["runs"])]
+            for job in tl.json.loads(outputs["matrix"])}
+
+
 class Selection(unittest.TestCase):
     def test_docs_only_takes_no_mac(self):
         for paths in (["README.md"], ["docs/STATUS.md", "docs/screenshots/a.png"], [".claude/skills/x/SKILL.md", "AGENTS.md"]):
@@ -79,12 +85,46 @@ class Selection(unittest.TestCase):
             self.assertIn("speed", groups(got))
             self.assertNotIn("overview", groups(got))  # it has its own two jobs
 
+    def test_small_screen_change_runs_only_the_tests_of_that_screen(self):
+        # Stage 2 (card 670699E0): before a merge only the tests of the changed screen, not its whole areas.
+        got = select("App/Shared/PhoneForYou.swift", "docs/STATUS.md")
+        self.assertEqual((got["level"], got["overview"]), ("small", "false"))
+        self.assertEqual(runs(got), {"for-you": ["PhoneForYouUITests GeruestUITests/testForYouUsesTheNamesOfThePWA"]})
+
+    def test_a_screen_compiled_only_for_the_iphone_takes_no_mac_tests(self):
+        for path in ("App/Shared/PhoneForYou.swift", "App/Shared/PhoneCallView.swift", "App/Shared/PhoneEntry.swift"):
+            self.assertEqual(select(path)["mac"], "", path)
+        # Partly compiled for the Mac: its tests stay.
+        self.assertNotEqual(select("App/Shared/CallLogViews.swift")["mac"], "")
+        self.assertNotEqual(select("App/Shared/BrainView.swift")["mac"], "")
+
+    def test_two_screens_and_a_changed_test_add_up(self):
+        got = select("App/Shared/BrainView.swift", "App/Shared/PhoneEntry.swift", "App/UITests/InstantUITests.swift")
+        self.assertEqual(runs(got), {"for-you": ["PhoneEntryUITests"], "system": ["BrainUITests"],
+                                     "speed": ["InstantUITests"]})
+
+    def test_a_screen_without_tests_of_its_own_keeps_its_whole_areas(self):
+        got = select("App/Shared/BrainView.swift", "App/Shared/ForMeSection.swift")
+        self.assertEqual(groups(got), ["pairs", "for-you", "chat", "main", "system"])
+        self.assertIn("PipelineUITests", " ".join(runs(got)["system"]))
+
+    def test_the_full_level_and_started_runs_keep_whole_areas(self):
+        got = select("App/Shared/PhoneForYou.swift", "project.yml")
+        self.assertEqual(got["level"], "full")
+        self.assertIn("main", groups(got))
+        nightly = runs(event("workflow_dispatch", "refs/heads/main"))
+        whole = {g["group"]: [run["tests"] for run in g["runs"]] for g in tl.areas.GROUPS if g["group"] != "overview"}
+        self.assertEqual({group: len(tests) for group, tests in nightly.items()},
+                         {group: len(tests) for group, tests in whole.items()})
+        self.assertIn("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests",
+                      nightly["for-you"])
+
     def test_small_feature_change_runs_only_its_area(self):
         got = select("App/Shared/BrainView.swift", "docs/STATUS.md")
         self.assertEqual((got["level"], got["core"], got["runner"], got["office"], got["overview"]),
                          ("small", "false", "false", "false", "false"))
         self.assertEqual(got["mac"], "all")  # no Mac test class of its own: the app still has to build and pass
-        self.assertEqual(groups(got), ["main", "system"])
+        self.assertEqual(runs(got), {"system": ["BrainUITests"]})
         self.assertEqual(tl.expected(got), ["docs", "mac", "ui"])
 
     def test_small_change_runs_the_mac_tests_of_its_feature(self):
@@ -159,6 +199,22 @@ class Bundling(unittest.TestCase):
         self.assertEqual((got["level"], got["check"]), ("full", "test-scope"))
         got = event("workflow_dispatch", "refs/heads/main", wanted="speed")
         self.assertEqual((got["level"], got["check"], groups(got)), ("small", "test-scope", ["speed"]))
+
+
+class VerdictName(unittest.TestCase):
+    """`test-scope (full)` counts as release proof, so only a run that takes every iPhone area may carry it."""
+
+    def test_a_bundle_with_only_the_changed_areas_is_not_named_full(self):
+        got = event("push", "refs/heads/bundle/x", ".github/workflows/tests.yml")
+        self.assertEqual((got["level"], got["scope"]), ("full", "small"))
+
+    def test_a_run_with_every_area_is_named_full(self):
+        got = event("workflow_dispatch", "refs/heads/main")
+        self.assertEqual((got["level"], got["scope"]), ("full", "full"))
+
+    def test_docs_and_small_keep_their_name(self):
+        self.assertEqual(select("README.md")["scope"], "docs")
+        self.assertEqual(select("TodoRunner/Tests/TodoRunnerTests/DateRuleTests.swift")["scope"], "small")
 
 
 class Gate(unittest.TestCase):
@@ -244,7 +300,7 @@ def takes_mac(job):
 class Workflow(unittest.TestCase):
     def test_every_job_exists_and_the_gate_is_named(self):
         text = workflows()["tests.yml"]
-        self.assertIn("name: ${{ needs.level.outputs.check || 'test-scope' }} (${{ needs.level.outputs.level || 'unknown' }})", text)
+        self.assertIn("name: ${{ needs.level.outputs.check || 'test-scope' }} (${{ needs.level.outputs.scope || 'unknown' }})", text)
         for job in tl.JOBS:
             self.assertIn(job, jobs(text))
         self.assertIn(f"needs: [{', '.join(tl.JOBS)}]", jobs(text)["gate"])

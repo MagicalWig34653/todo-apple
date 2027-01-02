@@ -41,7 +41,9 @@ final class AttachmentViewerUITests: XCTestCase {
 
     /// The longest message at the largest text size stays inside the screen, and the buttons stay usable.
     func testDeniedMessageAtLargestTextSize() async throws {
-        try await open("light", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        // The message fades after 8 s; a slow Mac needs longer for the picture and the measuring.
+        try await open("light", arguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"],
+                       keepStatus: true)
         save.tap()
         answerPermission(allow: false)
         let message = text("attachment.viewer.status")
@@ -227,7 +229,8 @@ final class AttachmentViewerUITests: XCTestCase {
     }
 
     private func open(_ scheme: String, filename: String = "Sammelbild.png", mediaType: String = "image/png", data: Data? = nil,
-                      photoSave: String? = nil, arguments: [String] = [], expectViewer: Bool = true) async throws {
+                      photoSave: String? = nil, arguments: [String] = [], keepStatus: Bool = false,
+                      expectViewer: Bool = true) async throws {
         look = scheme
         let stamp = "\(Int(Date().timeIntervalSince1970) % 1_000_000)"
         title = "Bilder Garten \(stamp)"
@@ -240,6 +243,7 @@ final class AttachmentViewerUITests: XCTestCase {
         app.launchEnvironment["TODO_DEBUG_SELECT"] = "task:\(title)"
         app.launchEnvironment["TODO_DEBUG_NOW"] = "12:00"
         if let photoSave { app.launchEnvironment["TODO_DEBUG_PHOTO_SAVE"] = photoSave }
+        if keepStatus { app.launchEnvironment["TODO_DEBUG_KEEP_SAVE_STATUS"] = "1" }
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", scheme,
                                 "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"] + arguments
         app.launch()

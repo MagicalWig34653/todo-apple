@@ -7,7 +7,7 @@ Stand 26.12.2026. Regeln: Orchestrator `docs/testumfang.md` (Stufen und „Mac-L
 | Anlass | Was läuft | Name des Urteils |
 |---|---|---|
 | Push auf einen Arbeitszweig (auch mit PR) | nur Linux: Auswahl mit ihren Tests, Links und Zugangsdaten, bei „Voll“ die Skript-Selbsttests | `test-scope (docs)`, wenn keine Mac-Tests nötig sind, sonst `linux-check (<Stufe>)` |
-| Push auf `bundle/**` | die Stufe aller Änderungen seit `main`, mit Macs | `test-scope (<Stufe>)` |
+| Push auf `bundle/**` | die Stufe aller Änderungen seit `main`, mit Macs | `test-scope (<Stufe>)`, `full` nur mit allen iPhone-Bereichen |
 | Nachts (`nightly.yml`, 22:17 UTC) | alles, nur wenn `main` noch keinen Volllauf (grün oder rot) hat | `test-scope (full)` |
 | Vor einem Release, von Hand | alles: Workflow „Tests“ auf dem Release-Stand starten | `test-scope (full)` |
 
@@ -18,10 +18,14 @@ Stand 26.12.2026. Regeln: Orchestrator `docs/testumfang.md` (Stufen und „Mac-L
 | Stufe | Wann | Tests |
 |---|---|---|
 | Doku | nur Texte und Doku, oder ein Bündel ohne Änderung | Links und Zugangsdaten in den geänderten Dateien |
-| Klein | ein Bereich der App oder einzelne Tests | die Tests dieses Bereichs |
+| Klein | ein Bereich der App oder einzelne Tests | die Tests dieses Bereichs; bei Bildschirmen mit eigenen Tests nur diese (unten) |
 | Voll | Risiko, CI, Testwerkzeuge, gemeinsamer Kern, unbekannte Datei | TodoCore, Mac-Tests, Runner, Büro, Überblick-Filter, iPhone-Bereiche der Änderung |
 
 iPhone-Oberflächentests: im Bündel nur die geänderten Bereiche (`scripts/ci-areas.py`), nachts und von Hand alle.
+
+**Kleine Änderung an einem Bildschirm (29.12.2026):** Ändert ein Bündel nur Bildschirme aus `SCREENS` in `scripts/ci-areas.py` (dazu höchstens UI-Testdateien und Doku), laufen vor dem Merge nur deren Tests. Kommt ein Bildschirm ohne Eintrag dazu, laufen wieder die ganzen Bereiche. Stufe „Voll“, Nachtlauf und Läufe von Hand sind unverändert. Ist eine Datei als Ganzes nur für das iPhone übersetzt (`#if os(iOS)`), entfallen auch die Mac-Tests.
+
+Der Name des Urteils sagt, was lief: `test-scope (full)` nur mit allen iPhone-Bereichen. Ein Risiko-Bündel mit nur einem Teil davon heißt `test-scope (small)`: gut zum Mergen, kein Release-Beleg.
 
 ## Bündeln
 
@@ -36,3 +40,7 @@ iPhone-Oberflächentests: im Bündel nur die geänderten Bereiche (`scripts/ci-a
 - `scripts/test_level.py`: Auswahl und Urteil; Tests in `scripts/test_level_test.py`.
 - Von Hand: `pictures.yml` (Review-Bilder).
 - Images werden hier keine gebaut.
+
+## Bau wiederverwenden (28.12.2026)
+
+Jeder Job mit iPhone-Oberflächentests braucht TodoCore samt Tests, um die Testdaten anzulegen (Bau 5 bis 9 Minuten). `TodoCore/.build` liegt darum im Actions-Cache, Schlüssel aus Xcode-Build und den Quellen von TodoCore; nur ein genauer Treffer wird benutzt (`TODO_UITEST_SEED_PREBUILT=1`, kein erneuter Bau). Caches von `main` (Nachtlauf) sehen alle Zweige.

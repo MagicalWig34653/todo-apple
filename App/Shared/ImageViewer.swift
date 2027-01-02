@@ -25,7 +25,7 @@ struct ViewerImage: Identifiable {
 struct ImageViewer: View {
     let picture: ViewerImage
     @Environment(\.dismiss) private var dismiss
-    @State private var saving = PhotoSaveModel(library: PhotoLibrary.current)
+    @State private var saving = PhotoSaveModel(library: PhotoLibrary.current, linger: { PhotoLibrary.linger($0) })
     @State private var zoomed = false
     @State private var resets = 0
 

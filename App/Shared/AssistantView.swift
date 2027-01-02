@@ -942,7 +942,9 @@ struct AssistantSheet: ViewModifier {
     @Environment(AppModel.self) private var app
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: Binding(get: { shown && app.detailAsSheet && app.assistant.isOpen }, set: { if !$0, app.detailAsSheet, shown { app.assistant.close() } }), onDismiss: {
+        // `isOpen` is read first and on its own: behind `detailAsSheet`, which is not observed and still false on the
+        // first pass, the sheet never learned that the button was tapped while the app was still loading.
+        content.sheet(isPresented: Binding(get: { app.assistant.isOpen && shown }, set: { if !$0, app.detailAsSheet, shown { app.assistant.close() } }), onDismiss: {
             let next = app.assistant.afterClose
             app.assistant.afterClose = nil
             next?()

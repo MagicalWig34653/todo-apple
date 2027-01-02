@@ -34,6 +34,7 @@
 #                      28098), for IncomingCallUITests' answered-call conversation
 #   TODO_UITEST_POST_CMD  shell command run after xcodebuild against the same backend (env TODO_UITEST_SERVER/TOKEN); its exit code is reported, not returned
 #   TODO_UITEST_TMP    scratch directory (default mktemp); TODO_UITEST_KEEP=1 keeps it
+#   TODO_UITEST_SEED_PREBUILT=1  the TodoCore tests (the seed tool) are built already: do not build them again (CI cache)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 port="${TODO_UITEST_PORT:-28080}"
@@ -95,8 +96,9 @@ if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then
 fi
 env TODO_LIVE_BASE_URL="$base" TODO_LIVE_RP_ORIGIN="$RP_ORIGIN" TODO_LIVE_SEED_OUT="$scratch/seed.json" "${seeds[@]}" \
   TODO_LIVE_SEED_GROUPS_OUT="$scratch/seed.json" TODO_LIVE_SEED_ACCESS_OUT="$scratch/seed.json" \
-  swift test --package-path TodoCore --filter "$seed_filter" >"$scratch/seed.log" 2>&1 \
+  swift test --package-path TodoCore ${TODO_UITEST_SEED_PREBUILT:+--skip-build} --filter "$seed_filter" >"$scratch/seed.log" 2>&1 \
   || { tail -30 "$scratch/seed.log" >&2; die "seeding failed"; }
+echo "ui-tests: seeded after ${SECONDS}s"
 if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then token="$(cat "$scratch/token")"
   # The database refuses to update one comment request: bulk deciding reports it as server_error (server card DCF70AB8).
   sqlite3 "$DB_NAME" "CREATE TRIGGER broken BEFORE UPDATE ON action_requests WHEN OLD.rowid = (SELECT MIN(rowid) FROM action_requests WHERE tool = 'delete_comment') BEGIN SELECT RAISE(ABORT, 'broken row'); END"
@@ -107,10 +109,19 @@ if [[ "${TODO_UITEST_LOAD:-0}" == "1" ]]; then
   export TEST_RUNNER_TODO_SEED_BIG="${TODO_SEED_BIG:-0}" TEST_RUNNER_TODO_UITEST_LOAD=1 TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}" TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}"
 fi
 
+# Timing limits of InstantUITests allow for a shared virtual Mac.
+[[ -z "${CI:-}" ]] || export TEST_RUNNER_TODO_UITEST_SHARED_VM=1
+
 sim="${TODO_UITEST_DEVICE:-}"
 if [[ -z "$sim" ]]; then
   sim="$(xcrun simctl create "todo-uitest-$$" "${TODO_UITEST_TYPE:-iPhone 18 Pro}" "$runtime")"; sim_created="$sim"
 fi
+
+# A new device introduces the keyboard over the first text field and swallows what the test types. Needs a booted device
+# (CI boots it up front); otherwise it is left as it is.
+for key in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+  xcrun simctl spawn "$sim" defaults write com.apple.keyboard.preferences "$key" -bool true >/dev/null 2>&1 || true
+done
 
 helper_port="${TODO_UITEST_HELPER_PORT:-28090}"
 nc -z 127.0.0.1 "$helper_port" 2>/dev/null && die "port $helper_port is already in use; stop it or set TODO_UITEST_HELPER_PORT"
@@ -144,7 +155,8 @@ TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TE
   TEST_RUNNER_TODO_UITEST_DELAY_PROXY="http://127.0.0.1:$proxy_port" \
   TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
   xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never -testLanguage de -testRegion DE \
-  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
+  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 2400CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e
 # Optional follow-up against the same backend, account and day (e.g. the PWA pictures of scripts/pwa-shots.mjs).
@@ -155,6 +167,13 @@ fi
 if [[ -d "$scratch/result.xcresult" ]]; then
   xcrun xcresulttool get test-results summary --path "$scratch/result.xcresult" --format json 2>/dev/null \
     | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print("ui-tests: %s tests, %s passed, %s failed, %s skipped" % tuple(d.get(k,"?") for k in ("totalTestCount","passedTests","failedTests","skippedTests")))' || true
+fi
+# A red CI call keeps the screenshots, recordings and view trees of its failures next to the pictures.
+if (( code != 0 )) && [[ -n "${CI:-}" && -n "${TODO_TOUR_OUT:-}" && -d "$scratch/result.xcresult" ]]; then
+  xcrun xcresulttool export attachments --only-failures --path "$scratch/result.xcresult" --output-path "$TODO_TOUR_OUT/failures-$$" || true
+  for log in backend standin runner-home/runner; do
+    [[ -f "$scratch/$log.log" ]] && cp "$scratch/$log.log" "$TODO_TOUR_OUT/failures-$$/${log##*/}.log" || true
+  done
 fi
 echo "ui-tests: exit $code"
 exit $code
