@@ -288,3 +288,5 @@
 
 - Der Hinweis „kein Schreibrecht“ gehört zum abgelehnten Projekt und verschwindet, sobald ein anderes gewählt ist. Grund: Er beschrieb sonst eine Wahl, die nicht mehr gilt.
 - Vor dem ersten Abgleich eines App-Starts (auch ohne Netz) bleiben die für die Erweiterung abgelegten Labels stehen. Grund: Die App kennt sie dann noch nicht und hat sie vorher mit einer leeren Liste überschrieben.
+## Menüeinträge in UI-Tests über den Namen finden (02.01.2027, Karte 648EAA28, f-4b022d58)
+- SwiftUI gibt `accessibilityIdentifier` eines Eintrags in einem `Menu` unter iOS 27 nicht weiter (Element-Abzug: „Überblick“ ohne Kennung). UI-Tests suchen solche Einträge über den sichtbaren deutschen Namen. Grund: sonst rot, obwohl die App richtig ist.

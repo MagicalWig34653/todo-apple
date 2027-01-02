@@ -214,7 +214,8 @@ import XCTest
             try await shoot("loading-\(look)")
             try await control(proxy, [:])
             let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", projectName)).firstMatch
-            XCTAssertTrue(row.waitForExistence(timeout: 90), "project row")
+            if !row.waitForExistence(timeout: 30) { for _ in 0..<12 where !row.isHittable { app.swipeUp(velocity: .slow) } }
+            XCTAssertTrue(row.exists, "project row")
             row.tap()
             let board = app.buttons["project.view.board"]
             XCTAssertTrue(board.waitForExistence(timeout: 20))

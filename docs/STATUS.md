@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Board und Liste am iPhone: Tastatur, rote Tests (`648EAA28`, f-4b022d58)
+
+- Board: Die Eingabezeile bleibt samt Vorschlagsleiste über der Tastatur (lokal gemessen und im Bild, hell).
+- Liste: Die unterste Zeile lag halb unter der Tastatur. Korrektur mit `scrollTo` lokal gemessen 556 → 542 pt (Grenze 540), danach 4 pt mehr Luft unter der Zeile. Diesen letzten Stand hat **noch kein Testlauf** gesehen (Simulator ab 04:15 durch andere Aufträge belegt); er baut.
+- Rote Tests aus Lauf 52656348902 (8): gewollte neue Oberfläche (Überblick im Menü „…“, Liste/Board als Tasten statt Segmentschalter). Zusätzlich gibt iOS die Test-Kennung eines Menüeintrags nicht weiter; die Tests suchen „Überblick“ am iPhone über den Namen. Lokal noch nicht grün belegt.
+- Offen: dunkel und große Schrift für die Tastatur, Test rot auf altem Stand, Mac-Lauf, Merge von PR #225, Build (nächste Nummer 119; Teilen-Menü aus Build 118 ist in `release/tf-648eaa28` gemergt).
+- `testLargestTextStaysOnScreen` und die Bildertests fanden im Lauf mit vielen Testprojekten ihre Projektzeile nicht; allein auf frischem Server nicht erneut geprüft.
+- Nebenfund: `scripts/ui-tests.sh` hat auch auf `main` `2400CODE_SIGNING_ALLOWED=NO` (Leerzeichen fehlt).
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
