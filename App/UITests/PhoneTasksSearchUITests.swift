@@ -143,8 +143,10 @@ final class PhoneTasksSearchUITests: XCTestCase {
 
     private func openTab(_ name: String) {
         let tab = app.tabBars.buttons[name]
-        // The bar folds away while scrolled down; scrolling back up brings every tab back.
-        for _ in 0..<10 where !tab.waitForExistence(timeout: 2) { app.swipeDown() }
+        // The bar folds away while scrolled down; scrolling back up brings every tab back. A list that is at its top
+        // already cannot scroll, so then the folded bar is opened with a tap, as a person would.
+        for _ in 0..<3 where !tab.waitForExistence(timeout: 2) { app.swipeDown() }
+        if !tab.exists { app.tabBars.buttons.firstMatch.tap() }
         XCTAssertTrue(tab.waitForExistence(timeout: 30), name)
         tab.tap()
     }
