@@ -2,6 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <!-- Mailbox shared with the share extension (card 2ED1127F). -->
+    <key>TodoAppGroup</key>
+    <string>group.$(TODO_BUNDLE_ID_PREFIX)</string>
     <key>WatchdogAppGroup</key>
     <string>$(WATCHDOG_APP_GROUP)</string>
 	<key>CFBundleURLTypes</key>
