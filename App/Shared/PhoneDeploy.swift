@@ -572,11 +572,10 @@ struct PhoneDeployHistory: View {
 
     private func row(_ plan: DeployPlan) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(plan.kind == "rollback" ? "pwa.deploy.history.rollback" : "pwa.deploy.history.sync")
-                    .font(PWA.font(14, .semibold, relativeTo: .subheadline))
-                PWATag(title: state(plan.state), warning: plan.state == "requested" || plan.state == "failed")
-                Spacer(minLength: 0)
+            // With large text the state moves under the title instead of breaking the title inside a word.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) { title(plan).lineLimit(1); tag(plan) }
+                VStack(alignment: .leading, spacing: 6) { title(plan); tag(plan) }
             }
             if let date = plan.createdAt {
                 Text(verbatim: date.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().hour().minute()))
@@ -597,6 +596,15 @@ struct PhoneDeployHistory: View {
         .padding(14).frame(maxWidth: .infinity, alignment: .leading).pwaModule()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("deploy.history.row")
+    }
+
+    private func title(_ plan: DeployPlan) -> some View {
+        Text(plan.kind == "rollback" ? "pwa.deploy.history.rollback" : "pwa.deploy.history.sync")
+            .font(PWA.font(14, .semibold, relativeTo: .subheadline))
+    }
+
+    private func tag(_ plan: DeployPlan) -> PWATag {
+        PWATag(title: state(plan.state), warning: plan.state == "requested" || plan.state == "failed")
     }
 
     private func state(_ state: String) -> String {
