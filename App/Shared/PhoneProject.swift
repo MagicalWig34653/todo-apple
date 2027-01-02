@@ -50,6 +50,9 @@ struct PhoneProjectPage: View {
         }
         .foregroundStyle(PWA.text)
         .background(LinearGradient(colors: [PWA.deviceTop, PWA.deviceBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        // The head scrolls away while typing; without a filled bar its title shows between and behind the bar's buttons.
+        .toolbarBackground(PWA.deviceTop, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .sheet(isPresented: $showDisplay) { displaySheet }
         .sheet(isPresented: $showDescription) { PhoneDescriptionSheet(project: project).environment(model) }
         .alert("pwa.project.rename", isPresented: $renaming) {
