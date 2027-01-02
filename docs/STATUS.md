@@ -237,7 +237,8 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 
 - Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
 - Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), auf `dc23922` (mit Geräte-Look) 4/4 grün; `DisclosureStateUITests` (iPhone-Simulator, lokales Backend) 2/2 grün.
-- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159 gemergt (`7b328da`). TestFlight: macOS 98 enthält die Korrektur, iOS 98 ist offen (`docs/TESTFLIGHT.md`).
+- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159 gemergt (`7b328da`). TestFlight: macOS 98 und iOS 118 enthalten die Korrektur (`docs/TESTFLIGHT.md`).
+- 02.01.2027: `DisclosureStateMacTests` auf `main` (`5f7512d`) 4/4 grün. Der erneute iPhone-Lauf kam wegen belegtem Simulator nicht dran; iPhone-Beleg bleibt der Lauf vom 23.12.
 
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
