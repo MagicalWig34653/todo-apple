@@ -175,7 +175,7 @@ final class DeployCompareUITests: XCTestCase {
         XCTAssertEqual(title.label, "Ein Deploy wartet auf dich", "still waiting after cancelling")
 
         // The other overviews show the same entry.
-        find(app, app.buttons["moreViews.jump"]).tap()
+        if !phone { find(app, app.buttons["moreViews.jump"]).tap() } // the iPhone "Für dich" has no jump line
         find(app, app.buttons["moreViews.overview"]).tap()
         XCTAssertTrue(title.waitForExistence(timeout: 60), "on Überblick")
         XCTAssertEqual(rows.count, 1)
@@ -909,7 +909,9 @@ final class DeployCompareUITests: XCTestCase {
         try delay(["deploy-targets": 6])
         app.buttons["deploy.retry"].tap()
         try shotWhileLoading(app, "deploy-liste-erneut-waehrend", scheme)
-        let empty = app.staticTexts["Noch keine Deploy-Ziele."]
+        // The iPhone shows the web app's card with the next step instead of an empty list.
+        let empty = phone ? app.descendants(matching: .any).matching(identifier: "deploy.startCard").firstMatch
+            : app.staticTexts["Noch keine Deploy-Ziele."]
         XCTAssertTrue(empty.waitForExistence(timeout: 30), "empty list is said")
         assertNothingLoads(app)
         XCTAssertFalse(error.exists, "the error is gone")
@@ -981,7 +983,12 @@ final class DeployCompareUITests: XCTestCase {
         openTarget(app, "Webseite Test", reopen: true)
         XCTAssertTrue(start.waitForExistence(timeout: 60))
         assertNothingLoads(app)
-        XCTAssertFalse(source.exists, "no result of the abandoned compare")
+        if phone { // the page compares again by itself
+            XCTAssertTrue(source.waitForExistence(timeout: 90), "a fresh compare")
+            assertNothingLoads(app)
+        } else {
+            XCTAssertFalse(source.exists, "no result of the abandoned compare")
+        }
         XCTAssertFalse(error.exists)
         XCTAssertTrue(start.isEnabled, "a new compare can start")
         app.terminate()
@@ -1021,9 +1028,12 @@ final class DeployCompareUITests: XCTestCase {
 
     /// A row of the target list (iPad) or a key of the target picker (iPhone); one target alone is only named there.
     private func targetRow(_ app: XCUIApplication, _ name: String) -> XCUIElement {
-        let button = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        if !phone || button.waitForExistence(timeout: 10) { return button }
-        return app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
+        guard phone else { return app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch }
+        // By identifier and start of the label: the action of the page ("… auf Webseite Test hochladen") names the target too.
+        let label = NSPredicate(format: "label BEGINSWITH %@", name)
+        let key = app.buttons.matching(identifier: "deploy.target").matching(label).firstMatch
+        if key.waitForExistence(timeout: 10) { return key }
+        return app.staticTexts.matching(label).firstMatch
     }
 
     private func openTarget(_ app: XCUIApplication, _ name: String, reopen: Bool = false) {
