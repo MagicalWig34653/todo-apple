@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Profilbild: aktueller main, Stand vor dem Mac-Lauf (`B05C5E03`, f-c8ceefd7, PR #186)
+
+- `main` (`5f7512d5`) gemergt (`cfc926c0`, Konflikt nur im Kommentarkopf von `scripts/selection-proxy.py`), gepusht auf den PR-Zweig und `bundle/2027-01-02-cfc926c0`.
+- Lokal auf `cfc926c0`: TodoCore-Filter `ProfilePicture` 10 Tests grün; `ProfilePictureUITests` am iPhone 18 Pro hell 2/2 grün gegen Server `origin/main`. Dunkel lokal nicht gelaufen (Simulator belegt).
+- Offen: `tools/mac_queue.py` startet den Mac-Lauf des Bündels; bei grünem `test-scope` Abnahme, Merge von #186, TestFlight über das Upload-Tor.
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
