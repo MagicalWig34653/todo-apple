@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Aufgabenseite am iPhone (`5A6D2F68`, f-966194b2, PR #206)
+
+- Stand: `origin/main` (mit PR #215, Nachtlauf-Korrekturen) ist eingemischt; Fragen und Abnahme stehen sofort da und bleiben beim Nachladen (`64f52b12`).
+- Rot im vollen Lauf 52867982999 (Stand `fc59d475`): Detail-Audit „Fortschritt“ und die Notiz-Sperre passen zu `64f52b12`; die übrigen Fälle sind vermutlich mit PR #215 behoben. Beides noch nicht nachgewiesen.
+- Offen: voller Mac-Lauf über `bundle/2027-01-02-5a6d2f68` (Mac-Warteschlange), dann Merge, Bilder aus dem Lauf neu, Upload-Tor, TestFlight.
+- Lokal nicht gelaufen: UI-Tests dieses Stands (Rechner-Last um 800).
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
