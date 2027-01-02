@@ -641,7 +641,8 @@ final class DeployCompareUITests: XCTestCase {
         targetRow(app, target).tap()
         let start = app.buttons["deploy.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 60), "branches loaded")
-        start.tap()
+        // The iPhone page compares by itself; a tap while the page still moves can land on "Synchronisieren".
+        if !(phone && app.staticTexts["deploy.source"].waitForExistence(timeout: 30)) { start.tap() }
         XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "compare result")
         assertNothingLoads(app)
         return app
