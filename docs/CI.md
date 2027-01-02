@@ -6,9 +6,9 @@ Stand 26.12.2026. Regeln: Orchestrator `docs/testumfang.md` (Stufen und „Mac-L
 
 | Anlass | Was läuft | Name des Urteils |
 |---|---|---|
-| Push auf einen Arbeitszweig (auch mit PR) | nur Linux: Auswahl mit ihren Tests, Links und Zugangsdaten, bei „Voll“ die Skript-Selbsttests | `test-scope (docs)`, wenn keine Mac-Tests nötig sind, sonst `linux-check (<Stufe>)` |
-| Push auf `bundle/**` | die Stufe aller Änderungen seit `main`, mit Macs | `test-scope (<Stufe>)`, `full` nur mit allen iPhone-Bereichen |
-| Nachts (`nightly.yml`, 22:17 UTC) | alles, nur wenn `main` noch keinen Volllauf (grün oder rot) hat | `test-scope (full)` |
+| Push auf einen Arbeitszweig, auch `bundle/**`; PR aus einem Fork | nur Linux: Auswahl mit ihren Tests, Links und Zugangsdaten, bei „Voll“ die Skript-Selbsttests | `test-scope (docs)`, wenn keine Mac-Tests nötig sind, sonst `linux-check (<Stufe>)` |
+| Gestarteter Lauf auf `bundle/**` (gemeinsame Startreihenfolge) | die Stufe aller Änderungen seit `main`, mit Macs | `test-scope (<Stufe>)`, `full` nur mit allen iPhone-Bereichen |
+| Nachts (gemeinsame Startreihenfolge, Repos nacheinander) | alles, nur wenn `main` noch keinen Volllauf (grün oder rot) hat | `test-scope (full)` |
 | Vor einem Release, von Hand | alles: Workflow „Tests“ auf dem Release-Stand starten | `test-scope (full)` |
 
 `linux-check` ist kein Prüfbeleg: die Mac-Tests stehen noch aus und laufen im Bündel.
@@ -29,14 +29,14 @@ Der Name des Urteils sagt, was lief: `test-scope (full)` nur mit allen iPhone-Be
 
 ## Bündeln
 
-1. Arbeit in einen Branch `bundle/<Datum>-<Nr>` zusammenführen und pushen: ein Lauf für alles.
-2. Höchstens ein Bündel-Lauf arbeitet, einer wartet. Ein neuer Push bricht nichts ab, er ersetzt nur den Wartenden.
+1. Arbeit in einen Branch `bundle/<Datum>-<Nr>` zusammenführen und pushen: ein Lauf für alles. Er startet, sobald Macs frei sind (höchstens 5 für alle Repos; `bundle/urgent-…` zuerst, sonst der älteste).
+2. Höchstens ein Bündel-Lauf je Repo arbeitet; der nächste Stand wartet im Zweig. Kein gestarteter Lauf wird abgebrochen.
 3. Läufe von Hand (auch nachts und vor einem Release) warten getrennt davon und können neben einem Bündel laufen.
 4. Grünes Bündel nach `main` mergen. Nach dem Merge läuft nichts.
 
 ## Dateien
 
-- `.github/workflows/tests.yml`: einziger Workflow, der auf einen Push reagiert.
+- `.github/workflows/tests.yml`: einziger Workflow, der auf Push und PR reagiert.
 - `scripts/test_level.py`: Auswahl und Urteil; Tests in `scripts/test_level_test.py`.
 - Von Hand: `pictures.yml` (Review-Bilder).
 - Images werden hier keine gebaut.

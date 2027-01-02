@@ -157,7 +157,7 @@ TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TE
   TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
   xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never -testLanguage de -testRegion DE \
   -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} \
-  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 2400CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ${skip[@]+"${skip[@]}"} "$@"
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 2400 CODE_SIGNING_ALLOWED=YES CODE_SIGN_IDENTITY=- ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e
 # Optional follow-up against the same backend, account and day (e.g. the PWA pictures of scripts/pwa-shots.mjs).
