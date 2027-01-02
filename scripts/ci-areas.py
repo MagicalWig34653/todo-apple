@@ -88,6 +88,7 @@ CORE = {"main", "overview"}
 NOT_ON_CI = {
     "DeployCompareUITests": "needs SFTP servers in Docker; GitHub's Macs have no Docker",
     "CalendarLiveTour": "iPad only",
+    "ShareMenuUITests": "drives the share sheets of Safari and Photos, too slow and unreliable for GitHub; run with scripts/ui-tests.sh before a release",
     "CalendarScenarioTour": "iPad only",
     "PushSettingsTour": "writes pictures; the daily brief switch is checked by PushBriefPersistenceUITests",
     "ReviewVariantsTour": "writes pictures; choosing a variant is checked by ReviewVariantsServerE2E",
