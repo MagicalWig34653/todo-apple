@@ -279,3 +279,8 @@
 
 - Der Hinweis „kein Schreibrecht“ gehört zum abgelehnten Projekt und verschwindet, sobald ein anderes gewählt ist. Grund: Er beschrieb sonst eine Wahl, die nicht mehr gilt.
 - Vor dem ersten Abgleich eines App-Starts (auch ohne Netz) bleiben die für die Erweiterung abgelegten Labels stehen. Grund: Die App kennt sie dann noch nicht und hat sie vorher mit einer leeren Liste überschrieben.
+
+## 02.01.2027 – Roter Test vor dem Merge von PR #163 (`2ED1127F`, f-6d8b10c8)
+- Bündellauf 53230332457 (`36669b01`): alles grün außer `SidebarAttentionUITests/testLight`. Derselbe Fehler steht auf `main` (`5f7512d5`, Lauf 53203677710), er kommt nicht vom Teilen-Menü.
+- Ursache im Test: Steht die Liste schon oben, klappt Wischen die eingeklappte Tab-Leiste nicht mehr auf; der Test tippt jetzt den eingeklappten Reiter an. App unverändert, Build 118 bleibt.
+- Prüfung nur mit der iPhone-Gruppe `for-you` (`tests.yml`, `areas`), kein zweiter ganzer Bündellauf. Grund: geändert ist nur diese eine Testdatei.
