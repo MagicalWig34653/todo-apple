@@ -101,7 +101,8 @@ final class PhonePagesUITests: XCTestCase {
         try await shot("\(look)-settings-empty")
         app.navigationBars.buttons.firstMatch.tap() // out of the settings, with the keyboard of the search
 
-        // Empty states: a project without messages and without a target.
+        // Empty states: a project without messages and without a target. With large text the bar is folded after the settings.
+        for _ in 0..<8 where !app.tabBars.buttons["Projekte"].waitForExistence(timeout: 2) { app.swipeDown() }
         app.tabBars.buttons["Projekte"].tap()
         // The second tap pops to the list; with large text the bar folds away once the list is there.
         if app.tabBars.buttons["Projekte"].waitForExistence(timeout: 3) { app.tabBars.buttons["Projekte"].tap() }
