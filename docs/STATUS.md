@@ -11,6 +11,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Server: `GET /v1/decision-stack` aus dem Web-Stand. Ohne diesen Endpunkt zeigt die App weiter die alten Listen.
 - Regeln: neueste oben; „Später“ nur in der laufenden Ansicht; Rückgängig per Taste und Schütteln; Senden nach 8 s.
 - iPad und Mac unverändert. Entscheidungen: `docs/entscheidungen.md`.
+- 31.12. (f-f2e72580): `ChatForYouUITests` holt die eingeklappte Tab-Leiste zurück, bevor es die Reiter-Werte liest (Seite ist mit Stapel länger). Teständerung, kein App-Code.
 
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 

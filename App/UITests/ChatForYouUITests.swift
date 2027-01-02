@@ -94,6 +94,7 @@ final class ChatForYouUITests: XCTestCase {
         if pad {
             XCTAssertEqual(app.descendants(matching: .any)["sidebar.forYou"].value as? String, "2 warten auf dich")
         } else {
+            showTabBar()
             // Card A3A7ACFA: VoiceOver hears the words of the PWA's tabs. Before iOS 18 a tab takes no value of its own.
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], "2 warten auf dich"), "\(String(describing: app.tabBars.buttons["Für dich"].value))")
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], "3 neu"), "\(String(describing: app.tabBars.buttons["Projekte"].value))")
@@ -182,7 +183,14 @@ final class ChatForYouUITests: XCTestCase {
     }
 
     private func openForYou() {
-        if pad { app.descendants(matching: .any)["sidebar.forYou"].tap() } else { app.tabBars.buttons["Für dich"].tap() }
+        if pad { app.descendants(matching: .any)["sidebar.forYou"].tap(); return }
+        showTabBar()
+        app.tabBars.buttons["Für dich"].tap()
+    }
+
+    /// The page is long with the decision stack: scrolled down, the tab bar shrinks and cannot be asked.
+    private func showTabBar() {
+        for _ in 0..<6 where !app.tabBars.buttons["Für dich"].exists { app.swipeDown() }
     }
 
     /// The section sits below "Für mich" and the agent overview: scroll (either way) until the element is fully tappable, above the call bar.
