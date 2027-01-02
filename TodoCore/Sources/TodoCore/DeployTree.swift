@@ -108,6 +108,6 @@ extension [DeployCompareFile] {
 extension DeployCompareFile {
     func with(status: DeployFileStatus) -> DeployCompareFile {
         DeployCompareFile(path: path, serverPath: serverPath, status: status.rawValue, repoSize: repoSize, serverSize: serverSize,
-                          serverModified: serverModified, held: held)
+                          serverModified: serverModified, held: held, uploadState: uploadState)
     }
 }

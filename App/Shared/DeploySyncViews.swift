@@ -88,6 +88,62 @@ struct DeploySyncFileRow: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        if PhoneLook.on { phoneBody } else { regularBody }
+        #else
+        regularBody
+        #endif
+    }
+
+    #if os(iOS)
+    /// `DeployComparison.svelte` on a phone: the status word, the underlined name, the size; the slider at the right.
+    private var phoneBody: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(file.held != nil ? "pwa.deploy.status.held" : webStatus).font(PWA.font(12, .semibold, relativeTo: .caption))
+                        .foregroundStyle(file.isConflict ? Color.orange : PWA.text2)
+                    Text(verbatim: file.name).font(PWA.font(14, .medium, relativeTo: .subheadline)).underline(file.held == nil)
+                    if file.kind == .serverOnly { phoneMeta(Text("pwa.deploy.absentLocally")) }
+                    if !file.path.isEmpty, file.path != file.serverPath { phoneMeta(Text("pwa.deploy.repoPath \(file.path)")) }
+                    if file.held != nil { phoneMeta(Text("deploy.held")) }
+                    if file.isConflict { phoneMeta(Text("pwa.deploy.conflictHint")) }
+                    if let size = file.repoSize ?? file.serverSize { phoneMeta(Text(verbatim: Self.bytes(size))) }
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .modifier(RowSpeech(label: spoken, status: status))
+            if file.actions.isEmpty {
+                Text(verbatim: "—").foregroundStyle(PWA.muted).accessibilityHidden(true)
+            } else {
+                PhoneDeploySlider(actions: file.actions, chosen: action, label: String(localized: "deploy.action \(file.serverPath)"),
+                                  identifier: "deploy.action.\(file.serverPath)", conflict: file.isConflict) { action = $0 }
+            }
+        }
+        .padding(.leading, CGFloat(depth) * 12)
+    }
+
+    private var webStatus: LocalizedStringKey {
+        if file.isConflict { return "pwa.deploy.status.conflict" }
+        return switch file.kind {
+        case .changed: "pwa.deploy.filter.changed"
+        case .new: "pwa.deploy.filter.new"
+        case .serverOnly: "pwa.deploy.filter.serverOnly"
+        case .unverified: "pwa.deploy.status.unverified"
+        case .same: "pwa.deploy.filter.same"
+        }
+    }
+
+    private func phoneMeta(_ text: Text) -> some View {
+        text.font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted).monospacedDigit()
+    }
+    #endif
+
+    private var regularBody: some View {
         Group {
             if wide {
                 HStack(spacing: Space.m) {
@@ -209,8 +265,53 @@ struct DeploySyncFolderRow: View {
     let depth: Int
     let toggle: () -> Void
     let choose: ([String: DeployFileAction]) -> Void
+    /// iPhone: what is chosen, so the slider of the folder can show it.
+    var chosen: [String: DeployFileAction] = [:]
 
     var body: some View {
+        #if os(iOS)
+        if PhoneLook.on { phoneBody } else { regularBody }
+        #else
+        regularBody
+        #endif
+    }
+
+    #if os(iOS)
+    private var common: DeployFileAction? {
+        let all = Set(folder.files.filter { !$0.actions.isEmpty }.map { $0.action(in: chosen) })
+        return all.count == 1 ? all.first : nil
+    }
+
+    private var phoneBody: some View {
+        HStack(spacing: 8) {
+            Button(action: toggle) {
+                HStack(spacing: 6) {
+                    Image(systemName: folder.isOpen ? "chevron.down" : "chevron.right").font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(PWA.muted).frame(width: 16)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: "\(folder.name)/").font(PWA.font(14, .semibold, relativeTo: .subheadline))
+                        Text(folder.files.count == 1 ? "pwa.deploy.filesOne" : "pwa.deploy.filesMany \(folder.files.count)")
+                            .font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+                    }
+                    .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("deploy.folder \(folder.path) \(folder.files.count)"))
+            .accessibilityValue(Text(folder.isOpen ? "deploy.folder.open" : "deploy.folder.closed"))
+            .accessibilityIdentifier("deploy.folder.\(folder.path)")
+            if !folder.actions.isEmpty {
+                PhoneDeploySlider(actions: folder.actions, chosen: common, label: String(localized: "deploy.folder.actions \(folder.path)"),
+                                  identifier: "deploy.folderMenu.\(folder.path)") { choose(folder.choice($0)) }
+            }
+        }
+        .padding(.leading, CGFloat(depth) * 12)
+    }
+    #endif
+
+    private var regularBody: some View {
         HStack(spacing: Space.s) {
             Button(action: toggle) {
                 HStack(spacing: Space.s) {
@@ -353,17 +454,35 @@ struct DeploySyncBar: View {
     let errorKey: String?
     /// The plan made beside a pull request: the person stays and opens it from here.
     let openPlan: (() -> Void)?
+    /// iPhone: the line and the button as the web app words them.
+    var phone: Phone?
     let run: () -> Void
 
+    struct Phone {
+        let summary: String
+        let title: String
+        let production: Bool
+    }
+
     var body: some View {
-        Text("deploy.selection \(selection.only.count) \(selection.deletes.count) \(selection.fetch.count)")
-            .accessibilityIdentifier("deploy.selection")
+        if let phone {
+            if !phone.summary.isEmpty {
+                Text(verbatim: phone.summary)
+#if os(iOS) // the web app's look exists on the iPhone only
+                    .font(PWA.font(13, relativeTo: .footnote)).foregroundStyle(PWA.muted)
+#endif
+                    .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("deploy.selection")
+            }
+        } else {
+            Text("deploy.selection \(selection.only.count) \(selection.deletes.count) \(selection.fetch.count)")
+                .accessibilityIdentifier("deploy.selection")
+        }
         if !selection.deletes.isEmpty {
             Text("deploy.deleteWarn \(selection.deletes.prefix(5).joined(separator: ", ") + (selection.deletes.count > 5 ? " …" : ""))")
                 .font(.rowMeta).foregroundStyle(Color.dueOverdue).fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("deploy.deleteWarn")
         }
-        Button(action: run) { Text("deploy.sync").frame(maxWidth: .infinity) }
+        syncButton
             .disabled(disabled)
             .accessibilityIdentifier("deploy.sync")
         if busy {
@@ -387,6 +506,21 @@ struct DeploySyncBar: View {
                 .accessibilityIdentifier("deploy.plan.open")
         }
         if let errorKey { DeployPlanError(key: errorKey) }
+    }
+
+    @ViewBuilder private var syncButton: some View {
+        #if os(iOS)
+        if let phone {
+            Button(action: run) {
+                Label(phone.title, systemImage: selection.changesServer || selection.fetch.isEmpty ? "arrow.right" : "arrow.left")
+            }
+            .buttonStyle(PhoneDeployKey(danger: phone.production))
+        } else {
+            Button(action: run) { Text("deploy.sync").frame(maxWidth: .infinity) }
+        }
+        #else
+        Button(action: run) { Text("deploy.sync").frame(maxWidth: .infinity) }
+        #endif
     }
 
     private func note(_ key: LocalizedStringKey) -> some View {

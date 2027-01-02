@@ -604,6 +604,11 @@ final class LiveEtappe2Tests: XCTestCase {
                 _ = try await f.bob.requestChatRole(projectID: project.id, role: role)
             }
         }
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_READONLY"] == "1" {
+            // Card FC0F92F0: Bob owns the project, so Alice can lower her own role to "read" in the deploy test.
+            let project = try await f.bob.createProject(name: "Nur Lesen")
+            _ = try await f.bob.setGrant(projectID: project.id, principalType: .person, principalID: f.adminUser.id, role: .manage)
+        }
         let token = try XCTUnwrap(try f.adminStore.load())
         try JSONSerialization.data(withJSONObject: ["token": token, "displayName": f.adminUser.displayName]).write(to: URL(fileURLWithPath: out))
     }

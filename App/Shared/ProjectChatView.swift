@@ -34,10 +34,10 @@ struct ProjectChatView: View {
             } else if model.selectedKey != nil, model.selected != nil {
                 conversation
             } else {
-                ChatThreadList(model: model, split: false)
+                compactList
             }
         }
-        .background(Color.canvas)
+        .background(ground)
         .onChange(of: model.selected != nil && (!split || keyboardUp), initial: true) { _, full in fullScreen = full }
         .onDisappear { fullScreen = false }
         #if os(iOS)
@@ -55,6 +55,21 @@ struct ProjectChatView: View {
         .onChange(of: split) { _, nowSplit in
             if nowSplit, model.selectedKey == nil { model.selectedKey = ChatThread.projectKey }
         }
+    }
+
+    @ViewBuilder private var compactList: some View {
+        #if os(iOS)
+        if PhoneLook.on { PhoneChatThreadList(model: model) } else { ChatThreadList(model: model, split: false) }
+        #else
+        ChatThreadList(model: model, split: false)
+        #endif
+    }
+
+    private var ground: Color {
+        #if os(iOS)
+        if PhoneLook.on { return PWA.ground }
+        #endif
+        return .canvas
     }
 
     private func openRequestedConversation() {
@@ -274,8 +289,12 @@ struct ChatConversationView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Divider()
+            if PhoneLook.on {
+                phoneHeader
+            } else {
+                header
+                Divider()
+            }
             messagesView
             Divider()
             if let hint {
@@ -283,7 +302,7 @@ struct ChatConversationView: View {
                     Text(verbatim: hint).font(.footnote).foregroundStyle(Color.textSecondary).accessibilityIdentifier("chat.readOnlyHint")
                     roleAsk
                 }
-                .frame(maxWidth: .infinity, alignment: .leading).padding(Space.l).background(.bar)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(Space.l).background(PhoneLook.on ? AnyShapeStyle(Color.clear) : AnyShapeStyle(.bar))
             } else {
                 ChatMessageComposer(projectID: chat.projectID, thread: thread, draft: $draft, picks: $picks, regular: sizeClass == .regular, threads: chat.threads?.threads ?? []) { text in
                     Task { await model.send(text, app) }
@@ -300,6 +319,22 @@ struct ChatConversationView: View {
                 Task { await chat.markRead(thread.key, app) }
             }
         }
+    }
+
+    /// The web app's line under the title: who reads along.
+    private var phoneSub: String {
+        if thread.kind == .card { return String(localized: "chat.cardSub") }
+        let people = app.directory.people(chat.projectID).count
+        if people > 1 { return String(localized: "pwa.chat.sub.many \(people)") }
+        return String(localized: people == 1 ? "pwa.chat.sub.one" : "chat.projectSub")
+    }
+
+    @ViewBuilder private var phoneHeader: some View {
+        #if os(iOS)
+        PhoneChatHeader(title: title, sub: phoneSub,
+                        back: { chat.selectedKey = nil },
+                        openCard: thread.kind == .card ? thread.taskID.map { id in { app.open(.task(taskID: id, projectID: chat.projectID)) } } : nil)
+        #endif
     }
 
     private var header: some View {
@@ -364,6 +399,7 @@ struct ChatConversationView: View {
                 .padding(.horizontal, Space.l).padding(.vertical, Space.m)
             }
             .defaultScrollAnchor(.bottom)
+            .modifier(ShortChatOnTop())
             .onChange(of: lastID) { _, id in withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
         }
         .accessibilityIdentifier("chat.messages")
@@ -390,6 +426,22 @@ struct ChatMessageBubble: View {
     var body: some View {
         let who = message.sender(me: me)
         let mine = who == .me
+        #if os(iOS)
+        if PhoneLook.on {
+            PhoneChatBubble(mine: mine, sender: [name(who), message.createdAt.map { ChatWording.webTime($0) }].compactMap { $0 }.joined(separator: " · ")) {
+                ChatMessageContent(text: message.body, files: message.files)
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier(mine ? "chat.message.mine" : "chat.message.other")
+        } else {
+            standard(who, mine: mine)
+        }
+        #else
+        standard(who, mine: mine)
+        #endif
+    }
+
+    private func standard(_ who: CommentAuthor, mine: Bool) -> some View {
         VStack(alignment: mine ? .trailing : .leading, spacing: Space.xxs) {
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(verbatim: name(who)).font(.caption.weight(.bold)).foregroundStyle(Color.textSecondary)
@@ -476,6 +528,7 @@ struct ChatQuestionRow: View {
 // MARK: Composer
 
 struct ChatMessageComposer: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(AppModel.self) private var app
     let projectID: UUID
     let thread: ChatThread
@@ -498,6 +551,29 @@ struct ChatMessageComposer: View {
     private var people: [Assignee] { app.directory.people(projectID) }
 
     var body: some View {
+        #if os(iOS)
+        if PhoneLook.on { phone } else { standard }
+        #else
+        standard
+        #endif
+    }
+
+    #if os(iOS)
+    /// `ChatComposer.svelte`: the pill field with its send key and the hint under it.
+    private var phone: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ChatPickList(draft: $draft, picks: $picks, cards: knownCards, people: people) {}
+            PWAField(placeholder: typeSize.isAccessibilitySize ? "pwa.chat.placeholder.short" : thread.kind == .project ? "chat.placeholder.project" : "chat.placeholder.card", text: $draft, busy: false,
+                     sendLabel: "chat.send", fieldID: "chat.field", sendID: "chat.send", send: submit)
+            Text(thread.kind == .project ? "chat.fieldHint.project" : "chat.fieldHint.card").font(PWA.font(12, relativeTo: .caption))
+                .foregroundStyle(PWA.muted).padding(.horizontal, 12)
+        }
+        .padding(12).background(PWA.ground)
+        .task { await app.directory.load(projectID, app) }
+    }
+    #endif
+
+    private var standard: some View {
         VStack(alignment: .leading, spacing: Space.xs) {
             ChatPickList(draft: $draft, picks: $picks, cards: knownCards, people: people) { focused = true }
             HStack(alignment: .bottom, spacing: Space.s) {
@@ -580,5 +656,16 @@ struct ChatPickList: View {
             picked()
         } label: { label.lineLimit(1).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, Space.m).tapTarget() }
         .buttonStyle(.plain).accessibilityIdentifier(id)
+    }
+}
+
+/// iPhone (card FC0F92F0): a conversation that fits on the screen starts at the top, as in the web app.
+private struct ShortChatOnTop: ViewModifier {
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        if #available(iOS 18.0, *), PhoneLook.on { content.defaultScrollAnchor(.top, for: .alignment) } else { content }
+        #else
+        content
+        #endif
     }
 }

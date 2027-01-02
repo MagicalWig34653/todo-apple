@@ -4,6 +4,7 @@
 # TODO_UITEST_GITHUB_PORT, default 28096) and then scripts/ui-tests.sh with the backend allowed to reach loopback targets.
 # Usage: scripts/deploy-ui-e2e.sh [extra xcodebuild args]; the test DeployCompareUITests is selected here
 # (TODO_DEPLOY_UI_TEST=<method> runs that one test only).
+# TODO_DEPLOY_UI_CLASS runs another test class against the same servers.
 # Env: TODO_MAIN_REPO (default: mainRepo from .workspace.local.json), TODO_BACKEND_BIN (default <mainRepo>/.build/debug/App) and
 #      everything scripts/ui-tests.sh reads. Screenshots: TEST_RUNNER_TODO_TOUR_OUT=<folder>.
 set -euo pipefail
@@ -64,4 +65,4 @@ export GITHUB_APP_CLIENT_ID=Iv23liE2ECLIENT GITHUB_APP_CLIENT_SECRET="$client_se
 export GITHUB_API_URL="http://127.0.0.1:$github_port" GITHUB_WEB_URL="http://127.0.0.1:$github_port"
 export TEST_RUNNER_TODO_UITEST_GITHUB_URL="http://127.0.0.1:$github_port" TEST_RUNNER_TODO_UITEST_SFTP_PORT="$TODO_TEST_DEPLOY_SFTP_PORT"
 export TODO_BACKEND_BIN="${TODO_BACKEND_BIN:-$main/.build/debug/App}"
-scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/DeployCompareUITests${TODO_DEPLOY_UI_TEST:+/$TODO_DEPLOY_UI_TEST} "$@"
+scripts/ui-tests.sh -only-testing:Todo-iOS-UITests/${TODO_DEPLOY_UI_CLASS:-DeployCompareUITests}${TODO_DEPLOY_UI_TEST:+/$TODO_DEPLOY_UI_TEST} "$@"

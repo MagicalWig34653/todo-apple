@@ -112,9 +112,7 @@ final class AssistantAccountsUITests: XCTestCase {
 
     func testSomebodyWhoIsNoAdministratorSeesNoList() throws {
         let app = openSettings(seed.bert)
-        scroll(app, to: app.buttons["settings.runner.pair"])
-        app.swipeUp(); app.swipeUp()
-        XCTAssertTrue(app.buttons["Abmelden"].waitForExistence(timeout: 10), "end of the settings")
+        XCTAssertTrue(app.buttons["settings.runner.pair"].waitForExistence(timeout: 20), "page of the agent access")
         XCTAssertFalse(app.buttons["settings.assistant.add"].exists)
         XCTAssertFalse(app.buttons["settings.assistant.reload"].exists)
         XCTAssertFalse(app.staticTexts["Noch keine Konten eingetragen."].exists)
@@ -137,7 +135,9 @@ final class AssistantAccountsUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 30))
         menu.tap()
         app.buttons["Einstellungen"].tap()
-        XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 15), "settings hub")
+        XCTAssertTrue(app.textFields["settings.search"].waitForExistence(timeout: 15), "settings hub")
+        // Only an administrator has the page "Konten".
+        openSettingsPage(app, account.token == seed.anna.token ? "adminAccounts" : "agentAccess")
         return app
     }
 

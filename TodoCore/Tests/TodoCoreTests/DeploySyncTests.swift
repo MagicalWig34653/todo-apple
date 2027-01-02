@@ -369,3 +369,28 @@ final class DeploySyncTests: XCTestCase {
         }
     }
 }
+
+/// Card FC0F92F0: history and waiting plans of the iPhone deploy page, like `deployPlans` of the web app.
+final class DeployPlanListTests: XCTestCase {
+    func testAPlanOfTheHistoryTellsWhenAndByWhom() throws {
+        let json = #"{"id":"11111111-2222-3333-4444-555555555555","targetID":"11111111-2222-3333-4444-555555555556","targetName":"Test","kind":"upload","state":"requested","summary":{"upload":1,"delete":0,"unchanged":2,"serverOnly":0,"blocked":0,"skipped":0},"files":[],"blockers":[],"blocked":false,"overridable":false,"overrideDrift":false,"written":[],"createdAt":"2026-12-28T09:00:00Z","createdBy":"Alice","requestedBy":"Brain","decidedBy":null}"#
+        let plan = try APIClient.decoder.decode(DeployPlan.self, from: Data(json.utf8))
+        XCTAssertEqual(plan.createdAt, ISO8601DateFormatter().date(from: "2026-12-28T09:00:00Z"))
+        XCTAssertEqual(plan.createdBy, "Alice")
+        XCTAssertEqual(plan.requestedBy, "Brain")
+        XCTAssertNil(plan.decidedBy)
+    }
+}
+
+final class DeployConflictTests: XCTestCase {
+    /// The server was changed after the repository's state (compare `uploadState`): never uploaded by default, as in the web app.
+    func testAConflictIsNotUploadedUnlessChosen() throws {
+        let json = #"{"path":"about.php","serverPath":"about.php","status":"changed","uploadState":"conflict"}"#
+        let file = try JSONDecoder().decode(DeployCompareFile.self, from: Data(json.utf8))
+        XCTAssertTrue(file.isConflict)
+        XCTAssertEqual(file.defaultAction, .skip)
+        XCTAssertTrue(file.actions.contains(.upload), "the person can still choose it")
+        XCTAssertEqual(DeploySelection(files: [file], chosen: [:]).only, [])
+        XCTAssertEqual(DeploySelection(files: [file], chosen: ["about.php": .upload]).only, ["about.php"])
+    }
+}

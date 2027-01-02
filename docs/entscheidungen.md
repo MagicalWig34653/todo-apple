@@ -243,6 +243,19 @@
 - Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
 - Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).
 
+## iPhone: Chat, Deploy und Einstellungen wie die Handy-Web-App (26.12.2026, Karte FC0F92F0, f-ee0e623e)
+
+- Nur das iPhone ändert sich; iPad, Mac und Watch bleiben (`PhoneLook.on`). Die Leiste unten bleibt die von Apple.
+- Einstellungen sind eine Seitenliste mit Suche wie im Web (Konto, Anmeldung, Darstellung & Mitteilungen, Teams & Freigaben, Agenten-Zugriff, Hilfe; Verwaltung: Konten, Regeln). Die Web-Seiten „Server“ und „Zustellung“ fehlen, weil die App diese Funktionen nicht hat.
+- Deploy zeigt am iPhone gleich das gewählte Ziel, mit Umschalter darüber, statt erst eine Zielliste. Grund: so macht es die Web-App.
+- 30.12.2026: Am iPhone liegt Deploy im Reiter der Projektseite (kein Blatt), der Projektkopf scrollt mit. Menü und Meldungen öffnen weiter das Blatt. Konflikte werden wie im Web nicht von selbst hochgeladen.
+- Nur-App-Funktionen (Geräte-Mitteilungen, Sprache, Runner, Abmelden) liegen auf den passenden Unterseiten.
+
+Nachtrag 30.12.2026 (f-df2b71a2, nach der Abnahme von f-ee0e623e), ersetzt den Satz zu „Server“ und „Zustellung“:
+
+- „Server“ und „Zustellung“ stehen in der Liste und öffnen die Web-App im Browser; ebenso die Web-Abschnitte, die die App nicht hat, als Link auf der Unterseite. Grund: die Liste ist vollständig, ohne eine zweite Verwaltung in der App zu bauen.
+- Die Deploy-Seite am iPhone ist die Web-Seite. Vergleich nach Größe, „Alles hochladen“ und das Quell-Datum (nur App) liegen unter „Stand ändern“. Wer nur lesen darf, sieht statt der Aktion die Sperr-Karte.
+
 ## Teilen-Menü: Konzept (22.12.2026, Karte 2ED1127F, f-94eb8567)
 
 - Stand: nur Konzept (`docs/concepts/share-menu/concept.pdf`), nichts gebaut. Gebaut wird erst nach Linos Ja. Linos Vorgabe (22.12. 16:02): „Ja, auch für Fotos und Dateien“.

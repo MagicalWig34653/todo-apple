@@ -41,13 +41,12 @@ final class DeployAllowListUITests: XCTestCase {
         // Before: the answer with the list is held back, the section is not there yet.
         try rules(["admin-settings": settings(entries).merging(["delay": 45]) { $1 }])
         app.buttons["Einstellungen"].tap()
-        XCTAssertTrue(app.segmentedControls["settings.scheme"].waitForExistence(timeout: 15), "settings hub")
-        // The list is lazy: the section exists only once scrolled to.
+        XCTAssertTrue(app.textFields["settings.search"].waitForExistence(timeout: 15), "settings hub")
+        XCTAssertFalse(app.buttons["settings.page.adminRules"].exists, "no entry before the answer")
         let footer = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Sicherheit & interne Ziele'")).firstMatch
-        toEnd(app)
-        XCTAssertFalse(footer.exists, "no section before the answer")
         try shot(app, "deploy-allow-list-vorher", scheme)
-        // The answer arrives; the section grows above "Abmelden", its footer may be below the screen.
+        // The answer arrives; the entry appears.
+        openSettingsPage(app, "adminRules")
         let deadline = Date().addingTimeInterval(70)
         while !(footer.exists && footer.isHittable) && Date() < deadline { app.swipeUp(velocity: .slow); Thread.sleep(forTimeInterval: 1) }
         XCTAssertTrue(footer.exists, "the section appears with the answer")
@@ -67,7 +66,6 @@ final class DeployAllowListUITests: XCTestCase {
         // The settings cannot be read (no administrator answer): the whole section disappears.
         try rules(["admin-settings": ["status": 403]])
         pullToRefresh(app)
-        toEnd(app)
         XCTAssertTrue(footer.waitForNonExistence(timeout: 20), "the section is gone")
         XCTAssertFalse(empty.exists, "the empty sentence is gone")
         XCTAssertFalse(app.staticTexts["Interne Deploy-Ziele"].exists, "the heading is gone")
@@ -79,17 +77,7 @@ final class DeployAllowListUITests: XCTestCase {
         for _ in 0..<16 where !(element.exists && element.isHittable) { app.swipeUp(velocity: .slow) }
     }
 
-    /// The very end of the settings: past the runner section, down to "Abmelden".
-    private func toEnd(_ app: XCUIApplication) {
-        toBottom(app, until: app.buttons["settings.runner.pair"])
-        app.swipeUp()
-        app.swipeUp()
-        XCTAssertTrue(app.buttons["Abmelden"].waitForExistence(timeout: 5), "end of the settings")
-    }
-
     private func pullToRefresh(_ app: XCUIApplication) {
-        let account = app.staticTexts["Name"]
-        for _ in 0..<12 where !(account.exists && account.isHittable) { app.swipeDown(velocity: .fast) }
         Thread.sleep(forTimeInterval: 1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
             .press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92)))

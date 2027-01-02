@@ -166,7 +166,7 @@ final class AccountSwitchUITests: XCTestCase {
         return entry
     }
 
-    private func openAccount() { menuEntry("Einstellungen").tap() }
+    private func openAccount() { menuEntry("Einstellungen").tap(); openSettingsPage(app, "appearance") }
 
     private func signOut() {
         menuEntry("Abmelden").tap()

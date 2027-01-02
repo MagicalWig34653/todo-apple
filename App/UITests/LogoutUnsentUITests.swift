@@ -57,6 +57,7 @@ final class LogoutUnsentUITests: XCTestCase {
         // The other way to sign out: the button at the end of the settings.
         app.buttons["accountMenu"].tap()
         app.buttons["Einstellungen"].tap()
+        openSettingsPage(app, "account")
         let button = app.buttons["Abmelden"]
         for _ in 0..<12 where !(button.exists && button.isHittable && button.frame.maxY < app.frame.height * 0.88) { app.swipeUp() }
         button.tap()

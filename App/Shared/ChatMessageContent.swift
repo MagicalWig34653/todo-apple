@@ -123,7 +123,22 @@ struct ChatRefText: View {
         .task(id: cardIDs) { for id in cardIDs { await app.checkCardAccess(id) } }
     }
 
-    private func chip(_ mark: String, _ title: String) -> some View {
+    @ViewBuilder private func chip(_ mark: String, _ title: String) -> some View {
+        #if os(iOS)
+        // The iPhone shows a card link as the web app does: grey, the mark right at the title.
+        if PhoneLook.on, mark == "#" {
+            Text(verbatim: "#\(title)").font(PWA.font(13, .semibold, relativeTo: .footnote)).foregroundStyle(PWA.text)
+                .padding(.horizontal, 6).padding(.vertical, 3).frame(minHeight: 26)
+                .background(PWA.muted.opacity(0.18), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+        } else {
+            markedChip(mark, title)
+        }
+        #else
+        markedChip(mark, title)
+        #endif
+    }
+
+    private func markedChip(_ mark: String, _ title: String) -> some View {
         Text(verbatim: "\(mark) \(title)").font(.footnote.weight(.semibold)).foregroundStyle(Color.brandText)
             .padding(.horizontal, Space.s).padding(.vertical, 3).frame(minHeight: 26)
             .background(Color.brand.opacity(0.10), in: Capsule())
@@ -155,7 +170,9 @@ struct ChatFlowLayout: Layout {
                 y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count
                 continue
             }
-            let size = v.sizeThatFits(.unspecified)
+            var size = v.sizeThatFits(.unspecified)
+            // A chip wider than the line (large text) wraps inside it instead of sticking out of the bubble.
+            if size.width > width { size = v.sizeThatFits(ProposedViewSize(width: width, height: nil)); size.width = min(size.width, width) }
             if v[ChatGlue.self], x > 0 { x -= spacing - 1 }
             if x > 0, x + size.width > width + 0.5 { centerLine(); y += lineHeight + lineSpacing; x = 0; lineHeight = 0; lineStart = frames.count }
             frames.append(CGRect(x: x, y: y, width: size.width, height: size.height))

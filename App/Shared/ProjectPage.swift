@@ -57,9 +57,10 @@ struct ProjectView: View {
         Group {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !(tab == .chat && chatFull) { header(project) }
+                    if !(tab == .chat && chatFull), tab != .deploy { header(project) }
                     switch tab {
                     case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
+                    case .deploy: DeployTargetsSheet(project: project, planID: nil, head: AnyView(header(project))).id(projectID)
                     default:
                         switch mode {
                         case .list: ProjectListView(projectID: projectID, board: board, options: options)
@@ -117,7 +118,7 @@ struct ProjectView: View {
                 .font(.body).foregroundStyle(Color.textSecondary).textFieldStyle(.plain).lineLimit(1...4).fixedSize(horizontal: false, vertical: true).focused($descriptionFocus)
                 .onChange(of: descriptionFocus) { _, f in if !f { commitDescription(project) } }
             tabBar
-            if tab != .chat { viewSwitcher }
+            if tab == .tasks { viewSwitcher }
         }
         // Same page margin as the list rows below, so the title lines up with the row content.
         .pageMargins().padding(.top, Space.s).padding(.bottom, Space.m)
@@ -147,7 +148,7 @@ struct ProjectView: View {
         return ProjectTabBar(tabs: tabs, selected: tab, unread: model.chatUnread?.unread(forProject: projectID) ?? 0) { picked in
             switch picked {
             case .overview: model.selection = .projectCommandCenter(projectID)
-            case .deploy: showDeploy = true
+            case .deploy: if PhoneLook.on { tab = .deploy } else { showDeploy = true }
             case .tasks, .chat: tab = picked
             }
         }

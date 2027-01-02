@@ -14,8 +14,65 @@ struct DeployTargetsSheet: View {
     @State private var showPlan = false
     @State private var planErrorKey: String?
 
+    /// iPhone: shown in place as the Deploy tab of the project, not as a sheet; the project head, which scrolls with the page.
+    var head: AnyView?
+
+    /// iPhone (card FC0F92F0): like the deploy tab of the web app, the chosen target is compared right on the page.
+    @State private var chosenTarget: UUID?
+
+    private var phoneTarget: DeployTargetInfo? {
+        guard PhoneLook.on, planID == nil else { return nil }
+        return targets?.first { $0.id == chosenTarget } ?? targets?.first
+    }
+
     var body: some View {
-        NavigationStack {
+        if head != nil {
+            page // the Deploy tab of the project page (iPhone): its navigation stack and title stay
+        } else {
+            NavigationStack {
+                page
+                    .navigationTitle("deploy.title")
+                    #if os(iOS)
+                    .navigationBarTitleDisplayMode(.inline)
+                    #endif
+                    .toolbar { ToolbarItem(placement: .cancellationAction) { Button("deploy.close") { dismiss() } } }
+            }
+            #if os(macOS)
+            .frame(minWidth: 760, minHeight: 560)
+            #endif
+            .modifier(DeploySheetSize())
+        }
+    }
+
+    private var page: some View {
+        content
+            .navigationDestination(isPresented: $showPlan) {
+                if let plan {
+                    DeployPlanView(plan: plan, canDecide: model.directory.role(project.id).map { $0 >= .edit } ?? false,
+                                   endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "",
+                                   projectName: project.name)
+                }
+            }
+            .task { if targets == nil { await load() } }
+            .task { if plan == nil { await loadPlan() } }
+    }
+
+    @ViewBuilder private var content: some View {
+        #if os(iOS)
+        if let target = phoneTarget, let targets {
+            DeployCompareView(target: target, picker: AnyView(PhoneDeployPicker(targets: targets, chosen: target.id) { chosenTarget = $0 }), head: head)
+                .id(target.id)
+        } else if PhoneLook.on, planID == nil, targets?.isEmpty == true {
+            PhoneDeployStart(project: project, head: head)
+        } else {
+            VStack(spacing: 0) { head; list }
+        }
+        #else
+        list
+        #endif
+    }
+
+    private var list: some View {
             List {
                 if let planErrorKey {
                     Section { DeployErrorRow(key: planErrorKey) { Task { await loadPlan() } } }
@@ -48,25 +105,6 @@ struct DeployTargetsSheet: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }
-            .navigationTitle("deploy.title")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("deploy.close") { dismiss() } } }
-            .navigationDestination(isPresented: $showPlan) {
-                if let plan {
-                    DeployPlanView(plan: plan, canDecide: model.directory.role(project.id).map { $0 >= .edit } ?? false,
-                                   endpoint: targets?.first { $0.id == plan.targetID }?.endpoint ?? "",
-                                   projectName: project.name)
-                }
-            }
-            .task { if targets == nil { await load() } }
-            .task { if plan == nil { await loadPlan() } }
-        }
-        #if os(macOS)
-        .frame(minWidth: 760, minHeight: 560)
-        #endif
-        .modifier(DeploySheetSize())
     }
 
     private func load() async {
@@ -102,7 +140,7 @@ private struct DeploySheetSize: ViewModifier {
 }
 
 /// Explanation below a section. A `List` on the Mac would cut it off after one line.
-private struct DeployFooter: View {
+struct DeployFooter: View {
     let key: LocalizedStringKey
     init(_ key: LocalizedStringKey) { self.key = key }
 
@@ -127,7 +165,7 @@ private struct DeployTargetRow: View {
     }
 }
 
-private struct DeployErrorRow: View {
+struct DeployErrorRow: View {
     let key: String
     var retry: (() -> Void)?
 
@@ -145,43 +183,81 @@ private struct DeployErrorRow: View {
 /// Read-only compare of one target with a branch or commit on GitHub: the server reads GitHub, nothing leaves this device.
 struct DeployCompareView: View {
     let target: DeployTargetInfo
-    @Environment(AppModel.self) private var model
-    @State private var info: DeployGitHubInfo?
-    @State private var repository = ""
-    @State private var branch = ""
-    @State private var typed = ""
-    @State private var loading = true
-    @State private var comparing = false
-    @State private var errorKey: String?
-    @State private var result: DeployCompareResult?
-    @State private var filter = DeployFilter()
-    @State private var mode = DeployCompareMode.content
+    /// iPhone: the target picker of the web app stands in the first card of the page.
+    var picker: AnyView?
+    /// Shown inside the project page (its head): the page keeps its own title.
+    var head: AnyView?
+    @State var comparedAt: Date?
+    /// iPhone: waiting approvals of this target, as the web app shows them above the comparison.
+    @State var plans: [DeployPlan]?
+    @State var plansFailed = false
+    @State var cancelled = false
+    @State var compareTask: Task<Void, Never>?
+    @State var showSourceSettings = false
+    @Environment(AppModel.self) var model
+    @State var info: DeployGitHubInfo?
+    @State var repository = ""
+    @State var branch = ""
+    @State var typed = ""
+    @State var loading = true
+    @State var comparing = false
+    @State var errorKey: String?
+    @State var result: DeployCompareResult?
+    @State var filter = DeployFilter()
+    @State var mode = DeployCompareMode.content
     /// Folders the person opened or closed.
-    @State private var toggled: Set<String> = []
-    @State private var syncing = false
-    @State private var pullRequest: DeployPullRequestResult?
-    @State private var syncErrorKey: String?
+    @State var toggled: Set<String> = []
+    @State var syncing = false
+    @State var pullRequest: DeployPullRequestResult?
+    @State var syncErrorKey: String?
     /// A plan made beside a pull request, opened by the person.
-    @State private var waitingPlan = false
-    @State private var width: CGFloat = 0
+    @State var waitingPlan = false
+    @State var width: CGFloat = 0
     @Environment(\.dynamicTypeSize) private var typeSize
     /// Only the answer to the latest question for branches counts (the repository may be switched meanwhile).
-    @State private var asked = 0
+    @State var asked = 0
     /// The target after its excludes were saved here.
-    @State private var edited: DeployTargetInfo?
+    @State var edited: DeployTargetInfo?
     /// What happens to each file (card EABB035C); files without an entry keep their default.
-    @State private var chosen: [String: DeployFileAction] = [:]
-    @State private var planning = false
-    @State private var plan: DeployPlan?
-    @State private var showPlan = false
-    @State private var diffFile: DiffTarget?
-    private var shown: DeployTargetInfo { edited ?? target }
+    @State var chosen: [String: DeployFileAction] = [:]
+    @State var planning = false
+    @State var plan: DeployPlan?
+    @State var showPlan = false
+    @State var diffFile: DiffTarget?
+    var shown: DeployTargetInfo { edited ?? target }
 
-    private var ready: Bool { info?.ok == true && info?.repository == repository }
+    var ready: Bool { info?.ok == true && info?.repository == repository }
     /// Repository, action and server beside each other (iPad in landscape, Mac).
     private var wide: Bool { width >= 620 && !typeSize.isAccessibilitySize }
 
     var body: some View {
+        page
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .navigationTitle(Text(verbatim: head == nil ? target.name : ""))
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollDismissesKeyboard(.immediately)
+        #endif
+        .navigationDestination(isPresented: $showPlan) {
+            if let plan { DeployPlanView(plan: plan, canDecide: canDecide, endpoint: shown.endpoint,
+                                           projectName: model.projects.first { $0.id == target.projectID }?.name ?? "") }
+        }
+        .navigationDestination(item: $diffFile) { file in
+            DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.commit)
+        }
+        .task { await model.directory.load(target.projectID, model) }
+        .task { if info == nil { await load(nil) } }
+    }
+
+    @ViewBuilder private var page: some View {
+        #if os(iOS)
+        if PhoneLook.on { phonePage } else { list }
+        #else
+        list
+        #endif
+    }
+
+    private var list: some View {
         List {
             Section {
                 Label {
@@ -198,32 +274,17 @@ struct DeployCompareView: View {
             actions
             if let result, result.ok { results(result) }
         }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .navigationTitle(Text(verbatim: target.name))
-        #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
-        .scrollDismissesKeyboard(.immediately)
-        #endif
-        .navigationDestination(isPresented: $showPlan) {
-            if let plan { DeployPlanView(plan: plan, canDecide: canDecide, endpoint: shown.endpoint,
-                                           projectName: model.projects.first { $0.id == target.projectID }?.name ?? "") }
-        }
-        .navigationDestination(item: $diffFile) { file in
-            DeployDiffView(targetID: target.id, serverPath: file.path, repository: result?.source?.repository, ref: result?.source?.commit)
-        }
-        .task { await model.directory.load(target.projectID, model) }
-        .task { if info == nil { await load(nil) } }
     }
 
-    private struct DiffTarget: Hashable { let path: String }
+    struct DiffTarget: Hashable { let path: String }
 
     /// Test targets, and production only encrypted (ADR 0045); the plan view asks for the confirmation.
-    private var uploadable: Bool { shown.writable }
+    var uploadable: Bool { shown.writable }
 
     /// Approving and declining need edit (deploy.yaml 1.13.0); the server decides in the end.
-    private var canDecide: Bool { model.directory.role(target.projectID).map { $0 >= .edit } ?? false }
+    var canDecide: Bool { model.directory.role(target.projectID).map { $0 >= .edit } ?? false }
 
-    private func choice(_ repositories: [String]) -> some View {
+    func choice(_ repositories: [String]) -> some View {
         Section {
             Picker("deploy.repository", selection: Binding(get: { repository }, set: { name in
                 guard name != repository else { return }
@@ -323,7 +384,7 @@ struct DeployCompareView: View {
     }
 
     /// Fetched files first (a pull request, nothing on the server changes), then one plan for uploads and deletions.
-    private func sync(_ result: DeployCompareResult, _ files: [DeployCompareFile]) async {
+    func sync(_ result: DeployCompareResult, _ files: [DeployCompareFile]) async {
         guard let client = model.client, !syncing, !planning, !comparing else { return }
         syncing = true; syncErrorKey = nil; waitingPlan = false
         defer { syncing = false }
@@ -339,7 +400,7 @@ struct DeployCompareView: View {
         if pullRequest == nil { showPlan = true } else { waitingPlan = true }
     }
 
-    private func load(_ wanted: String?) async {
+    func load(_ wanted: String?) async {
         guard let client = model.client else { return }
         asked += 1
         let mine = asked
@@ -362,10 +423,28 @@ struct DeployCompareView: View {
             errorKey = DeployProblem.textKey(error)
         }
         loading = false
+        // The web app compares as soon as the page is open.
+        if PhoneLook.on, ready { startCompare() }
+    }
+
+    var projectName: String { model.projects.first { $0.id == target.projectID }?.name ?? "" }
+
+    func loadPlans() async {
+        guard let client = model.client else { return }
+        do { plans = try await client.deployPlans(targetID: target.id); plansFailed = false }
+        catch is CancellationError {}
+        // A reader may not see the history; the locked card already says why.
+        catch APIError.forbidden { plansFailed = false }
+        catch { plansFailed = true }
+    }
+
+    func startCompare() {
+        compareTask?.cancel()
+        compareTask = Task { await compare() }
     }
 
     /// Plans the upload of the default branch with everything that differs (nothing is written).
-    private func planUpload() async {
+    func planUpload() async {
         guard let client = model.client, !planning, !comparing, !syncing else { return }
         planning = true; errorKey = nil; waitingPlan = false
         defer { planning = false }
@@ -377,18 +456,17 @@ struct DeployCompareView: View {
         } catch { errorKey = DeployProblem.textKey(error) }
     }
 
-    private func compare() async {
+    func compare() async {
         guard let client = model.client, ready, !comparing, !loading else { return }
-        comparing = true; errorKey = nil; result = nil; chosen = [:]; toggled = []
+        comparing = true; cancelled = false; errorKey = nil; result = nil; chosen = [:]; toggled = []
         pullRequest = nil; syncErrorKey = nil; waitingPlan = false
         defer { comparing = false }
         do {
             let answer = try await client.compareDeployTarget(id: target.id, repository: repository,
                                                               ref: DeployCompareChoice.ref(branch: branch, typed: typed))
-            if answer.ok { result = answer } else { errorKey = DeployProblem.textKey(code: answer.code) }
-        } catch is CancellationError {
+            if answer.ok { result = answer; comparedAt = Date() } else { errorKey = DeployProblem.textKey(code: answer.code) }
         } catch {
-            errorKey = DeployProblem.textKey(error)
+            if Task.isCancelled { cancelled = true } else if !(error is CancellationError) { errorKey = DeployProblem.textKey(error) }
         }
     }
 }

@@ -566,6 +566,14 @@ struct AccountView: View {
     @State private var hub = SettingsHubModel()
 
     var body: some View {
+        #if os(iOS)
+        if PhoneLook.on { PhoneSettingsPage(hub: hub) } else { standard }
+        #else
+        standard
+        #endif
+    }
+
+    private var standard: some View {
         List {
             Section {
                 LabeledContent("account.name") { Text(verbatim: model.user?.displayName ?? "") }

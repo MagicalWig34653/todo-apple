@@ -89,6 +89,7 @@ final class DeviceLookUITests: XCTestCase {
         XCTAssertTrue(avatar.waitForExistence(timeout: 10), "account menu")
         avatar.tap()
         app.buttons["Einstellungen"].tap()
+        openSettingsPage(app, "appearance")
         let scheme = app.segmentedControls["settings.scheme"]
         XCTAssertTrue(scheme.waitForExistence(timeout: 10), "appearance")
         try await attach("10-grey-settings")

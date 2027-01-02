@@ -28,6 +28,12 @@ public struct DeployTargetInfo: Decodable, Equatable, Sendable, Identifiable {
     /// Todolino writes test targets and production only encrypted (SFTP or FTPS, ADR 0045).
     public var writable: Bool { stage == "test" || (isProd && `protocol` != "ftp") }
     /// `user@host:port/base/path`, as the web app shows it.
+    /// `host/path`, as the deploy page of the web app names the connection.
+    public var webAddress: String {
+        let path = basePath.drop(while: { $0 == "/" })
+        return path.isEmpty ? host : "\(host)/\(path)"
+    }
+
     public var endpoint: String {
         let path = String(basePath.drop { $0 == "/" })
         return "\(username)@\(host):\(port)" + (path.isEmpty ? "" : "/\(path)")
@@ -132,6 +138,9 @@ public struct DeployCompareFile: Decodable, Equatable, Sendable {
     public let serverModified: Date?
     /// Contract 1.9.0 (`secret_name`, `blocked_path`): never uploaded, shown or deleted.
     public let held: String?
+    /// What an upload would meet on the server; "conflict": it was changed there after the repository's state.
+    public let uploadState: String?
+    public var isConflict: Bool { held == nil && uploadState == "conflict" }
 }
 
 public struct DeployCompareSummary: Decodable, Equatable, Sendable {
