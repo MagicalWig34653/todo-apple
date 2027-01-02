@@ -28,7 +28,7 @@ struct PWATag: View {
         Text(verbatim: title).font(PWA.mono(12))
             .foregroundStyle(warning ? PWA.text : PWA.muted)
             .padding(.horizontal, 8).padding(.vertical, 2)
-            .background(warning ? PWA.signal.opacity(0.28) : PWA.dotOff.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .background(warning ? PWA.color(0x6e4400, 0xffc81f, opacity: 0.1) : PWA.dotOff.opacity(0.6), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
