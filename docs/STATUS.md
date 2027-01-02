@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – PR 219 im Bündel (`622FE789`, f-f78ee11d)
+
+- Der Lauf von Hand 53274785762 wurde um 12:55 abgebrochen, ohne dass seine Mac-Jobs einen Runner hatten.
+- Neueres `main` (d860f1ed) eingearbeitet (8542601e), Bündel `bundle/2027-01-02-622fe789` gepusht, Lauf 53294158121. Der Platz für wartende Bündel war frei.
+- Offen: grün → PR 219 mergen, dann TestFlight.
+
 ## 02.01.2027 – PR 219: main eingearbeitet, Mac-Lauf von Hand (`622FE789`, f-f78ee11d)
 
 - Das Bündel `bundle/2026-12-27-c7c51871` ist nicht mehr wartend: Lauf 52173317786 endete rot/abgebrochen, sein Inhalt ist nicht in `main`.
