@@ -113,6 +113,75 @@ final class PhonePagesUITests: XCTestCase {
         try await shot("\(look)-empty-deploy")
     }
 
+    /// Time from a tap to the content of chat, deploy and settings, three runs each. It looks only for texts both the old and
+    /// the new pages show, so the same file measures a build of main next to this one.
+    @MainActor func testTempo() async throws {
+        try await help("/appearance/light"); try await help("/size/large")
+        for _ in 0..<3 {
+            app.terminate(); app.launch()
+            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 40), "signed in")
+            app.tabBars.buttons["Projekte"].tap()
+            openProject("Todolino")
+            let chatTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chat'")).firstMatch
+            XCTAssertTrue(chatTab.waitForExistence(timeout: 20), "tab Chat")
+            try await Task.sleep(for: .seconds(2))
+            try measure("chat", until: "Chat sichtbar machen") { chatTab.tap() }
+            if sftpPort != nil {
+                try await Task.sleep(for: .seconds(2))
+                let deployTab = app.buttons.matching(NSPredicate(format: "label == 'Deploy'")).firstMatch
+                try measure("deploy", until: "Webseite Test") { deployTab.tap() }
+            }
+            app.tabBars.buttons["Projekte"].tap()
+            let menu = app.buttons["accountMenu"]
+            XCTAssertTrue(menu.waitForExistence(timeout: 20))
+            menu.tap()
+            let settings = app.buttons["Einstellungen"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 10))
+            try measure("settings", until: "Darstellung") { settings.tap() }
+        }
+    }
+
+    @MainActor private func measure(_ name: String, until text: String, _ act: () -> Void) throws {
+        let content = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        let start = Date()
+        act()
+        XCTAssertTrue(content.waitForExistence(timeout: 60), "\(name): \(text)")
+        tempo(name, start)
+    }
+
+    /// Without the right to change the project the deploy page says so instead of offering the action (needs the seed READONLY).
+    @MainActor func testDeployReadOnly() async throws {
+        guard let sftpPort else { throw XCTSkip("needs the SFTP container (scripts/deploy-ui-e2e.sh)") }
+        let projects = try items(call("GET", "/v1/projects"))
+        guard let project = projects.first(where: { $0["name"] as? String == "Nur Lesen" })?["id"] as? String
+        else { throw XCTSkip("seed READONLY missing") }
+        let me = try XCTUnwrap(try XCTUnwrap(try call("GET", "/v1/me") as? [String: Any])["id"] as? String)
+        if try items(call("GET", "/v1/projects/\(project)/deploy-targets")).isEmpty {
+            _ = try call("POST", "/v1/projects/\(project)/deploy-targets",
+                         body: ["name": "Webseite Live", "stage": "prod", "protocol": "sftp", "host": "127.0.0.1", "port": sftpPort,
+                                "basePath": "site", "username": "deploy", "password": "sftp-Geheim-41d9"])
+            _ = try call("PUT", "/v1/projects/\(project)/grants", body: ["principalType": "person", "principalID": me, "role": "read"])
+        }
+        for look in ["light", "dark"] {
+            try await help("/appearance/\(look)")
+            app.launch()
+            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 40), "signed in")
+            app.tabBars.buttons["Projekte"].tap()
+            openProject("Nur Lesen")
+            let deployTab = app.buttons.matching(NSPredicate(format: "label == 'Deploy'")).firstMatch
+            XCTAssertTrue(deployTab.waitForExistence(timeout: 20), "tab Deploy")
+            deployTab.tap()
+            XCTAssertTrue(app.descendants(matching: .any)["deploy.locked"].firstMatch.waitForExistence(timeout: 40), "locked card")
+            XCTAssertFalse(app.buttons["deploy.sync"].exists, "no action without the right")
+            try await shot("\(look)-deploy-readonly")
+        }
+        try await help("/appearance/light")
+    }
+
+    private func items(_ answer: Any?) throws -> [[String: Any]] {
+        try XCTUnwrap((answer as? [[String: Any]]) ?? (answer as? [String: Any])?["items"] as? [[String: Any]])
+    }
+
     /// The deploy page of the same project: compare, waiting approval, history, filter and error, as in the web app.
     @MainActor private func deploy(_ look: String, _ deployTab: XCUIElement) async throws {
         XCTAssertTrue(deployTab.waitForExistence(timeout: 20), "tab Deploy")
