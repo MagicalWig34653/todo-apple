@@ -62,10 +62,14 @@ public struct Project: Codable, Sendable, Equatable, Identifiable {
     /// The viewer's favourite flag and its order among the favourites.
     public var isFavorite: Bool
     public var favoritePosition: Int?
+    /// False for a project another person owns ("Mit mir geteilt"); older servers omit it.
+    public var isOwner: Bool
+    public var ownerName: String?
 
     public init(
         id: UUID, parentID: UUID?, name: String, version: Int, description: String? = nil, color: String? = nil,
-        createdAt: Date? = nil, position: Int? = nil, isFavorite: Bool = false, favoritePosition: Int? = nil
+        createdAt: Date? = nil, position: Int? = nil, isFavorite: Bool = false, favoritePosition: Int? = nil,
+        isOwner: Bool = true, ownerName: String? = nil
     ) {
         self.id = id
         self.parentID = parentID
@@ -77,10 +81,12 @@ public struct Project: Codable, Sendable, Equatable, Identifiable {
         self.position = position
         self.isFavorite = isFavorite
         self.favoritePosition = favoritePosition
+        self.isOwner = isOwner
+        self.ownerName = ownerName
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, parentID, name, version, description, color, createdAt, position, isFavorite, favoritePosition
+        case id, parentID, name, version, description, color, createdAt, position, isFavorite, favoritePosition, isOwner, ownerName
     }
 
     /// Older servers omit the ADR 0012 fields.
@@ -96,6 +102,8 @@ public struct Project: Codable, Sendable, Equatable, Identifiable {
         position = try c.decodeIfPresent(Int.self, forKey: .position)
         isFavorite = try c.decodeIfPresent(Bool.self, forKey: .isFavorite) ?? false
         favoritePosition = try c.decodeIfPresent(Int.self, forKey: .favoritePosition)
+        isOwner = try c.decodeIfPresent(Bool.self, forKey: .isOwner) ?? true
+        ownerName = try c.decodeIfPresent(String.self, forKey: .ownerName)
     }
 }
 

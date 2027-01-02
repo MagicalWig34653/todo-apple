@@ -28,8 +28,19 @@ struct ProjectView: View {
     @FocusState private var titleFocus: Bool
     @FocusState private var descriptionFocus: Bool
 
-    init(projectID: UUID) {
+    /// iPhone: the page is built like the phone view of the web app (`PhoneProjects.swift`).
+    private var phone: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+    @State private var hasDeployTargets = false
+
+    init(projectID: UUID, initialTab: ProjectTab? = nil) {
         self.projectID = projectID
+        if let initialTab { _tab = State(initialValue: initialTab) }
         _board = State(initialValue: BoardModel(projectID: projectID))
     }
 
@@ -57,9 +68,12 @@ struct ProjectView: View {
         Group {
             if let project {
                 VStack(alignment: .leading, spacing: 0) {
-                    if !(tab == .chat && chatFull) { header(project) }
+                    if !(tab == .chat && chatFull) && !(phone && tab == .overview) { header(project) }
                     switch tab {
                     case .chat: ProjectChatView(projectID: projectID, fullScreen: $chatFull)
+                    #if os(iOS)
+                    case .overview where phone: CommandCenterView(projectID: projectID, phoneHead: AnyView(header(project)))
+                    #endif
                     default:
                         switch mode {
                         case .list: ProjectListView(projectID: projectID, board: board, options: options)
@@ -83,6 +97,7 @@ struct ProjectView: View {
         .toolbar(tab == .chat && chatFull && sizeClass != .regular ? .hidden : .automatic, for: .navigationBar)
         #endif
         .task(id: refreshKey) { await board.load(model) }
+        .task { if phone, let client = model.client { hasDeployTargets = !((try? await client.deployTargets(projectID: projectID))?.isEmpty ?? true) } }
         .onAppear { title = project?.name ?? ""; descriptionText = project?.description ?? "" }
         .onChange(of: model.projectChatRequest, initial: true) {
             if model.projectChatRequest == projectID { tab = .chat; model.projectChatRequest = nil }
@@ -101,21 +116,68 @@ struct ProjectView: View {
         .quickAdd(projectID: projectID)
     }
 
-    private func header(_ project: Project) -> some View {
-        let content = VStack(alignment: .leading, spacing: Space.xs) {
-            TextField(accessible: "project.name", text: $title, axis: .vertical)
-                .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
-                // The dot font is wide: past this size a long name no longer fits its four lines.
-                .screenTitleStyle().dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
-                .onSubmit { commitTitle(project) }
-                .onChange(of: title) { _, new in
-                    // The wrapping field turns Return into a line break: treat it as "done".
-                    if new.contains("\n") { title = new.replacingOccurrences(of: "\n", with: " "); titleFocus = false }
+    @ViewBuilder private func header(_ project: Project) -> some View {
+        #if os(iOS)
+        if phone { phoneHeader(project) } else { wideHeader(project) }
+        #else
+        wideHeader(project)
+        #endif
+    }
+
+    #if os(iOS)
+    private func phoneHeader(_ project: Project) -> some View {
+        PhoneProjectHead(
+            chosen: tab == .tasks ? mode.rawValue : tab == .chat ? "chat" : "overview",
+            choose: { picked in
+                switch picked {
+                case "chat": tab = .chat
+                case "overview": tab = .overview
+                case "deploy": showDeploy = true
+                default: model.setPrefs(ProjectPrefsPatch(view: picked), for: projectID); tab = .tasks
                 }
-                .onChange(of: titleFocus) { _, f in if !f { commitTitle(project) } }
-            TextField(accessible: "project.descriptionPlaceholder", text: $descriptionText, axis: .vertical)
-                .font(.body).foregroundStyle(Color.textSecondary).textFieldStyle(.plain).lineLimit(1...4).fixedSize(horizontal: false, vertical: true).focused($descriptionFocus)
-                .onChange(of: descriptionFocus) { _, f in if !f { commitDescription(project) } }
+            },
+            management: model.mode(for: projectID) == .management, hasDeploy: hasDeployTargets,
+            unread: model.chatUnread?.unread(forProject: projectID) ?? 0,
+            name: {
+                VStack(alignment: .leading, spacing: 4) {
+                    titleField(project).font(PWA.font(32, relativeTo: .largeTitle)).tracking(-0.8)
+                    if !(project.description ?? "").isEmpty || descriptionFocus { descriptionField(project) }
+                }
+            },
+            menu: {
+                Button { showOptions = true } label: { Label("project.display", systemImage: "line.3.horizontal.decrease.circle") }
+                projectMenuItems(project)
+            })
+            .sheet(isPresented: $showOptions) {
+                DisplayOptions(projectID: projectID, hasColumns: board.hasOwnColumns || mode == .board).presentationDetents([.medium])
+            }
+            .padding(.horizontal, tab == .overview ? 0 : 16).padding(.bottom, tab == .overview ? 0 : 8)
+    }
+    #endif
+
+    private func titleField(_ project: Project) -> some View {
+        TextField(accessible: "project.name", text: $title, axis: .vertical)
+            .lineLimit(1...4).fixedSize(horizontal: false, vertical: true)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2).textFieldStyle(.plain).focused($titleFocus)
+            .onSubmit { commitTitle(project) }
+            .onChange(of: title) { _, new in
+                // The wrapping field turns Return into a line break: treat it as "done".
+                if new.contains("\n") { title = new.replacingOccurrences(of: "\n", with: " "); titleFocus = false }
+            }
+            .onChange(of: titleFocus) { _, f in if !f { commitTitle(project) } }
+    }
+
+    private func descriptionField(_ project: Project) -> some View {
+        TextField(accessible: "project.descriptionPlaceholder", text: $descriptionText, axis: .vertical)
+            .font(.body).foregroundStyle(Color.textSecondary).textFieldStyle(.plain).lineLimit(1...4).fixedSize(horizontal: false, vertical: true).focused($descriptionFocus)
+            .onChange(of: descriptionFocus) { _, f in if !f { commitDescription(project) } }
+    }
+
+    private func wideHeader(_ project: Project) -> some View {
+        let content = VStack(alignment: .leading, spacing: Space.xs) {
+            // The dot font is wide: past this size a long name no longer fits its four lines (see `titleField`).
+            titleField(project).screenTitleStyle()
+            descriptionField(project)
             tabBar
             if tab != .chat { viewSwitcher }
         }
@@ -166,7 +228,8 @@ struct ProjectView: View {
 
     @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
         #if os(iOS)
-        ToolbarItem(placement: .principal) { breadcrumb }
+        // iPhone: the trail only says something for a sub-project; the back button leads to "Projekte".
+        ToolbarItem(placement: .principal) { if !phone || !ancestors.isEmpty { breadcrumb } else { Text(verbatim: "") } }
         #else
         ToolbarItem(placement: .navigation) { breadcrumb }
         #endif
@@ -175,7 +238,8 @@ struct ProjectView: View {
         // Regular width has the button on the detail column (`SplitLayout`).
         if sizeClass != .regular { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
         #endif
-        if let project, model.path.isEmpty {
+        // iPhone: these stand in the menu beside the project name.
+        if let project, model.path.isEmpty, !phone {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { showOptions = true } label: { Label("project.display", systemImage: "line.3.horizontal.decrease.circle") }
                     .popover(isPresented: $showOptions, arrowEdge: .bottom) {
@@ -184,6 +248,13 @@ struct ProjectView: View {
                     }
                 // Rarely used actions with text labels in one menu instead of a row of unlabeled symbols.
                 Menu {
+                    projectMenuItems(project)
+                } label: { Label("project.more", systemImage: "ellipsis") }
+            }
+        }
+    }
+
+    @ViewBuilder private func projectMenuItems(_ project: Project) -> some View {
                     Button { actions.share(project) } label: { Label("project.share", systemImage: "person.badge.plus") }
                     Button { showGroups = true } label: { Label("project.groups", systemImage: "square.stack.3d.up") }
                     Button { showDeploy = true } label: { Label("deploy.title", systemImage: "arrow.left.arrow.right") }
@@ -200,9 +271,6 @@ struct ProjectView: View {
                     Button { actions.addProject(project.id) } label: { Label("project.addSub", systemImage: "plus") }
                     Divider()
                     Button(role: .destructive) { pendingDelete = .project(project) } label: { Label("project.delete", systemImage: "trash") }
-                } label: { Label("project.more", systemImage: "ellipsis") }
-            }
-        }
     }
 
     private var breadcrumb: some View {

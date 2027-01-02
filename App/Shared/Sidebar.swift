@@ -402,6 +402,18 @@ private struct RootBar: ViewModifier {
 /// iPhone "Projekte" tab: favorites, project tree and teams, without the entries that are tabs of their own.
 struct ProjectsHome: View {
     var body: some View {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            PhoneProjectsPage()
+        } else {
+            list
+        }
+        #else
+        list
+        #endif
+    }
+
+    private var list: some View {
         SidebarList(linking: true, projectsOnly: true)
             .navigationTitle("view.projects")
     }
@@ -455,9 +467,22 @@ struct SidebarScreen: View {
         case .brain: BrainView()
         case .commandCenter: CommandCenterView(projectID: nil)
         case .now: OverviewNowView()
-        case .projectCommandCenter(let id): CommandCenterView(projectID: id).id(id)
+        case .projectCommandCenter(let id): projectOverview(id).id(id)
         case .project(let id): ProjectView(projectID: id).id(id)
         }
+    }
+
+    /// iPhone: the overview of a project is a tab of its page, so links lead there.
+    @ViewBuilder private func projectOverview(_ id: UUID) -> some View {
+        #if os(iOS)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            ProjectView(projectID: id, initialTab: .overview)
+        } else {
+            CommandCenterView(projectID: id)
+        }
+        #else
+        CommandCenterView(projectID: id)
+        #endif
     }
 }
 
