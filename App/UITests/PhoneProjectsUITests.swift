@@ -56,6 +56,7 @@ final class PhoneProjectsUITests: XCTestCase {
             XCTAssertTrue(app.buttons["project.agents"].isSelected, "the overview is a tab of the project page")
             XCTAssertTrue(app.staticTexts["Laufende Features, Rückfragen, Reviews und Updates deiner Agenten an einem Ort."].exists, "hint of the PWA")
             try await Task.sleep(for: .seconds(3))
+            XCTAssertFalse(app.buttons["cc.mode.list"].exists, "one view switch only, as in the web app")
             shoot("overview-board-\(look)")
             for section in ["questions", "reviews", "updates"] {
                 let key = app.buttons["cc.section.\(section)"]

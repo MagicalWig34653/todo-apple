@@ -6,7 +6,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 
 - `App/Shared/PhoneProjects.swift`: Reiter „Projekte“ (Favoriten, Meine Projekte, Mit mir geteilt, Teams) und Reiter „Überblick“ im Projekt. Nur iPhone; Apples Reiterleiste bleibt.
 - Test `PhoneProjectsUITests` (hell, dunkel, große Schrift), Web-Bilder daneben: `scripts/pwa-projects-shots.mjs`, im CI-Job `UI (pairs)`.
-- Offen: Entscheidungsstapel (PR #226) für Fragen und Reviews einbauen, sobald er auf `main` ist.
+- Offen (Rückfrage ans Brain): Die Web-App zeigt im Überblick Listen statt Entscheidungsstapel, und der Reiter „Projekte“ beginnt dort seit 01.01. mit der Prioritätenliste (3A730C9E); die App zeigt die Ordner-Ansicht.
 
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 

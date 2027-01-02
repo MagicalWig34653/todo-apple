@@ -265,9 +265,9 @@ struct PhoneOverview: View {
                 head
                 Text("pwa.cc.hint").font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted).fixedSize(horizontal: false, vertical: true)
                 controls
+                WaitingDeploysSection(items: app.waitingDeploys(under: projectID), opened: $openedDeploy)
                 sections
                 if let summary { summaryLine(summary) }
-                if cc.section == .overview { WaitingDeploysSection(items: app.waitingDeploys(under: projectID), opened: $openedDeploy) }
                 content
             }
             .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 32)
@@ -278,17 +278,14 @@ struct PhoneOverview: View {
         .background(PWADevice())
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await cc.refresh(app) }
+        // The web app's overview has lanes only (card 7A066404); a list mode chosen earlier does not apply here.
+        .onAppear { if cc.mode != .kanban { cc.mode = .kanban } }
         .accessibilityIdentifier("cc.phone")
     }
 
     private var controls: some View {
         let key = PWAKey(height: 40, radius: 12, fontSize: 13.5, horizontalPadding: 14, fill: false)
         return FlowLayout(spacing: 10) {
-            if cc.section == .overview {
-                PWASegmented(options: [(CommandCenterModel.Mode.kanban.rawValue, "cc.mode.kanban"), (CommandCenterModel.Mode.list.rawValue, "cc.mode.list")],
-                             chosen: cc.mode.rawValue, choose: { cc.mode = CommandCenterModel.Mode(rawValue: $0) ?? .kanban },
-                             identifiers: ["kanban": "cc.mode.kanban", "list": "cc.mode.list"])
-            }
             Button { Task { await cc.refresh(app) } } label: { Image(systemName: "arrow.clockwise").frame(width: 16) }
                 .buttonStyle(key).accessibilityLabel(Text("cc.refresh")).accessibilityIdentifier("cc.refresh")
             Button { showBrief = true } label: { Text("pwa.cc.brief") }
@@ -355,19 +352,10 @@ struct PhoneOverview: View {
         OverviewFilterBar(cc: cc, projectID: projectID, count: filter.milestoneID != nil && cc.milestones == nil ? nil : hits?.count)
         if hits?.count == 0 {
             OverviewFilterEmpty(cc: cc, projectID: projectID, compact: false).frame(maxWidth: .infinity)
-        } else if cc.mode == .kanban {
+        } else {
+            if hits == nil, cc.lanes.allSatisfy({ $0.cards.isEmpty }) { empty("cc.empty", "cc.emptyHint") }
             // Lanes side by side like the web app; the page itself scrolls down.
             KanbanLanes(cc: cc, lanes: hits?.lanes ?? cc.lanes, showProject: true, embedded: true).padding(.horizontal, -16)
-        } else {
-            let items = hits?.items ?? cc.items
-            if items.isEmpty { empty("cc.empty", "cc.emptyHint") } else {
-                LazyVStack(alignment: .leading, spacing: 8) {
-                    CommandRows(cc: cc, items: items, showProject: true)
-                    if hits == nil, let total = cc.data?.total, total > items.count {
-                        Text("cc.list.more \(total - items.count)").font(PWA.font(13, relativeTo: .footnote)).foregroundStyle(PWA.muted)
-                    }
-                }
-            }
         }
     }
 
