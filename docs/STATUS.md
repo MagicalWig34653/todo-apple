@@ -13,6 +13,21 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
 - Offen: Lino installiert die App (vorher die laufende beenden); `orchestrator` PR 3 ist noch nicht gemergt und hat Konflikte; alte launchd-Jobs nur mit Linos Okay abschalten.
 
+## 01.01.2027 – Teilen-Menü: Nachforderung zum Upload-Tor (`2ED1127F`, f-6d8b10c8, Build 118)
+
+- Mac: „Fertig“ ist auch im inaktiven Fenster lesbar. Der Hinweis „kein Schreibrecht“ verschwindet beim Projektwechsel. Die Labels im Teilen-Menü bleiben erhalten, solange die App noch nicht abgeglichen hat.
+- Das Update meldet am Mac nicht ab: die alte Sitzung wandert in den gemeinsamen Schlüsselbund (signierter Test `testAnExistingLoginKeychainSessionSurvivesTheUpdate`, `TEST_RUNNER_TODO_KEYCHAIN_REAL=1`).
+- Offen: nur eine zu große Datei geteilt → Titel leer, „Speichern“ erst nach Eingabe eines Titels.
+- TestFlight: Build 118 (iOS und Mac, aus `3725a193`) nach Freigabe des Brain hochgeladen, verarbeitet, nur interne Gruppe; nichts extern zugewiesen oder eingereicht.
+- Die schwarze Schrift in der Seitenleiste auf `mac-app-wartet-dunkel` entsteht nur beim Rendern außerhalb des Bildschirms; im echten Fenster ist sie lesbar.
+
+## 29.12.2026 – Teilen-Menü an iPhone, iPad und Mac (`2ED1127F`, f-7ea402c7, PR #163)
+
+- Fertig wie angenommen: alle Dateiarten, Labels, Datei erneut senden, Senden/Lesen/abgelehnt, Mac-Erweiterung `Todo-macOS-Share`.
+- Andere Dateiarten als Fotos und PDF brauchen den Server-Stand aus todo#444; bis Lino ihn einspielt, meldet das Fenster „kam nicht beim Server an“.
+- Abmelden wartet nicht mehr auf das Zurücksetzen der Zahl am App-Symbol (hing im Simulator bis über 40 s).
+- Tests: `ShareMenuUITests` (lokal über `scripts/ui-tests.sh`, nicht bei GitHub), `ShareMacTests` (Mac; Teilen-Menü des Systems selbst nicht gefahren, Modell und Ansicht schon).
+
 ## 31.12.2026 – Nachtlauf rot, die letzten zwei Gruppen (`582B1D5A`, f-7ce1199f, PR #215)
 
 Aus Lauf 52843048142 (nur `assignments` und `cards` rot). Vier Ursachen, kein Test gestrichen:
@@ -59,6 +74,7 @@ Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtsw
 - Prüfung: GitHub-Lauf 52768308562 (betroffene Gruppen). Lokal war der Mac zu ausgelastet.
 - Ergebnis: Anmeldung, Chat, „Für dich“ grün. Rot: `IncomingCallUITests` angenommener Anruf (2), `DuePresetsEverywhere` und `QuickAddPreview/testNextWeekPreset` (getippter Titel kommt auf dem langsamen Mac nicht im Feld an, Ursache offen), Tempo-Test über 15 min (Zeitrahmen jetzt 20 min), `AssignmentUITests` test6 (Kaltstart per Push zeigt „Für dich“ statt Karte) und einmal test4, `SelectionPendingTests` alle 8 (Skript startete ohne deutsche Sprache; behoben, noch ungeprüft).
 - Assistent-Gruppe seit den Änderungen nicht gelaufen. **`main` ist nicht grün** (letzter voller Lauf 52626337039 rot), PR #215 nicht gemergt.
+
 
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
@@ -239,11 +255,23 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - Nebenfund (auch auf `main` rot): `LogoutUnsentUITests.testNothingUnsentSignsOutAtOnce`; „Abmelden“ hängt im Simulator in `PushCoordinator.accountWillSignOut`, bevor der Server gefragt wird.
 - Offen: echtes Gerät, iPad; Größe des Merkspeichers ist bis zum Abmelden nicht begrenzt; volle UI-Suite nicht komplett gelaufen (betroffene 12 Klassen).
 
+## 23.12.2026 – Teilen-Menü auf iPhone und iPad (`2ED1127F`, f-68796b79)
+
+- Neu: Share-Erweiterung `App/Share/` (Target `Todo-Share`), Ablage und Senden in `TodoCore/ShareBox.swift`, App-Seite `App/Shared/AppModel+Share.swift` und `ShareQueueView.swift` (Hinweiszeile nur, solange etwas nicht gesendet ist). `DuePreset`/`DueFormat`/`Space`/`FlowLayout` liegen jetzt in `App/Shared/SharedBasics.swift`.
+- Tests: `TodoCore/Tests/TodoCoreTests/ShareBoxTests.swift`, `App/UITests/ShareMenuUITests.swift` (Safari, ohne Netz, Foto). `scripts/ui-tests.sh` signiert den Simulator-Build jetzt ad hoc.
+- Neue Kennungen beim nächsten signierten Archiv: App-ID `de.linolaske.todo.share`, App-Gruppe `group.de.linolaske.todo`.
+- Offen: andere Dateiarten (Server), Mac-Erweiterung.
+- Nachtrag: UI-Tests 3/3 grün, Mac-Bau grün, PR #163 (CI grün). Bilder: `docs/screenshots/share-menu-2ED1127F/`.
+- **TestFlight blockiert:** Build 97 ist reserviert, das Archiv scheitert an der fehlenden App-Gruppe (siehe `docs/entscheidungen.md`). Nächster Schritt: Gruppe im Entwicklerkonto anlegen, dann `TODO_BUILD_NUMBER=97 scripts/testflight-archive.sh`, Upload-Tor, PR #163 mergen.
+- Abmelden ohne Ungesendetes (`testNothingUnsentSignsOutAtOnce`) ist auch auf `origin/main` rot (Abnahme 23.12.), also kein Fehler dieser Änderung; gehört in eine eigene Karte.
+- Nach der Abnahme (23.12.): Labels, erneuter Dateiversand, Sende- und Leseansicht, Projektwahl bei „abgelehnt“, Kontrast der „Fertig“-Knöpfe.
+
 ## 23.12.2026 – „Erledigt“ klappt immer zu und auf (`CB3212DB`, f-3bf5312b)
 
 - Projektseite (Liste): „Erledigte anzeigen“ bestimmt nur noch den Startzustand (`App/Shared/ProjectPage.swift`, `doneToggled`). Ein Wechsel des Schalters gilt wieder.
 - Tests: `DisclosureStateMacTests` erst rot (`f008754`, 1 Fehler), auf `dc23922` (mit Geräte-Look) 4/4 grün; `DisclosureStateUITests` (iPhone-Simulator, lokales Backend) 2/2 grün.
-- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159 gemergt (`7b328da`). TestFlight: macOS 98 enthält die Korrektur, iOS 98 ist offen (`docs/TESTFLIGHT.md`).
+- Bilder: `docs/screenshots/completed-fold-CB3212DB/`. PR #159 gemergt (`7b328da`). TestFlight: macOS 98 und iOS 118 enthalten die Korrektur (`docs/TESTFLIGHT.md`).
+- 02.01.2027: `DisclosureStateMacTests` auf `main` (`5f7512d`) 4/4 grün. Der erneute iPhone-Lauf kam wegen belegtem Simulator nicht dran; iPhone-Beleg bleibt der Lauf vom 23.12.
 
 ## 23.12.2026 – iPhone im Geräte-Look, erster Schritt (`622FE789`, f-c1f56a88)
 
@@ -301,6 +329,11 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - `scripts/check-icon.py` rot (774d034), dann 0 Fehler; iOS- und Mac-Build ok; Home-Bildschirm und Anmeldung im Simulator hell/dunkel angesehen.
 - PR #144 gemergt. TestFlight 0.1.1 (93) aus `d49a2b4` am 22.12. über das Upload-Tor hochgeladen (iOS und macOS). iOS und macOS in der Gruppe „intern“, „Was testen“ `de-DE` gesetzt und zurückgelesen.
 - Offen: echtes Gerät, Watch-Oberfläche.
+
+## 22.12.2026 – Konzept Teilen-Menü (`2ED1127F`, f-94eb8567)
+
+- Konzept-PDF (11 Seiten, 10 für Lino und 1 für Agenten, Mockups iPhone/iPad/Mac, hell und dunkel): `docs/concepts/share-menu/concept.pdf`; Quelle `concept.typ` und `mockups/render.py`. Kein App-Code, kein Test, kein TestFlight.
+- Wartet auf Linos Entscheidung (drei Fragen auf Seite 1). Ungeprüft: Verhalten der Mail-App am Gerät, HIG-Prüfung durch eine zweite Person.
 
 ## 22.12.2026 – Assistenten-Konten in den Einstellungen (`5EFACBBD`, f-170164d3)
 
