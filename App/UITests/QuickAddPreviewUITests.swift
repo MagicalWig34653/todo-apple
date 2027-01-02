@@ -115,7 +115,14 @@ final class QuickAddPreviewUITests: XCTestCase {
             let chip = app.buttons["Nächste Woche"]
             XCTAssertTrue(chip.waitForExistence(timeout: 30))
             if size == nil {
-                for label in ["Heute", "Morgen", "Wochenende", "Nächste Woche", "Datum"] {
+                // The iPhone form is longer than the screen: the chips are dragged into view above the keyboard, and
+                // its own time is a system date picker instead of the "Datum" chip.
+                let screen = app.windows.firstMatch
+                for _ in 0..<8 where !chip.isHittable {
+                    screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                        .press(forDuration: 0.05, thenDragTo: screen.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)))
+                }
+                for label in ["Heute", "Morgen", "Wochenende", "Nächste Woche"] + (app.buttons["Datum"].exists ? ["Datum"] : []) {
                     let frame = app.buttons[label].firstMatch.frame
                     XCTAssertTrue(app.frame.contains(frame), "\(label) is cut off: \(frame) in \(app.frame)")
                 }

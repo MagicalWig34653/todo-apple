@@ -168,6 +168,7 @@ struct PhoneTaskLine: View {
     /// Priority badge and date chips; "Eingang" shows none, like the web app.
     var planned = true
     @State private var pendingDelete: PendingDelete?
+    @State private var scheduling = false
 
     private var planning: PlanningData? { meta.planning(for: task.id) }
     private var project: Project? { model.projects.first { $0.id == task.projectID } }
@@ -209,9 +210,17 @@ struct PhoneTaskLine: View {
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             Button { pendingDelete = .task(task) } label: { Label("task.delete", systemImage: "trash") }.tint(.red)
+            Button { scheduling = true } label: { Label("task.schedule", systemImage: "calendar") }.tint(Color.tileOrange)
         }
         .contextMenu { actions }
         .deleteConfirmation($pendingDelete)
+        .confirmationDialog("task.schedule", isPresented: $scheduling) {
+            ForEach(DuePreset.allCases) { preset in
+                Button(preset.title) { Task { await meta.schedule(task, to: preset.date, model) } }
+            }
+            Button("due.none", role: .destructive) { Task { await meta.schedule(task, to: nil, model) } }
+            Button("cancel", role: .cancel) {}
+        }
         .task(id: task.id) { await model.prefetch(task.id) }
     }
 
