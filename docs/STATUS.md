@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Mac-Lauf zu PR #225 neu angestellt (`648EAA28`)
+
+- Lauf 53246663193 abgebrochen; „UI (system)“ war rot mit Tests, die auch auf `main` rot sind (Lauf 53203677710: NowBlock, PipelineExecution, Brain). Eigene Karte nötig.
+- `origin/main` eingemischt (c702de8d), baut lokal; `bundle/2026-12-30-648eaa28` steht darauf und wartet auf einen Mac.
+- Kein Merge, kein Upload, bis das Brain den Nachweis zu Build 119 freigibt.
+
 ## 02.01.2027 – Board und Liste am iPhone: Nachforderung zum Nachweis Build 119 (`648EAA28`)
 
 - Beim Tippen lief der Projektname hinter Zurück-Knopf und „Assistent“: die Leiste oben ist jetzt gefüllt (`toolbarBackground`). Test zählt dunkle Pixel dort, vorher rot (6603), jetzt grün.
