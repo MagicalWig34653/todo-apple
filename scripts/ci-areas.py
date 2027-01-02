@@ -37,9 +37,11 @@ GROUPS = [
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},
-    {"group": "cards", "runs": [seeded(
-        "AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
-        "LabelManagementUITests PhoneProjectUITests QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
+    # Two calls: all classes in one call take longer than a call may on a slow Mac (CALL_LIMIT in ci-ui-run.py).
+    {"group": "cards", "runs": [
+        seeded("AttachmentViewerUITests DeleteConfirmationUITests DisclosureStateUITests DuePresetsEverywhereUITests "
+               "LabelManagementUITests PhoneProjectUITests", DEMO),
+        seeded("QuestionLinkUITests QuickAddPreviewUITests RecurrenceUITests ReviewNoteLockUITests", DEMO)]},
     {"group": "system", "runs": [seeded(
         "BrainUITests DeployAllowListUITests DeviceLookUITests LogoutUnsentUITests NowBlockUITests PipelineUITests "
         "PipelineExecutionUITests ProjectsTabUITests", DEMO)]},
@@ -54,8 +56,9 @@ GROUPS = [
         tests("PushNavigationUITests", env=DECIDE),
         tests("DeletionBundleUITests", env={"TODO_UITEST_BUNDLES": "1"})]},
     {"group": "phone", "runs": [
-        seeded("IncomingCallUITests PhoneCallUITests PhoneEntryLiveUITests DeviceBarUITests", DEMO),
-        tests("IncomingCallUITests", env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_PHONE": "1"})]},
+        seeded("IncomingCallUITests PhoneCallUITests DeviceBarUITests", DEMO),
+        # A conversation is possible here (stand-in for OpenAI): the question in "Für dich" only then has its button.
+        tests("IncomingCallUITests PhoneEntryLiveUITests", env={"TODO_UITEST_SEEDS": DEMO, "TODO_UITEST_PHONE": "1"})]},
     {"group": "assistant", "runner": "1", "runs": [seeded("AssistantUITests", "CHAT", each=True)]},
     {"group": "server-e2e", "runs": [
         own_seed("ReviewFilesServerE2E", "testSeedReviewFiles"),

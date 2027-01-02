@@ -9,6 +9,7 @@ import XCTest
     private var token = ""
     private var projectID = ""
     private var doneColumnID = ""
+    private var openColumnID = ""
     private var keepProject = false
     /// One name per test: the app may still list another test's deleted project from its cache.
     private var projectName = "Gartenhaus Ostwind"
@@ -19,6 +20,7 @@ import XCTest
         if name.contains("ReadAndWork") { projectName = "Gartenhaus Südwind" }
         if name.contains("Speed") { projectName = "Gartenhaus Westwind" }
         if name.contains("LargestText") { projectName = "Gartenhaus Nordwind" }
+        if name.contains("Keyboard") { projectName = "Gartenhaus Morgenwind" }
         let env = ProcessInfo.processInfo.environment
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"] else {
             throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
@@ -30,6 +32,7 @@ import XCTest
         let open = try await id(of: request("POST", columns, body: ["name": "Ideen", "color": "#EB8909"]))
         let done = try await id(of: request("POST", columns, body: ["name": "Fertig", "color": "#058527", "isDone": true]))
         doneColumnID = done
+        openColumnID = open
         for (title, column) in [("Zaun streichen", open), ("Holz bestellen", open), ("Fundament prüfen", done)] {
             let task = try await request("POST", "/v1/tasks", body: ["projectID": projectID, "title": title, "description": "Vor dem Wochenende."])
             _ = try await request("PUT", "/v1/tasks/\(id(of: task))/column", body: ["version": version(of: task), "columnID": column])
@@ -136,6 +139,104 @@ import XCTest
             try await shoot("app-\(view)-large")
             for _ in 0..<6 where !key.isHittable { app.swipeDown() }
         }
+    }
+
+    /// The line being typed, with the suggestion bar under it, stays above the keyboard, in the board and in the list.
+    /// `TODO_KEYBOARD_LOOK` (light, dark) and `TODO_KEYBOARD_LARGE` pick how the pictures look.
+    func testAddLineStaysAboveTheKeyboard() async throws {
+        let env = ProcessInfo.processInfo.environment
+        let look = env["TODO_KEYBOARD_LOOK"] ?? "light", large = env["TODO_KEYBOARD_LARGE"] != nil
+        let suffix = large ? "\(look)-large" : look
+        if large { app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"] }
+        // Enough cards that both add lines start below the middle of the screen.
+        for number in 1...6 {
+            let task = try await request("POST", "/v1/tasks", body: ["projectID": projectID, "title": "Brett \(number) zusägen"])
+            _ = try await request("PUT", "/v1/tasks/\(id(of: task))/column", body: ["version": version(of: task), "columnID": openColumnID])
+        }
+        try await appearance(look)
+        openProject()
+        let boardKey = app.buttons["project.view.board"]
+        XCTAssertTrue(boardKey.waitForExistence(timeout: 20))
+        boardKey.tap()
+        let lane = app.buttons.matching(identifier: "column.menu").firstMatch
+        XCTAssertTrue(lane.waitForExistence(timeout: 20))
+        lane.tap()
+        app.buttons["Aufgabe hinzufügen"].firstMatch.tap()
+        try await typeAndExpectAboveKeyboard(app.textFields["board.addTask"], "Dach decken", picture: "keyboard-board-\(suffix)")
+        // A second task right away: the line moved down by one card and has to follow.
+        try await typeAndExpectAboveKeyboard(app.textFields["board.addTask"], "Rinne montieren", picture: "keyboard-board-next-\(suffix)")
+
+        app.terminate()
+        openProject()
+        app.buttons["project.view.list"].tap()
+        XCTAssertTrue(app.buttons["Zaun streichen"].firstMatch.waitForExistence(timeout: 20))
+        let lines = app.textFields.matching(identifier: "list.addTask")
+        // The line under the last column is the lowest one there is; the list builds it only once scrolled to.
+        for _ in 0..<6 { app.swipeUp() }
+        XCTAssertTrue(lines.firstMatch.waitForExistence(timeout: 10))
+        let last = lines.element(boundBy: lines.count - 1)
+        last.tap()
+        try await typeAndExpectAboveKeyboard(last, "Tür einhängen", picture: "keyboard-list-\(suffix)")
+        try await appearance("light")
+    }
+
+    private func typeAndExpectAboveKeyboard(_ field: XCUIElement, _ title: String, picture: String) async throws {
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "line for the new task")
+        // The simulator's one-time keyboard tip would hide the line being typed.
+        if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+        let keyboard = app.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10), "software keyboard")
+        field.typeText(title)
+        try await Task.sleep(for: .seconds(1))
+        try await shoot(picture)
+        // `keyboards.frame` starts at the keys; the suggestion bar sits above it.
+        let limit = keyboard.frame.minY - Self.suggestionBar
+        print("KEYBOARD \(picture) field=\(field.frame) keyboard=\(keyboard.frame)")
+        XCTAssertLessThanOrEqual(field.frame.maxY, limit, "\(picture): the line and the suggestion bar are above the keyboard")
+        XCTAssertGreaterThanOrEqual(field.frame.minY, app.navigationBars.firstMatch.frame.maxY - 1, "\(picture): not scrolled under the bar on top")
+        field.typeText("\n")
+        try await expectTask(title) { _ in true }
+    }
+
+    private static let suggestionBar: CGFloat = 50
+
+    /// Pictures of the two states that are only there for a moment or without a server: the first load and offline.
+    func testPicturesOfLoadingAndOffline() async throws {
+        let proxy = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            try await control(proxy, ["all": ["delay": 12]])
+            app.launch()
+            let projects = app.tabBars.buttons["Projekte"]
+            XCTAssertTrue(projects.waitForExistence(timeout: 90), "app is up")
+            projects.tap()
+            try await shoot("loading-\(look)")
+            try await control(proxy, [:])
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", projectName)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 90), "project row")
+            row.tap()
+            let board = app.buttons["project.view.board"]
+            XCTAssertTrue(board.waitForExistence(timeout: 20))
+            board.tap()
+            XCTAssertTrue(app.buttons.matching(identifier: "column.menu").firstMatch.waitForExistence(timeout: 30))
+            try await control(proxy, ["all": ["drop": true]])
+            XCTAssertTrue(app.staticTexts["Offline"].waitForExistence(timeout: 90), "the app says it is offline")
+            try await shoot("offline-board-\(look)")
+            app.buttons["project.view.list"].tap()
+            XCTAssertTrue(app.buttons["Zaun streichen"].firstMatch.waitForExistence(timeout: 20), "the cards stay")
+            try await shoot("offline-list-\(look)")
+            try await control(proxy, [:])
+            app.terminate()
+        }
+        try await appearance("light")
+    }
+
+    private func control(_ proxy: String, _ rules: [String: Any]) async throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: proxy + "/__control")))
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        _ = try await URLSession.shared.data(for: request)
     }
 
     /// Untouched data with a late, a planned and a running card, for the side-by-side pictures with the web app.

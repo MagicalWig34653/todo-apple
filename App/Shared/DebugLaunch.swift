@@ -20,9 +20,15 @@ enum DebugLaunch {
     private static var env: [String: String] { ProcessInfo.processInfo.environment }
 
     static func seedSession(model: AppModel) {
-        guard let server = env["TODO_DEBUG_SERVER"], env["TODO_DEBUG_TOKEN"] != nil else { return }
+        guard let server = env["TODO_DEBUG_SERVER"], let token = env["TODO_DEBUG_TOKEN"] else { return }
         model.serverURL = server
         AppConfig.savedBaseURL = server
+        // A seeded token swaps the account without a sign-out. The user remembered from the last run would then count
+        // as an account switch, which drops a tapped notification.
+        if UserDefaults.standard.string(forKey: "debug.token") != token {
+            UserDefaults.standard.removeObject(forKey: "cachedUser." + server)
+            UserDefaults.standard.set(token, forKey: "debug.token")
+        }
     }
 
     /// `TODO_DEBUG_ACTIONS` (semicolon separated, run after the selection; they call the same model code the UI uses,
@@ -86,7 +92,7 @@ enum DebugLaunch {
         return bytes.count == chars.count / 2 ? Data(bytes) : nil
     }
 
-    /// `TODO_DEBUG_DELIVER_RESPONSE=<userInfo JSON>` (or `@<host file>`, read at delivery time) (server payload format): calls the REAL `NotificationDelegate`
+    /// `TODO_DEBUG_DELIVER_RESPONSE=<userInfo JSON>` (or `@<host file>`, read at delivery time, waited for up to 2 minutes) (server payload format): calls the REAL `NotificationDelegate`
     /// (`didReceive` and `willPresent`, through the Objective-C protocol entry the system uses) with a notification response
     /// built from that payload, from a background queue as UserNotifications does, after `TODO_DEBUG_DELIVER_DELAY` seconds
     /// (default 0 = during launch, "cold"; larger = with the UI up, "warm"); `TODO_DEBUG_DELIVER_ONLY` limits it to one callback; `TODO_DEBUG_DELIVER_ACTION` picks the action button instead of the default tap. The completion handlers assert the main queue
@@ -101,7 +107,13 @@ enum DebugLaunch {
             await DebugProbe.reportSummaries()
         }
         DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + delay) {
-            let json = spec.hasPrefix("@") ? (try? String(contentsOfFile: String(spec.dropFirst()), encoding: .utf8)) : spec
+            var json: String? = spec
+            if spec.hasPrefix("@") {
+                // A file not there yet is waited for: the test writes it once the screen it starts from is up.
+                let file = String(spec.dropFirst())
+                for _ in 0..<600 where !FileManager.default.fileExists(atPath: file) { Thread.sleep(forTimeInterval: 0.2) }
+                json = try? String(contentsOfFile: file, encoding: .utf8)
+            }
             guard let data = json?.data(using: .utf8),
                   let userInfo = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
             deliver(userInfo, only: only)
@@ -551,6 +563,7 @@ enum DebugLaunch {
     static func navigate(model: AppModel) async {
         guard let target = env["TODO_DEBUG_SELECT"] else { return }
         for _ in 0..<50 where model.phase != .signedIn { try? await Task.sleep(for: .milliseconds(100)) }
+        let (selection, project, path) = (model.selection, model.selectedProjectID, model.path)
         await model.reload()
         await model.reloadTeams()
         defer { Task { await runActions(model: model) } }
@@ -559,6 +572,8 @@ enum DebugLaunch {
             if mode == "granted" { store.save(VoiceConsentRecord(version: VoiceConsent.currentVersion, acceptedAt: Date()), account: id, server: model.serverURL) }
             else { store.revoke(account: id, server: model.serverURL) }
         }
+        // The loads above take long on a slow machine; whoever navigated meanwhile (a UI test) must not be thrown back.
+        guard (model.selection, model.selectedProjectID, model.path) == (selection, project, path) else { return }
         switch target {
         case "feed": model.selection = .feed
         case "projects", "browse": model.selection = .projects

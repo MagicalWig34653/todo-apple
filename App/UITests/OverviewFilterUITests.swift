@@ -99,11 +99,21 @@ final class OverviewFilterUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 5), "the new project is listed")
         for _ in 0..<5 where !(row.exists && row.frame.maxY < app.frame.height - 100) { app.swipeUp() }
         row.tap()
-        let tab = app.buttons["project.agents"].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 20), "project page with the tab Überblick")
-        tab.tap()
+        openOverviewFromProjectPage("project page with the way to Überblick")
         XCTAssertTrue(element("ofilter.search").waitForExistence(timeout: 30), "filter bar in the overview")
         if expand { expandFilters() }
+    }
+
+    /// On the iPhone "Überblick" sits in the "…" menu of the project head, like in the web app; iPad keeps the tab.
+    private func openOverviewFromProjectPage(_ message: String) {
+        if !isPad {
+            let more = app.buttons["project.more"].firstMatch
+            XCTAssertTrue(more.waitForExistence(timeout: 20), message)
+            more.tap()
+        }
+        let tab = app.buttons["project.agents"].firstMatch
+        XCTAssertTrue(tab.waitForExistence(timeout: 20), message)
+        tab.tap()
     }
 
     private func choose(_ chip: String, _ option: String) {
@@ -269,9 +279,7 @@ final class OverviewFilterUITests: XCTestCase {
     private func reopenOverview() {
         // iPhone: back to the project page. iPad: the overview has no back button, its project line leads there.
         if isPad { element("cc.scope.project").tap() } else { app.navigationBars.buttons.element(boundBy: 0).tap() }
-        let tab = app.buttons["project.agents"].firstMatch
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "back on the project page")
-        tab.tap()
+        openOverviewFromProjectPage("back on the project page")
         XCTAssertTrue(element("ofilter.search").waitForExistence(timeout: 20), "filter bar again")
         expandFilters()
     }
