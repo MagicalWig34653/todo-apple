@@ -11,6 +11,14 @@ enum PhotoLibrary {
         #endif
         return SystemPhotoLibrary()
     }
+
+    /// `TODO_DEBUG_KEEP_SAVE_STATUS=1` (UI tests): the message stays, so a slow Mac can still measure it.
+    static func linger(_ state: PhotoSaveState) -> Duration {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["TODO_DEBUG_KEEP_SAVE_STATUS"] == "1" { return .seconds(600) }
+        #endif
+        return PhotoSaveModel.standardLinger(state)
+    }
 }
 
 /// Add-only access: Todolino never reads the library.

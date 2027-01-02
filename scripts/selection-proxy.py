@@ -12,7 +12,9 @@ failed and cancelled states can be seen and asserted.
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, decision-stack, command-center, for-me, assign,
                   up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations)
                   The rule "all" ({"delay": 2}) delays every request (measuring a slow connection).
-                  A rule may hold a request ({"hold": true}) until the next /__control.
+                  A rule may hold a request ({"hold": true}) until the next /__control. With "keepalive": true the held
+                  request is answered at once with 200 and a space every few seconds, so the app's 60 s idle timeout does
+                  not end it; the backend's answer follows after the release.
                   A rule with "drop": true closes the connection without an answer (a broken-off request).
                 A rule with "body" answers that JSON (with "status", default 200) without asking the backend.
   GET  /__log     [{"rule": "preview", "status": 200, "forwarded": true, "request": {...}}, ...] answered requests of a
@@ -127,9 +129,20 @@ class Proxy(BaseHTTPRequestHandler):
         time.sleep(rules.get("all", {}).get("delay", 0) + rule.get("delay", 0))
         # "hold": true keeps the request until the next /__control replaces the rules (the app gives up after its 60 s timeout);
         # the rule that replaces it then applies to the held request.
+        streaming = bool(rule.get("hold") and rule.get("keepalive"))
+        if streaming:   # headers now, without a length: the body ends when the connection closes
+            self.send_response(200)
+            self.send_header("content-type", "application/json")
+            self.send_header("connection", "close")
+            self.end_headers()
         if rule.get("hold"):
+            waited = 0.0
             while rules.get(name) is rule:
                 time.sleep(0.2)
+                waited += 0.2
+                if streaming and waited >= 5:   # leading white space is valid JSON
+                    self.wfile.write(b" ")
+                    waited = 0.0
             rule = rules.get(name, {})   # the new rule decides how the held request ends (e.g. loading, then failed)
         if rule.get("drop"):   # the request breaks off without any answer (connection closed)
             if name: log.append({"rule": name, "status": 0, "forwarded": False}); print(log[-1], flush=True)
@@ -143,6 +156,8 @@ class Proxy(BaseHTTPRequestHandler):
         else:
             conn = http.client.HTTPConnection("127.0.0.1", backend, timeout=90)
             sent = {k: v for k, v in self.headers.items() if k.lower() not in ("connection", "content-length")}
+            if streaming:   # the headers are out already, so the body must come uncompressed
+                sent = {k: v for k, v in sent.items() if k.lower() != "accept-encoding"}
             conn.request(self.command, self.path, body=body or None, headers=sent)
             res = conn.getresponse()
             status, headers, data, forwarded = res.status, res.getheaders(), res.read(), True
@@ -156,6 +171,9 @@ class Proxy(BaseHTTPRequestHandler):
                 pass
             log.append(entry)
             print(entry, flush=True)
+        if streaming:
+            self.close_connection = True
+            return self.wfile.write(data)
         self.reply(status, headers, data)
 
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = forward
