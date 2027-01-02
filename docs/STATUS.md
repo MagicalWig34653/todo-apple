@@ -22,6 +22,13 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Abmelden wartet nicht mehr auf das Zurücksetzen der Zahl am App-Symbol (hing im Simulator bis über 40 s).
 - Tests: `ShareMenuUITests` (lokal über `scripts/ui-tests.sh`, nicht bei GitHub), `ShareMacTests` (Mac; Teilen-Menü des Systems selbst nicht gefahren, Modell und Ansicht schon).
 
+## 02.01.2027 – Stand zur Frist (`582B1D5A`, f-7ce1199f)
+
+- PR #215 ist in `main` (`5f7512d5`), nach grünem `cards`-Lauf 53182935859.
+- Voller Lauf 53203677710 auf `5f7512d5`: 13 von 16 UI-Gruppen fertig (11:42 Uhr), rot sind `for-you`, `system`, `cards`, `phone`, `assistant`. **`main` ist nicht grün**, Issue #212 bleibt offen.
+- PR #218 ist mit `main` zusammengeführt, aber ohne Mac-Lauf und nicht gemergt.
+- Nächster Schritt: die roten Tests aus dem Protokoll von 53203677710 beheben, voller Lauf, danach Mac-Lauf für #218.
+
 ## 31.12.2026 – Nachtlauf rot, die letzten zwei Gruppen (`582B1D5A`, f-7ce1199f, PR #215)
 
 Aus Lauf 52843048142 (nur `assignments` und `cards` rot). Vier Ursachen, kein Test gestrichen:
