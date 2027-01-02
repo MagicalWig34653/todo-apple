@@ -10,6 +10,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Offen: voller CI-Lauf 53254176864 (Stand e75cedec), Merge, Upload-Tor, TestFlight.
 - Nächster Schritt: CI-Ergebnis lesen, dann die roten Deploy-Tests einzeln an die neue Seite anpassen (`TODO_DEPLOY_UI_TEST=<Methode> scripts/deploy-ui-e2e.sh`).
 
+- Nachtrag 02.01.2027 vormittags: `DeployCompareUITests` läuft **nicht** in der CI (`scripts/ci-areas.py`: kein Docker auf GitHubs Macs) und muss lokal grün werden. Neuer Anlauf kam nicht zum Start: die Simulator-Sperre war über 1,5 h belegt (bis zu 7 Wartende). iPad-Testfix (`a9590a8a`) ist nur kompiliert, nicht gelaufen. Voll-CI 53254176864 lief noch.
+
 ## 30.12.2026 – iPhone: Befunde der Abnahme (`FC0F92F0`, f-df2b71a2)
 
 - Deploy wie im Web und im Projektreiter (Verlauf, wartende Freigabe, eine Aktion, Zählfeld, Filter, Konflikte); Einstellungsliste vollständig.
