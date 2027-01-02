@@ -1,29 +1,30 @@
 import XCTest
 
 /// Settings of an administrator (backend ADR 0039, card 209CC3F7): the real app shows the allow list of internal deploy
-/// targets as the real server has it, light and dark: filled, changed to empty, and gone when the settings cannot be read.
-/// Read only. Needs `TODO_UITEST_SERVER` and `TODO_UITEST_TOKEN` of an administrator and `TODO_UITEST_DELAY_PROXY`
-/// (scripts/ui-tests.sh); the test sets the list over HTTP and resets it afterwards.
+/// targets, light and dark: filled, changed to empty, and gone when the settings cannot be read. Read only.
+/// The current server no longer has the setting (server card D091535A), so the proxy answers the settings the way a server
+/// that still has it did. Needs `TODO_UITEST_TOKEN` of an administrator and `TODO_UITEST_DELAY_PROXY` (scripts/ui-tests.sh).
 final class DeployAllowListUITests: XCTestCase {
     private let key = "security.deployPrivateTargets"
     private let entries = ["intern.example.org", "10.45.0.0/24"]
-    private var server = "", token = "", proxy = ""
+    private var token = "", proxy = ""
 
     override func setUpWithError() throws {
         let env = ProcessInfo.processInfo.environment
-        guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"],
-              let proxy = env["TODO_UITEST_DELAY_PROXY"] else { throw XCTSkip("server variables not set") }
+        guard let token = env["TODO_UITEST_TOKEN"], let proxy = env["TODO_UITEST_DELAY_PROXY"] else { throw XCTSkip("server variables not set") }
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPhone tab bar")
-        self.server = server; self.token = token; self.proxy = proxy
+        self.token = token; self.proxy = proxy
         continueAfterFailure = false
-        let version = try currentVersion()
-        _ = try call("PUT", "/v1/admin/settings/\(key)", body: ["value": entries.joined(separator: ", "), "version": version])
+        try rules(["admin-settings": settings(entries)])
     }
 
     override func tearDownWithError() throws {
-        guard !server.isEmpty else { return }
+        guard !proxy.isEmpty else { return }
         try rules([:])
-        _ = try call("DELETE", "/v1/admin/settings/\(key)?version=\(try currentVersion())")
+    }
+
+    private func settings(_ list: [String]) -> [String: Any] {
+        ["body": ["settings": [["key": key, "locked": false, "value": list.joined(separator: ", ")]]]]
     }
 
     func testAdministratorSeesTheAllowListLight() throws { try check(scheme: "light") }
@@ -38,7 +39,7 @@ final class DeployAllowListUITests: XCTestCase {
         XCTAssertTrue(menu.waitForExistence(timeout: 30))
         menu.tap()
         // Before: the answer with the list is held back, the section is not there yet.
-        try rules(["admin-settings": ["delay": 45]])
+        try rules(["admin-settings": settings(entries).merging(["delay": 45]) { $1 }])
         app.buttons["Einstellungen"].tap()
         XCTAssertTrue(app.buttons["Creme"].waitForExistence(timeout: 15), "settings hub")
         // The list is lazy: the section exists only once scrolled to.
@@ -55,8 +56,7 @@ final class DeployAllowListUITests: XCTestCase {
         try shot(app, "deploy-allow-list", scheme)
 
         // The list is emptied in the web app: reloading shows the empty sentence, the entries are gone.
-        _ = try call("DELETE", "/v1/admin/settings/\(key)?version=\(try currentVersion())")
-        try rules([:])
+        try rules(["admin-settings": settings([])])
         pullToRefresh(app)
         let empty = app.staticTexts["Keine internen Ziele freigegeben."]
         toBottom(app, until: empty)
@@ -122,27 +122,5 @@ final class DeployAllowListUITests: XCTestCase {
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", scheme, "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         app.launch()
         return app
-    }
-
-    private func currentVersion() throws -> Int {
-        let overview = try XCTUnwrap(try call("GET", "/v1/admin/settings") as? [String: Any])
-        let settings = try XCTUnwrap(overview["settings"] as? [[String: Any]])
-        return try XCTUnwrap(settings.first { $0["key"] as? String == key }?["version"] as? Int, "server knows the setting")
-    }
-
-    private func call(_ method: String, _ path: String, body: [String: Any]? = nil) throws -> Any {
-        var request = URLRequest(url: URL(string: "\(server)\(path)")!)
-        request.httpMethod = method
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        if let body {
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-            request.httpBody = try JSONSerialization.data(withJSONObject: body)
-        }
-        var data: Data?; var status = 0
-        let done = expectation(description: path)
-        URLSession.shared.dataTask(with: request) { d, r, _ in data = d; status = (r as? HTTPURLResponse)?.statusCode ?? 0; done.fulfill() }.resume()
-        wait(for: [done], timeout: 20)
-        XCTAssertEqual(status, 200, "\(method) \(path)")
-        return try JSONSerialization.jsonObject(with: data ?? Data())
     }
 }

@@ -10,10 +10,13 @@ import json
 import os
 import pathlib
 import re
+import signal
 import subprocess
 import sys
 
 DEFAULT_SCRIPT = "scripts/ui-tests.sh"
+# xcodebuild can hang after a red test; one such call must not use up the whole job.
+CALL_LIMIT = 120 * 60
 
 
 def calls(run, ui_tests):
@@ -27,10 +30,30 @@ def calls(run, ui_tests):
     if script != DEFAULT_SCRIPT:
         return [([script], env)]
     if run.get("each"):
-        names = [f"{name}/{test}" for name in names
-                 for test in re.findall(r"func (test\w+)\(", (ui_tests / f"{name}.swift").read_text())]
+        names = [f"{name}/{test}" if test else name for name in names for test in
+                 ([""] if "/" in name else re.findall(r"func (test\w+)\(", (ui_tests / f"{name}.swift").read_text()))]
         return [([script, f"-only-testing:Todo-iOS-UITests/{name}"], env) for name in names]
     return [([script, *(f"-only-testing:Todo-iOS-UITests/{name}" for name in names)], env)]
+
+
+def bounded(command, env, limit=CALL_LIMIT):
+    """Exit code of one call; a call over its limit is ended with everything it started and counts as red."""
+    process = subprocess.Popen(command, env=env, start_new_session=True)
+    try:
+        return process.wait(limit)
+    except subprocess.TimeoutExpired:
+        print(f"::error::call over {limit / 60:.0f} min, ended: {' '.join(command)}", flush=True)
+        for stop in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(process.pid, stop)
+            except ProcessLookupError:
+                break
+            try:
+                process.wait(60)
+                break
+            except subprocess.TimeoutExpired:
+                pass
+        return 124
 
 
 def simctl(*args):
@@ -90,7 +113,7 @@ def main():
         label = " ".join(arg.removeprefix("-only-testing:Todo-iOS-UITests/") for arg in command[1:]) or run["tests"]
         print(f"::group::{label}", flush=True)
         sim = devices.take() if command[0] == DEFAULT_SCRIPT else ""
-        code = subprocess.run(command, env={**base, **env, **({"TODO_UITEST_DEVICE": sim} if sim else {})}).returncode
+        code = bounded(command, {**base, **env, **({"TODO_UITEST_DEVICE": sim} if sim else {})})
         if sim:
             devices.drop(sim)
         print("::endgroup::", flush=True)

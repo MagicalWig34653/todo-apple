@@ -21,7 +21,9 @@ final class AuditTimesServerE2E: XCTestCase {
         let app = launch(server, token, "task:\(title)")
         let created = element(app, "audit.created")
         XCTAssertTrue(created.waitForExistence(timeout: 30), "'erstellt' line in the card header")
-        XCTAssertTrue(created.label.hasPrefix("Aufgabe erstellt"), "card with a review names the task times: \(created.label)")
+        // The review arrives after the card; until then the header only says when the card was made.
+        let named = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH 'Aufgabe erstellt'"), object: created)
+        XCTAssertEqual(XCTWaiter().wait(for: [named], timeout: 30), .completed, "card with a review names the task times: \(created.label)")
         XCTAssertEqual(created.value as? String, berlin(createdAt), "exact Berlin moment of createdAt")
         let updated = element(app, "audit.updated")
         XCTAssertTrue(updated.exists, "'zuletzt geändert' line")
