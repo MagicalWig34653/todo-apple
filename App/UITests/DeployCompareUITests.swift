@@ -104,6 +104,8 @@ final class DeployCompareUITests: XCTestCase {
         for _ in 0..<6 { app.swipeUp() } // the project of this run is the newest, at the end of the list
         XCTAssertTrue(app.staticTexts[projectName].firstMatch.isHittable, "project row on screen")
         try shot(app, "wartend-projekte", scheme)
+        // The iPhone folds the tab bar away while scrolled down.
+        for _ in 0..<3 where !tab.exists { app.swipeDown() }
         tab.tap()
 
         func close() {
@@ -807,15 +809,22 @@ final class DeployCompareUITests: XCTestCase {
 
         let start = app.buttons["deploy.start"]
         XCTAssertTrue(start.waitForExistence(timeout: 60), "branches loaded")
-        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'main (Standard)' OR value CONTAINS 'main (Standard)'")).firstMatch.exists)
+        if phone { // the page compares by itself first; the branch is folded away under "Stand ändern"
+            XCTAssertTrue(app.staticTexts["deploy.source"].waitForExistence(timeout: 90), "first compare")
+            assertNothingLoads(app)
+            openSourceSettings(app)
+        }
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'main (Standard)' OR value CONTAINS 'main (Standard)'")).firstMatch.waitForExistence(timeout: 10))
         try shot(app, "deploy-auswahl", scheme)
+        if phone { scrollUp(app, to: start) }
         try delay(["deploy-compare": 6])
         start.tap()
         try shotWhileLoading(app, "deploy-vergleich-waehrend", scheme)
         let source = app.staticTexts["deploy.source"]
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare result")
         assertNothingLoads(app)
-        XCTAssertTrue(source.label.hasPrefix("Verglichen mit alice/site, Branch main, Commit "), source.label)
+        // The iPhone names the state in the web app's words.
+        XCTAssertTrue(source.label.hasPrefix(phone ? "Lokal: GitHub alice/site, main" : "Verglichen mit alice/site, Branch main, Commit "), source.label)
         find(app, fileRow(app, "about.php"))
         try shot(app, "deploy-ergebnis", scheme)
 
@@ -859,10 +868,11 @@ final class DeployCompareUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: "deploy.branch").firstMatch.tap()
         app.buttons["feature/neu"].tap()
         XCTAssertTrue(start.waitForExistence(timeout: 30))
+        if phone { scrollUp(app, to: start) } // the iPhone has the button at the top
         for _ in 0..<6 where !start.isHittable { app.swipeUp(velocity: .slow) }
         start.tap()
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare of the branch")
-        XCTAssertTrue(source.label.contains("Branch feature/neu"), source.label)
+        XCTAssertTrue(source.label.contains(phone ? "alice/site, feature/neu" : "Branch feature/neu"), source.label)
         find(app, fileRow(app, "aktion.php"))
         try shot(app, "deploy-branch", scheme)
 
@@ -871,6 +881,11 @@ final class DeployCompareUITests: XCTestCase {
         targetRow(app, "Gleichstand").tap()
         XCTAssertTrue(app.buttons["deploy.start"].waitForExistence(timeout: 60), "choice of the second target")
         let ref = app.textFields["deploy.ref"]
+        if phone {
+            XCTAssertTrue(source.waitForExistence(timeout: 90), "the second target compares by itself")
+            assertNothingLoads(app)
+            openSourceSettings(app)
+        }
         ref.tap()
         ref.typeText("wie-server\n")
         XCTAssertTrue(source.waitForExistence(timeout: 90), "compare without differences")
@@ -924,6 +939,7 @@ final class DeployCompareUITests: XCTestCase {
         // A target is added in the web app: the next look shows it and the sentence is gone.
         app.buttons["Fertig"].tap()
         try addTarget("Webseite Test")
+        try mapRepository() // the iPhone compares a lone target right away
         let reopen = openMenu(app)
         try shot(app, "deploy-liste-neu-vorher", scheme)
         reopen.tap()
