@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – iPhone: Chat, Deploy, Einstellungen, Nachweise (`FC0F92F0`, f-0165f088, PR #205 offen)
+
+- `PhonePagesUITests` am iPhone grün (hell, dunkel, große Schrift, ohne Schreibrecht, Tempo). Behoben: Mac-App baute nicht (`PWA` außerhalb iOS); Titel im Verlauf brach bei großer Schrift im Wort.
+- Tempo (3 Läufe, Tipp bis Inhalt, `testTempo`), `main` → Branch: Chat 1,47 → 1,49 s, Deploy 1,89 → 1,52 s, Einstellungen 2,79 → 2,67 s.
+- **Rot:** `DeployCompareUITests` am iPhone, zuletzt 19 Testfälle im ganzen Lauf. Die Klasse erwartet in großen Teilen noch die alte iPhone-Seite (kein Selbstvergleich, Spinner, leere Liste). Ladeanzeige und Doppelstart in `openCompared` sind angepasst, der volle Lauf wurde danach nicht wiederholt; `testSyncFolderDeleteLight` bleibt bei `deploy.start` rot. Nicht geklärt, ob darunter App-Fehler sind.
+- Offen: voller CI-Lauf 53254176864 (Stand e75cedec), Merge, Upload-Tor, TestFlight.
+- Nächster Schritt: CI-Ergebnis lesen, dann die roten Deploy-Tests einzeln an die neue Seite anpassen (`TODO_DEPLOY_UI_TEST=<Methode> scripts/deploy-ui-e2e.sh`).
+
 ## 30.12.2026 – iPhone: Befunde der Abnahme (`FC0F92F0`, f-df2b71a2)
 
 - Deploy wie im Web und im Projektreiter (Verlauf, wartende Freigabe, eine Aktion, Zählfeld, Filter, Konflikte); Einstellungsliste vollständig.
