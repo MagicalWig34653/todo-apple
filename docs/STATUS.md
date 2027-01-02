@@ -2,6 +2,16 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – iPhone „Aufgaben“, „Suche“: `main` mit #215 im Zweig, voller Lauf läuft (`90421CDE`, f-ace595f8)
+
+- `origin/main` (`5f7512d5`) eingearbeitet (`1736c209`); in den Konflikten gelten die Wartezeiten aus #215 mit dem Suchfeld des Zweigs.
+- Lokal (Server aus `todo` `74b871c` selbst gebaut): vier Tests der `PhoneTasksSearchUITests` grün. `testSegmentsCreateAndSearch` rot: Die Liste steht oben, die eingeklappte Tab-Leiste geht durch Wischen nicht auf. Testkorrektur `f501a5c0` (Tipp auf die eingeklappte Leiste), **lokal nicht belegt** (Simulator belegt), Nachweis im Lauf 53233852097.
+- Alter Lauf 52824589859, Zuordnung (vorläufig, bis Lauf 53233852097 fertig ist):
+  - Zweig: `testAccessibilityAuditToday` (`UI (main)` ist auf `main` mit #215 grün; zwei „element detection“ ohne Element, Ursache offen), ebenso zu prüfen `testAccessibilityAuditQuickAdd` („Audit failed to complete in time“).
+  - Auf `main` mit #215 noch rot: `SidebarAttentionUITests testLight` (Lauf 53203677710).
+  - Alle anderen roten Tests liegen in Dateien, die #215 geändert hat; ob sie damit behoben sind, zeigt erst der Lauf.
+- Offen: Lauf auswerten, Merge per Squash (leere `timetrack.sqlite` im Verlauf), Upload-Tor, TestFlight intern.
+
 ## 30.12.2026 – iPhone „Aufgaben“, „Suche“: roter Test behoben (`90421CDE`, f-a52cffdd)
 
 - Ursache: Die Seiten mit eigenem Kopf hatten keine Navigationsleiste und damit auch nicht den Zwischenspeicher für die Vorwahl des „+“. Eine unter „Heute“ angelegte Aufgabe hatte deshalb keine Fälligkeit und landete im „Eingang“. Behoben in `MainView.swift` (`RootKeys`); der Knopf „Neue Aufgabe“ auf der leeren Seite nimmt jetzt dieselbe Vorwahl.
