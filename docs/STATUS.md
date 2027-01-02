@@ -5,10 +5,11 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 ## 02.01.2027 – Board und Liste am iPhone: Tastatur, rote Tests (`648EAA28`, f-4b022d58)
 
 - Board: Die Eingabezeile bleibt samt Vorschlagsleiste über der Tastatur (lokal gemessen und im Bild, hell).
-- Liste: Die unterste Zeile lag halb unter der Tastatur. Korrektur mit `scrollTo` lokal gemessen 556 → 542 pt (Grenze 540), danach 4 pt mehr Luft unter der Zeile. Diesen letzten Stand hat **noch kein Testlauf** gesehen (Simulator ab 04:15 durch andere Aufträge belegt); er baut.
-- Rote Tests aus Lauf 52656348902 (8): gewollte neue Oberfläche (Überblick im Menü „…“, Liste/Board als Tasten statt Segmentschalter). Zusätzlich gibt iOS die Test-Kennung eines Menüeintrags nicht weiter; die Tests suchen „Überblick“ am iPhone über den Namen. Lokal noch nicht grün belegt.
-- Offen: dunkel und große Schrift für die Tastatur, Test rot auf altem Stand, Mac-Lauf, Merge von PR #225, Build (nächste Nummer 119; Teilen-Menü aus Build 118 ist in `release/tf-648eaa28` gemergt).
-- `testLargestTextStaysOnScreen` und die Bildertests fanden im Lauf mit vielen Testprojekten ihre Projektzeile nicht; allein auf frischem Server nicht erneut geprüft.
+- Liste: Die unterste Zeile lag halb unter der Tastatur (`scrollTo` auf die Zeile plus 4 pt Luft). `testAddLineStaysAboveTheKeyboard` hell, dunkel, groß, dunkel+groß grün (Liste 498+40 = 538 ≤ 540); mit den Dateien vor `becc6fdd` rot (931 > 540).
+- Die 8 roten Tests aus Lauf 52656348902 sind lokal grün (11 von 11: `OverviewFilterUITests` + 2 `TodoUITests`). Ursache: gewollte neue Oberfläche; iOS gibt Menüeinträgen keine Test-Kennung, die Tests suchen „Überblick“ am iPhone über den Namen.
+- `PhoneProjectUITests` auf frischem Server: 5 grün, Tempotest übersprungen. Laden und Offline-Bilder aufgenommen.
+- Offen: Mac-Lauf 53246663193, Merge PR #225, Upload von Build 119 (nach Upload-Tor).
+- Nebenfunde (nicht geändert): erstes Laden zeigt unter „Meine Projekte“ nur „Kein Projekt ausgewählt“; die Meldung „Offline“ liegt über den Beschriftungen der Tab-Leiste.
 - Nebenfund: `scripts/ui-tests.sh` hat auch auf `main` `2400CODE_SIGNING_ALLOWED=NO` (Leerzeichen fehlt).
 
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
