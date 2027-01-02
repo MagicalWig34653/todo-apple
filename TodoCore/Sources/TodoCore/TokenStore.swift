@@ -13,43 +13,78 @@ public struct KeychainError: Error, Equatable, Sendable {
 }
 
 /// Keychain-backed token store (generic password item, available after first unlock, this device only).
+/// The three Security calls, so tests can stand in for the keychain.
+struct KeychainAccess: Sendable {
+    var copy: @Sendable (CFDictionary, UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus = { SecItemCopyMatching($0, $1) }
+    var add: @Sendable (CFDictionary, UnsafeMutablePointer<CFTypeRef?>?) -> OSStatus = { SecItemAdd($0, $1) }
+    var delete: @Sendable (CFDictionary) -> OSStatus = { SecItemDelete($0) }
+}
+
 public struct KeychainTokenStore: TokenStore {
     private let service: String
     private let account: String
+    private let keychain: KeychainAccess
 
     public init(service: String = "todo.session", account: String = "bearer-token") {
-        self.service = service
-        self.account = account
+        self.init(service: service, account: account, keychain: KeychainAccess())
     }
 
-    private var baseQuery: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
-         kSecAttrAccount as String: account]
+    init(service: String = "todo.session", account: String = "bearer-token", keychain: KeychainAccess) {
+        self.service = service
+        self.account = account
+        self.keychain = keychain
+    }
+
+    /// Where the session may live, the preferred place first. On the Mac the share extension can only read the data
+    /// protection keychain (card 2ED1127F); the login keychain holds sessions of older builds and unsigned ones.
+    /// On iOS there is only the one keychain.
+    private var places: [[String: Any]] {
+        let base: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                   kSecAttrAccount as String: account]
+        #if os(macOS)
+        return [base.merging([kSecUseDataProtectionKeychain as String: true]) { $1 }, base]
+        #else
+        return [base]
+        #endif
     }
 
     public func load() throws -> String? {
-        var query = baseQuery
-        query[kSecReturnData as String] = true
-        query[kSecMatchLimit as String] = kSecMatchLimitOne
-        var item: CFTypeRef?
-        let status = SecItemCopyMatching(query as CFDictionary, &item)
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = item as? Data else { throw KeychainError(status: status) }
-        return String(data: data, encoding: .utf8)
+        for (index, place) in places.enumerated() {
+            var query = place
+            query[kSecReturnData as String] = true
+            query[kSecMatchLimit as String] = kSecMatchLimitOne
+            var item: CFTypeRef?
+            let status = keychain.copy(query as CFDictionary, &item)
+            if status == errSecItemNotFound || (status == errSecMissingEntitlement && index < places.count - 1) { continue }
+            guard status == errSecSuccess, let data = item as? Data, let token = String(data: data, encoding: .utf8) else {
+                throw KeychainError(status: status)
+            }
+            if index > 0 { try? save(token) }  // Moves it where the extension can read it.
+            return token
+        }
+        return nil
     }
 
     public func save(_ token: String) throws {
         try clear()
-        var query = baseQuery
-        query[kSecValueData as String] = Data(token.utf8)
-        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        let status = SecItemAdd(query as CFDictionary, nil)
+        var status = errSecMissingEntitlement
+        for place in places {
+            var query = place
+            query[kSecValueData as String] = Data(token.utf8)
+            query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+            status = keychain.add(query as CFDictionary, nil)
+            if status != errSecMissingEntitlement { break }
+        }
         guard status == errSecSuccess else { throw KeychainError(status: status) }
     }
 
     public func clear() throws {
-        let status = SecItemDelete(baseQuery as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
+        for place in places {
+            let status = keychain.delete(place as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound || status == errSecMissingEntitlement else {
+                throw KeychainError(status: status)
+            }
+        }
     }
 }
 
