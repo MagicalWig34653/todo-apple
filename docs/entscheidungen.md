@@ -243,6 +243,21 @@
 - Unverändert, weil nicht in der Freigabe: Prioritätsringe, Kacheln, Projektfarben, braune Warn-Schrift im Hellen.
 - Kontraste unter dem Richtwert sind gemeldet, nicht geändert: oranges Zeichen auf hellem Grund 2,2 bis 2,9 : 1 (Ziel 3; vorher 2,5 bis 3,3), grüne Schrift hell auf Grund 3,9 und Creme 3,6 (Ziel 4,5; Karte 4,7), weißes Mikrofon oben auf der Sprechtaste 2,3 (Ziel 3; vorher 2,5), Alarmpunkt dunkel auf Karte 2,8 (Ziel 3).
 
+## 26.12.2026 – iPhone „Aufgaben“, „Suche“, „Neue Aufgabe“ wie die Handy-Web-App (90421CDE, f-890d85e3)
+
+Vorlage: Web-App `origin/main` `0bb704a62`. Nur iPhone; iPad und Mac unverändert.
+
+- Apples Reiterleiste bleibt. „Aufgaben“ und „Suche“ tragen den Kopf der Seite „Für dich“ (Assistent, „+“, Konto), weil die App diese Wege braucht; die Web-App hat sie unten im Dock.
+- Kein „Papierkorb“ auf „Aufgaben“: die App hat keinen.
+- „Labels verwalten“ liegt wie im Web auf „Suche“; der Verweis „Filter und Etiketten“ entfällt am iPhone (keine zweite Stelle).
+- „Anstehend“ ist eine flache Liste ohne Wochenstreifen. „Kalender“ bleibt der Kalender der App samt Navigationsleiste.
+- Nur in der App und deshalb behalten: „Überfällige neu planen“, Schnellwahl der Fälligkeit und Erkennung von Datum im Titel beim Anlegen.
+- Ein Tipp auf ein Label sucht danach; umbenennen über langes Drücken, entfernen über das Kreuz.
+- Symbole sind SF Symbols, das Datum wählt der iOS-Datumswähler.
+- (29.12.) Anlegen bei größter Schrift: „Abbrechen“ und „Anlegen“ untereinander, gedeckelt bei `accessibility2` (Titelfeld `accessibility1`). Grund: Wörter brachen mitten durch.
+- (30.12.) „+“ unter „Heute“ macht die Aufgabe heute fällig, obwohl die Web-App kein Datum vorwählt. Grund: So tat es die App schon vorher, und die Aufgabe bleibt dort sichtbar, wo sie angelegt wurde.
+- (29.12.) Projektfarbe ohne gewählte Farbe bleibt die der App (weicht von der Web-App ab, gilt auch iPad/Mac). „Zuständig“ erscheint wie bisher nur, wo die App zuweisen lässt.
+
 ## CI-Zeit kleiner iPhone-Änderungen (28.12.2026, Karte 670699E0, f-f2def26a)
 
 - Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.

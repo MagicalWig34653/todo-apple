@@ -279,7 +279,7 @@ final class AssignmentUITests: XCTestCase {
                 let file = NSTemporaryDirectory() + "push-\(UUID().uuidString).json"
                 let app = launch(seed.anna, select: warm ? "search" : nil, push: warm ? "@" + file : payload(kind, target))
                 if warm {
-                    XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 90))
+                    XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 90))
                     try payload(kind, target).write(toFile: file, atomically: true, encoding: .utf8)
                 }
                 let title = element(app, "task.title")

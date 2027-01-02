@@ -186,4 +186,19 @@ final class SavedFilterAPITests: XCTestCase {
         XCTAssertEqual(MockURLProtocol.seen.last?.httpMethod, "DELETE")
         XCTAssertEqual(MockURLProtocol.seen.last?.url?.path, "/v1/filters/\(id.uuidString)")
     }
+
+    func testUpdateKeepsWhatIsNotChangedAndResultsAreAsked() async throws {
+        let id = UUID()
+        let filter = SavedFilter(id: id, name: "Alt", version: 3, criteria: .init(q: "x", due: "week"))
+        MockURLProtocol.handler = { _ in (200, Data(#"{"id":"\#(id.uuidString)","name":"Neu","version":4,"criteria":{"q":"x","due":"week"}}"#.utf8)) }
+        let renamed = try await client.updateFilter(filter, name: "Neu")
+        XCTAssertEqual(renamed.version, 4)
+        XCTAssertEqual(MockURLProtocol.seen.last?.httpMethod, "PATCH")
+        XCTAssertEqual(MockURLProtocol.seen.last?.url?.path, "/v1/filters/\(id.uuidString)")
+
+        MockURLProtocol.handler = { _ in (200, Data(#"{"items":[]}"#.utf8)) }
+        let page = try await client.filterResults(id, timeZone: TimeZone(identifier: "Europe/Berlin")!)
+        XCTAssertTrue(page.items.isEmpty)
+        XCTAssertEqual(MockURLProtocol.seen.last?.url?.path, "/v1/filters/\(id.uuidString)/results")
+    }
 }

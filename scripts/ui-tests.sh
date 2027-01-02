@@ -21,6 +21,7 @@
 #                        AuditTimesServerE2E, ReviewVariantsServerE2E  LiveReviewVariantsTests/testSeedVariantReviews
 #                        ZeitanzeigeServerE2E                          LiveZeitanzeigeTests/testSeedZeitanzeige
 #                      ChatTabUITests, SidebarAttentionUITests and RoleAskUITests are skipped too unless TODO_UITEST_SEEDS names CHAT, SIDEBAR or ROLEASK
+#   TODO_UITEST_SEED_CMD  shell command run after the seed, before xcodebuild (env TODO_UITEST_SERVER/TOKEN)
 #   TODO_UITEST_RETRIES failed tests are repeated up to this many times (default 1, 0 = none; accessibility audits and lazy stacks
 #                      flake once in a while); a test that passed on a retry is still reported as such by xcodebuild
 #   TODO_UITEST_HELPER_PORT  loopback port of scripts/sim-text-size-helper.py (default 28090), started for the run so UI tests can
@@ -103,6 +104,9 @@ if [[ "${TODO_UITEST_BUNDLES:-0}" == "1" ]]; then token="$(cat "$scratch/token")
   # The database refuses to update one comment request: bulk deciding reports it as server_error (server card DCF70AB8).
   sqlite3 "$DB_NAME" "CREATE TRIGGER broken BEFORE UPDATE ON action_requests WHEN OLD.rowid = (SELECT MIN(rowid) FROM action_requests WHERE tool = 'delete_comment') BEGIN SELECT RAISE(ABORT, 'broken row'); END"
 else token="$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["token"])' "$scratch/seed.json")"; fi
+
+# Additional made-up data of one test (card 90421CDE).
+[[ -z "${TODO_UITEST_SEED_CMD:-}" ]] || TODO_UITEST_SERVER="$base" TODO_UITEST_TOKEN="$token" bash -c "$TODO_UITEST_SEED_CMD" || die "extra seed failed"
 
 if [[ "${TODO_UITEST_LOAD:-0}" == "1" ]]; then
   python3 -I scripts/seed-load.py "$base" "$token" >"$scratch/load.log" 2>&1 || { tail -20 "$scratch/load.log" >&2; die "load seed failed"; }

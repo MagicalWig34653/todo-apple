@@ -24,42 +24,58 @@ private enum QuickAddLayout {
 
 /// Bottom-sheet quick add: title, due chips, priority flag, project and label pickers.
 struct QuickAddSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(TaskMeta.self) private var meta
-    @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) var model
+    @Environment(TaskMeta.self) var meta
+    @Environment(\.dismiss) var dismiss
 
     var projectID: UUID?
     var dueDate: Date?
 
-    @State private var title = ""
-    @State private var notes = ""
-    @State private var due: Date?
+    @State var title = ""
+    @State var notes = ""
+    @State var due: Date?
     /// The tapped due chip; nil when the date came from the text, the caller or the date picker.
-    @State private var pickedPreset: DuePreset?
-    @State private var priority = 0
-    @State private var project: UUID?
-    @State private var labelIDs: Set<UUID> = []
-    @State private var recurrence: RecurrenceRule?
+    @State var pickedPreset: DuePreset?
+    @State var priority = 0
+    @State var project: UUID?
+    @State var labelIDs: Set<UUID> = []
+    @State var recurrence: RecurrenceRule?
     /// Due date the text alone produced (preview chip); nil once the user picked a date by hand.
-    @State private var parsedDue: Date?
-    @State private var labelTokens: [String] = []
-    @State private var recognized: [String] = []
+    @State var parsedDue: Date?
+    @State var labelTokens: [String] = []
+    @State var recognized: [String] = []
     /// Chips the user set by hand win over what the text parser finds.
-    @State private var dueTouched = false
-    @State private var priorityTouched = false
-    @State private var projectTouched = false
-    @State private var pickingDate = false
-    @State private var saving = false
-    @FocusState private var focused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
-    @ScaledMetric(relativeTo: .body) private var sendSize: CGFloat = TapTarget.minimum
+    @State var dueTouched = false
+    @State var priorityTouched = false
+    @State var projectTouched = false
+    @State var pickingDate = false
+    @State var saving = false
+    @FocusState var focused: Bool
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @Environment(\.dynamicTypeSize) var typeSize
+    @ScaledMetric(relativeTo: .body) var sendSize: CGFloat = TapTarget.minimum
 
-    private var chosenProject: Project? { model.projects.first { $0.id == project } }
-    private var parsedTitle: String { QuickAddParser.parse(title).title }
-    private var canSave: Bool { !parsedTitle.isEmpty && project != nil && !saving }
+    var chosenProject: Project? { model.projects.first { $0.id == project } }
+    var parsedTitle: String { QuickAddParser.parse(title).title }
+    var canSave: Bool { !parsedTitle.isEmpty && project != nil && !saving }
+
+    // iPhone: the fields of the web app's "Neue Aufgabe" (card 90421CDE).
+    @State var assignee: UUID?
+    @State var columns: [BoardColumn] = []
+    @State var column: UUID?
+    @State var files: [PickedFile] = []
+    @State var showPreview = false
+    @State var problem: LocalizedStringKey?
 
     var body: some View {
+        #if os(iOS)
+        if PhonePage.isPhone { phoneBody } else { sheetBody }
+        #else
+        sheetBody
+        #endif
+    }
+
+    private var sheetBody: some View {
         ScrollView {
             content
         }
@@ -74,16 +90,18 @@ struct QuickAddSheet: View {
         .frame(minWidth: QuickAddLayout.macMinWidth, idealWidth: QuickAddLayout.macIdealWidth,
                minHeight: QuickAddLayout.macMinHeight, idealHeight: QuickAddLayout.macIdealHeight)
         #endif
-        .onAppear {
-            if project == nil {
-                project = projectID ?? model.projects.first(where: { $0.name == "Eingang" })?.id ?? model.projects.first?.id
-            }
-            if due == nil { due = dueDate }
-            #if DEBUG
-            if let text = ProcessInfo.processInfo.environment["TODO_DEBUG_QUICKADD_TEXT"] { title = text }
-            #endif
-            focused = true
+        .onAppear { start() }
+    }
+
+    func start() {
+        if project == nil {
+            project = projectID ?? model.projects.first(where: { $0.name == "Eingang" })?.id ?? model.projects.first?.id
         }
+        if due == nil { due = dueDate }
+        #if DEBUG
+        if let text = ProcessInfo.processInfo.environment["TODO_DEBUG_QUICKADD_TEXT"] { title = text }
+        #endif
+        focused = true
     }
 
     private var content: some View {
@@ -149,7 +167,7 @@ struct QuickAddSheet: View {
 
     /// What the text produced: due date and repetition, shown while typing and gone with the text. The due chip
     /// disappears once the user picks a date by hand (the pick wins, see `dueTouched`).
-    @ViewBuilder private var preview: some View {
+    @ViewBuilder var preview: some View {
         let shownDue = dueTouched ? nil : parsedDue
         if shownDue != nil || recurrence != nil {
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.xs)) : AnyLayout(HStackLayout(spacing: Space.m))
@@ -199,16 +217,16 @@ struct QuickAddSheet: View {
     }
 
 
-    private var isCustomDue: Bool {
+    var isCustomDue: Bool {
         guard let due else { return false }
         return highlighted.isEmpty
     }
 
-    private var highlighted: [DuePreset] { DuePreset.highlighted(for: due, picked: pickedPreset) }
+    var highlighted: [DuePreset] { DuePreset.highlighted(for: due, picked: pickedPreset) }
 
-    private var customDueText: String { isCustomDue ? DueFormat.text(due!) : String(localized: "due.pick") }
+    var customDueText: String { isCustomDue ? DueFormat.text(due!) : String(localized: "due.pick") }
 
-    private func dueChip(_ preset: DuePreset) -> some View {
+    func dueChip(_ preset: DuePreset) -> some View {
         let active = highlighted.contains(preset)
         return Button {
             Haptics.tap()
@@ -223,7 +241,7 @@ struct QuickAddSheet: View {
     }
 
     /// `filled`: the selected state is a solid `tint` surface (due chips), readable without telling colors apart.
-    private func chip(icon: String, text: String?, key: LocalizedStringKey? = nil, active: Bool, tint: Color, filled: Bool = false) -> some View {
+    func chip(icon: String, text: String?, key: LocalizedStringKey? = nil, active: Bool, tint: Color, filled: Bool = false) -> some View {
         HStack(spacing: Space.xs) {
             Image(systemName: icon).font(.footnote)
             if let key { Text(key) } else if let text { Text(verbatim: text) }
@@ -238,7 +256,7 @@ struct QuickAddSheet: View {
         .tapTarget()
     }
 
-    private var priorityMenu: some View {
+    var priorityMenu: some View {
         Menu {
             ForEach([3, 2, 1, 0], id: \.self) { p in
                 Button { priorityTouched = true; priority = p } label: {
@@ -252,7 +270,7 @@ struct QuickAddSheet: View {
         .menuStyle(.button).buttonStyle(.plain)
     }
 
-    private var labelMenu: some View {
+    var labelMenu: some View {
         Menu {
             if meta.allLabels.isEmpty { Text("label.none") }
             ForEach(meta.allLabels) { l in
@@ -267,7 +285,7 @@ struct QuickAddSheet: View {
         .menuStyle(.button).buttonStyle(.plain)
     }
 
-    private var projectMenu: some View {
+    var projectMenu: some View {
         Menu {
             ForEach(flatProjects(), id: \.0.id) { entry in
                 Button { projectTouched = true; project = entry.0.id } label: {
@@ -286,14 +304,14 @@ struct QuickAddSheet: View {
         .menuStyle(.button).buttonStyle(.plain)
     }
 
-    private func flatProjects() -> [(Project, Int)] {
+    func flatProjects() -> [(Project, Int)] {
         func walk(_ nodes: [ProjectNode], _ depth: Int) -> [(Project, Int)] {
             nodes.flatMap { [($0.project, depth)] + walk($0.children ?? [], depth + 1) }
         }
         return walk(model.tree, 0)
     }
 
-    @ViewBuilder private func priorityName(_ p: Int) -> some View {
+    @ViewBuilder func priorityName(_ p: Int) -> some View {
         switch p {
         case 3: Text("priority.p1")
         case 2: Text("priority.p2")
@@ -302,13 +320,13 @@ struct QuickAddSheet: View {
         }
     }
 
-    private func priorityKey(_ p: Int) -> LocalizedStringKey {
+    func priorityKey(_ p: Int) -> LocalizedStringKey {
         switch p { case 3: "priority.p1"; case 2: "priority.p2"; default: "priority.p3" }
     }
 
     // MARK: natural language
 
-    private func applyParse(_ text: String) {
+    func applyParse(_ text: String) {
         let parsed = QuickAddParser.parse(text)
         recognized = parsed.recognized
         if !dueTouched { due = parsed.due ?? dueDate }
@@ -328,11 +346,12 @@ struct QuickAddSheet: View {
 
     // MARK: save
 
-    private func save() {
+    func save() {
         guard canSave, let projectID = project else { return }
         saving = true
         let text = parsedTitle, description = notes, due = due, priority = priority, labels = labelIDs
         let repeating = recurrence, newLabelNames = labelTokens
+        let person = assignee, boardColumn = column, attached = files
         Task {
             guard let id = await model.createTask(projectID: projectID, title: text) else { saving = false; return }
             Haptics.success()
@@ -345,6 +364,21 @@ struct QuickAddSheet: View {
             for name in newLabelNames { await model.addLabel(named: name, to: id, known: meta.allLabels) }
             if !description.isEmpty, let t = model.tasks.first(where: { $0.id == id }) {
                 _ = await model.updateTask(t, TaskUpdate(description: description))
+            }
+            // Person, column and files have no offline queue: what fails is said, the task itself is stored.
+            if let client = model.client, person != nil || boardColumn != nil || !attached.isEmpty {
+                var failed = false
+                for file in attached {
+                    do { _ = try await client.uploadAttachment(taskID: id, filename: file.name, mediaType: file.mediaType, data: file.data) }
+                    catch { failed = true }
+                }
+                if let person {
+                    do { model.apply(try await client.setTaskAssignee(id, to: person)) } catch { failed = true }
+                }
+                if let boardColumn, let current = model.tasks.first(where: { $0.id == id }) {
+                    do { model.apply(try await client.moveTask(id, version: current.version, toColumn: boardColumn)) } catch { failed = true }
+                }
+                if failed { model.noticeKey = "pwa.create.partial" }
             }
         }
     }

@@ -20,7 +20,7 @@ final class QuestionLinkUITests: XCTestCase {
     func testRunningAppOpensTheOpenQuestion() throws {
         let ask = try newQuestion("Soll die Startseite zuerst auf Mobil optimiert werden?")
         let app = launch(dark: false, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 90), "on the search screen before the link")
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 90), "on the search screen before the link")
         XCTAssertFalse(app.textFields["task.title"].exists)
         shoot("laeuft-hell-1-vorher")
         let before = XCUIScreen.main.screenshot().pngRepresentation
@@ -34,7 +34,7 @@ final class QuestionLinkUITests: XCTestCase {
     func testBackgroundedAppOpensTheOpenQuestion() throws {
         let ask = try newQuestion("Soll das Kontaktformular ein Pflichtfeld Telefon bekommen?")
         let app = launch(dark: false, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 90))
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 10) || app.wait(for: .runningBackgroundSuspended, timeout: 10), "in the background")
         open(app, ask)
@@ -58,7 +58,7 @@ final class QuestionLinkUITests: XCTestCase {
         let ask = try newQuestion("Soll der Newsletter-Hinweis bleiben?", options: ["Ja", "Nein"])
         _ = try post("/v1/questions/\(ask.id.lowercased())/answer", ["answer": ask.options.first ?? "Ja"])
         let app = launch(dark: false, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 90))
         shoot("beantwortet-hell-1-vorher")
         let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, ask)
@@ -78,7 +78,7 @@ final class QuestionLinkUITests: XCTestCase {
 
     func testUnknownQuestionSaysSoInsteadOfFailing() throws {
         let app = launch(dark: true, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 90))
         shoot("unbekannt-dunkel-1-vorher")
         let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, Ask(id: UUID().uuidString, taskID: "", options: []))
@@ -98,7 +98,7 @@ final class QuestionLinkUITests: XCTestCase {
         try control(proxy, ["questions": ["status": 500]])
         defer { try? control(proxy, [:]) }
         let app = launch(dark: false, select: "search", server: proxy)
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 90))
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 90))
         shoot("offline-hell-1-vorher")
         let before = XCUIScreen.main.screenshot().pngRepresentation
         open(app, ask)

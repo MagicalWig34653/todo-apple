@@ -33,7 +33,10 @@ GROUPS = [
      "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", FOR_YOU)]},
     {"group": "for-you", "runs": [
         seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
-        seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
+        seeded("SidebarAttentionUITests", "SIDEBAR", each=True),
+        # Its own made-up data for "Aufgaben" and "Suche", so it gets its own backend.
+        tests("PhoneTasksSearchUITests", env={"TODO_UITEST_SEEDS": FOR_YOU,
+                                              "TODO_UITEST_SEED_CMD": "python3 -I scripts/seed-tasks-search.py"})]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
     {"group": "main", "runs": [seeded("TodoUITests", DEMO)]},

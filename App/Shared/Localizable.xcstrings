@@ -2,6 +2,686 @@
   "sourceLanguage": "de",
   "version": "1.0",
   "strings": {
+    "pwa.loadFailed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Konnte nicht geladen werden."
+          }
+        }
+      }
+    },
+    "pwa.loading": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lädt …"
+          }
+        }
+      }
+    },
+    "pwa.taskMenu": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aktionen"
+          }
+        }
+      }
+    },
+    "pwa.due %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fällig %@"
+          }
+        }
+      }
+    },
+    "pwa.planned %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geplant %@"
+          }
+        }
+      }
+    },
+    "pwa.priority.none": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine"
+          }
+        }
+      }
+    },
+    "pwa.priority.low": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niedrig"
+          }
+        }
+      }
+    },
+    "pwa.priority.medium": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mittel"
+          }
+        }
+      }
+    },
+    "pwa.priority.high": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoch"
+          }
+        }
+      }
+    },
+    "pwa.tasks.hint.today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Überfälliges zuerst, dann heute Fälliges."
+          }
+        }
+      }
+    },
+    "pwa.tasks.hint.upcoming": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fällig ab morgen."
+          }
+        }
+      }
+    },
+    "pwa.tasks.hint.upNext": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offen und nicht blockiert, nach Priorität und Fälligkeit."
+          }
+        }
+      }
+    },
+    "pwa.tasks.hint.inbox": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offene Aufgaben ohne Fälligkeit aus allen Projekten."
+          }
+        }
+      }
+    },
+    "pwa.tasks.empty.today": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heute ist nichts fällig."
+          }
+        }
+      }
+    },
+    "pwa.tasks.empty.upcoming": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine anstehenden Fälligkeiten."
+          }
+        }
+      }
+    },
+    "pwa.tasks.empty.upNext": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nichts offen, das nicht blockiert ist."
+          }
+        }
+      }
+    },
+    "pwa.tasks.empty.inbox": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Eingang ist leer."
+          }
+        }
+      }
+    },
+    "pwa.tasks.inboxWaiting %lld": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Im Eingang warten Aufgaben: %lld"
+          }
+        }
+      }
+    },
+    "pwa.tasks.openInbox": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eingang öffnen"
+          }
+        }
+      }
+    },
+    "pwa.newTask": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Aufgabe"
+          }
+        }
+      }
+    },
+    "pwa.search.placeholder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen in Titeln, Beschreibungen und Projekten"
+          }
+        }
+      }
+    },
+    "pwa.search.submit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen"
+          }
+        }
+      }
+    },
+    "pwa.search.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "pwa.search.label": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label"
+          }
+        }
+      }
+    },
+    "pwa.search.status": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "pwa.search.anyProject": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Projekte"
+          }
+        }
+      }
+    },
+    "pwa.search.anyLabel": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Labels"
+          }
+        }
+      }
+    },
+    "pwa.search.anyStatus": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeder Status"
+          }
+        }
+      }
+    },
+    "pwa.search.noResults": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Treffer."
+          }
+        }
+      }
+    },
+    "pwa.search.tryOther": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versuche ein kürzeres oder anderes Wort."
+          }
+        }
+      }
+    },
+    "pwa.search.narrowed": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gewählten Filter grenzen die Suche ein."
+          }
+        }
+      }
+    },
+    "pwa.search.reset": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Einschränkung suchen"
+          }
+        }
+      }
+    },
+    "pwa.search.more": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr laden"
+          }
+        }
+      }
+    },
+    "pwa.search.hit.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "pwa.search.hit.task": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe"
+          }
+        }
+      }
+    },
+    "pwa.search.saveFilter": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als Filter speichern"
+          }
+        }
+      }
+    },
+    "pwa.search.filterName": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Name des Filters"
+          }
+        }
+      }
+    },
+    "pwa.search.filters": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gespeicherte Filter"
+          }
+        }
+      }
+    },
+    "pwa.search.filters.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine gespeicherten Filter."
+          }
+        }
+      }
+    },
+    "pwa.search.deleteFilter %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter %@ löschen"
+          }
+        }
+      }
+    },
+    "pwa.search.deleteFilterConfirm %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter „%@“ löschen?"
+          }
+        }
+      }
+    },
+    "pwa.search.activeFilter %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter: %@"
+          }
+        }
+      }
+    },
+    "pwa.search.rename": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umbenennen"
+          }
+        }
+      }
+    },
+    "pwa.search.overwrite": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit aktueller Suche überschreiben"
+          }
+        }
+      }
+    },
+    "pwa.labels.manage": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Labels verwalten"
+          }
+        }
+      }
+    },
+    "pwa.labels.new": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neues Label"
+          }
+        }
+      }
+    },
+    "pwa.labels.create": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label anlegen"
+          }
+        }
+      }
+    },
+    "pwa.labels.empty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Labels. Labels sind privat."
+          }
+        }
+      }
+    },
+    "pwa.labels.deleteConfirm %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label „%@“ löschen? Es wird überall entfernt."
+          }
+        }
+      }
+    },
+    "pwa.labels.remove %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Label %@ entfernen"
+          }
+        }
+      }
+    },
+    "pwa.create.titlePlaceholder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was ist zu tun?"
+          }
+        }
+      }
+    },
+    "pwa.create.description": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung"
+          }
+        }
+      }
+    },
+    "pwa.create.descriptionPlaceholder": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beschreibung (Markdown: **fett**, - Liste, `Code`)"
+          }
+        }
+      }
+    },
+    "pwa.create.write": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben"
+          }
+        }
+      }
+    },
+    "pwa.create.preview": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorschau"
+          }
+        }
+      }
+    },
+    "pwa.create.previewEmpty": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Beschreibung."
+          }
+        }
+      }
+    },
+    "pwa.create.attachments": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anhänge"
+          }
+        }
+      }
+    },
+    "pwa.create.addFiles": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dateien hinzufügen"
+          }
+        }
+      }
+    },
+    "pwa.create.removeFile %@": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ entfernen"
+          }
+        }
+      }
+    },
+    "pwa.create.attachmentsHint": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "PNG, JPEG, WebP oder PDF, höchstens 10 MB."
+          }
+        }
+      }
+    },
+    "pwa.create.fileProblem": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diese Datei lässt sich nicht anhängen (Art oder Größe)."
+          }
+        }
+      }
+    },
+    "pwa.create.project": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projekt"
+          }
+        }
+      }
+    },
+    "pwa.create.column": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spalte"
+          }
+        }
+      }
+    },
+    "pwa.create.due": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fälligkeit"
+          }
+        }
+      }
+    },
+    "pwa.create.noLabels": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Labels."
+          }
+        }
+      }
+    },
+    "pwa.create.submit": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlegen"
+          }
+        }
+      }
+    },
+    "pwa.create.creating": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wird angelegt …"
+          }
+        }
+      }
+    },
+    "pwa.create.partial": {
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aufgabe angelegt, aber Zuständigkeit, Spalte oder Anhänge fehlen teilweise. Bitte in der Karte prüfen."
+          }
+        }
+      }
+    },
     "pwa.error.network": {
       "localizations": {
         "de": {

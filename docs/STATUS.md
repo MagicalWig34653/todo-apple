@@ -2,6 +2,39 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – iPhone „Aufgaben“, „Suche“: `main` mit #215 im Zweig, voller Lauf läuft (`90421CDE`, f-ace595f8)
+
+- `origin/main` (`5f7512d5`) eingearbeitet (`1736c209`); in den Konflikten gelten die Wartezeiten aus #215 mit dem Suchfeld des Zweigs.
+- Lokal (Server aus `todo` `74b871c` selbst gebaut): vier Tests der `PhoneTasksSearchUITests` grün. `testSegmentsCreateAndSearch` rot: Die Liste steht oben, die eingeklappte Tab-Leiste geht durch Wischen nicht auf. Testkorrektur `f501a5c0` (Tipp auf die eingeklappte Leiste), **lokal nicht belegt** (Simulator belegt), Nachweis im Lauf 53233852097.
+- Alter Lauf 52824589859, Zuordnung (vorläufig, bis Lauf 53233852097 fertig ist):
+  - Zweig: `testAccessibilityAuditToday` (`UI (main)` ist auf `main` mit #215 grün; zwei „element detection“ ohne Element, Ursache offen), ebenso zu prüfen `testAccessibilityAuditQuickAdd` („Audit failed to complete in time“).
+  - Auf `main` mit #215 noch rot: `SidebarAttentionUITests testLight` (Lauf 53203677710).
+  - `PushAccountUITests test3PermissionRegistrationAndSignOut` („2 statt 1“): von #215 nicht geändert, Zuordnung offen.
+  - Die übrigen roten Tests liegen in Dateien, die #215 geändert hat; ob sie damit behoben sind, zeigt erst der Lauf.
+- Offen: Lauf auswerten, Merge per Squash (leere `timetrack.sqlite` im Verlauf), Upload-Tor, TestFlight intern.
+
+## 30.12.2026 – iPhone „Aufgaben“, „Suche“: roter Test behoben (`90421CDE`, f-a52cffdd)
+
+- Ursache: Die Seiten mit eigenem Kopf hatten keine Navigationsleiste und damit auch nicht den Zwischenspeicher für die Vorwahl des „+“. Eine unter „Heute“ angelegte Aufgabe hatte deshalb keine Fälligkeit und landete im „Eingang“. Behoben in `MainView.swift` (`RootKeys`); der Knopf „Neue Aufgabe“ auf der leeren Seite nimmt jetzt dieselbe Vorwahl.
+- „Abbrechen“ im Anlegen-Fenster hatte nur 18 pt Tippfläche (Bedienungshilfen-Prüfung), jetzt 44 pt.
+- Vier Tests erwarteten noch Navigationsleisten oder den „Datum“-Knopf; einer hakte über den Rund-Knopf die falsche Aufgabe ab. Angepasst, lokal grün.
+- Tempo `testTasksAndSearchOpen`, abwechselnd auf demselben Mac, Median aus 5 (Zweig / `main`): „Aufgaben“ erster Tipp 2,53 und 2,45 / 2,53 und 2,55 s; „Suche“ 2,20 und 2,25 / 2,27 und 2,27 s. Nicht schlechter.
+- Mac-Lauf: `bundle/2026-12-30-90421CDE` (Lauf 52824589859). Der volle Lauf von `main` ist selbst rot (PR #215 offen).
+- Stand 30.12. 23:20, **nicht gemergt**: rot `UI (main)` (`testAccessibilityAuditToday`: „element detection“ ohne Element, lokal nicht nachgestellt), `UI (for-you)` (`testPicturesDark`: Suchfeld ohne Tastaturfokus; `SidebarAttentionUITests` wie auf `main`), `UI (push)` (`test3PermissionRegistrationAndSignOut`, „2 statt 1“). Die übrigen Gruppen liefen noch.
+- Offen: diese drei Gruppen, Merge, Upload-Tor, TestFlight.
+
+## 29.12.2026 – iPhone „Aufgaben“, „Suche“: Stand f-245da5d8 (`90421CDE`)
+
+- `origin/main` eingearbeitet; Bildvergleiche in `docs/screenshots/iphone-tasks-search/` (hell, dunkel, große Schrift; `anlegen-grosse-schrift` zeigt noch den Stand vor dem Umbruch-Fix der Knöpfe).
+- Lokal (iPhone-Simulator, Server-Image `sha-63779b1`): Bild-Tests und Filter/Labels grün; **rot** `testSegmentsCreateAndSearch`: eine unter „Heute“ per „+“ angelegte Aufgabe steht danach nicht in „Heute“ (Ursache noch offen: Vorwahl der Fälligkeit oder Neuladen der Agenda).
+- Offen: diesen Fehler beheben, Tempo (`InstantUITests/testTasksAndSearchOpen`, Vergleich mit `origin/main`), grüne CI, TestFlight nach Upload-Tor.
+
+## 26.12.2026 – iPhone „Aufgaben“, „Suche“, „Neue Aufgabe“ wie die Handy-Web-App (`90421CDE`, f-890d85e3)
+
+- Neu (nur iPhone): `App/Shared/PhoneTasks.swift`, `PhoneSearch.swift`, `PhoneNewTask.swift`, `PhonePageParts.swift`; TodoCore kann gespeicherte Filter ändern und ausführen.
+- Abweichungen von der Web-App: `docs/entscheidungen.md` (26.12.). Bilder: `docs/screenshots/iphone-tasks-search/`.
+- Tests: `PhoneTasksSearchUITests` (Gruppe `for-you`, Zusatzdaten `scripts/seed-tasks-search.py`).
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
@@ -98,7 +131,6 @@ Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtsw
 - Offen (Orchestrator): `validiere.py` findet auf dem Merge-Commit keinen Lauf (nach dem Merge läuft nichts), und ein späterer Push desselben Commits auf einen Arbeitszweig verdeckt den Bündel-Lauf.
 - **Nachtrag nach der Abnahme (27.12.):** kleine Änderung im Bündel belegt (#209, Lauf 52068152323: nur Mac-Runner, `test-scope (small)`, 5,5 min). `test-scope (full)` heißt nur noch ein Lauf mit allen iPhone-Bereichen (#211, Lauf 52068786283: Risiko-Bündel heißt `test-scope (small)`; 2 h 24 min, meist Warten auf Macs). Das Bündel #207 (`ace64b3`, vor dieser Änderung `full`) ist kein Release-Beleg.
 - **Volllauf auf `main` (52037687117) ist fertig und rot** (27.12., 18:22; 16 h, meist Warten auf Macs). Der Lauf hat den Befund selbst als Kommentar an [#212](https://github.com/MagicalWig34653/todo-apple/issues/212) gemeldet. Die Behebung läuft in PR #215; `selection` braucht zusätzlich die Laufzeit-Variable in `scripts/ui-tests-selection.sh`. Bis grün kein Release.
-
 
 ## 26.12.2026 – CI in drei Stufen (`DCDF05FC`, f-ed481d6b)
 
@@ -520,7 +552,6 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - Bewusst nicht gleich: Filter-Links (`?who=…`, nur Browser, in der App ohne Gegenstück); Speichern von Zuständigkeit/Meilenstein/Frist wartet auf Server-Karte 88FBA735 (`discovery.yaml` kennt die Schlüssel noch nicht). Vorschlag zur Entscheidung (Lino/Brain): so lassen, App und PWA ziehen mit 88FBA735 nach.
 - Grenze: „Label gibt es nicht mehr“ erkennt die App nur, solange der Account noch irgendein Label kennt.
 - Geprüft (rot dann grün): `menuCount`-Test, `testPhoneFiltersFold…` (Rot: kein Knopf), `testDeletedMilestone…`; TodoCore 856/0; `OverviewFilterUITests` 8/8 iPhone (hell/dunkel), `testFilterCombine…` iPad hell/dunkel, Mac `OverviewFilterStatesMacTests` 15/15 (neu `…SetAndEmpty…`). Bilder mit „Hier prüfen“: `docs/screenshots/ueberblick-filter-5b836055/README.md`. Kein CI (Repo hat keine Workflows für App-PRs). Kein TestFlight-Upload.
-
 
 ## 15.12.2026: Von Hand überholte Review-Datei wandert nach „Überholt“ (Abnahme f-0e9a44c1, N1)
 

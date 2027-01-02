@@ -120,6 +120,38 @@ final class InstantUITests: XCTestCase {
         print(lines.joined(separator: "\n"))
     }
 
+    /// Card 90421CDE: how long the first tap on "Aufgaben" and on "Suche" takes after a start, and the tap back. The markers
+    /// exist with and without the change, so both runs measure the same (same machine, median of five, no limit).
+    func testTasksAndSearchOpen() throws {
+        try control([:])
+        launch()  // fills the remembered answers
+        XCTAssertTrue(containing("Braucht dich").waitForExistence(timeout: 60))
+        try control(["all": ["delay": 0.3]])
+        let tasks = app.descendants(matching: .any)["planSection"]
+        let search = app.descendants(matching: .any).matching(NSPredicate(
+            format: "elementType IN %@", [XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.searchField.rawValue])).firstMatch
+        var opened: [String: [Double]] = [:]
+        func tap(_ tab: String, until element: XCUIElement, as name: String) {
+            let start = Date()
+            app.tabBars.buttons[tab].tap()
+            while !element.exists, Date().timeIntervalSince(start) < 60 {}
+            opened[name, default: []].append(Date().timeIntervalSince(start))
+            XCTAssertTrue(element.exists, name)
+        }
+        for _ in 0..<5 {
+            app.terminate()
+            app.launch()
+            XCTAssertTrue(containing("Braucht dich").waitForExistence(timeout: 60))
+            tap("Aufgaben", until: tasks, as: "Aufgaben first")
+            tap("Suche", until: search, as: "Suche first")
+            tap("Aufgaben", until: tasks, as: "Aufgaben again")
+        }
+        let lines = opened.sorted { $0.key < $1.key }
+            .map { String(format: "%@ %.2f s (median of 5)", $0.key, $0.value.sorted()[2]) }
+        try record(lines, "timings-tasks-search.txt")
+        print(lines.joined(separator: "\n"))
+    }
+
     /// The large case (`TODO_SEED_BIG=1`): a card with 50 pictures and one with 200 attachments. Writes the timings.
     func testCardsWithManyAttachments() throws {
         try XCTSkipIf(ProcessInfo.processInfo.environment["TODO_SEED_BIG"] != "1", "needs TODO_SEED_BIG=1")

@@ -64,7 +64,9 @@ final class TodoUITests: XCTestCase {
         // Complete through the leading swipe action (the VoiceOver equivalent is a custom action).
         XCTAssertTrue(row.waitForExistence(timeout: 5))
         row.swipeRight()
-        let done = app.buttons.matching(identifier: "Als erledigt markieren").firstMatch // the row also exposes the custom action
+        // The swipe key, not the round check of another row (iPhone rows carry one with the same words).
+        let done = app.buttons.matching(NSPredicate(format: "(label == %@ OR identifier == %@) AND identifier != %@",
+                                                    "Als erledigt markieren", "Als erledigt markieren", "phone.task.check")).firstMatch
         XCTAssertTrue(done.waitForExistence(timeout: 5))
         done.tap()
         let gone = NSPredicate(format: "exists == false")
@@ -582,20 +584,20 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(row.label.contains("veraltet"), row.label)
     }
 
-    /// "Aufgaben" keeps Heute, Anstehend and Eingang as segments, and labels/filters via the toolbar.
+    /// "Aufgaben" keeps Heute, Anstehend and Eingang as segments, labels and filters are on "Suche".
     func testPlanKeepsTodayUpcomingInboxAndLabels() throws {
         try XCTSkipIf(isPad(), "iPhone tab bar")
         tab("Aufgaben").tap()
-        let segments = app.segmentedControls["planSection"]
+        let segments = app.descendants(matching: .any)["planSection"]
         XCTAssertTrue(segments.waitForExistence(timeout: 5))
         for name in ["Heute", "Anstehend", "Eingang"] { XCTAssertTrue(segments.buttons[name].exists, "segment \(name)") }
         segments.buttons["Eingang"].tap()
         XCTAssertTrue(segments.buttons["Eingang"].isSelected, "Eingang is the chosen section")
-        XCTAssertTrue(app.cells.firstMatch.waitForExistence(timeout: 5), "Eingang lists tasks")
+        XCTAssertTrue(app.buttons["phone.task"].firstMatch.waitForExistence(timeout: 5), "Eingang lists tasks")
         segments.buttons["Anstehend"].tap()
         XCTAssertTrue(segments.buttons["Anstehend"].isSelected, "Anstehend is the chosen section")
-        app.buttons["plan.labels"].tap()
-        XCTAssertTrue(app.navigationBars["Filter und Etiketten"].waitForExistence(timeout: 5), "labels screen")
+        tab("Suche").tap()
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 5), "labels and filters are on Suche")
     }
 
     /// "Projekte" lists the projects without scrolling; a project offers list/board and its agent view with labels.

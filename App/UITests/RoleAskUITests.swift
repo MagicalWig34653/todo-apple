@@ -48,7 +48,7 @@ final class RoleAskUITests: XCTestCase {
         let ask = try await openRequest(project: "Vereinsfest")
         // Late enough that even a shared CI Mac shows the search screen first.
         let app = launch(tapping: ask, delay: 25, dark: true, select: "search")
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 30), "on the search screen before the tap")
+        XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30), "on the search screen before the tap")
         keep("rollenanfrage-vorher-dunkel")
         let decline = app.buttons["Anfrage von \(ask.userName) zu Vereinsfest ablehnen"]
         XCTAssertTrue(decline.waitForExistence(timeout: 40), "request on Für dich")

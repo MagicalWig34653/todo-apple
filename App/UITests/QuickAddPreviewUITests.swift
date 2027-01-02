@@ -163,7 +163,18 @@ final class QuickAddPreviewUITests: XCTestCase {
                 chip.tap()
                 XCTAssertTrue(chip.isSelected)
                 XCTAssertFalse(app.buttons["Morgen"].isSelected, "only the tapped chip")
-                if scene == "owntime" {
+                // The iPhone form shows the system date picker (compact), other widths the "Datum" chip with a calendar.
+                if scene == "owntime", !app.buttons["Datum"].exists {
+                    let time = app.datePickers.buttons.matching(NSPredicate(format: "label == %@ OR value == %@", "09:00", "09:00")).firstMatch
+                    XCTAssertTrue(time.waitForExistence(timeout: 5), app.debugDescription)
+                    time.tap()
+                    app.pickerWheels.element(boundBy: 0).adjust(toPickerWheelValue: "15")
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
+                    let custom = app.datePickers.buttons.matching(NSPredicate(format: "label == %@ OR value == %@", "15:00", "15:00")).firstMatch
+                    XCTAssertTrue(custom.waitForExistence(timeout: 5), "the own time is visible before saving")
+                    XCTAssertFalse(chip.isSelected)
+                }
+                if scene == "owntime", app.buttons["Datum"].exists {
                     app.buttons["Datum"].tap()
                     Thread.sleep(forTimeInterval: 1)
                     shot("quickadd-\(scene)-\(name)-calendar")
