@@ -9,7 +9,8 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Alter Lauf 52824589859, Zuordnung (vorläufig, bis Lauf 53233852097 fertig ist):
   - Zweig: `testAccessibilityAuditToday` (`UI (main)` ist auf `main` mit #215 grün; zwei „element detection“ ohne Element, Ursache offen), ebenso zu prüfen `testAccessibilityAuditQuickAdd` („Audit failed to complete in time“).
   - Auf `main` mit #215 noch rot: `SidebarAttentionUITests testLight` (Lauf 53203677710).
-  - Alle anderen roten Tests liegen in Dateien, die #215 geändert hat; ob sie damit behoben sind, zeigt erst der Lauf.
+  - `PushAccountUITests test3PermissionRegistrationAndSignOut` („2 statt 1“): von #215 nicht geändert, Zuordnung offen.
+  - Die übrigen roten Tests liegen in Dateien, die #215 geändert hat; ob sie damit behoben sind, zeigt erst der Lauf.
 - Offen: Lauf auswerten, Merge per Squash (leere `timetrack.sqlite` im Verlauf), Upload-Tor, TestFlight intern.
 
 ## 30.12.2026 – iPhone „Aufgaben“, „Suche“: roter Test behoben (`90421CDE`, f-a52cffdd)
