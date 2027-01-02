@@ -178,7 +178,8 @@ final class PhonePagesUITests: XCTestCase {
             try await Task.sleep(for: .seconds(8))
             try await shot("pad-deploy")
         }
-        if !app.buttons["accountMenu"].exists, sidebar.exists { sidebar.tap() }
+        // A hidden sidebar keeps its avatar in the tree, just not on screen.
+        if !app.buttons["accountMenu"].isHittable, sidebar.exists { sidebar.tap() }
         if app.buttons["accountMenu"].waitForExistence(timeout: 5) { app.buttons["accountMenu"].tap() }
         let entry = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Einstellungen'")).firstMatch
         if !entry.waitForExistence(timeout: 5) { app.buttons["accountMenu"].press(forDuration: 0.1) }
