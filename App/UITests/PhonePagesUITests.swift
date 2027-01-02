@@ -13,7 +13,8 @@ final class PhonePagesUITests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .phone, "iPhone only")
+        // Only testPadPictures runs on the iPad.
+        try XCTSkipIf((UIDevice.current.userInterfaceIdiom == .pad) != name.contains("testPad"), "other device")
         let env = ProcessInfo.processInfo.environment
         guard let server = env["TODO_UITEST_SERVER"], let token = env["TODO_UITEST_TOKEN"], let helper = env["TODO_UITEST_HELPER"]
         else { throw XCTSkip("no backend (scripts/ui-tests.sh)") }
@@ -149,6 +150,31 @@ final class PhonePagesUITests: XCTestCase {
         tempo(name, start)
     }
 
+    /// The iPad stays as it was: the same file pictures a build of main and of this branch for a comparison.
+    @MainActor func testPadPictures() async throws {
+        try await help("/appearance/light"); try await help("/size/large")
+        app.launch()
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 40), "signed in")
+        if !app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Todolino'")).firstMatch.exists {
+            app.buttons["Projekte"].firstMatch.tap()
+        }
+        openProject("Todolino")
+        let chatTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chat'")).firstMatch
+        XCTAssertTrue(chatTab.waitForExistence(timeout: 20), "tab Chat")
+        chatTab.tap()
+        try await Task.sleep(for: .seconds(4))
+        try await shot("pad-chat")
+        if sftpPort != nil {
+            app.buttons.matching(NSPredicate(format: "label == 'Deploy'")).firstMatch.tap()
+            try await Task.sleep(for: .seconds(8))
+            try await shot("pad-deploy")
+        }
+        app.buttons["accountMenu"].tap()
+        app.buttons["Einstellungen"].tap()
+        try await Task.sleep(for: .seconds(3))
+        try await shot("pad-settings")
+    }
+
     /// Without the right to change the project the deploy page says so instead of offering the action (needs the seed READONLY).
     @MainActor func testDeployReadOnly() async throws {
         guard let sftpPort else { throw XCTSkip("needs the SFTP container (scripts/deploy-ui-e2e.sh)") }
@@ -210,7 +236,10 @@ final class PhonePagesUITests: XCTestCase {
         try await shot("\(look)-deploy")
         // The waiting proposal opens its plan and leads back.
         let history = app.buttons["deploy.history"]
-        for _ in 0..<8 where !(history.exists && history.isHittable && history.frame.midY > 200 && history.frame.midY < app.frame.height - 200) { app.swipeDown() }
+        // Clear of both bars: with large text the button can stand below the middle as well as above the screen.
+        for _ in 0..<12 where !(history.exists && history.isHittable && history.frame.midY > 140 && history.frame.midY < app.frame.height - 200) {
+            if history.exists && history.frame.midY >= app.frame.height - 200 { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
+        }
         start = Date()
         history.tap()
         for _ in 0..<4 where !app.buttons["deploy.history.open"].firstMatch.waitForExistence(timeout: 8) { app.swipeUp() }
