@@ -202,7 +202,8 @@ final class ProjectGroupsTour: XCTestCase {
         // The project's menu shows the group from the server; take it out and read it again.
         app = launch("project:Neukunde")
         func openGroups() {
-            let more = app.buttons["Mehr"].firstMatch
+            let menu = app.buttons["project.menu"].firstMatch  // iPhone; iPad has the toolbar's "Mehr"
+            let more = menu.waitForExistence(timeout: 10) ? menu : app.buttons["Mehr"].firstMatch
             XCTAssertTrue(more.waitForExistence(timeout: 30), "project menu")
             more.tap()
             let entry = app.buttons["Gruppen"].firstMatch

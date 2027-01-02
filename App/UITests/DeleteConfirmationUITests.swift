@@ -43,7 +43,9 @@ final class DeleteConfirmationUITests: XCTestCase {
         try launch()
         projectRow().tap()
         try await check(question: projectQuestion, picture: "projectpage", kind: .project) {
-            tap(app.buttons["Mehr"])
+            // iPhone: the menu sits beside the project's name; iPad: in the toolbar.
+            let menu = app.buttons["project.menu"]
+            tap(menu.waitForExistence(timeout: 5) ? menu : app.buttons["Mehr"])
             tap(app.buttons["Projekt löschen"])
         }
     }

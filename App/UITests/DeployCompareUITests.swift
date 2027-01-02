@@ -973,8 +973,9 @@ final class DeployCompareUITests: XCTestCase {
 
     /// Opens the project menu and returns its entry for the compare.
     private func openMenu(_ app: XCUIApplication) -> XCUIElement {
-        let more = app.navigationBars.buttons["Mehr"]
-        XCTAssertTrue(more.waitForExistence(timeout: 20), "project menu")
+        let menu = app.buttons["project.menu"]  // iPhone; iPad has the toolbar's "Mehr"
+        let more = menu.waitForExistence(timeout: 20) ? menu : app.navigationBars.buttons["Mehr"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "project menu")
         more.tap()
         let entry = app.buttons["Deploy-Abgleich"]
         XCTAssertTrue(entry.waitForExistence(timeout: 10), "menu entry")

@@ -260,27 +260,29 @@ struct PhoneOverview: View {
     private var summary: CommandSummary? { cc.data.map { app.shown($0.summary) } }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                head
-                Text("pwa.cc.hint").font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted).fixedSize(horizontal: false, vertical: true)
-                controls
-                WaitingDeploysSection(items: app.waitingDeploys(under: projectID), opened: $openedDeploy)
-                sections
-                if let summary { summaryLine(summary) }
-                content
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    head
+                    Text("pwa.cc.hint").font(PWA.font(14, relativeTo: .subheadline)).foregroundStyle(PWA.muted).fixedSize(horizontal: false, vertical: true)
+                    controls
+                    WaitingDeploysSection(items: app.waitingDeploys(under: projectID), opened: $openedDeploy)
+                    sections
+                    if let summary { summaryLine(summary) }
+                    content(proxy)
+                }
+                .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 32)
+                .foregroundStyle(PWA.text)
+                .font(PWA.font(15))
             }
-            .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 32)
-            .foregroundStyle(PWA.text)
-            .font(PWA.font(15))
+            .environment(\.pwaLook, true)
+            .background(PWADevice())
+            .scrollDismissesKeyboard(.immediately)
+            .refreshable { await cc.refresh(app) }
+            // The web app's overview has lanes only (card 7A066404); a list mode chosen earlier does not apply here.
+            .onAppear { if cc.mode != .kanban { cc.mode = .kanban } }
+            .accessibilityIdentifier("cc.phone")
         }
-        .environment(\.pwaLook, true)
-        .background(PWADevice())
-        .scrollDismissesKeyboard(.immediately)
-        .refreshable { await cc.refresh(app) }
-        // The web app's overview has lanes only (card 7A066404); a list mode chosen earlier does not apply here.
-        .onAppear { if cc.mode != .kanban { cc.mode = .kanban } }
-        .accessibilityIdentifier("cc.phone")
     }
 
     private var controls: some View {
@@ -320,14 +322,14 @@ struct PhoneOverview: View {
         .accessibilityIdentifier("cc.summary")
     }
 
-    @ViewBuilder private var content: some View {
+    @ViewBuilder private func content(_ proxy: ScrollViewProxy) -> some View {
         if cc.unsupported {
             empty("cc.unsupported", "cc.unsupportedHint")
         } else if cc.data == nil {
             if cc.loading { BoardSkeleton(width: 280) } else { empty("cc.loadFailed", nil) }
         } else {
             switch cc.section {
-            case .overview: board
+            case .overview: board(proxy)
             case .questions: questions
             case .reviews: reviews
             case .updates: updates
@@ -346,12 +348,16 @@ struct PhoneOverview: View {
 
     // MARK: Board
 
-    @ViewBuilder private var board: some View {
+    @ViewBuilder private func board(_ proxy: ScrollViewProxy) -> some View {
         let filter = app.overviewFilters[projectID] ?? OverviewFilter()
         let hits = filter.isActive ? cc.hits(filter, app, meta) : nil
         OverviewFilterBar(cc: cc, projectID: projectID, count: filter.milestoneID != nil && cc.milestones == nil ? nil : hits?.count)
+            // Head and tabs sit above the filter here: bring the "no match" message above the keyboard while typing.
+            .onChange(of: hits?.count == 0) { _, none in
+                if none { Task { proxy.scrollTo("ofilter.empty", anchor: .bottom) } }
+            }
         if hits?.count == 0 {
-            OverviewFilterEmpty(cc: cc, projectID: projectID, compact: false).frame(maxWidth: .infinity)
+            OverviewFilterEmpty(cc: cc, projectID: projectID, compact: false).frame(maxWidth: .infinity).id("ofilter.empty")
         } else {
             if hits == nil, cc.lanes.allSatisfy({ $0.cards.isEmpty }) { empty("cc.empty", "cc.emptyHint") }
             // Lanes side by side like the web app; the page itself scrolls down.

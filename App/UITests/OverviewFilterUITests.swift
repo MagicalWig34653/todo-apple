@@ -267,8 +267,15 @@ final class OverviewFilterUITests: XCTestCase {
 
     /// A fresh overview of the same project: the filter stays (it lives in the app), the milestones load again.
     private func reopenOverview() {
-        // iPhone: back to the project page. iPad: the overview has no back button, its project line leads there.
-        if isPad { element("cc.scope.project").tap() } else { app.navigationBars.buttons.element(boundBy: 0).tap() }
+        // iPhone: the overview is a tab of the project page, so leave it for the list; the head scrolls with the page.
+        // iPad: the overview has no back button, its project line leads to the project page.
+        if isPad {
+            element("cc.scope.project").tap()
+        } else {
+            let list = app.buttons["project.tab.list"].firstMatch
+            for _ in 0..<8 where !list.isHittable { app.swipeDown() }
+            list.tap()
+        }
         let tab = app.buttons["project.agents"].firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "back on the project page")
         tab.tap()

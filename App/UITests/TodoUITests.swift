@@ -606,9 +606,9 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(project.waitForExistence(timeout: 10))
         XCTAssertTrue(project.isHittable, "visible without scrolling")
         project.tap()
-        XCTAssertTrue(app.segmentedControls["project.layout"].waitForExistence(timeout: 10), "labeled list/board switch")
+        XCTAssertTrue(app.buttons["project.tab.board"].waitForExistence(timeout: 10), "labeled tabs of the project page")
         app.buttons["project.agents"].tap()
-        XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "project command center")
+        XCTAssertTrue(app.buttons["cc.section.board"].waitForExistence(timeout: 10), "project overview")
     }
 
     /// Settings (the former account screen), teams, agents and activity sit behind the avatar.
@@ -801,9 +801,10 @@ final class TodoUITests: XCTestCase {
         let project = app.buttons.matching(NSPredicate(format: "label == 'Sport'")).firstMatch
         XCTAssertTrue(project.waitForExistence(timeout: 10))
         project.tap()
-        XCTAssertTrue(app.segmentedControls["project.layout"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["project.tab.list"].waitForExistence(timeout: 10))
         let agents = app.buttons["project.agents"]
         let mode = app.segmentedControls["project.mode"]
+        app.buttons["project.menu"].tap()
         app.buttons["Anzeige"].tap()
         XCTAssertTrue(mode.waitForExistence(timeout: 5), "mode picker")
         guard mode.buttons["Klassisch"].isSelected else { throw XCTSkip("Sport not seeded as classic (TODO_LIVE_SEED_W3=1)") }

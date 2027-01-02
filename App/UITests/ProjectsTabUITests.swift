@@ -61,7 +61,11 @@ final class ProjectsTabUITests: XCTestCase {
         }
     }
 
-    private var own: XCUIElement { app.cells.containing(NSPredicate(format: "label == 'Sport'")).firstMatch }
+    /// The iPhone page is not a list (rows are buttons); the iPad sidebar has cells.
+    private var own: XCUIElement {
+        let sport = NSPredicate(format: "label == 'Sport'")
+        return UIDevice.current.userInterfaceIdiom == .pad ? app.cells.containing(sport).firstMatch : app.buttons.matching(sport).firstMatch
+    }
     private var form: XCUIElement { app.navigationBars["Neues Projekt"] }
 
     private func closeForm() {
