@@ -3,6 +3,9 @@
 import importlib.util
 import os
 import pathlib
+import plistlib
+import tempfile
+import time
 
 spec = importlib.util.spec_from_file_location("ci_areas", pathlib.Path(__file__).with_name("ci-areas.py"))
 areas = importlib.util.module_from_spec(spec)
@@ -80,14 +83,20 @@ log = []
 
 def fake_simctl(*args):
     log.append(args)
+    if args[0] == "bootstatus":  # the services are off before the boot, for the template as for a clone
+        off = plistlib.loads((runner.Simulators.state(args[1]) / "disabled.plist").read_bytes())
+        assert off["com.apple.geod"] is True and "com.apple.apsd" not in off, off
     return f"udid{len(log)}"
+
+
+runner.STATE = pathlib.Path(tempfile.mkdtemp())
 
 
 os.environ.update(TODO_UITEST_TYPE="iPhone", TODO_UITEST_RUNTIME="iOS")
 devices = runner.Simulators(2, fake_simctl)
 first, second = devices.take(), devices.take()
 assert first != second
-assert [entry[0] for entry in log] == ["create", "bootstatus", "shutdown", "clone", "bootstatus", "clone", "bootstatus"], log
+assert [entry[0] for entry in log] == ["create", "bootstatus", "spawn", "shutdown", "clone", "bootstatus", "spawn", "clone", "bootstatus", "spawn"], log
 assert [entry[1] for entry in log if entry[0] == "clone"] == ["udid1", "udid1"], log
 devices.drop(first)
 assert log[-2:] == [("shutdown", first), ("delete", first)], log
@@ -97,8 +106,13 @@ log.clear()
 single = runner.Simulators(1, fake_simctl)
 single.take()
 single.close()
-assert [entry[0] for entry in log] == ["create", "bootstatus"], log
+assert [entry[0] for entry in log] == ["create", "bootstatus", "spawn"], log
 # A hung call is ended and red; a normal one keeps its exit code.
 assert runner.bounded(["sleep", "30"], dict(os.environ), limit=1) == 124
 assert runner.bounded(["false"], dict(os.environ)) == 1
+# So is a silent one, long before its limit; a call that keeps talking goes on, however long it takes.
+start = time.monotonic()
+assert runner.bounded(["sh", "-c", "echo red; sleep 30"], dict(os.environ), silence=1) == 124
+assert time.monotonic() - start < 15
+assert runner.bounded(["sh", "-c", "for i in 1 2 3 4 5 6; do echo $i; sleep 0.5; done; exit 3"], dict(os.environ), silence=2) == 3
 print("ok")
