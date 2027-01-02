@@ -71,6 +71,7 @@ import XCTest
         if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
         field.typeText("Dach decken")
         try await shoot("flow-add-2-typing")
+        try expectNothingBehindTheBar()
         field.typeText("\n")
         try await expectTask("Dach decken") { _ in true }
 
@@ -165,6 +166,7 @@ import XCTest
         try await typeAndExpectAboveKeyboard(app.textFields["board.addTask"], "Dach decken", picture: "keyboard-board-\(suffix)")
         // A second task right away: the line moved down by one card and has to follow.
         try await typeAndExpectAboveKeyboard(app.textFields["board.addTask"], "Rinne montieren", picture: "keyboard-board-next-\(suffix)")
+        try await closeKeyboard(app.textFields["board.addTask"], picture: "keyboard-board-closed-\(suffix)")
 
         app.terminate()
         openProject()
@@ -177,6 +179,7 @@ import XCTest
         let last = lines.element(boundBy: lines.count - 1)
         last.tap()
         try await typeAndExpectAboveKeyboard(last, "Tür einhängen", picture: "keyboard-list-\(suffix)")
+        try await closeKeyboard(last, picture: "keyboard-list-closed-\(suffix)")
         try await appearance("light")
     }
 
@@ -200,6 +203,61 @@ import XCTest
 
     private static let suggestionBar: CGFloat = 50
 
+    /// Return on the empty line ends the typing.
+    private func closeKeyboard(_ field: XCUIElement, picture: String) async throws {
+        field.typeText("\n")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "\(picture): the keyboard is gone")
+        try await shoot(picture)
+    }
+
+    /// The head scrolls up while typing. Between the buttons of the bar on top, no letters of the title may show through.
+    private func expectNothingBehindTheBar() throws {
+        let bar = app.navigationBars.firstMatch
+        XCTAssertLessThan(app.staticTexts["project.title"].frame.minY, bar.frame.maxY, "the title is scrolled under the bar")
+        let back = bar.buttons.firstMatch.frame
+        let image = XCUIScreen.main.screenshot().image
+        let scale = image.scale
+        let gap = CGRect(x: (back.maxX + 8) * scale, y: back.minY * scale, width: 100 * scale, height: back.height * scale)
+        let crop = try XCTUnwrap(image.cgImage?.cropping(to: gap.integral))
+        var gray = [UInt8](repeating: 0, count: crop.width * crop.height)
+        gray.withUnsafeMutableBytes { bytes in
+            CGContext(data: bytes.baseAddress, width: crop.width, height: crop.height, bitsPerComponent: 8, bytesPerRow: crop.width,
+                      space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGImageAlphaInfo.none.rawValue)?
+                .draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
+        }
+        XCTAssertEqual(gray.filter { $0 < 115 }.count, 0, "dark letters of the title between the bar's buttons (light appearance)")
+    }
+
+    /// A project without tasks says what to do next, in both views, and the first task replaces that.
+    func testEmptyProjectTakesItsFirstTask() async throws {
+        try await appearance("light")
+        for (view, line, title) in [("board", "board.addTask", "Tomaten säen"), ("list", "list.addTask", "Salat pflanzen")] {
+            _ = try await request("DELETE", "/v1/projects/\(projectID)")
+            projectName = "Gewächshaus \(view == "board" ? "Nord" : "Süd")"
+            projectID = try await id(of: request("POST", "/v1/projects", body: ["name": projectName]))
+            openProject()
+            app.buttons["project.view.\(view)"].tap()
+            let hint = view == "board" ? app.buttons["Erste Aufgabe anlegen"]
+                : app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "Dieses Projekt ist leer")).firstMatch
+            XCTAssertTrue(hint.waitForExistence(timeout: 20), "the empty \(view) says what to do\n\(app.debugDescription)")
+            try await shoot("empty-\(view)-1-before")
+            let field = app.textFields[line].firstMatch
+            if view == "board" { hint.tap() } else { field.tap() }
+            XCTAssertTrue(field.waitForExistence(timeout: 5), "line for the first task")
+            if app.buttons["Continue"].waitForExistence(timeout: 2) { app.buttons["Continue"].tap() }
+            field.typeText(title)
+            try await shoot("empty-\(view)-2-typing")
+            field.typeText("\n")
+            try await expectTask(title) { _ in true }
+            field.typeText("\n")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 10), "an empty line ends the typing")
+            XCTAssertTrue(hint.waitForNonExistence(timeout: 10), "the empty state is gone")
+            XCTAssertTrue(app.buttons[title].firstMatch.exists, "the new task")
+            try await shoot("empty-\(view)-3-after")
+            app.terminate()
+        }
+    }
+
     /// Pictures of the two states that are only there for a moment or without a server: the first load and offline.
     func testPicturesOfLoadingAndOffline() async throws {
         let proxy = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
@@ -222,6 +280,7 @@ import XCTest
             XCTAssertTrue(board.waitForExistence(timeout: 20))
             board.tap()
             XCTAssertTrue(app.buttons.matching(identifier: "column.menu").firstMatch.waitForExistence(timeout: 30))
+            try await shoot("online-board-\(look)")
             try await control(proxy, ["all": ["drop": true]])
             XCTAssertTrue(app.staticTexts["Offline"].waitForExistence(timeout: 90), "the app says it is offline")
             try await shoot("offline-board-\(look)")
@@ -229,6 +288,8 @@ import XCTest
             XCTAssertTrue(app.buttons["Zaun streichen"].firstMatch.waitForExistence(timeout: 20), "the cards stay")
             try await shoot("offline-list-\(look)")
             try await control(proxy, [:])
+            XCTAssertTrue(app.staticTexts["Offline"].waitForNonExistence(timeout: 120), "the message goes once the server answers again")
+            try await shoot("online-again-list-\(look)")
             app.terminate()
         }
         try await appearance("light")

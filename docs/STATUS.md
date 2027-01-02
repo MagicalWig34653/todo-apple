@@ -2,6 +2,15 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Board und Liste am iPhone: Nachforderung zum Nachweis Build 119 (`648EAA28`)
+
+- Beim Tippen lief der Projektname hinter Zurück-Knopf und „Assistent“: die Leiste oben ist jetzt gefüllt (`toolbarBackground`). Test zählt dunkle Pixel dort, vorher rot (6603), jetzt grün.
+- Tests belegen jetzt auch: „Offline“ verschwindet wieder, Tastatur zu nach leerer Zeile (Board und Liste), leeres Projekt vor/während/nach der ersten Aufgabe.
+- `PhoneProjectUITests` 6 grün (Tempotest übersprungen), Tastaturtest zusätzlich dunkel und große Schrift grün.
+- Laden: Board und Liste haben im Normalbetrieb keinen Ladezustand (mit Sync-Engine aus dem lokalen Speicher, `BoardModel.load`); das Gerippe gibt es nur im REST-Ersatzweg.
+- „Überblick“ steht im „…“-Menü nur bei Projekten, an denen Agenten arbeiten (Vorgabe des Servers).
+- Nebenfund: schlägt ein UI-Test fehl, kann `xcodebuild` beim Aufräumen hängen bleiben (hier 16 min, selbst beendet).
+
 ## 02.01.2027 – Board und Liste am iPhone: Tastatur, rote Tests (`648EAA28`, f-4b022d58)
 
 - Board: Die Eingabezeile bleibt samt Vorschlagsleiste über der Tastatur (lokal gemessen und im Bild, hell).
