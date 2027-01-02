@@ -11,7 +11,7 @@ failed and cancelled states can be seen and asserted.
                   (rules: preview, save, exec-start, exec-stop, exec-continue, exec-retry, push-register, push-revoke,
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
                   up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations,
-                  avatar-put, avatar-remove)
+                  avatar-put, avatar-remove, attachment-begin)
                   The rule "all" ({"delay": 2}) delays every request (measuring a slow connection), {"drop": true} drops every one (offline).
                   A rule may hold a request ({"hold": true}) until the next /__control. With "keepalive": true the held
                   request is answered at once with 200 and a space every few seconds, so the app's 60 s idle timeout does
@@ -40,7 +40,8 @@ RULES = {("POST", "/v1/project-selection/preview"): "preview", ("PUT", "/v1/sett
          ("GET", "/v1/assistant/status"): "assistant-status", ("POST", "/v1/assistant/messages"): "assistant-send",
          ("POST", "/v1/action-requests/decide"): "decide", ("POST", "/v1/voice/conversations"): "phone-start",
          ("POST", "/v1/sync/mutations"): "mutations",
-         ("PUT", "/v1/me/avatar"): "avatar-put", ("DELETE", "/v1/me/avatar"): "avatar-remove"}
+         ("PUT", "/v1/me/avatar"): "avatar-put", ("DELETE", "/v1/me/avatar"): "avatar-remove",
+         ("POST", "/v1/attachments/begin"): "attachment-begin"}
 PIPELINE = (("/execution", "exec-start"), ("/execution/stop", "exec-stop"), ("/execution/continue", "exec-continue"), ("/retry", "exec-retry"))
 rules, log = {}, []
 

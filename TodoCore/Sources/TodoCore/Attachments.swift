@@ -10,7 +10,9 @@ public enum AttachmentRole: String, Codable, Sendable, CaseIterable {
 /// Client-side mirror of the server limits; the server stays authoritative.
 public enum AttachmentRules {
     public static let maxSize = 10_485_760
-    public static let allowedMediaTypes: Set<String> = ["image/png", "image/jpeg", "image/webp", "application/pdf"]
+    /// Any other file: the server stores it without a format check and only ever serves it as a download.
+    public static let anyFileType = "application/octet-stream"
+    public static let allowedMediaTypes: Set<String> = ["image/png", "image/jpeg", "image/webp", "application/pdf", anyFileType]
 
     /// Media type for a file extension, or nil when the server would reject it.
     public static func mediaType(forPathExtension ext: String) -> String? {

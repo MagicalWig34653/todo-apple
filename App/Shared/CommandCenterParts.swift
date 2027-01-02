@@ -130,44 +130,6 @@ enum CommandFormat {
     }
 }
 
-// MARK: Flow layout (option buttons wrap onto several lines)
-
-struct FlowLayout: Layout {
-    var spacing: CGFloat = Space.s
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        arrange(width: proposal.width ?? .infinity, subviews: subviews).size
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        // The bounds are the width reported above after pixel rounding, which can be a hair short: without this slack the
-        // last item moves to a row that is not part of the height and runs into what follows.
-        let result = arrange(width: bounds.width + 0.5, subviews: subviews)
-        for (i, origin) in result.origins.enumerated() {
-            subviews[i].place(at: CGPoint(x: bounds.minX + origin.x, y: bounds.minY + origin.y),
-                              proposal: ProposedViewSize(result.sizes[i]))
-        }
-    }
-
-    /// Every child is measured with the available width as its proposal, so long labels wrap (or truncate) inside the
-    /// row instead of growing to their one-line width and running off the screen.
-    private func arrange(width: CGFloat, subviews: Subviews) -> (size: CGSize, origins: [CGPoint], sizes: [CGSize]) {
-        var origins: [CGPoint] = [], sizes: [CGSize] = []
-        var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, maxWidth: CGFloat = 0
-        let limit = width.isFinite ? width : nil
-        for view in subviews {
-            var size = view.sizeThatFits(ProposedViewSize(width: limit, height: nil))
-            if let limit { size.width = min(size.width, limit) }
-            if x > 0, x + size.width > width { x = 0; y += rowHeight + spacing; rowHeight = 0 }
-            origins.append(CGPoint(x: x, y: y)); sizes.append(size)
-            x += size.width + spacing
-            rowHeight = max(rowHeight, size.height)
-            maxWidth = max(maxWidth, x - spacing)
-        }
-        return (CGSize(width: min(maxWidth, width.isFinite ? width : maxWidth), height: y + rowHeight), origins, sizes)
-    }
-}
-
 /// Quiet answer chip for question options: brand tint with a brand outline and primary text (readable on the tinted
 /// question card), wraps to at most three lines and never grows wider than its container.
 struct AnswerChipStyle: ButtonStyle {
