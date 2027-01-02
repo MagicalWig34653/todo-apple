@@ -11,6 +11,8 @@ struct PhoneList<Head: View>: View {
     let board: BoardModel
     let prefs: ProjectDisplayPrefs
     @ViewBuilder let head: Head
+    /// The add line being typed in, by its row id.
+    @State private var typingIn: String?
 
     private struct Group: Identifiable {
         let id: String
@@ -70,6 +72,22 @@ struct PhoneList<Head: View>: View {
 
     var body: some View {
         let groups = groups
+        ScrollViewReader { proxy in
+            list(groups)
+                // The list only brings the text itself above the keyboard; the whole line has to be there.
+                .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in reveal(proxy) }
+                .onChange(of: typingIn) { _, _ in reveal(proxy) }
+                .onChange(of: groups.map(\.tasks.count)) { _, _ in reveal(proxy) }
+        }
+    }
+
+    private func reveal(_ proxy: ScrollViewProxy) {
+        guard let typingIn else { return }
+        // One turn later the row is laid out where it belongs.
+        Task { @MainActor in withAnimation { proxy.scrollTo(typingIn, anchor: .bottom) } }
+    }
+
+    private func list(_ groups: [Group]) -> some View {
         List {
             head.phoneRow(top: 0, bottom: 0, side: 0)
             if groups.allSatisfy({ $0.tasks.isEmpty }) && !board.hasOwnColumns {
@@ -95,7 +113,8 @@ struct PhoneList<Head: View>: View {
                     PhoneTaskLine(task: task).phoneRow()
                 }
                 if group.column != nil || (group.id == "all" && !board.hasOwnColumns) {
-                    PhoneAddLine(board: board, column: group.column).phoneRow()
+                    let line = "add-\(group.id)"
+                    PhoneAddLine(board: board, column: group.column, line: line, typingIn: $typingIn).phoneRow(bottom: 8).id(line)
                 }
             }
         }
@@ -119,6 +138,8 @@ private struct PhoneAddLine: View {
     @Environment(AppModel.self) private var model
     let board: BoardModel
     let column: BoardColumn?
+    let line: String
+    @Binding var typingIn: String?
     @State private var draft = ""
     @FocusState private var focus: Bool
 
@@ -131,6 +152,9 @@ private struct PhoneAddLine: View {
                 .pwaWell(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 .accessibilityLabel(Text("board.task.add"))
                 .accessibilityIdentifier("list.addTask")
+                .onChange(of: focus) { _, on in
+                    if on { typingIn = line } else if typingIn == line { typingIn = nil }
+                }
                 .onSubmit {
                     let title = draft.trimmingCharacters(in: .whitespaces)
                     guard !title.isEmpty else { return }

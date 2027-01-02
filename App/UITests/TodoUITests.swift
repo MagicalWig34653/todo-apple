@@ -609,8 +609,9 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["project.view.list"].waitForExistence(timeout: 10), "labeled list/board switch")
         XCTAssertTrue(app.buttons["project.view.board"].exists, "labeled list/board switch")
         app.buttons["project.more"].tap()
-        XCTAssertTrue(app.buttons["project.agents"].waitForExistence(timeout: 5), "agent view in the project menu")
-        app.buttons["project.agents"].tap()
+        // A menu entry carries no accessibility identifier, only its visible name (the tests run in German).
+        XCTAssertTrue(app.buttons["Überblick"].waitForExistence(timeout: 5), "agent view in the project menu")
+        app.buttons["Überblick"].tap()
         XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "project command center")
     }
 
@@ -806,7 +807,7 @@ final class TodoUITests: XCTestCase {
         project.tap()
         XCTAssertTrue(app.buttons["project.view.list"].waitForExistence(timeout: 10))
         // On the iPhone the agent view and the display options sit in the "…" menu of the project head.
-        let agents = app.buttons["project.agents"]
+        let agents = app.buttons["Überblick"]  // menu entries carry no accessibility identifier
         let mode = app.segmentedControls["project.mode"]
         func openMenu() {
             app.buttons["project.more"].tap()

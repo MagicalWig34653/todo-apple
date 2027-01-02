@@ -111,7 +111,8 @@ final class OverviewFilterUITests: XCTestCase {
             XCTAssertTrue(more.waitForExistence(timeout: 20), message)
             more.tap()
         }
-        let tab = app.buttons["project.agents"].firstMatch
+        // A menu entry carries no accessibility identifier, only its visible name (the tests run in German).
+        let tab = app.buttons[isPad ? "project.agents" : "Überblick"].firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 20), message)
         tab.tap()
     }
