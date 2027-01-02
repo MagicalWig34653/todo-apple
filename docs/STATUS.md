@@ -2,6 +2,14 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – PR 219: main eingearbeitet, Mac-Lauf von Hand (`622FE789`, f-f78ee11d)
+
+- Das Bündel `bundle/2026-12-27-c7c51871` ist nicht mehr wartend: Lauf 52173317786 endete rot/abgebrochen, sein Inhalt ist nicht in `main`.
+- `origin/main` (61f10f00) ist in `brain/resume-f-c1f56a88` eingearbeitet (81f5c4a2, Konflikte nur in der Doku). Mac-Tests der eigenen Änderung 12/12 grün, iPhone-Testbau erfolgreich; die iPhone-Oberflächentests liefen lokal nicht erneut (Simulator belegt).
+- Im Bündelplatz wartet `bundle/2026-12-27-1`; ein neuer `bundle/**`-Push hätte ihn verdrängt. Darum Volllauf von Hand auf dem Arbeitszweig: 53274785762.
+- Offen: Lauf grün → PR 219 mergen → TestFlight (`tools/upload-tor.py`, dann `tools/testflight-upload.sh`).
+- Nebenfund auf `main`: in `scripts/ui-tests.sh` fehlt ein Leerzeichen vor `CODE_SIGNING_ALLOWED=NO` (`2400CODE_SIGNING_ALLOWED=NO`).
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
