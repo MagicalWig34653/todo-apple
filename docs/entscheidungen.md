@@ -272,8 +272,18 @@
 - Das gebaute Testdaten-Werkzeug wird über den Actions-Cache wiederverwendet, nur bei genauem Treffer auf Xcode-Build und TodoCore-Quellen. Grund: ohne Änderung an TodoCore ist der Bau jedes Mal derselbe; ein Treffer auf alte Quellen wäre nicht möglich.
 - Kein gleichzeitiges Bauen beim Simulatorstart. Grund: gemessen langsamer (Lauf 52237009038).
 - Gruppe `main` nicht geteilt. Grund: bringt das 10-Minuten-Ziel nicht und belegt einen Mac mehr, während Läufe schon über eine Stunde auf einen Mac warten.
+
+## Board und Liste am iPhone wie die Web-App (30.12.2026, Karte 648EAA28, f-3ccfaa9e)
+- Am iPhone haben Board und Liste eines Projekts einen eigenen Kopf wie die Handy-Ansicht der Web-App (Name, „…“, Board | Liste | Chat). iPad und Mac bleiben unverändert. Grund: Auftrag, Handy-Ansicht 1:1.
+- Zurück, „+“ und „Assistent“ oben sowie Apples Tab-Leiste bleiben. Grund: Funktionen und Navigation der App, die die Web-App unten anders löst.
+- Die Liste bleibt eine echte `List`. Grund: Wischen (erledigen, planen, löschen) bleibt erreichbar. Jede Karte hat zusätzlich „…“ wie in der Web-App, mit denselben Einträgen wie der lange Druck.
+- Bei Bedienungshilfen-Schriftgrößen zeigt das Board eine Spalte je Bildschirmbreite (Web-App: weiter zwei). Grund: lesbare Karten.
+- Nicht übernommen, weil die App die Funktion nicht hat: „Graph“, „Mitteilungen“ je Projekt, „Pipeline-Einstellungen“, „Deploy-Ziele“ und die Rollenzeile im Menü „…“.
 | 30.12.2026 | Nachtlauf rot, Nachfolger (Issue 212, f-6ce37f65): kein Test gestrichen. (1) Lasttest-Daten: die letzten Fragen entstehen nach den Reviews, weil der Server auf „Für dich“ jetzt nur die zehn neuesten zeigt. (2) `PhoneEntryLiveUITests` läuft in der Telefon-Gruppe mit Ersatz-Server für OpenAI: ohne mögliches Gespräch hat die Frage auf dem iPhone keinen Anruf-Knopf. (3) Ein UI-Job darf 360 statt 180 Minuten dauern (Assistent: 18 Tests zu je rund 12 min). (4) Der Test-Schalter `TODO_DEBUG_SELECT` navigiert nicht mehr, wenn inzwischen schon jemand getippt hat. | Der Server-Stand hat sich geändert; langsame Test-Macs lösten Wettläufe aus. |
 | 31.12.2026 | Nachtlauf, letzte rote Gruppen (Issue 212, f-7ce1199f): Tests warten auf den Zustand statt auf eine feste Zeit; in Tests steht der Lade-Platzhalter still; die Gruppe `cards` läuft in zwei Aufrufen. Keine Prüfung gestrichen, keine Wiederholung ergänzt. | Langsame GitHub-Macs haben Wettläufe ausgelöst; eine endlose Animation hält XCUITest fest; ein Aufruf darf 120 Minuten dauern. |
+
+## Menüeinträge in UI-Tests über den Namen finden (02.01.2027, Karte 648EAA28, f-4b022d58)
+- SwiftUI gibt `accessibilityIdentifier` eines Eintrags in einem `Menu` unter iOS 27 nicht weiter (Element-Abzug: „Überblick“ ohne Kennung). UI-Tests suchen solche Einträge über den sichtbaren deutschen Namen. Grund: sonst rot, obwohl die App richtig ist.
 
 ## 01.01.2027: Teilen-Menü, Nachbesserung (Karte 2ED1127F, f-6d8b10c8)
 

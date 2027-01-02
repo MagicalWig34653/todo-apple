@@ -606,8 +606,12 @@ final class TodoUITests: XCTestCase {
         XCTAssertTrue(project.waitForExistence(timeout: 10))
         XCTAssertTrue(project.isHittable, "visible without scrolling")
         project.tap()
-        XCTAssertTrue(app.segmentedControls["project.layout"].waitForExistence(timeout: 10), "labeled list/board switch")
-        app.buttons["project.agents"].tap()
+        XCTAssertTrue(app.buttons["project.view.list"].waitForExistence(timeout: 10), "labeled list/board switch")
+        XCTAssertTrue(app.buttons["project.view.board"].exists, "labeled list/board switch")
+        app.buttons["project.more"].tap()
+        // A menu entry carries no accessibility identifier, only its visible name (the tests run in German).
+        XCTAssertTrue(app.buttons["Überblick"].waitForExistence(timeout: 5), "agent view in the project menu")
+        app.buttons["Überblick"].tap()
         XCTAssertTrue(app.staticTexts["Überblick"].waitForExistence(timeout: 10), "project command center")
     }
 
@@ -801,17 +805,40 @@ final class TodoUITests: XCTestCase {
         let project = app.buttons.matching(NSPredicate(format: "label == 'Sport'")).firstMatch
         XCTAssertTrue(project.waitForExistence(timeout: 10))
         project.tap()
-        XCTAssertTrue(app.segmentedControls["project.layout"].waitForExistence(timeout: 10))
-        let agents = app.buttons["project.agents"]
+        XCTAssertTrue(app.buttons["project.view.list"].waitForExistence(timeout: 10))
+        // On the iPhone the agent view and the display options sit in the "…" menu of the project head.
+        let agents = app.buttons["Überblick"]  // menu entries carry no accessibility identifier
         let mode = app.segmentedControls["project.mode"]
-        app.buttons["Anzeige"].tap()
-        XCTAssertTrue(mode.waitForExistence(timeout: 5), "mode picker")
+        func openMenu() {
+            app.buttons["project.more"].tap()
+            XCTAssertTrue(app.buttons["Anzeige"].waitForExistence(timeout: 5), "project menu")
+        }
+        func openDisplay() {
+            openMenu()
+            app.buttons["Anzeige"].tap()
+            XCTAssertTrue(mode.waitForExistence(timeout: 5), "mode picker")
+        }
+        func closeDisplay() {
+            app.navigationBars["Anzeige"].buttons["Fertig"].tap()
+            XCTAssertTrue(mode.waitForNonExistence(timeout: 5), "options closed")
+        }
+        openDisplay()
         guard mode.buttons["Klassisch"].isSelected else { throw XCTSkip("Sport not seeded as classic (TODO_LIVE_SEED_W3=1)") }
         attach("w3-project-mode")
+        closeDisplay()
+        openMenu()
         XCTAssertFalse(agents.exists, "classic hides the agent view")
+        app.buttons["Anzeige"].tap()
+        XCTAssertTrue(mode.waitForExistence(timeout: 5), "mode picker")
         mode.buttons["Projektmanagement"].tap()
+        closeDisplay()
+        openMenu()
         XCTAssertTrue(agents.waitForExistence(timeout: 10), "management shows the agent view")
+        app.buttons["Anzeige"].tap()
+        XCTAssertTrue(mode.waitForExistence(timeout: 5), "mode picker")
         mode.buttons["Klassisch"].tap()
+        closeDisplay()
+        openMenu()
         XCTAssertTrue(agents.waitForNonExistence(timeout: 10), "classic again")
     }
 

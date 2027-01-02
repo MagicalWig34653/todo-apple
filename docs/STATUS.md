@@ -2,6 +2,39 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Build 119 in TestFlight; PR #225 nur per Squash mergen (`648EAA28`)
+
+- Brain hat den Nachweis freigegeben; iOS 0.1.1 (119) aus `release/tf-648eaa28` (455dced7) hochgeladen, VALID, Gruppe „intern“, „Was testen“ (de-DE) gesetzt und zurückgelesen.
+- Fehler der Session: `release/tf-648eaa28` wurde in diesen Zweig gemischt (1b62cd8b, mit Fremdänderungen und Konfliktmarken). Der Folgecommit stellt den Stand 0bfb3e36 wieder her (plus Buildnummer 119).
+- Die Historie enthält den Merge noch: PR #225 **nur per Squash** mergen, oder den Zweig durch `brain/iphone-board-list-648eaa28-clean` ersetzen. Sonst fehlen die Fremdänderungen später beim Merge von PR #196/#221.
+- Offen: grüner Mac-Lauf (Bündel c702de8d), dann mergen. Die roten Tests auf `main` brauchen eine eigene Karte.
+
+## 02.01.2027 – Mac-Lauf zu PR #225 neu angestellt (`648EAA28`)
+
+- Lauf 53246663193 abgebrochen; „UI (system)“ war rot mit Tests, die auch auf `main` rot sind (Lauf 53203677710: NowBlock, PipelineExecution, Brain). Eigene Karte nötig.
+- `origin/main` eingemischt (c702de8d), baut lokal; `bundle/2026-12-30-648eaa28` steht darauf und wartet auf einen Mac.
+- Kein Merge, kein Upload, bis das Brain den Nachweis zu Build 119 freigibt.
+
+## 02.01.2027 – Board und Liste am iPhone: Nachforderung zum Nachweis Build 119 (`648EAA28`)
+
+- Beim Tippen lief der Projektname hinter Zurück-Knopf und „Assistent“: die Leiste oben ist jetzt gefüllt (`toolbarBackground`). Test zählt dunkle Pixel dort, vorher rot (6603), jetzt grün.
+- Tests belegen jetzt auch: „Offline“ verschwindet wieder, Tastatur zu nach leerer Zeile (Board und Liste), leeres Projekt vor/während/nach der ersten Aufgabe.
+- `PhoneProjectUITests` 6 grün (Tempotest übersprungen), Tastaturtest zusätzlich dunkel und große Schrift grün.
+- Laden: Board und Liste haben im Normalbetrieb keinen Ladezustand (mit Sync-Engine aus dem lokalen Speicher, `BoardModel.load`); das Gerippe gibt es nur im REST-Ersatzweg.
+- „Überblick“ steht im „…“-Menü nur bei Projekten, an denen Agenten arbeiten (Vorgabe des Servers).
+- Nebenfund: schlägt ein UI-Test fehl, kann `xcodebuild` beim Aufräumen hängen bleiben (hier 16 min, selbst beendet).
+- Build 119 neu archiviert (`release/tf-648eaa28` 455dced7), Nachweis erneut beim Brain. Offen: Freigabe, Upload, Mac-Lauf 53246663193 (noch in der Warteschlange), Merge PR #225.
+
+## 02.01.2027 – Board und Liste am iPhone: Tastatur, rote Tests (`648EAA28`, f-4b022d58)
+
+- Board: Die Eingabezeile bleibt samt Vorschlagsleiste über der Tastatur (lokal gemessen und im Bild, hell).
+- Liste: Die unterste Zeile lag halb unter der Tastatur (`scrollTo` auf die Zeile plus 4 pt Luft). `testAddLineStaysAboveTheKeyboard` hell, dunkel, groß, dunkel+groß grün (Liste 498+40 = 538 ≤ 540); mit den Dateien vor `becc6fdd` rot (931 > 540).
+- Die 8 roten Tests aus Lauf 52656348902 sind lokal grün (11 von 11: `OverviewFilterUITests` + 2 `TodoUITests`). Ursache: gewollte neue Oberfläche; iOS gibt Menüeinträgen keine Test-Kennung, die Tests suchen „Überblick“ am iPhone über den Namen.
+- `PhoneProjectUITests` auf frischem Server: 5 grün, Tempotest übersprungen. Laden und Offline-Bilder aufgenommen.
+- Offen: Mac-Lauf 53246663193, Merge PR #225, Upload von Build 119 (nach Upload-Tor).
+- Nebenfunde (nicht geändert): erstes Laden zeigt unter „Meine Projekte“ nur „Kein Projekt ausgewählt“; die Meldung „Offline“ liegt über den Beschriftungen der Tab-Leiste.
+- Nebenfund: `scripts/ui-tests.sh` hat auch auf `main` `2400CODE_SIGNING_ALLOWED=NO` (Leerzeichen fehlt).
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
@@ -68,6 +101,18 @@ Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtsw
 - Prüfung: GitHub-Lauf 52768308562 (betroffene Gruppen). Lokal war der Mac zu ausgelastet.
 - Ergebnis: Anmeldung, Chat, „Für dich“ grün. Rot: `IncomingCallUITests` angenommener Anruf (2), `DuePresetsEverywhere` und `QuickAddPreview/testNextWeekPreset` (getippter Titel kommt auf dem langsamen Mac nicht im Feld an, Ursache offen), Tempo-Test über 15 min (Zeitrahmen jetzt 20 min), `AssignmentUITests` test6 (Kaltstart per Push zeigt „Für dich“ statt Karte) und einmal test4, `SelectionPendingTests` alle 8 (Skript startete ohne deutsche Sprache; behoben, noch ungeprüft).
 - Assistent-Gruppe seit den Änderungen nicht gelaufen. **`main` ist nicht grün** (letzter voller Lauf 52626337039 rot), PR #215 nicht gemergt.
+
+## 30.12.2026 – Board und Liste am iPhone wie die Web-App (`648EAA28`, f-3ccfaa9e)
+
+- Neu: `App/Shared/PhoneProject.swift`, `PhoneProjectBoard.swift`, `PhoneProjectList.swift`; nur iPhone. Vorlage: `todo` origin/main `c1f1bb5c`.
+- Geprüft (iPhone-Simulator, lokales Backend aus `todo` origin/main): `PhoneProjectUITests` (Ablauf, größte Schrift, Vergleichsbilder, leeres Projekt). CI-Gruppe `cards`.
+- Tempo (Median aus 7, 60 zusätzliche Karten, vorher = neue Seite abgeschaltet): Öffnen 0,84 s / 0,84 s, zum Board 0,45 s statt 0,63 s, zur Liste 0,51 s statt 0,79 s. Messung: `TODO_SPEED=1` (als `TEST_RUNNER_TODO_SPEED`), `testSpeedOfOpeningAndSwitching`.
+- Bilder Web-App neben App: `scripts/pwa-board-shots.mjs`.
+- Offen: echtes Gerät; TestFlight erst nach dem Upload-Tor.
+
+- **Offener Fehler:** Beim Anlegen im Board verdeckt die Tastatur die Eingabezeile (Liste nicht geprüft). `scrollTo` auf die Zeile im waagerechten Scrollbereich wirkte nicht; `app.keyboards.frame` enthält die Vorschlagsleiste nicht und taugt deshalb nicht als Prüfung.
+- TestFlight-Build 116 (Branch `release/tf-648eaa28` = Stand 114 + diese Seite) ist archiviert, wird wegen dieses Fehlers **nicht** hochgeladen. Nächste Nummer: 117.
+- PR #225 ist offen; der Mac-Lauf auf `bundle/2026-12-30-648eaa28` wartet.
 
 
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)

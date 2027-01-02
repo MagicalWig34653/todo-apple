@@ -60,14 +60,14 @@ final class DeviceLookUITests: XCTestCase {
         XCTAssertNotEqual(meter.label + " " + ((meter.value as? String) ?? ""), before, "the day meter follows: \(before)")
         try await attach("03-grey-checked")
 
-        let board = app.segmentedControls["project.layout"].buttons["Board"]
+        let board = app.buttons["project.view.board"]
         XCTAssertTrue(board.waitForExistence(timeout: 10), "board switch")
         board.tap()
         try await attach("05-grey-board")
 
         try await helper("/appearance/dark")
         try await attach("06-dark-board")
-        app.segmentedControls["project.layout"].buttons["Liste"].tap()
+        app.buttons["project.view.list"].tap()
         try await attach("07-dark-list")
         // A scrolled tab bar is minimized (iOS 26) and only shows the selected tab until the list moves back.
         if !app.tabBars.buttons["Für dich"].exists { app.swipeDown(velocity: .slow) }

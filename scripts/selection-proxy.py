@@ -12,7 +12,7 @@ failed and cancelled states can be seen and asserted.
                   push-prefs-get, push-prefs-set, logout, live, live-head, favorite, feed, command-center, for-me, assign,
                   up-next, deploy-targets, deploy-github, deploy-compare, deploy-plan, admin-settings, attachment-preview, chat-threads, chat-unread, project-comments, calls-list, calls-get, calls-outcome, milestones, filters, assignees, assistant-status, assistant-send, assistant-action, decide, questions, phone-start, mutations,
                   attachment-begin)
-                  The rule "all" ({"delay": 2}) delays every request (measuring a slow connection).
+                  The rule "all" ({"delay": 2}) delays every request (measuring a slow connection), {"drop": true} breaks off every one (offline).
                   A rule may hold a request ({"hold": true}) until the next /__control. With "keepalive": true the held
                   request is answered at once with 200 and a space every few seconds, so the app's 60 s idle timeout does
                   not end it; the backend's answer follows after the release.
@@ -129,6 +129,8 @@ class Proxy(BaseHTTPRequestHandler):
         name = rule_name(self.command, path)
         rule = rules.get(name, {}) if name else {}
         time.sleep(rules.get("all", {}).get("delay", 0) + rule.get("delay", 0))
+        if rules.get("all", {}).get("drop"):   # the server is gone altogether
+            rule = rules["all"]
         # "hold": true keeps the request until the next /__control replaces the rules (the app gives up after its 60 s timeout);
         # the rule that replaces it then applies to the held request.
         streaming = bool(rule.get("hold") and rule.get("keepalive"))

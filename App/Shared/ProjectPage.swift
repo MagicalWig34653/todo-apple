@@ -33,6 +33,15 @@ struct ProjectView: View {
         _board = State(initialValue: BoardModel(projectID: projectID))
     }
 
+    /// iPhone: board and list like the phone view of the web app (card 648EAA28); iPad and Mac keep theirs.
+    private var phoneLook: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .phone
+        #else
+        false
+        #endif
+    }
+
     private var project: Project? { model.projects.first { $0.id == projectID } }
     private var options: ProjectDisplayPrefs { model.prefs(for: projectID) }
     private var mode: ProjectDisplayPrefs.View { options.viewMode }
@@ -55,7 +64,12 @@ struct ProjectView: View {
 
     var body: some View {
         Group {
-            if let project {
+            if let project, phoneLook {
+                #if os(iOS)
+                PhoneProjectPage(project: project, board: board, tab: $tab, chatFull: $chatFull, showDeploy: $showDeploy,
+                                 showGroups: $showGroups, pendingDelete: $pendingDelete)
+                #endif
+            } else if let project {
                 VStack(alignment: .leading, spacing: 0) {
                     if !(tab == .chat && chatFull) { header(project) }
                     switch tab {
@@ -166,7 +180,8 @@ struct ProjectView: View {
 
     @ToolbarContentBuilder private var toolbarContent: some ToolbarContent {
         #if os(iOS)
-        ToolbarItem(placement: .principal) { breadcrumb }
+        // The phone page has its own head with the parent project and the "…" menu, like the web app.
+        if !phoneLook { ToolbarItem(placement: .principal) { breadcrumb } }
         #else
         ToolbarItem(placement: .navigation) { breadcrumb }
         #endif
@@ -175,7 +190,7 @@ struct ProjectView: View {
         // Regular width has the button on the detail column (`SplitLayout`).
         if sizeClass != .regular { ToolbarItem(placement: .primaryAction) { AssistantButton() } }
         #endif
-        if let project, model.path.isEmpty {
+        if let project, model.path.isEmpty, !phoneLook {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { showOptions = true } label: { Label("project.display", systemImage: "line.3.horizontal.decrease.circle") }
                     .popover(isPresented: $showOptions, arrowEdge: .bottom) {
