@@ -205,7 +205,8 @@ final class PushCoordinator {
         #if os(iOS)
         await CallCoordinator.shared.accountWillSignOut(client: client, userID: userID)
         #endif
-        await system.setBadge(0)
+        // Not awaited: `setBadgeCount` can take half a minute or never return, and the sign-out would hang with it.
+        Task { [system] in await system.setBadge(0) }
     }
 
     /// Notifications and a tapped link of the account that is gone.
