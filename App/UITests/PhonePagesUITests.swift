@@ -180,7 +180,10 @@ final class PhonePagesUITests: XCTestCase {
         }
         if !app.buttons["accountMenu"].exists, sidebar.exists { sidebar.tap() }
         if app.buttons["accountMenu"].waitForExistence(timeout: 5) { app.buttons["accountMenu"].tap() }
-        app.buttons["Einstellungen"].firstMatch.tap()
+        let entry = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Einstellungen'")).firstMatch
+        if !entry.waitForExistence(timeout: 5) { app.buttons["accountMenu"].press(forDuration: 0.1) }
+        XCTAssertTrue(entry.waitForExistence(timeout: 10), "entry of the settings")
+        entry.tap()
         try await Task.sleep(for: .seconds(3))
         try await shot("pad-settings")
     }
