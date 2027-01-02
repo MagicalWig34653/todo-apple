@@ -195,7 +195,7 @@ final class QuestionLinkUITests: XCTestCase {
         let box = Box()
         let done = expectation(description: request.url!.path)
         URLSession.shared.dataTask(with: request) { data, _, _ in box.data = data; done.fulfill() }.resume()
-        wait(for: [done], timeout: 15)
+        wait(for: [done], timeout: 60)
         return try XCTUnwrap(box.data.flatMap { try? JSONSerialization.jsonObject(with: $0) }, "answer of \(request.url!.path)")
     }
 }

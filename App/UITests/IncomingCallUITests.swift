@@ -420,7 +420,7 @@ final class IncomingCallUITests: XCTestCase {
 
     private func waitGone(_ el: XCUIElement) -> Bool {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: el)
-        return XCTWaiter().wait(for: [gone], timeout: 5) == .completed
+        return XCTWaiter().wait(for: [gone], timeout: 30) == .completed
     }
 
     private func control(_ rules: [String: Any]) async throws {

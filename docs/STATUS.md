@@ -22,6 +22,13 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Abmelden wartet nicht mehr auf das Zurücksetzen der Zahl am App-Symbol (hing im Simulator bis über 40 s).
 - Tests: `ShareMenuUITests` (lokal über `scripts/ui-tests.sh`, nicht bei GitHub), `ShareMacTests` (Mac; Teilen-Menü des Systems selbst nicht gefahren, Modell und Ansicht schon).
 
+## 02.01.2027 – Voller Lauf 53203677710: rote Tests (`582B1D5A`, f-7ce1199f)
+
+- `system`: Zeile „Jetzt“ nicht erreichbar (der Feed lädt beim Scrollen nach; die Tests nutzen jetzt den Sprung oben), Ausführung „Wird gesendet“ (Verzögerung 45 → 55 s, Zustand 20 → 60 s), Brain-Zustimmung 5 → 30 s.
+- `phone`: Hinweis verschwindet (5 → 30 s). `cards`: Testanfrage 15 → 60 s.
+- Offen, vermutlich langsamer GitHub-Mac („Timed out while evaluating UI query“): `IncomingCall…EmptyFailedAndUnavailableDark`, `QuestionLink…FailedLookup`, `Assistant…testCardSuggestionsDark`. `SidebarAttention.testLight` (Tab-Leiste verkleinert) ist auf `main` schon behandelt.
+- `accounts` und `selection` wurden abgebrochen und sind ungeprüft.
+
 ## 31.12.2026 – Nachtlauf rot, die letzten zwei Gruppen (`582B1D5A`, f-7ce1199f, PR #215)
 
 Aus Lauf 52843048142 (nur `assignments` und `cards` rot). Vier Ursachen, kein Test gestrichen:

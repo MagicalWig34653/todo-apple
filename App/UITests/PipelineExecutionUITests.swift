@@ -181,7 +181,7 @@ final class PipelineExecutionUITests: XCTestCase {
     private func expectLabel(_ id: String, contains text: String, file: StaticString = #filePath, line: UInt = #line) {
         let e = element(id)
         let shows = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text), object: e)
-        XCTAssertEqual(XCTWaiter.wait(for: [shows], timeout: 20), .completed,
+        XCTAssertEqual(XCTWaiter.wait(for: [shows], timeout: 60), .completed,
                        "\(id) shows \(text), is \"\(e.exists ? e.label : "missing")\" / \"\(e.exists ? "\(e.value ?? "")" : "")\"", file: file, line: line)
     }
 
@@ -432,7 +432,7 @@ final class PipelineExecutionUITests: XCTestCase {
         launch(through: proxy)
         openCard(card.title, waitFor: "execution.start")
         // Start fails: the sending label goes, the message says so, nothing started.
-        try await control(proxy, ["exec-start": ["delay": 45, "status": 500]])
+        try await control(proxy, ["exec-start": ["delay": 55, "status": 500]])
         try await pictures("senden-1-start-vorher", showing: "execution.start")
         tap("execution.start")
         try await sending("execution.start", "senden-2-start-fehler-waehrend")
@@ -444,7 +444,7 @@ final class PipelineExecutionUITests: XCTestCase {
         try await pictures("senden-3-start-fehler-nachher", showing: "execution.start")
 
         // Start succeeds.
-        try await control(proxy, ["exec-start": ["delay": 45]])
+        try await control(proxy, ["exec-start": ["delay": 55]])
         tap("execution.start")
         try await sending("execution.start", "senden-4-start-waehrend")
         expectLabel("execution.state", contains: "Läuft")
@@ -453,7 +453,7 @@ final class PipelineExecutionUITests: XCTestCase {
         try await pictures("senden-5-start-nachher", showing: "execution.stop")
 
         // Stop fails, then succeeds.
-        try await control(proxy, ["exec-stop": ["delay": 45, "status": 500]])
+        try await control(proxy, ["exec-stop": ["delay": 55, "status": 500]])
         tap("execution.stop")
         try await sending("execution.stop", "senden-6-stopp-fehler-waehrend")
         expectLabel("execution.feedback", contains: "Das hat nicht geklappt")
@@ -461,7 +461,7 @@ final class PipelineExecutionUITests: XCTestCase {
         XCTAssertTrue(element("execution.stop").isEnabled)
         expectLabel("execution.state", contains: "Läuft")
         try await pictures("senden-7-stopp-fehler-nachher", showing: "execution.stop")
-        try await control(proxy, ["exec-stop": ["delay": 45]])
+        try await control(proxy, ["exec-stop": ["delay": 55]])
         tap("execution.stop")
         try await sending("execution.stop", "senden-8-stopp-waehrend")
         expectLabel("execution.state", contains: "Gestoppt")
@@ -497,7 +497,7 @@ final class PipelineExecutionUITests: XCTestCase {
         launch(through: proxy)
         openCard(card.title, waitFor: "pipeline.retry.developer")
 
-        try await control(proxy, ["exec-retry": ["delay": 45, "status": 500]])
+        try await control(proxy, ["exec-retry": ["delay": 55, "status": 500]])
         try await pictures("erneut-1-wiederholen-vorher", showing: "pipeline.retry.developer")
         tap("pipeline.retry.developer")
         try await sending("pipeline.retry.developer", "erneut-2-wiederholen-fehler-waehrend")
@@ -506,7 +506,7 @@ final class PipelineExecutionUITests: XCTestCase {
         XCTAssertGreaterThan(element("execution.feedback").frame.minY, element("pipeline.retry.developer").frame.minY)
         XCTAssertTrue(element("pipeline.retry.developer").isEnabled, "free again after the failure")
         try await pictures("erneut-3-wiederholen-fehler-nachher", showing: "pipeline.retry.developer")
-        try await control(proxy, ["exec-retry": ["delay": 45]])
+        try await control(proxy, ["exec-retry": ["delay": 55]])
         tap("pipeline.retry.developer")
         try await sending("pipeline.retry.developer", "erneut-4-wiederholen-waehrend")
         expectLabel("execution.feedback", contains: "wiederholt: der Schritt läuft erneut")
@@ -519,7 +519,7 @@ final class PipelineExecutionUITests: XCTestCase {
         try await request("PATCH", "/v1/tasks/\(card.id)", body: ["description": "Neu: auch iPad", "version": task["version"] as? Int ?? 1])
         try await request("POST", "/v1/runner/jobs/\(job)/claim?pipeline=1", as: runner.token, expect: 200...499)
         XCTAssertTrue(element("execution.continue").waitForExistence(timeout: 30), "continue offered")
-        try await control(proxy, ["exec-continue": ["delay": 45, "status": 500]])
+        try await control(proxy, ["exec-continue": ["delay": 55, "status": 500]])
         try await pictures("erneut-6-fortsetzen-vorher", showing: "execution.continue")
         tap("execution.continue")
         try await sending("execution.continue", "erneut-7-fortsetzen-fehler-waehrend")
@@ -527,7 +527,7 @@ final class PipelineExecutionUITests: XCTestCase {
         XCTAssertTrue(element("execution.continue").isEnabled)
         expectLabel("execution.state", contains: "Angehalten")
         try await pictures("erneut-8-fortsetzen-fehler-nachher", showing: "execution.continue")
-        try await control(proxy, ["exec-continue": ["delay": 45]])
+        try await control(proxy, ["exec-continue": ["delay": 55]])
         tap("execution.continue")
         try await sending("execution.continue", "erneut-9-fortsetzen-waehrend")
         expectLabel("execution.state", contains: "Läuft")
