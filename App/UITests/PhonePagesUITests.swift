@@ -164,7 +164,10 @@ final class PhonePagesUITests: XCTestCase {
         // The iPad starts with its sidebar hidden in portrait.
         let sidebar = app.buttons["Seitenleiste einblenden"]
         if sidebar.waitForExistence(timeout: 5) { sidebar.tap() }
-        openProject("Todolino")
+        // The sidebar row, not the header or a card that names the project.
+        let rows = app.staticTexts.matching(NSPredicate(format: "label == 'Todolino'"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 20), "projects in the sidebar")
+        try XCTUnwrap(rows.allElementsBoundByIndex.first { $0.frame.minX < 200 && $0.frame.minY > 300 }, "sidebar row").tap()
         let chatTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chat'")).firstMatch
         XCTAssertTrue(chatTab.waitForExistence(timeout: 20), "tab Chat")
         chatTab.tap()
