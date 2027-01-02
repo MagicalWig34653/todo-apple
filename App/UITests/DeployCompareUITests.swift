@@ -188,9 +188,7 @@ final class DeployCompareUITests: XCTestCase {
         try shot(app, "wartend-jetzt", scheme)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
-        // The iPhone folds the tab bar away while scrolled down.
-        for _ in 0..<3 where !app.tabBars.buttons["Für dich"].exists { app.swipeDown() }
-        app.tabBars.buttons["Für dich"].tap() // to the top: a row further down can lie under the call bar
+        tabButton(app, "Für dich").tap() // to the top: a row further down can lie under the call bar
         row("Webseite Prod").tap()
         XCTAssertTrue(app.staticTexts["deploy.plan.summary"].waitForExistence(timeout: 60)) // the buttons are further down
         find(app, override).switches.firstMatch.tap()
@@ -203,7 +201,7 @@ final class DeployCompareUITests: XCTestCase {
         close()
         XCTAssertTrue(title.waitForNonExistence(timeout: 30), "nothing waits any more")
         XCTAssertEqual(rows.count, 0)
-        app.tabBars.buttons["Für dich"].tap() // the selected tab scrolls to its top
+        tabButton(app, "Für dich").tap() // the selected tab scrolls to its top
         XCTAssertTrue(app.staticTexts["Agenten"].waitForExistence(timeout: 10))
         try shot(app, "wartend-leer", scheme)
         try takeBack(prod, prod: true)
@@ -864,7 +862,7 @@ final class DeployCompareUITests: XCTestCase {
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "gibt/es-nicht".count))
         field.typeText("\n")
         openSourceSettings(app)
-        scrollUp(app, to: app.descendants(matching: .any)["deploy.branch"])
+        find(app, app.descendants(matching: .any).matching(identifier: "deploy.branch").firstMatch) // above or below
         app.descendants(matching: .any).matching(identifier: "deploy.branch").firstMatch.tap()
         app.buttons["feature/neu"].tap()
         XCTAssertTrue(start.waitForExistence(timeout: 30))
@@ -1128,6 +1126,16 @@ final class DeployCompareUITests: XCTestCase {
         for _ in 0..<12 where !tappable() { app.swipeDown(velocity: .slow) }
         XCTAssertTrue(element.exists, "\(element)", file: file, line: line)
         return element
+    }
+
+    /// The iPhone folds the tab bar away while scrolled down; at the top only a tap on the folded tab brings it back.
+    private func tabButton(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        let button = app.tabBars.buttons[name]
+        for _ in 0..<8 where !button.exists {
+            let folded = app.tabBars.buttons.matching(NSPredicate(format: "value == 'Reduziert'")).firstMatch
+            if folded.exists { folded.tap() } else { app.swipeDown() }
+        }
+        return button
     }
 
     private func scrollUp(_ app: XCUIApplication, to element: XCUIElement) {
