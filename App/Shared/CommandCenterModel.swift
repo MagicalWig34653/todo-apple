@@ -12,7 +12,7 @@ struct CommandSnapshot {
 @MainActor @Observable
 final class CommandCenterModel {
     enum Mode: String { case kanban, list }
-    enum Section: String, CaseIterable { case overview, updates, questions }
+    enum Section: String, CaseIterable { case overview, updates, questions, reviews }
 
     let projectID: UUID?
     private(set) var data: CommandCenter?

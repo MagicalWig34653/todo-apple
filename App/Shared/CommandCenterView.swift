@@ -9,35 +9,24 @@ struct CommandCenterView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     let projectID: UUID?
+    /// iPhone: set when this is the tab "Überblick" inside a project page; the head of that page scrolls with the content.
+    private var phoneHead: AnyView?
     @State private var cc: CommandCenterModel
     @State private var showBrief = false
     @State private var confirmTemplate = false
     @State private var templateDone = false
     @State private var openedDeploy: WaitingDeploy?
 
-    init(projectID: UUID?) {
+    init(projectID: UUID?, phoneHead: AnyView? = nil) {
         self.projectID = projectID
+        self.phoneHead = phoneHead
         _cc = State(initialValue: CommandCenterModel(projectID: projectID))
     }
 
     private var project: Project? { projectID.flatMap { id in app.projects.first { $0.id == id } } }
 
     var body: some View {
-        VStack(spacing: 0) {
-            header
-            if cc.section == .overview { waiting }
-            Group {
-                if cc.unsupported {
-                    EmptyState(symbol: "exclamationmark.triangle", title: "cc.unsupported", message: "cc.unsupportedHint")
-                } else {
-                    switch cc.section {
-                    case .overview: overview
-                    case .updates: UpdatesSection(cc: cc)
-                    case .questions: QuestionsSection(cc: cc)
-                    }
-                }
-            }
-        }
+        screen
         // The notification explainer sits below the content so it never pushes the title and controls down.
         .safeAreaInset(edge: .bottom, spacing: 0) { PushPrimerCard() }
         .background(Color.canvas)
@@ -48,7 +37,7 @@ struct CommandCenterView: View {
         #else
         .navigationTitle("cc.title")
         #endif
-        .toolbar { toolbarContent }
+        .toolbar { if phoneHead == nil { toolbarContent } }
         .onAppear { cc.seed(app) }
         .task { await cc.refresh(app) }
         .task { await app.refreshCommandSummary() }
@@ -68,6 +57,37 @@ struct CommandCenterView: View {
         }
         .sheet(isPresented: $showBrief) {
             if let projectID { AgentBriefView(projectID: projectID, projectName: project?.name ?? "") }
+        }
+    }
+
+    @ViewBuilder private var screen: some View {
+        #if os(iOS)
+        if let phoneHead, let projectID {
+            PhoneOverview(cc: cc, projectID: projectID, head: phoneHead, openedDeploy: $openedDeploy, showBrief: $showBrief)
+        } else {
+            columns
+        }
+        #else
+        columns
+        #endif
+    }
+
+    private var columns: some View {
+        VStack(spacing: 0) {
+            header
+            if cc.section == .overview { waiting }
+            Group {
+                if cc.unsupported {
+                    EmptyState(symbol: "exclamationmark.triangle", title: "cc.unsupported", message: "cc.unsupportedHint")
+                } else {
+                    switch cc.section {
+                    case .overview: overview
+                    case .updates: UpdatesSection(cc: cc)
+                    // "Reviews" is a section of the iPhone page only.
+                    case .questions, .reviews: QuestionsSection(cc: cc)
+                    }
+                }
+            }
         }
     }
 
@@ -224,6 +244,8 @@ struct KanbanLanes: View {
     let cc: CommandCenterModel
     let lanes: [CommandLaneColumn]
     let showProject: Bool
+    /// iPhone overview: the page around it scrolls down and refreshes, only the lanes scroll sideways.
+    var embedded = false
 
     private func laneWidth(_ available: CGFloat, isEmpty: Bool) -> CGFloat {
         let inner = max(available - 2 * margin, 0)
@@ -236,7 +258,15 @@ struct KanbanLanes: View {
     private var margin: CGFloat { sizeClass == .regular ? Space.pageRegular : Space.page }
 
     var body: some View {
-        ScrollView(.vertical) {
+        if embedded {
+            sideways
+        } else {
+            ScrollView(.vertical) { sideways }
+                .refreshable { await cc.refresh(app) }
+        }
+    }
+
+    private var sideways: some View {
             ScrollView(.horizontal, showsIndicators: true) {
                 HStack(alignment: .top, spacing: Space.m) {
                     ForEach(lanes) { lane in
@@ -248,8 +278,6 @@ struct KanbanLanes: View {
                 .scrollTargetLayout()
             }
             .scrollTargetBehavior(.viewAligned)
-        }
-        .refreshable { await cc.refresh(app) }
     }
 }
 
@@ -308,6 +336,26 @@ struct CommandListSection: View {
 
     var body: some View {
         List {
+            CommandRows(cc: cc, items: items, showProject: showProject)
+            if !filtered, let total = cc.data?.total, total > items.count {
+                Text("cc.list.more \(total - items.count)").font(.footnote).foregroundStyle(Color.textSecondary).listRowBackground(Color.clear)
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .readableWidth()
+        .overlay { if items.isEmpty { EmptyState(symbol: "tray", title: "cc.empty", message: "cc.emptyHint") } }
+        .refreshable { await cc.refresh(app) }
+    }
+}
+
+/// The cards of the list view with one heading per run of equal lanes.
+struct CommandRows: View {
+    let cc: CommandCenterModel
+    let items: [CommandCard]
+    let showProject: Bool
+
+    var body: some View {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, card in
                 VStack(alignment: .leading, spacing: Space.s) {
                     // One group header per run of equal lanes (not above every card).
@@ -327,15 +375,6 @@ struct CommandListSection: View {
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: Space.xs, leading: Space.page, bottom: Space.xs, trailing: Space.page))
             }
-            if !filtered, let total = cc.data?.total, total > items.count {
-                Text("cc.list.more \(total - items.count)").font(.footnote).foregroundStyle(Color.textSecondary).listRowBackground(Color.clear)
-            }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .readableWidth()
-        .overlay { if items.isEmpty { EmptyState(symbol: "tray", title: "cc.empty", message: "cc.emptyHint") } }
-        .refreshable { await cc.refresh(app) }
     }
 }
 

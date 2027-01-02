@@ -293,38 +293,58 @@ struct PWASegmented: View {
     let options: [(id: String, title: LocalizedStringKey)]
     let chosen: String
     let choose: (String) -> Void
+    /// Keys per row (`wrap` of the web app); nil = one row.
+    var perRow: Int?
+    /// Across the offered width instead of as wide as its labels.
+    var stretch = false
+    /// A small note behind a label (a count, "n neu"), by option id.
+    var notes: [String: String] = [:]
+    var identifiers: [String: String] = [:]
     @Namespace private var thumb
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    @ViewBuilder private func key(_ option: (id: String, title: LocalizedStringKey), large: Bool) -> some View {
+        let on = option.id == chosen
+        Button { choose(option.id) } label: {
+            HStack(spacing: 6) {
+                Text(option.title).font(PWA.font(13.5, on ? .semibold : .medium, relativeTo: .footnote))
+                    .foregroundStyle(on ? PWA.text : PWA.text2).lineLimit(large ? nil : 1).multilineTextAlignment(.center)
+                if let note = notes[option.id] {
+                    Text(verbatim: note).font(PWA.mono(12)).foregroundStyle(on ? PWA.text2 : PWA.muted).lineLimit(1)
+                }
+            }
+                .padding(.horizontal, stretch ? 6 : 14).padding(.bottom, on ? 3 : 0)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background {
+                    if on {
+                        let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
+                            .background(PWA.keyRim, in: shape.offset(y: 3))
+                            .shadow(color: .black.opacity(0.2), radius: 4, y: 5)
+                            .padding(.bottom, 3)
+                            .matchedGeometryEffect(id: "thumb", in: thumb)
+                    }
+                }
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityValue(Text(verbatim: notes[option.id] ?? ""))
+        .accessibilityIdentifier(identifiers[option.id] ?? "")
+    }
+
     var body: some View {
         let large = typeSize.isAccessibilitySize
-        let layout = large ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 0))
-        layout {
-            ForEach(options, id: \.id) { option in
-                let on = option.id == chosen
-                Button { choose(option.id) } label: {
-                    Text(option.title).font(PWA.font(13.5, on ? .semibold : .medium, relativeTo: .footnote))
-                        .foregroundStyle(on ? PWA.text : PWA.text2).lineLimit(large ? nil : 1).multilineTextAlignment(.center)
-                        .padding(.horizontal, 14).padding(.bottom, on ? 3 : 0)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .background {
-                            if on {
-                                let shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                shape.fill(LinearGradient(colors: [PWA.keyTop, PWA.keyBottom], startPoint: .top, endPoint: .bottom))
-                                    .background(PWA.keyRim, in: shape.offset(y: 3))
-                                    .shadow(color: .black.opacity(0.2), radius: 4, y: 5)
-                                    .padding(.bottom, 3)
-                                    .matchedGeometryEffect(id: "thumb", in: thumb)
-                            }
-                        }
-                        .contentShape(Rectangle())
+        let step = large ? 1 : max(1, perRow ?? options.count)
+        VStack(spacing: 0) {
+            ForEach(Array(stride(from: 0, to: options.count, by: step)), id: \.self) { start in
+                HStack(spacing: 0) {
+                    ForEach(options[start..<min(start + step, options.count)], id: \.id) { key($0, large: large) }
                 }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        .fixedSize(horizontal: !large, vertical: false)
+        .fixedSize(horizontal: !large && !stretch, vertical: false)
         .padding(5)
         .pwaWell(RoundedRectangle(cornerRadius: 15, style: .continuous))
         .animation(reduceMotion ? nil : .spring(duration: 0.34, bounce: 0.25), value: chosen)
