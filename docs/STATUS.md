@@ -2,6 +2,12 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – iPhone: Projekte und Überblick im Projekt wie die Web-App (`FB8F2DDA`, f-9baba146)
+
+- `App/Shared/PhoneProjects.swift`: Reiter „Projekte“ (Favoriten, Meine Projekte, Mit mir geteilt, Teams) und Reiter „Überblick“ im Projekt. Nur iPhone; Apples Reiterleiste bleibt.
+- Test `PhoneProjectsUITests` (hell, dunkel, große Schrift), Web-Bilder daneben: `scripts/pwa-projects-shots.mjs`, im CI-Job `UI (pairs)`.
+- Offen: Entscheidungsstapel (PR #226) für Fragen und Reviews einbauen, sobald er auf `main` ist.
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
