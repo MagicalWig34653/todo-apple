@@ -24,13 +24,13 @@ for (const [look, zoom] of [['light', 1], ['dark', 1], ['large', 1.5]]) {
   });
   await context.addInitScript(() => localStorage.setItem('todo.hadSession', '1'));
   const page = await context.newPage();
-  const shot = async (name, path, section) => {
+  const shot = async (name, path, open) => {
     // The web app keeps a connection open, so "network idle" never comes: let the page settle instead.
     await page.setViewportSize({ width, height: screen });
     await page.goto(base + path);
     await page.waitForTimeout(3500);
-    if (section) {
-      await page.getByTestId(`cc-section-${section}`).click();
+    if (open) {
+      await open();
       await page.waitForTimeout(2000);
     }
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
@@ -38,9 +38,11 @@ for (const [look, zoom] of [['light', 1], ['dark', 1], ['large', 1.5]]) {
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${out}/pwa-${look}-${name}.png` });
   };
-  await shot('projects', '/projects');
+  // The web app opens "Projekte" on the priority list; "Ordner" is the tree the app shows (question of card FB8F2DDA).
+  await shot('projects-priority', '/projects');
+  await shot('projects', '/projects', () => page.getByText('Ordner', { exact: true }).click());
   await shot('overview-board', `/project/${project.id}/overview`);
-  for (const section of ['questions', 'reviews', 'updates']) await shot(`overview-${section}`, `/project/${project.id}/overview`, section);
+  for (const section of ['questions', 'reviews', 'updates']) await shot(`overview-${section}`, `/project/${project.id}/overview`, () => page.getByTestId(`cc-section-${section}`).click());
   await context.close();
 }
 await browser.close();
