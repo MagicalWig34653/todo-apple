@@ -284,3 +284,8 @@
 - Bündellauf 53230332457 (`36669b01`): alles grün außer `SidebarAttentionUITests/testLight`. Derselbe Fehler steht auf `main` (`5f7512d5`, Lauf 53203677710), er kommt nicht vom Teilen-Menü.
 - Ursache im Test: Steht die Liste schon oben, klappt Wischen die eingeklappte Tab-Leiste nicht mehr auf; der Test tippt jetzt den eingeklappten Reiter an. App unverändert, Build 118 bleibt.
 - Prüfung nur mit der iPhone-Gruppe `for-you` (`tests.yml`, `areas`), kein zweiter ganzer Bündellauf. Grund: geändert ist nur diese eine Testdatei.
+
+## 02.01.2027 – Teilen-Menü: Nachforderung der Abnahme (`2ED1127F`, f-6d8b10c8, Build 120)
+- Knöpfe der Teilen-Ansicht: „Speichern“ dunkle Schrift auf Orange wie die übrigen Hauptknöpfe; zweite Knöpfe („Später senden“, „Ohne diese Datei fertig“, am Mac „Abbrechen“) normale Textfarbe statt Orange auf hellem Orange. Grund: Kontrast.
+- Fehlt der Titel, steht darunter „Gib einen Titel ein, um zu speichern.“ Grund: Der graue Knopf sagte nicht, warum.
+- Prüfhilfe nur in Debug-Builds: Das Lesen des Geteilten lässt sich verzögern, damit „Inhalt wird gelesen“ fotografiert werden kann.

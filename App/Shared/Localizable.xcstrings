@@ -20318,6 +20318,23 @@
         }
       }
     },
+    "share.titleMissing": {
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib einen Titel ein, um zu speichern."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a title to save."
+          }
+        }
+      }
+    },
     "share.tooLarge %@": {
       "localizations": {
         "de": {

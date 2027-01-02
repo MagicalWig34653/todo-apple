@@ -99,6 +99,13 @@ final class ShareModel {
         case .files(let count): String(localized: "share.title.files \(count) \(Self.today)")
         }
         notes = draft.notes
+        #if DEBUG
+        // UI tests hold the reading state long enough to look at it (`TODO_DEBUG_SHARE_READ_DELAY` on the app).
+        if let group = Bundle.main.object(forInfoDictionaryKey: "TodoAppGroup") as? String,
+           let delay = UserDefaults(suiteName: group)?.double(forKey: "debug.shareReadDelay"), delay > 0 {
+            try? await Task.sleep(for: .seconds(delay))
+        }
+        #endif
         // A file that cannot go along still makes a task, so the reason is shown in the form.
         phase = draft.isEmpty && tooLarge.isEmpty && unsupported.isEmpty ? .empty : .form
     }

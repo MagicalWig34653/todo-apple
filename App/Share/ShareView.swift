@@ -29,7 +29,11 @@ struct ShareView: View {
                     HStack {
                         Spacer()
                         cancelButton.keyboardShortcut(.cancelAction)
-                        saveButton.keyboardShortcut(.return, modifiers: .command).buttonStyle(.borderedProminent)
+                        Button { Task { await model.save() } } label: {
+                            Text("share.save").foregroundStyle(model.canSave ? ink : Color.secondary)
+                        }
+                        .disabled(!model.canSave).accessibilityIdentifier("shareSave")
+                        .keyboardShortcut(.return, modifiers: .command).buttonStyle(.borderedProminent)
                     }
                     .padding(Space.m)
                 }
@@ -42,12 +46,20 @@ struct ShareView: View {
     /// The empty sheet has its own close button, so no second one in the bar.
     private var editing: Bool { model.phase == .form || model.phase == .reading }
     private var cancelButton: some View {
+        #if os(macOS)
+        // Bordered buttons of the Mac carry an orange wash; orange words on it cannot be read.
+        Button { model.cancel() } label: { Text("cancel").foregroundStyle(Color.primary) }
+            .accessibilityIdentifier("shareCancel")
+        #else
         Button("cancel") { model.cancel() }.accessibilityIdentifier("shareCancel")
+        #endif
     }
+    #if os(iOS)
     private var saveButton: some View {
         Button("share.save") { Task { await model.save() } }
             .disabled(!model.canSave).accessibilityIdentifier("shareSave")
     }
+    #endif
 
     @ViewBuilder private var content: some View {
         switch model.phase {
@@ -71,7 +83,7 @@ struct ShareView: View {
                 }
                 .font(.headline).accessibilityIdentifier("shareProgress")
                 Text("share.sending.hint").font(.footnote).foregroundStyle(Color.textSecondary)
-                Button("share.sendLater") { model.cancel() }.buttonStyle(.bordered).accessibilityIdentifier("shareSendLater")
+                secondary("share.sendLater") { model.cancel() }.accessibilityIdentifier("shareSendLater")
             }
         case .done(let outcome):
             scrolling {
@@ -79,7 +91,7 @@ struct ShareView: View {
                 Text(verbatim: model.message(outcome)).font(.headline).accessibilityIdentifier("shareResult")
                 if outcome == .fileMissing {
                     prominent("share.file.retry") { Task { await model.retryFiles() } }.accessibilityIdentifier("shareRetryFile")
-                    Button("share.file.skip") { model.finishWithoutFiles() }.buttonStyle(.bordered).accessibilityIdentifier("shareSkipFile")
+                    secondary("share.file.skip") { model.finishWithoutFiles() }.accessibilityIdentifier("shareSkipFile")
                 } else {
                     prominent("share.close") { model.cancel() }.accessibilityIdentifier("shareClose")
                 }
@@ -101,13 +113,21 @@ struct ShareView: View {
 
     /// White on the brand orange is too faint; `OnBrand` is the readable ink for it. In an inactive Mac window the
     /// button loses the orange and turns grey, where that dark ink cannot be read.
-    private func prominent(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+    private var ink: Color {
         #if os(macOS)
-        let ink = windowState == .inactive ? Color.primary : Color("OnBrand")
+        windowState == .inactive ? Color.primary : Color("OnBrand")
         #else
-        let ink = Color("OnBrand")
+        Color("OnBrand")
         #endif
-        return Button(action: action) { Text(title).foregroundStyle(ink) }.buttonStyle(.borderedProminent)
+    }
+
+    /// The other way out. Orange words on its orange wash are too faint, so they take the text colour.
+    private func secondary(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).foregroundStyle(Color.primary) }.buttonStyle(.bordered)
+    }
+
+    private func prominent(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Text(title).foregroundStyle(ink) }.buttonStyle(.borderedProminent)
     }
 
     private func icon(_ outcome: ShareModel.Outcome) -> String {
@@ -134,6 +154,9 @@ private struct ShareForm: View {
                     .accessibilityIdentifier("shareTitle")
                 TextField("quickAdd.notes", text: $model.notes, axis: .vertical).lineLimit(1...6)
                     .accessibilityIdentifier("shareNotes")
+            } footer: {
+                // "Speichern" is grey without a title, for instance when the only file was too large to come along.
+                if !model.canSave { Text("share.titleMissing").accessibilityIdentifier("shareTitleMissing") }
             }
             if !model.files.isEmpty || !model.tooLarge.isEmpty || !model.unsupported.isEmpty {
                 Section("share.files") {
@@ -285,5 +308,6 @@ private struct ReadingPlaceholder: View {
         .disabled(true)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text("share.reading"))
+        .accessibilityIdentifier("shareReading")
     }
 }
