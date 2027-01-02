@@ -467,7 +467,10 @@ struct DeploySyncBar: View {
     var body: some View {
         if let phone {
             if !phone.summary.isEmpty {
-                Text(verbatim: phone.summary).font(PWA.font(13, relativeTo: .footnote)).foregroundStyle(PWA.muted)
+                Text(verbatim: phone.summary)
+#if os(iOS) // the web app's look exists on the iPhone only
+                    .font(PWA.font(13, relativeTo: .footnote)).foregroundStyle(PWA.muted)
+#endif
                     .fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("deploy.selection")
             }
         } else {

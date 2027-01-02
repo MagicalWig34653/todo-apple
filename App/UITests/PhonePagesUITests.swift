@@ -118,6 +118,7 @@ final class PhonePagesUITests: XCTestCase {
     /// Time from a tap to the content of chat, deploy and settings, three runs each. It looks only for texts both the old and
     /// the new pages show, so the same file measures a build of main next to this one.
     @MainActor func testTempo() async throws {
+        guard sftpPort != nil else { throw XCTSkip("a measurement, run locally (scripts/deploy-ui-e2e.sh)") }
         try await help("/appearance/light"); try await help("/size/large")
         for _ in 0..<3 {
             // Each measurement starts from a fresh launch: inside a project there is no way to the account menu.
