@@ -57,13 +57,29 @@ final class PushNavigationUITests: XCTestCase {
         """
     }
 
-    private func launch(subject: String?, select: String?, delay: Int, dark: Bool) -> XCUIApplication {
+    /// Warm taps are held back until `tapNotification`, once the screen they start from is up: with a fixed delay a slow Mac
+    /// delivered them before that screen, which then covered the card again.
+    private var heldTap: (file: String, payload: String)?
+
+    private func tapNotification() throws {
+        let tap = try XCTUnwrap(heldTap)
+        try tap.payload.write(toFile: tap.file, atomically: true, encoding: .utf8)
+    }
+
+    /// The iPhone shows "Heute" under the tab "Aufgaben".
+    private func waitForToday(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.tabBars.buttons.matching(NSPredicate(format: "label == 'Aufgaben' AND isSelected == true"))
+            .firstMatch.waitForExistence(timeout: 90), "Heute is open", file: file, line: line)
+    }
+
+    private func launch(subject: String?, select: String?, warm: Bool, dark: Bool) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = server
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = token
         if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
-        app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = payload(subject: subject)
-        app.launchEnvironment["TODO_DEBUG_DELIVER_DELAY"] = "\(delay)"
+        let file = NSTemporaryDirectory() + "push-\(UUID().uuidString).json"
+        heldTap = warm ? (file, payload(subject: subject)) : nil
+        app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = warm ? "@" + file : payload(subject: subject)
         app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light"]
         app.launch()
@@ -87,7 +103,7 @@ final class PushNavigationUITests: XCTestCase {
     /// Cold start: the response arrives while the app is still signing in; the link is kept and opened afterwards.
     func testColdStartOpensForYouWithTheRequestCard() throws {
         let target = try XCTUnwrap(confirmations.last)
-        let app = launch(subject: target.id, select: nil, delay: 0, dark: false)
+        let app = launch(subject: target.id, select: nil, warm: false, dark: false)
         assertOnlyTargetHighlighted(app, target: target)
         XCTAssertEqual(app.alerts.count, 0)
         Thread.sleep(forTimeInterval: 2)
@@ -97,10 +113,10 @@ final class PushNavigationUITests: XCTestCase {
     /// Foreground tap while another screen ("Heute") is open: it switches to "Für dich" and outlines the card.
     func testForegroundTapSwitchesFromTodayToTheRequestCard() throws {
         let target = try XCTUnwrap(confirmations.last)
-        let app = launch(subject: target.id, select: "today", delay: 12, dark: true)
-        // "Aufgaben" on the iPhone has its own head, no navigation bar.
-        XCTAssertTrue(app.otherElements["planSection"].waitForExistence(timeout: 30) || app.navigationBars.firstMatch.exists)
+        let app = launch(subject: target.id, select: "today", warm: true, dark: true)
+        waitForToday(app)
         XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "nothing outlined before the tap")
+        try tapNotification()
         assertOnlyTargetHighlighted(app, target: target)
         Thread.sleep(forTimeInterval: 2)
         shot("tap-bestaetigung-vordergrund-dunkel")
@@ -112,10 +128,11 @@ final class PushNavigationUITests: XCTestCase {
         try XCTSkipUnless(ProcessInfo.processInfo.environment["TODO_UITEST_DECIDE"] == "1", "consumes requests: TODO_UITEST_DECIDE=1")
         for (dark, target) in zip([false, true], confirmations.reversed()) {
             let look = dark ? "dunkel" : "hell"
-            let app = launch(subject: target.id, select: nil, delay: 12, dark: dark)
+            let app = launch(subject: target.id, select: nil, warm: true, dark: dark)
             XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60), "Für dich with the pending cards")
             XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "nothing outlined before the tap")
             shot("umrandung-1-vorher-\(look)")
+            try tapNotification()
             assertOnlyTargetHighlighted(app, target: target)
             Thread.sleep(forTimeInterval: 2)
             shot("umrandung-2-waehrend-\(look)")
@@ -131,7 +148,9 @@ final class PushNavigationUITests: XCTestCase {
     /// Unknown request id: "Für dich" opens, no card is outlined, no error alert; the real cards stay as they are.
     func testUnknownRequestIDShowsForYouWithoutError() throws {
         for dark in [false, true] {
-            let app = launch(subject: UUID().uuidString, select: "today", delay: 12, dark: dark)
+            let app = launch(subject: UUID().uuidString, select: "today", warm: true, dark: dark)
+            waitForToday(app)
+            try tapNotification()
             XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60), "Für dich with the pending cards")
             Thread.sleep(forTimeInterval: 4)
             XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "no card outlined")
@@ -143,7 +162,9 @@ final class PushNavigationUITests: XCTestCase {
 
     /// No `subjectID` at all (older data): the same, "Für dich" only.
     func testMissingRequestIDShowsForYouOnly() throws {
-        let app = launch(subject: nil, select: "today", delay: 12, dark: false)
+        let app = launch(subject: nil, select: "today", warm: true, dark: false)
+        waitForToday(app)
+        try tapNotification()
         XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60))
         Thread.sleep(forTimeInterval: 3)
         XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists)

@@ -72,7 +72,7 @@ final class AssignmentUITests: XCTestCase {
                     let control = key == "review" && onCard ? "Annehmen" : decision
                     let app = launch(seed.bert, select: onCard ? "task:\(card.title)" : nil, large: large)
                     let box = element(app, onCard ? "card.\(key).\(id(key))" : "forMe.item.\(id(key))")
-                    XCTAssertTrue(box.waitForExistence(timeout: 45), "\(key): shown")
+                    XCTAssertTrue(box.waitForExistence(timeout: 90), "\(key): shown")
                     let handover = element(app, "assign.handover.\(id(key))")
                     scroll(app, to: handover)
                     // Brought to the upper half, so that the picture shows text, line and controls.
@@ -275,10 +275,16 @@ final class AssignmentUITests: XCTestCase {
             let target = try item(key)
             // Cold: during launch. Warm: with the app already on another screen.
             for warm in [false, true] {
-                let app = launch(seed.anna, select: warm ? "search" : nil, push: payload(kind, target), delay: warm ? 10 : 0)
-                if warm { XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30)) }
+                // Warm: the tap arrives when the other screen is up, however long a slow Mac needs for that.
+                let file = NSTemporaryDirectory() + "push-\(UUID().uuidString).json"
+                let app = launch(seed.anna, select: warm ? "search" : nil, push: warm ? "@" + file : payload(kind, target))
+                if warm {
+                    XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 90))
+                    try payload(kind, target).write(toFile: file, atomically: true, encoding: .utf8)
+                }
                 let title = element(app, "task.title")
-                XCTAssertTrue(title.waitForExistence(timeout: 45), "\(kind) \(warm): the card is open")
+                if !title.waitForExistence(timeout: 45) { shoot("10-push-\(kind)-\(warm)-failed"); print(app.debugDescription) }
+                XCTAssertTrue(title.exists, "\(kind) \(warm): the card is open")
                 wait(title, NSPredicate(format: "value == %@", target.title), "\(kind): title of the pushed card")
                 if !focus.isEmpty {
                     let shown = element(app, focus)
@@ -401,7 +407,7 @@ final class AssignmentUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
     }
 
-    private func launch(_ account: Account, select: String? = nil, push: String? = nil, delay: Int = 0, large: Bool = false,
+    private func launch(_ account: Account, select: String? = nil, push: String? = nil, large: Bool = false,
                         category: UIContentSizeCategory? = nil) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
@@ -409,7 +415,7 @@ final class AssignmentUITests: XCTestCase {
         if let select { app.launchEnvironment["TODO_DEBUG_SELECT"] = select }
         if let push {
             app.launchEnvironment["TODO_DEBUG_DELIVER_RESPONSE"] = push
-            app.launchEnvironment["TODO_DEBUG_DELIVER_DELAY"] = "\(delay)"
+            app.launchEnvironment["TODO_DEBUG_DELIVER_DELAY"] = "0"
             app.launchEnvironment["TODO_DEBUG_DELIVER_ONLY"] = "didReceive"
         }
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", dark ? "dark" : "light",

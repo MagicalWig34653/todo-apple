@@ -46,7 +46,8 @@ final class RoleAskUITests: XCTestCase {
     /// Dark, app running on another screen: the tap brings "Für dich" with the request; "Ablehnen" removes it on the server.
     func testTapWhileRunningAndDecline() async throws {
         let ask = try await openRequest(project: "Vereinsfest")
-        let app = launch(tapping: ask, delay: 8, dark: true, select: "search")
+        // Late enough that even a shared CI Mac shows the search screen first.
+        let app = launch(tapping: ask, delay: 25, dark: true, select: "search")
         XCTAssertTrue(app.textFields["search.field"].waitForExistence(timeout: 30), "on the search screen before the tap")
         keep("rollenanfrage-vorher-dunkel")
         let decline = app.buttons["Anfrage von \(ask.userName) zu Vereinsfest ablehnen"]

@@ -113,10 +113,19 @@ if [[ "${TODO_UITEST_LOAD:-0}" == "1" ]]; then
   export TEST_RUNNER_TODO_SEED_BIG="${TODO_SEED_BIG:-0}" TEST_RUNNER_TODO_UITEST_LOAD=1 TEST_RUNNER_TODO_TOUR_OUT="${TODO_TOUR_OUT:-}" TEST_RUNNER_TODO_TOUR_LOOK="${TODO_TOUR_LOOK:-hell}"
 fi
 
+# Timing limits of InstantUITests allow for a shared virtual Mac.
+[[ -z "${CI:-}" ]] || export TEST_RUNNER_TODO_UITEST_SHARED_VM=1
+
 sim="${TODO_UITEST_DEVICE:-}"
 if [[ -z "$sim" ]]; then
   sim="$(xcrun simctl create "todo-uitest-$$" "${TODO_UITEST_TYPE:-iPhone 18 Pro}" "$runtime")"; sim_created="$sim"
 fi
+
+# A new device introduces the keyboard over the first text field and swallows what the test types. Needs a booted device
+# (CI boots it up front); otherwise it is left as it is.
+for key in DidShowContinuousPathIntroduction DidShowGestureKeyboardIntroduction; do
+  xcrun simctl spawn "$sim" defaults write com.apple.keyboard.preferences "$key" -bool true >/dev/null 2>&1 || true
+done
 
 helper_port="${TODO_UITEST_HELPER_PORT:-28090}"
 nc -z 127.0.0.1 "$helper_port" 2>/dev/null && die "port $helper_port is already in use; stop it or set TODO_UITEST_HELPER_PORT"
@@ -150,7 +159,8 @@ TEST_RUNNER_TODO_UITEST_SERVER="$base" TEST_RUNNER_TODO_UITEST_TOKEN="$token" TE
   TEST_RUNNER_TODO_UITEST_DELAY_PROXY="http://127.0.0.1:$proxy_port" \
   TEST_RUNNER_TODO_UITEST_RUNNER="$control_url" TEST_RUNNER_TODO_UITEST_REAL_CLAUDE="${TODO_UITEST_REAL_CLAUDE:-}" \
   xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -collect-test-diagnostics never -testLanguage de -testRegion DE \
-  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
+  -resultBundlePath "$scratch/result.xcresult" ${retry[@]+"${retry[@]}"} \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 900 -maximum-test-execution-time-allowance 2400CODE_SIGNING_ALLOWED=NO ${skip[@]+"${skip[@]}"} "$@"
 code=$?
 set -e
 # Optional follow-up against the same backend, account and day (e.g. the PWA pictures of scripts/pwa-shots.mjs).
@@ -161,6 +171,13 @@ fi
 if [[ -d "$scratch/result.xcresult" ]]; then
   xcrun xcresulttool get test-results summary --path "$scratch/result.xcresult" --format json 2>/dev/null \
     | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print("ui-tests: %s tests, %s passed, %s failed, %s skipped" % tuple(d.get(k,"?") for k in ("totalTestCount","passedTests","failedTests","skippedTests")))' || true
+fi
+# A red CI call keeps the screenshots, recordings and view trees of its failures next to the pictures.
+if (( code != 0 )) && [[ -n "${CI:-}" && -n "${TODO_TOUR_OUT:-}" && -d "$scratch/result.xcresult" ]]; then
+  xcrun xcresulttool export attachments --only-failures --path "$scratch/result.xcresult" --output-path "$TODO_TOUR_OUT/failures-$$" || true
+  for log in backend standin runner-home/runner; do
+    [[ -f "$scratch/$log.log" ]] && cp "$scratch/$log.log" "$TODO_TOUR_OUT/failures-$$/${log##*/}.log" || true
+  done
 fi
 echo "ui-tests: exit $code"
 exit $code

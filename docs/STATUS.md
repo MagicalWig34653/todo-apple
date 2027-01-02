@@ -24,6 +24,58 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Abweichungen von der Web-App: `docs/entscheidungen.md` (26.12.). Bilder: `docs/screenshots/iphone-tasks-search/`.
 - Tests: `PhoneTasksSearchUITests` (Gruppe `for-you`, Zusatzdaten `scripts/seed-tasks-search.py`).
 
+## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
+
+- `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).
+- Offen: Lino installiert die App (vorher die laufende beenden); `orchestrator` PR 3 ist noch nicht gemergt und hat Konflikte; alte launchd-Jobs nur mit Linos Okay abschalten.
+
+## 31.12.2026 – Nachtlauf rot, die letzten zwei Gruppen (`582B1D5A`, f-7ce1199f, PR #215)
+
+Aus Lauf 52843048142 (nur `assignments` und `cards` rot). Vier Ursachen, kein Test gestrichen:
+
+- Push im laufenden Betrieb (`AssignmentUITests/test6`): der nachgestellte Push kam nach festen 10 s, auf dem langsamen Mac also vor der Suche. Er kommt jetzt erst, wenn die Suche steht.
+- Titel weg beim Schnell-Hinzufügen: die Test-Navigation wechselte den Reiter während des Tippens (lokal nachgestellt: nur „t“ blieb im Feld). Die Tests warten jetzt auf den Reiter.
+- Lade-Test der Konten: der pulsierende Platzhalter ließ XCUITest bis zum Ende des Ladens warten. Im Test steht er still (`TODO_DEBUG_STILL_PLACEHOLDERS`).
+- `cards` über 120 Minuten je Aufruf: jetzt zwei Aufrufe mit denselben Klassen.
+
+Zweite Runde nach Lauf 53018855541 (`tours`, `server-e2e` grün; `assignments` nur ein Abfrage-Timeout im dunklen Lauf):
+
+- Push öffnet Frage (`PushNavigationUITests`): auch hier kam der Push nach fester Zeit. Er kommt jetzt auf Abruf, wenn die Seite steht.
+- Assistent, Antwort mit Formatierung: die gefragte Karte ist in den Testdaten erledigt und damit nicht im Kontext des Assistenten. Der Test öffnet sie zuerst wieder. Wartezeit auf die Freigabe 20 → 60 s.
+- Fälligkeit: der Test scrollte schon beim Laden und schob die Zeile unter die Kopfleiste (sichtbar seit dem Jahreswechsel). Er wartet jetzt und holt die Zeile zurück; Dialog-Wartezeit 5 → 30 s.
+- Wiederholung: zweiter Tipp auf die Zeile nur, wenn sie noch antippbar ist; Menü-Wartezeit 15 → 60 s.
+
+Dritte Runde nach Lauf 53061097954 (`decide` grün):
+
+- **App-Fehler behoben:** Wer „Assistent“ antippte, während die App noch lud, sah nichts (der Knopf meldete „geöffnet“, das Fenster kam nicht). Die Bindung las `isOpen` hinter einem nicht beobachteten Merker (`AssistantSheet`). Lokal mit gebremsten Server-Antworten vorher rot, nachher grün.
+- Fälligkeit: Die Zeile wird mit gemessenem Ziehen in die Bildmitte geholt (ein ganzer Wisch pendelte); die Wischgeste wird einmal wiederholt, wenn nichts aufklappt. Lokal hell und dunkel grün.
+- Assistent tippt erst, wenn die Tastatur da ist. Übergabe-Test wartet 90 statt 45 s auf die Karte.
+
+Vierte Runde nach Lauf 53092791834 (Fälligkeit, Freigabe, Übergabe grün; wieder vier andere Tests an Wartezeiten rot):
+
+- Konten-Platzhalter: Suche nach Lage statt `isHittable` (der Treffertest wiederholte sich auf dem langsamen Mac über 40 s, bis das Laden vorbei war).
+- Längere Wartezeiten: Frage-Link (Suchfeld 30 → 90 s), Projektliste im Assistent-Test (30 → 90 s), Schnell-Hinzufügen-Vorschau (5 → 30 s).
+- Übersetzt, lokal nicht gelaufen (Simulator belegt).
+- Lauf 53117972863: `assistant` ganz grün. Rot, **offen**: `AssistantAccountsUITests` Lade-Platzhalter (Abschnitt wird erst nach den 55 s Verzögerung erreicht), `DuePresetsEverywhere` über den 15 Minuten je Test, `LabelManagement` Lösch-Dialog nennt „0 Aufgaben“ (Ursache ungeklärt, kann ein App-Fehler sein). `main` eingearbeitet; PR #215 nicht zusammengeführt. Offen: Die GitHub-Macs sind so langsam, dass je Lauf andere Tests an Wartezeiten scheitern.
+
+Fünfte Runde (Frist bis 02.01. 12:00), die drei Ursachen aus Lauf 53117972863:
+
+- Konten-Platzhalter: Der Test-Proxy hält die Antwort offen und schickt alle 5 s ein Leerzeichen (`keepalive`), bis der Test sie freigibt. Vorher lief eine feste Verzögerung ab, bevor der Abschnitt erreicht war.
+- Fälligkeit: ein Test je Farbschema statt beide in einem (682 s in einem Lauf, im nächsten über dem Limit von 15 Minuten). Alle Prüfungen unverändert.
+- Label löschen: kein App-Fehler. Der Dialog gehörte zum Nachbar-Label „zuhause“ (hat in den Testdaten keine Aufgabe), weil der Wisch die Nachbarzeile traf. Der Test prüft jetzt, dass die Wisch-Knöpfe auf seiner Zeile liegen.
+
+Sechste Runde: Lauf 53141426849 – `assignments` grün, `cards` 23 von 24. Rot war nur die Großschrift-Meldung „Zugriff verweigert“: Sie verschwindet nach 8 s, der langsame Mac misst später. In diesem Test bleibt sie stehen (`TODO_DEBUG_KEEP_SAVE_STATUS`).
+
+Lauf 53162410919 (`cards`): Großschrift grün. Rot: Label löschen (der Rechtswisch zum Schließen ging auf neuem iOS eine Seite zurück; jetzt schließt ein kurzes Scrollen) und Frage-Link bei Fehler (Suchfeld 30 → 90 s).
+
+## 30.12.2026 – Nachtlauf, Nachfolger (`582B1D5A`, f-6ce37f65, PR #215)
+
+- `main` (bis `aebd8307`) eingearbeitet. Behoben: Projekt sprang beim Testen zurück auf die Liste, Termine über den Jahreswechsel, Reiterleiste im offenen Gespräch, Lasttest-Daten, Anruf-Knopf-Test, Auswahl-Skript (feste iOS-Version), Zeitgrenze des Assistent-Jobs.
+- Noch ohne gesicherte Ursache: Abmelden nach beendeter Sitzung (`AccountSwitchUITests`), Push öffnet Karte (`AssignmentUITests/test6`), angenommener Anruf endet sofort (`IncomingCallUITests`). Die ersten beiden zeigen bei Rot jetzt Bild und Ansichtsbaum.
+- Prüfung: GitHub-Lauf 52768308562 (betroffene Gruppen). Lokal war der Mac zu ausgelastet.
+- Ergebnis: Anmeldung, Chat, „Für dich“ grün. Rot: `IncomingCallUITests` angenommener Anruf (2), `DuePresetsEverywhere` und `QuickAddPreview/testNextWeekPreset` (getippter Titel kommt auf dem langsamen Mac nicht im Feld an, Ursache offen), Tempo-Test über 15 min (Zeitrahmen jetzt 20 min), `AssignmentUITests` test6 (Kaltstart per Push zeigt „Für dich“ statt Karte) und einmal test4, `SelectionPendingTests` alle 8 (Skript startete ohne deutsche Sprache; behoben, noch ungeprüft).
+- Assistent-Gruppe seit den Änderungen nicht gelaufen. **`main` ist nicht grün** (letzter voller Lauf 52626337039 rot), PR #215 nicht gemergt.
+
 ## 30.12.2026 – Kleine iPhone-Änderung prüft Linos Mac (`670699E0`, f-f3d652b9)
 
 - Roter Test `testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote` behoben, zwei Fehler im Test, die App ist richtig: die Antwort ging in das erste Antwortfeld, das oft zu einer anderen Frage gehört (Korrektur aus #215, wortgleich übernommen); und die Prüfung „die Frage ist weg“ fand den Fragetext in der Meldung „… hat eine Frage beantwortet“. Jetzt: Antwortknöpfe der Karte weg und „→ Erst beides skizzieren“ sichtbar. Lokal 6 von 6 grün (PhoneForYou-Auswahl).
@@ -45,6 +97,17 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Versucht und zurückgenommen: bauen, während der Simulator startet (Lauf 52237009038): bis zum ersten Test 20,6 statt 16,7 min; die Macs mit 3 Kernen bremsen sich gegenseitig.
 - Geändert: das gebaute Testdaten-Werkzeug (`TodoCore/.build`) kommt aus dem Zwischenspeicher, solange `TodoCore` und Xcode gleich bleiben. Kein Test geändert, der volle Lauf bleibt voll.
 - Warum nicht 10 min: schon Aufbau ohne einen Test braucht über 10 min; die Gruppe `for-you` 53 min, `chat` über 100 min. Dazu Wartezeit auf einen Mac (28.12.: 63 min).
+
+## 27.12.2026 – Nachtlauf rot, Issue 212 (`582B1D5A`, f-a7b212aa)
+
+- PR #210 ist in `main`. Testfixes und Zeitgrenzen je Test/Aufruf: PR #215 (`brain/nightly-red-212`), noch nicht gemergt.
+- Entscheidung (Brain, 27.12. 16:35): #215 erst mergen, wenn die Gruppen mit geänderten Tests auf dem aktuellen Kopf grün sind; der Nachtlauf darf sonst noch einmal rot sein.
+- Handlauf 52105395865 (`41cab47c`) abgebrochen; Ersatz 52131027701 (`10981ceb`) nur mit den zehn betroffenen Gruppen. Um 19:05 lief davon nur `for-you`: `SidebarAttentionUITests` grün, rot nur `PhoneForYouUITests` (Antwort ging an die falsche Karte), behoben in `2318c70a`, dort noch nicht gelaufen. Neun Gruppen warten.
+- 27.12. 19:41: 52131027701 wurde beim Aufräumen abgebrochen. Neu gestartet: 52154027369 (`d088f374`, dieselben zehn Gruppen). Um 20:19 alle noch in der Warteschlange; **nicht doppelt starten**.
+- 28.12. 22:26: 52159076839 (10 Gruppen) endete abgebrochen: rot `system`, `chat`, `push`, `cards`, `for-you`; `decide` abgebrochen, vier Gruppen nie gestartet. Ursachen der roten Aufrufe behoben in `e1219e35` (u. a. 45-Minuten-Grenze war zu knapp, jetzt 2 h). Neu gestartet auf `e1219e35`: **52388972202**. Davor läuft noch der Nachtlauf 52180192881 auf `main`.
+- Offen aus 52037687117 ohne Fix: `AssignmentUITests.test6` (kalter Push öffnet die Karte nicht), `AssistantAccountsUITests.testLoadingShowsPlaceholderRows…`, `AssistantUITests` (gespeicherte Frage), `IncomingCallUITests` (Gespräch), Gruppe `selection` noch ohne Ergebnis.
+- Nebenfund: Der Server hat `security.deployPrivateTargets` entfernt; `TodoCore/Sources/TodoCore/DeployAllowList.swift` und der Abschnitt in der App sind damit ohne Wirkung (eigene Entscheidung nötig).
+- Nächster Schritt: 52388972202 auswerten, danach `for-you` und rote Gruppen auf dem Kopf neu starten, #215 mergen, Lauf aller Gruppen auf `main`, #212 schließen.
 
 ## 26.12.2026 – Mac-Läufe gebündelt (`DCDF05FC`, f-4a437b3e)
 
@@ -205,6 +268,13 @@ Stand 26.12. 10:00 (PRs: #198 Umstellung, #199 kleine Änderung als Entwurf, #20
 - Offen: Bei der größten Textgröße wird bei einem sehr langen Projektnamen die vierte Zeile halb abgeschnitten (`ProjectPage.header`). Vorschlag `.layoutPriority(1)` am Titelfeld, noch nicht geprüft.
 - Offen: echtes Gerät (Haptik), iPad, Aufnahme-Vollbild und die Neugestaltung von Für dich/Board/Aufgabe (nicht im ersten Schritt), Akzentwahl aus dem Konto.
 
+## 22.12.2026 – Mac-App Paket 5: notarisierter Wächter, ein Takt, eine Mitteilung (`3DC6164F`, f-ed1d4a40)
+
+- Code liegt in `todolino-waechter` (PR 11) und `orchestrator` (PR 3), beide noch nicht gemergt; dieses Repo hält nur den Stand.
+- Nachforderung nach der Abnahme (f-665b387d): Ein voller Lauf hält die schnellen Prüfungen nicht mehr auf; je Art läuft höchstens einer. `melde` schreibt unter Sperre. Anzeigename „Todolino Wächter“.
+- Gebaut und geprüft: Build 52 als `~/Downloads/Todolino-Waechter-52.dmg` (Commit `b04b1f3`, „Notarized Developer ID“, App und DMG angenommen). Erststart mit Download-Kennzeichen: macOS fragte einmal nach, dann lief die App. Bei geladenen launchd-Jobs startete sie in 3 Minuten keine Prüfung. Probe neben einem echten vollen launchd-Lauf: die schnellen Prüfungen liefen weiter. Ein Testereignis ergab eine Mitteilung. Bild (gezeichnet, kein Bildschirmfoto): `docs/screenshots/mac-release/summary-light.png` (dunkel: `summary-dark.png`).
+- Offen: Lino installiert die App; Merge von PR 3 und PR 11; Abschalten der zwei launchd-Jobs nur mit Linos Okay (`todolino-waechter/scripts/retire-launchd.sh --apply`).
+
 ## 22.12.2026 – Löschen nur nach Rückfrage (`0149A439`, f-0314810d)
 
 - Projekt (Seitenleiste, Menü „Mehr“) und Aufgabe (Wischen, Liste, Board, Aufgabenfenster, VoiceOver-Aktion) fragen vor dem Löschen: `App/Shared/DeleteConfirmation.swift`.
@@ -324,7 +394,7 @@ Nachtrag (Abnahme f-170164d3, Befund 3): Während des Ladens und nach „Erneut 
 - „Todolino Wächter“ bringt den Runner mit (`Contents/Helpers/todo-runner`, gebaut aus `TodoRunner`) und installiert ihn auf Knopfdruck nach `~/.local/bin`; ein vorhandener bleibt unangetastet. Die App zeigt „Der Runner fehlt noch“ mit „Runner installieren“; ohne mitgelieferten Runner bleibt die Anleitung.
 - Geprüft: Tests zuerst rot; `ThisMacPageMacTests` 23, WaechterKern 143, TodoCore 891, Runner 201. Ende zu Ende gegen den Server von origin/main: ohne Runner, ungekoppelt → installieren, koppeln, Ordner, erster Auftrag, Abbruch, Freigabe entfernen, Entkoppeln, alles per Klick.
 - Fehlt der Runner, zeigt die Seite nur Kopf, Band und Knopf (Befund der Selbstprüfung; Mac-Suite 158 grün).
-- Nicht per Oberfläche: der Wächter selbst (kein „Developer ID“-Zertifikat, Paket 5) und das Aktualisieren von Wächter und Runner.
+- Nicht per Oberfläche: der Wächter selbst (Paket 5, siehe oben: notarisiertes DMG) und das Aktualisieren von Wächter und Runner.
 - Ausgeliefert: PR #114 und todolino-waechter PR #10 gemergt, TestFlight macOS 0.1.1 (78).
 - Falle: Der Ende-zu-Ende-Test braucht einen aktuellen Server. Ein alter Build ohne die Widerruf-Route antwortet 404, die App wertet das als „schon entfernt“, und die Liste bleibt stehen.
 - TestFlight macOS 0.1.1 (79) enthält auch den Fix für „Nur ansehen“. Offen zu Linos Maßstab vom 3.12.: Der Wächter selbst lässt sich nur per Terminal installieren (Paket 5, Karte 3DC6164F). Ein Wächter ohne eingebauten Runner oder ein älterer zeigt „Der Runner hat ein Problem“ statt des Knopfs.
