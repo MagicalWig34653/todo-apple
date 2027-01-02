@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 – Build 119 in TestFlight; PR #225 nur per Squash mergen (`648EAA28`)
+
+- Brain hat den Nachweis freigegeben; iOS 0.1.1 (119) aus `release/tf-648eaa28` (455dced7) hochgeladen, VALID, Gruppe „intern“, „Was testen“ (de-DE) gesetzt und zurückgelesen.
+- Fehler der Session: `release/tf-648eaa28` wurde in diesen Zweig gemischt (1b62cd8b, mit Fremdänderungen und Konfliktmarken). Der Folgecommit stellt den Stand 0bfb3e36 wieder her (plus Buildnummer 119).
+- Die Historie enthält den Merge noch: PR #225 **nur per Squash** mergen, oder den Zweig durch `brain/iphone-board-list-648eaa28-clean` ersetzen. Sonst fehlen die Fremdänderungen später beim Merge von PR #196/#221.
+- Offen: grüner Mac-Lauf (Bündel c702de8d), dann mergen. Die roten Tests auf `main` brauchen eine eigene Karte.
+
 ## 02.01.2027 – Mac-Lauf zu PR #225 neu angestellt (`648EAA28`)
 
 - Lauf 53246663193 abgebrochen; „UI (system)“ war rot mit Tests, die auch auf `main` rot sind (Lauf 53203677710: NowBlock, PipelineExecution, Brain). Eigene Karte nötig.
