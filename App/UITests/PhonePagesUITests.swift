@@ -159,10 +159,10 @@ final class PhonePagesUITests: XCTestCase {
     @MainActor func testPadPictures() async throws {
         try await help("/appearance/light"); try await help("/size/large")
         app.launch()
-        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 40), "signed in")
-        if !app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Todolino'")).firstMatch.exists {
-            app.buttons["Projekte"].firstMatch.tap()
-        }
+        XCTAssertTrue(app.buttons["quickAddButton"].waitForExistence(timeout: 40), "signed in")
+        // The iPad starts with its sidebar hidden in portrait.
+        let sidebar = app.buttons["Seitenleiste einblenden"]
+        if sidebar.waitForExistence(timeout: 5) { sidebar.tap() }
         openProject("Todolino")
         let chatTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chat'")).firstMatch
         XCTAssertTrue(chatTab.waitForExistence(timeout: 20), "tab Chat")
@@ -174,8 +174,9 @@ final class PhonePagesUITests: XCTestCase {
             try await Task.sleep(for: .seconds(8))
             try await shot("pad-deploy")
         }
-        app.buttons["accountMenu"].tap()
-        app.buttons["Einstellungen"].tap()
+        if !app.buttons["accountMenu"].exists, sidebar.exists { sidebar.tap() }
+        if app.buttons["accountMenu"].waitForExistence(timeout: 5) { app.buttons["accountMenu"].tap() }
+        app.buttons["Einstellungen"].firstMatch.tap()
         try await Task.sleep(for: .seconds(3))
         try await shot("pad-settings")
     }
