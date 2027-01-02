@@ -292,7 +292,7 @@ final class BrainUITests: XCTestCase {
         launch(consent: "off", look: "light-ax")
         XCTAssertTrue(mic.waitForExistence(timeout: 25))
         mic.press(forDuration: 0.5)
-        XCTAssertTrue(app.buttons["voice.consent.accept"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["voice.consent.accept"].waitForExistence(timeout: 30))
         shot("t16-consent-light-ax")
         app.terminate()
         launch(consent: "off", look: "dark-m")

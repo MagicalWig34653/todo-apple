@@ -61,6 +61,9 @@ final class NowBlockUITests: XCTestCase {
         // Schritt 1 des Umbaus: "Jetzt" ist eine Zeile unter "Weitere Ansichten" in "Für dich" (iPad: Seitenleiste Für dich).
         if isPad { let side = app.descendants(matching: .any)["sidebar.forYou"]; XCTAssertTrue(side.waitForExistence(timeout: 30)); side.tap() }
         else { openForYouTab() }
+        // The feed loads more while it scrolls, so swiping alone may never reach its end: use the jump line at the top.
+        let jump = app.buttons["moreViews.jump"]
+        if jump.waitForExistence(timeout: 30) { jump.tap() }
         let row = app.buttons["moreViews.now"]
         _ = row.waitForExistence(timeout: 30)
         for _ in 0..<10 where !(row.exists && row.isHittable) { app.swipeUp() }  // lazy stack: the row exists once scrolled near
