@@ -1045,12 +1045,15 @@ final class DeployCompareUITests: XCTestCase {
 
     /// The spinner of a delayed request, photographed while it runs.
     private func shotWhileLoading(_ app: XCUIApplication, _ name: String, _ scheme: String) throws {
-        XCTAssertTrue(app.activityIndicators.firstMatch.waitForExistence(timeout: 4), "loading indicator \(name)")
+        // The iPhone page shows the web app's progress bar, the other screens a spinner.
+        let progress = phone && app.progressIndicators.firstMatch.waitForExistence(timeout: 4)
+        XCTAssertTrue(progress || app.activityIndicators.firstMatch.waitForExistence(timeout: 4), "loading indicator \(name)")
         try shot(app, name, scheme)
     }
 
     private func assertNothingLoads(_ app: XCUIApplication) {
         XCTAssertTrue(app.activityIndicators.firstMatch.waitForNonExistence(timeout: 15), "loading indicator ends")
+        if phone { XCTAssertTrue(app.progressIndicators.firstMatch.waitForNonExistence(timeout: 15), "progress bar ends") }
     }
 
     /// Replaces the rules of the proxy: seconds per rule, optionally answered with `status` instead of the server's answer.
