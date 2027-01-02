@@ -37,7 +37,7 @@ fi
 mkdir -p "$out/bilder" "$out/tests"
 
 xcodegen generate >/dev/null
-sim="$(xcrun simctl create "todo-selection-$$" "iPhone 18 Pro" com.apple.CoreSimulator.SimRuntime.iOS-27-3)"
+sim="$(xcrun simctl create "todo-selection-$$" "iPhone 18 Pro" "${TODO_UITEST_RUNTIME:-com.apple.CoreSimulator.SimRuntime.iOS-27-3}")"
 status=0
 only=(); for t in ${TODO_SELECTION_ONLY:-SelectionPendingTests}; do only+=("-only-testing:Todo-iOS-UITests/$t"); done
 for look in ${TODO_SELECTION_LOOKS:-hell dunkel}; do
@@ -57,7 +57,7 @@ for look in ${TODO_SELECTION_LOOKS:-hell dunkel}; do
   TEST_RUNNER_TODO_UITEST_PROXY="http://127.0.0.1:$proxy_port" TEST_RUNNER_TODO_UITEST_TOKEN="$token" \
     TEST_RUNNER_TODO_TOUR_OUT="$(cd "$out/bilder" && pwd)" TEST_RUNNER_TODO_PROOF_LOOK="$look" \
     xcodebuild test -project Todo.xcodeproj -scheme Todo-iOS -destination "id=$sim" -derivedDataPath "$scratch/dd" \
-    -collect-test-diagnostics never CODE_SIGNING_ALLOWED=NO "${only[@]}" "$@" \
+    -collect-test-diagnostics never -testLanguage de -testRegion DE CODE_SIGNING_ALLOWED=NO "${only[@]}" "$@" \
     >"$out/tests/ui-selection-$look.log" 2>&1
   code=$?
   set -e
