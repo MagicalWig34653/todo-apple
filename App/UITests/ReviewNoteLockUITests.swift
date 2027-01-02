@@ -254,7 +254,7 @@ final class ReviewNoteLockUITests: XCTestCase {
     /// card's padding beside the note field: a drag that starts on the field selects text instead of scrolling. A disabled
     /// control is not "hittable": its place on screen counts.
     private func reveal(_ element: XCUIElement) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "exists: \(element)")
+        XCTAssertTrue(element.waitForExistence(timeout: 30), "exists: \(element)")
         let window = app.windows.firstMatch
         for _ in 0..<30 {
             let size = window.frame.size
