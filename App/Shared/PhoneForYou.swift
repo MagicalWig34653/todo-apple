@@ -9,6 +9,7 @@ struct PhoneForYouPage<Decision: View>: View {
     let model: FeedModel
     let forMe: ForMeModel
     let roleAsks: RoleAskModel
+    let stack: DecisionStackModel
     let deploys: [WaitingDeploy]
     @Binding var openedDeploy: WaitingDeploy?
     @ViewBuilder let decision: (FeedDecisionCard) -> Decision
@@ -36,12 +37,18 @@ struct PhoneForYouPage<Decision: View>: View {
     private var nothing: Bool {
         model.state.loaded && forMe.shownPhase(app) != .loading && forMe.shownPhase(app) != .failed
             && (mine?.isEmpty ?? true) && needs.isEmpty && model.state.posts.isEmpty && !hasRequests && chat.isEmpty && deploys.isEmpty
+            // The stack stays on the page while it still has something to show or to take back.
+            && (!showsStack || (stack.loaded && stack.open(app).isEmpty && !stack.state.canTakeBack))
     }
+
+    /// An older server has no stack and no choice.
+    private var showsStack: Bool { stack.asStack && !stack.unsupported }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             header
             WaitingDeploysSection(items: deploys, opened: $openedDeploy)
+            if !model.unsupported, !stack.unsupported, model.state.loaded || forMe.data != nil { stackSwitch }
             if model.unsupported {
                 emptyCard("feed.unsupported", nil)
                 moreViews
@@ -57,7 +64,8 @@ struct PhoneForYouPage<Decision: View>: View {
             } else {
                 // Own entries are there, the feed is not: say so, or "Ganzes Team" would just look empty.
                 if !model.state.loaded, model.failed { failure(feedFailure, identifier: "feed.failed") { await reload() } }
-                needsSection
+                // Card 8D7100AF: the decision stack replaces the lists, unless the person switched it off.
+                if showsStack { stackSection } else { needsSection }
                 moreViews
                 if !model.state.posts.isEmpty { posts }
             }
@@ -148,6 +156,77 @@ struct PhoneForYouPage<Decision: View>: View {
                 }
                 if !chat.isEmpty { chatSection }
             }
+        }
+    }
+
+    // MARK: Decision stack
+
+    private var stackSwitch: some View {
+        Toggle("stack.switch", isOn: Binding(get: { stack.asStack }, set: { on in Task { await stack.show(asStack: on, app) } }))
+            .font(PWA.font(14, .semibold, relativeTo: .subheadline))
+            .fixedSize()
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .accessibilityIdentifier("forMe.stackSwitch")
+    }
+
+    /// Requests with controls of their own, as entries of the same pile: decided only by their own buttons.
+    private var extras: [DecisionStackExtra] {
+        var entries: [DecisionStackExtra] = model.decisionCards.compactMap { card in
+            let createdAt: Date?
+            switch card {
+            case .single(let single): guard single.result == nil else { return nil }; createdAt = single.item.createdAt
+            case .bundle(let bundle): guard bundle.outcome == nil else { return nil }; createdAt = bundle.bundle.createdAt
+            }
+            return DecisionStackExtra(id: "confirmation:\(card.id)", createdAt: createdAt, view: AnyView(decision(card).id(card.id)))
+        }
+        entries += model.state.accessRequests.map { request in
+            DecisionStackExtra(id: "access:\(request.id.uuidString)", createdAt: request.lastAt, view: AnyView(
+                PhoneAccessCard(request: request, busy: model.decidingAccess.contains(request.id)) { allow in
+                    Task { await model.decide(request, allow: allow, app) }
+                }))
+        }
+        if !app.assistant.requests.isEmpty {
+            entries.append(DecisionStackExtra(id: "assistant", createdAt: nil, view: AnyView(AssistantRequestsSection())))
+        }
+        if !roleAsks.rows.isEmpty {
+            entries.append(DecisionStackExtra(id: "roles", createdAt: nil, view: AnyView(RoleAskSection(model: roleAsks))))
+        }
+        return entries
+    }
+
+    /// Confirmations decided here keep their outcome below the pile.
+    private var decidedCards: [FeedDecisionCard] {
+        model.decisionCards.filter { card in
+            switch card {
+            case .single(let single): single.result != nil
+            case .bundle(let bundle): bundle.outcome != nil
+            }
+        }
+    }
+
+    /// Blocked and due work is not a decision; questions, reviews and plans are in the stack.
+    private var otherNeeds: [FeedNeedsYou] { needs.filter { !["question", "review", "plan"].contains($0.kind) } }
+    private var myTasks: [TodoTask] {
+        let listed = Set(otherNeeds.map(\.taskID))
+        return (mine?.tasks ?? []).filter { !listed.contains($0.id) }
+    }
+
+    private var stackSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PWALabel(text: Text("feed.needsYou")).accessibilityIdentifier("forMe.title")
+            DecisionStackView(model: stack, extras: extras, showsEmpty: otherNeeds.isEmpty && myTasks.isEmpty,
+                              openTask: openTask, changed: reload)
+            ForEach(decidedCards) { decision($0) }
+            ForEach(otherNeeds) { needCard($0) }
+            if forMe.shownPhase(app) == .failed {
+                failure("forMe.failed", identifier: "forMe.failed") { await forMe.load(app) }
+            } else if forMe.failed {
+                Text("forMe.stale").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted)
+            }
+            // The local copy carries unsent edits (a tick made offline).
+            ForEach(myTasks) { task in PhoneTaskCard(task: app.tasks.first { $0.id == task.id } ?? task) }
+            if mine?.truncated == true { Text("forMe.truncated").font(PWA.font(12, relativeTo: .caption)).foregroundStyle(PWA.muted) }
+            if !chat.isEmpty { chatSection }
         }
     }
 

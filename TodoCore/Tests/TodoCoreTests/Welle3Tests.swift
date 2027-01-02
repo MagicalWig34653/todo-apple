@@ -266,6 +266,29 @@ final class Welle3Tests: XCTestCase {
         XCTAssertEqual(saved.appearance.scheme, .dark)
     }
 
+    /// Card 2D66CC0A: "Für dich" as a stack or as a list, kept on the account; on unless said otherwise.
+    func testDecisionStackChoiceIsOnByDefaultAndSavedWithoutTouchingTheLook() async throws {
+        reply(#"{"version":1,"appearance":{"colorScheme":"light","accent":"blue","glow":"off"},"revision":0}"#)
+        let untouched = try await client.preferences()
+        XCTAssertTrue(untouched.showsDecisionStack)
+
+        MockURLProtocol.seen = []
+        MockURLProtocol.handler = { request in
+            let stored = request.httpMethod == "PUT" ? "false" : "true"
+            return (200, Data(#"{"version":1,"appearance":{"colorScheme":"dark","accent":"teal","glow":"off"},"forYou":{"decisionStack":\#(stored)},"revision":2}"#.utf8))
+        }
+        let saved = try await client.saveDecisionStack(false)
+        XCTAssertEqual(MockURLProtocol.seen.map(\.httpMethod), ["GET", "PUT"])
+        let sent = body(last)
+        XCTAssertEqual((sent["forYou"] as? [String: Any])?["decisionStack"] as? Bool, false)
+        XCTAssertEqual((sent["appearance"] as? [String: Any])?["accent"] as? String, "teal")
+        XCTAssertFalse(saved.showsDecisionStack)
+
+        // Changing the look says nothing about the stack: the server keeps what it has.
+        _ = try await client.savePreferences(saved.withColorScheme(.light))
+        XCTAssertNil(body(last)["forYou"])
+    }
+
     func testPreferencesWithoutCustomAccentSendNoHex() async throws {
         reply(#"{"version":1,"appearance":{"colorScheme":"light","accent":"blue","glow":"off"},"revision":0}"#)
         let prefs = try await client.preferences()

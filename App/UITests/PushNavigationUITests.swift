@@ -129,7 +129,7 @@ final class PushNavigationUITests: XCTestCase {
         for (dark, target) in zip([false, true], confirmations.reversed()) {
             let look = dark ? "dunkel" : "hell"
             let app = launch(subject: target.id, select: nil, warm: true, dark: dark)
-            XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60), "Für dich with the pending cards")
+            XCTAssertTrue(app.staticTexts["forMe.title"].waitForExistence(timeout: 60), "Für dich")
             XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "nothing outlined before the tap")
             shot("umrandung-1-vorher-\(look)")
             try tapNotification()
@@ -151,7 +151,7 @@ final class PushNavigationUITests: XCTestCase {
             let app = launch(subject: UUID().uuidString, select: "today", warm: true, dark: dark)
             waitForToday(app)
             try tapNotification()
-            XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60), "Für dich with the pending cards")
+            XCTAssertTrue(app.staticTexts["forMe.title"].waitForExistence(timeout: 60), "Für dich")
             Thread.sleep(forTimeInterval: 4)
             XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists, "no card outlined")
             XCTAssertEqual(app.alerts.count, 0, "no error")
@@ -165,7 +165,7 @@ final class PushNavigationUITests: XCTestCase {
         let app = launch(subject: nil, select: "today", warm: true, dark: false)
         waitForToday(app)
         try tapNotification()
-        XCTAssertTrue(app.otherElements["confirm.card"].firstMatch.waitForExistence(timeout: 60))
+        XCTAssertTrue(app.staticTexts["forMe.title"].waitForExistence(timeout: 60))
         Thread.sleep(forTimeInterval: 3)
         XCTAssertFalse(app.otherElements["confirm.card.highlighted"].exists)
         XCTAssertEqual(app.alerts.count, 0)

@@ -17,6 +17,9 @@ final class DeletionBundleUITests: XCTestCase {
             throw XCTSkip("TODO_UITEST_SERVER / TODO_UITEST_TOKEN not set")
         }
         self.server = server; self.token = token; out = env["TODO_TOUR_OUT"]; dark = env["TODO_TOUR_LOOK"] == "dunkel"
+        // This is about the list: the decision stack shows one card at a time (card 2D66CC0A).
+        try setStack(false, server: server, token: token)
+        addTeardownBlock { try self.setStack(true, server: server, token: token) }
     }
 
     private func shot(_ name: String) {

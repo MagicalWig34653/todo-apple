@@ -604,6 +604,9 @@ final class LiveEtappe2Tests: XCTestCase {
                 _ = try await f.bob.requestChatRole(projectID: project.id, role: role)
             }
         }
+        // The UI tests on these data read the "Für dich" lists. The decision stack has its own tests; their runs seed MINE
+        // and keep the account default (card 082982D7).
+        if ProcessInfo.processInfo.environment["TODO_LIVE_SEED_MINE"] != "1" { try await f.admin.saveDecisionStack(false) }
         let token = try XCTUnwrap(try f.adminStore.load())
         try JSONSerialization.data(withJSONObject: ["token": token, "displayName": f.adminUser.displayName]).write(to: URL(fileURLWithPath: out))
     }

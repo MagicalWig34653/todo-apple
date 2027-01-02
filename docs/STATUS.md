@@ -2,6 +2,17 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 26.12.2026 – Entscheidungsstapel am iPhone (`082982D7`, f-985da7bb)
+
+- Gebaut auf `brain/iphone-decision-stack-8d7100af`: Baustein `DecisionStackView` mit `DecisionStackModel`, nur in „Für dich“; dort ersetzt er die alten Listen.
+- 30.12. (f-2b4790d2): Schalter „Als Stapel“ (aus = frühere Liste), Wahl am Konto (Karte 2D66CC0A).
+- 30.12.: Fehler behoben, durch den nach der Haltezeit keine Entscheidung gesendet wurde. Die 3 Stapel-UI-Tests sind lokal grün, der Mac-Build läuft durch.
+- 02.01. (f-3b92b86f): `origin/main` eingearbeitet; Stapel-UI-Tests lokal grün (3/3). Volllauf auf dem Zweig angestoßen; bei Grün PR 226 mergen, dann Upload-Tor und TestFlight. Der rote Volllauf vom 31.12. lief vor den Testkorrekturen (Listen-Tests schalten den Stapel ab).
+- Server: `GET /v1/decision-stack` aus dem Web-Stand. Ohne diesen Endpunkt zeigt die App weiter die alten Listen.
+- Regeln: neueste oben; „Später“ nur in der laufenden Ansicht; Rückgängig per Taste und Schütteln; Senden nach 8 s.
+- iPad und Mac unverändert. Entscheidungen: `docs/entscheidungen.md`.
+- 31.12. (f-f2e72580): `ChatForYouUITests` holt die eingeklappte Tab-Leiste zurück, bevor es die Reiter-Werte liest (Seite ist mit Stapel länger). Teständerung, kein App-Code.
+
 ## 01.01.2027 – Mac-App Paket 5: Stand beim Nachziehen der Doku (`3DC6164F`, f-c769fe42)
 
 - `todolino-waechter` PR 11 bis 16 sind gemergt; letztes DMG ist Build 69 (`~/Downloads/Todolino-Waechter-69.dmg`, PR 16), Review D442BBC9 angenommen. Der Eintrag vom 22.12. weiter unten ist der damalige Stand (Build 52).

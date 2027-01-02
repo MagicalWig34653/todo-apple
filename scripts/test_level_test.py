@@ -116,7 +116,7 @@ class Selection(unittest.TestCase):
         whole = {g["group"]: [run["tests"] for run in g["runs"]] for g in tl.areas.GROUPS if g["group"] != "overview"}
         self.assertEqual({group: len(tests) for group, tests in nightly.items()},
                          {group: len(tests) for group, tests in whole.items()})
-        self.assertIn("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests",
+        self.assertIn("PhoneForYouUITests DecisionStackUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests",
                       nightly["for-you"])
 
     def test_small_feature_change_runs_only_its_area(self):

@@ -148,6 +148,7 @@ final class LiveReviewVariantsTests: XCTestCase {
         _ = try await requestReview(a, task: chooseImage.id, summary: "Drei Entwürfe, Wahl mit Bild.", variants: try await imageVariants(a, task: chooseImage.id))
         let plain = try await a.createTask(projectID: p.id, title: "Texte freigeben")
         _ = try await requestReview(a, task: plain.id, summary: "Texte sind eingebaut. Ganz normales Review ohne Varianten.", variants: nil)
+        try await a.saveDecisionStack(false) // these UI tests read the "Für dich" lists
         let token = try XCTUnwrap(try store.load())
         try JSONSerialization.data(withJSONObject: ["token": token]).write(to: URL(fileURLWithPath: out))
     }

@@ -30,18 +30,16 @@ final class PhoneForYouUITests: XCTestCase {
         for key in keys { XCTAssertTrue(key.isHittable, "\(key.identifier) in the head") }
         XCTAssertLessThan(keys[0].frame.maxX, keys[1].frame.minX)
         XCTAssertLessThan(keys[1].frame.maxX, keys[2].frame.minX)
-        XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 20), "segments")
-        app.buttons["Ganzes Team"].tap()
-        XCTAssertTrue(app.buttons["Ganzes Team"].isSelected)
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "decision stack")
+        XCTAssertFalse(app.buttons["Nur an mich"].exists, "one stack, no scope segments")
         XCTAssertFalse(app.buttons["forYou.commandCenter"].exists, "no overview block, the PWA has none")
         XCTAssertFalse(app.buttons["moreViews.jump"].exists, "no jump line, the PWA has none")
         for dark in [false, true] {
             if dark {
                 try await appearance("dark")
                 app.terminate(); app.launch()
-                XCTAssertTrue(app.buttons["Ganzes Team"].waitForExistence(timeout: 30))
-                app.buttons["Ganzes Team"].tap()
             }
+            XCTAssertTrue(card.waitForExistence(timeout: 30))
             try await Task.sleep(for: .seconds(3))
             let look = dark ? "dark" : "light"
             for page in 1...12 {
@@ -50,20 +48,6 @@ final class PhoneForYouUITests: XCTestCase {
                 try await Task.sleep(for: .seconds(1))
             }
             app.terminate(); app.launch()
-            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
-            // Status bar and deploys arrive late and move the segments: tap once the page stands still.
-            try await Task.sleep(for: .seconds(3))
-            app.buttons["Nur an mich"].tap()
-            XCTAssertTrue(app.buttons["Nur an mich"].isSelected)
-            try await Task.sleep(for: .seconds(1))
-            for page in 1...6 {
-                shoot("app-\(look)-mine-\(page)")
-                app.swipeUp(velocity: .slow)
-                try await Task.sleep(for: .seconds(1))
-            }
-            app.terminate(); app.launch()
-            XCTAssertTrue(app.buttons["Ganzes Team"].waitForExistence(timeout: 30))
-            app.buttons["Ganzes Team"].tap()
         }
         try await appearance("light")
         let more = app.buttons["moreViews.now"]
@@ -80,8 +64,7 @@ final class PhoneForYouUITests: XCTestCase {
         app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
         app.launch()
         XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
-        XCTAssertTrue(app.buttons["Ganzes Team"].waitForExistence(timeout: 30), "segments")
-        app.buttons["Ganzes Team"].tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "decision stack")
         try await Task.sleep(for: .seconds(3))
         for page in 1...6 {
             try assertNothingOffTheSides("page \(page)")
@@ -91,68 +74,64 @@ final class PhoneForYouUITests: XCTestCase {
         }
     }
 
-    /// "Ganzes Team": a question with options also takes an own answer, short options stand side by side, and a review
-    /// says what is missing when "send back" is tapped without a note (findings B2, B3, B6).
+    /// A question with options also takes an own answer, short options stand side by side (findings B2, B6), and a
+    /// review only sends a change request with a note.
+    @MainActor
     func testQuestionTakesAnOwnAnswerAndReviewAsksForTheNote() async throws {
         try await appearance("light")
         app.launch()
-        XCTAssertTrue(app.buttons["Ganzes Team"].waitForExistence(timeout: 30), "segments")
-        app.buttons["Ganzes Team"].tap()
-        let field = app.descendants(matching: .any)["question.answer"].firstMatch
-        for _ in 0..<12 where !field.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(field.isHittable, "own answer field")
+        XCTAssertTrue(card.waitForExistence(timeout: 30), "decision stack")
         let options = ["Ja, mobil zuerst", "Desktop zuerst"].map { app.buttons[$0].firstMatch }
+        bring("the seeded question") { options[0].exists }
         XCTAssertTrue(options.allSatisfy(\.exists), "options of the seeded question")
         XCTAssertEqual(options[0].frame.midY, options[1].frame.midY, accuracy: 2, "side by side")
         shoot("app-light-question")
-        let send = app.buttons["review.changes"].firstMatch
-        for _ in 0..<12 where !send.isHittable { app.swipeUp(velocity: .slow) }
-        XCTAssertTrue(send.isHittable && send.isEnabled, "send key of the review is live")
-        send.tap()
-        XCTAssertTrue(app.staticTexts["review.noteRequired"].waitForExistence(timeout: 5), "says what is missing")
-        // Other open questions have their own field, and equally old ones change places: take the one of this card,
-        // which is the first below its options.
-        let option = options[0]
-        for _ in 0..<20 where !(option.exists && option.isHittable && option.frame.maxY < app.frame.height * 0.55) {
-            if option.exists && option.frame.minY < app.frame.height * 0.55 { app.swipeDown(velocity: .slow) } else { app.swipeUp(velocity: .slow) }
-        }
-        func belowOption(_ identifier: String) throws -> XCUIElement {
-            let all = app.descendants(matching: .any).matching(identifier: identifier).allElementsBoundByIndex
-            // Elements outside the screen report an infinite frame.
-            let below = all.filter { $0.frame.minY.isFinite && $0.frame.minY > option.frame.maxY }
-            return try XCTUnwrap(below.min { $0.frame.minY < $1.frame.minY }, "\(identifier) of the question")
-        }
-        let own = try belowOption("question.answer")
-        own.tap()
-        own.typeText("Erst beides skizzieren")
-        try belowOption("question.send").tap()
-        // The prompt itself stays on the page, quoted by the "answered a question" post; the card is what leaves.
-        XCTAssertTrue(option.waitForNonExistence(timeout: 20), "the answered question leaves the list")
-        XCTAssertTrue(app.staticTexts["→ Erst beides skizzieren"].waitForExistence(timeout: 10), "the own answer was sent")
+        let changes = app.buttons["decision.changes"]
+        bring("a review") { changes.exists }
+        reach(changes)
+        changes.tap()
+        let send = app.buttons["decision.send"]
+        XCTAssertTrue(send.waitForExistence(timeout: 5), "note field")
+        XCTAssertFalse(send.isEnabled, "no change request without a note")
+        bring("the seeded question again") { options[0].exists }
+        reach(app.buttons["decision.reply"])
+        app.buttons["decision.reply"].tap()
+        let field = app.descendants(matching: .any)["decision.field"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "own answer field")
+        field.tap()
+        field.typeText("Erst beides skizzieren")
+        app.buttons["decision.send"].tap()
+        XCTAssertTrue(options[0].waitForNonExistence(timeout: 20), "the answered question leaves the stack")
     }
 
-    /// "Nur an mich" with everything the person can be responsible for (seed MINE), and the second step of a deletion,
-    /// light and dark (acceptance finding B9).
+    /// Everything the person can be responsible for (seed MINE) is on the page, in the stack or below it, and the second
+    /// step of a deletion, light and dark (acceptance finding B9).
+    @MainActor
     func testOwnEntriesAndTheSecondDeleteStep() async throws {
         for look in ["light", "dark"] {
             try await appearance(look)
             app.terminate(); app.launch()
-            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30), "segments")
+            XCTAssertTrue(card.waitForExistence(timeout: 30), "decision stack")
             try await Task.sleep(for: .seconds(3))
-            app.buttons["Nur an mich"].tap()
-            var missing = ["Codex", "Soll ich den großen Saal reservieren?", "Der Flyer ist fertig gesetzt.",
-                           "Newsletter verschicken", "Steuerunterlagen abgeben"]
-            for _ in 0..<16 where !missing.isEmpty {
-                missing.removeAll { app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", $0)).firstMatch.exists }
-                if !missing.isEmpty { app.swipeUp(velocity: .slow) }
+            // An access request (Codex) has keys of its own and is an entry of the pile, too.
+            var missing = ["Soll ich den großen Saal reservieren?", "Der Flyer ist fertig gesetzt.", "Codex"]
+            for _ in 0..<30 where !missing.isEmpty {
+                missing.removeAll { text($0).exists }
+                if !missing.isEmpty { next() }
             }
-            XCTAssertEqual(missing, [], "own entries under \"Nur an mich\"")
+            XCTAssertEqual(missing, [], "decisions in the stack")
+            var below = ["Newsletter verschicken", "Steuerunterlagen abgeben"]
+            for _ in 0..<16 where !below.isEmpty {
+                below.removeAll { text($0).exists }
+                if !below.isEmpty { app.swipeUp(velocity: .slow) }
+            }
+            XCTAssertEqual(below, [], "own entries of the page")
             app.terminate(); app.launch()
-            XCTAssertTrue(app.buttons["Nur an mich"].waitForExistence(timeout: 30))
+            XCTAssertTrue(card.waitForExistence(timeout: 30))
             try await Task.sleep(for: .seconds(3))
             let confirm = app.buttons.matching(identifier: "confirm.confirm").firstMatch
-            for _ in 0..<12 where !confirm.isHittable { app.swipeUp(velocity: .slow) }
-            XCTAssertTrue(confirm.isHittable, "deletion request")
+            bring("the deletion request") { confirm.exists }
+            reach(confirm)
             confirm.tap()
             XCTAssertTrue(app.buttons["confirm.run"].waitForExistence(timeout: 10), "second step")
             shoot("app-\(look)-delete-step")
@@ -179,17 +158,48 @@ final class PhoneForYouUITests: XCTestCase {
             shoot("app-state-\(name)")
         }
         let day = "2026-12-24T08:00:00Z"
-        try await state("loading", "forMe.loading", ["feed": ["delay": 20], "for-me": ["delay": 20]])
+        try await state("loading", "stack.loading", ["decision-stack": ["delay": 20]])
+        try await state("stack-failed", "stack.retry", ["decision-stack": ["status": 500]])
         try await state("failed", "forMe.retry", ["feed": ["status": 500], "for-me": ["status": 500]])
         // The web app says one thing, the reason in plain words, with the button next to it.
         XCTAssertTrue(app.staticTexts["Etwas ist schiefgelaufen. Bitte versuche es erneut."].exists, "the reason the web app gives")
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "no alert on top of the card")
         try await state("empty", "forMe.empty", [
+            "decision-stack": ["body": ["generatedAt": day, "total": 0, "items": [Any]()]],
             "feed": ["body": ["generatedAt": day, "mode": "all", "needsYou": [Any](), "needsYouTotal": 0, "posts": [Any]()]],
             "for-me": ["body": ["generatedAt": day, "tasks": [Any](), "questions": [Any](), "reviews": [Any](), "truncated": false]],
             "chat-unread": ["body": ["total": 0, "projects": [Any](), "forYou": [Any]()]],
         ])
         try await rules([:])
+    }
+
+    private var card: XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", "decision.card.")).firstMatch
+    }
+
+    private func text(_ part: String) -> XCUIElement {
+        app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
+    }
+
+    @MainActor
+    private func reach(_ element: XCUIElement) {
+        for _ in 0..<8 where !element.isHittable { app.swipeUp(velocity: .slow) }
+        for _ in 0..<12 where !element.isHittable { app.swipeDown(velocity: .slow) }
+        XCTAssertTrue(element.isHittable, "\(element)")
+    }
+
+    /// Puts the card in front to the back.
+    @MainActor
+    private func next() {
+        let later = app.buttons["decision.later"].firstMatch
+        reach(later)
+        later.tap()
+    }
+
+    @MainActor
+    private func bring(_ name: String, _ found: () -> Bool) {
+        for _ in 0..<30 where !found() { next() }
+        XCTAssertTrue(found(), name)
     }
 
     private func assertNothingOffTheSides(_ where_: String) throws {

@@ -90,6 +90,7 @@ final class ChatForYouUITests: XCTestCase {
         if pad {
             XCTAssertEqual(app.descendants(matching: .any)["sidebar.forYou"].value as? String, "2 warten auf dich")
         } else {
+            showTabBar()
             // Card A3A7ACFA: VoiceOver hears the words of the PWA's tabs. Before iOS 18 a tab takes no value of its own.
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Für dich"], "2 warten auf dich"), "\(String(describing: app.tabBars.buttons["Für dich"].value))")
             XCTAssertTrue(waitForValue(app.tabBars.buttons["Projekte"], "3 neu"), "\(String(describing: app.tabBars.buttons["Projekte"].value))")
@@ -183,15 +184,20 @@ final class ChatForYouUITests: XCTestCase {
     }
 
     private func openForYou() {
-        guard !pad else { return app.descendants(matching: .any)["sidebar.forYou"].tap() }
+        if pad { app.descendants(matching: .any)["sidebar.forYou"].tap(); return }
+        showTabBar()
+        app.tabBars.buttons["Für dich"].tap()
+    }
+
+    /// The page is long with the decision stack: scrolled down, the tab bar minimizes to the selected tab.
+    private func showTabBar() {
         let tab = app.tabBars.buttons["Für dich"]
-        // Scrolling down minimizes the tab bar to the selected tab; scrolling back up brings the others back.
-        for _ in 0..<2 where !tab.exists { app.swipeDown() }
+        // Scrolling back up brings the other tabs back.
+        for _ in 0..<6 where !tab.exists { app.swipeDown() }
         // A conversation opened in "Projekte" stays at its newest message and cannot be scrolled up: like a person, tap
         // the one remaining tab, which opens the bar again.
         if !tab.exists { app.tabBars.buttons.firstMatch.tap() }
         XCTAssertTrue(tab.waitForExistence(timeout: 10), "the tab bar shows all tabs again")
-        tab.tap()
     }
 
     /// The section sits below "Für mich" and the agent overview: scroll (either way) until the element is fully tappable, above the call bar.

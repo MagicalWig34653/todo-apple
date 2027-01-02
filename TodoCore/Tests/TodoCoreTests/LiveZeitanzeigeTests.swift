@@ -28,6 +28,7 @@ final class LiveZeitanzeigeTests: XCTestCase {
         try await Task.sleep(for: .seconds(3))
         _ = try await a.answerQuestion(q.id, answer: "Ja, mobil zuerst")
         _ = try await a.updateTask(changed.id, version: changed.version, TaskUpdate(description: "Nachträglich ergänzt."))
+        try await a.saveDecisionStack(false) // these UI tests read the "Für dich" lists
         try JSONSerialization.data(withJSONObject: ["token": try XCTUnwrap(try store.load())]).write(to: URL(fileURLWithPath: out))
     }
 }
