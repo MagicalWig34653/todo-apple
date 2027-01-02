@@ -10,6 +10,7 @@ Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026
 - Laden: Board und Liste haben im Normalbetrieb keinen Ladezustand (mit Sync-Engine aus dem lokalen Speicher, `BoardModel.load`); das Gerippe gibt es nur im REST-Ersatzweg.
 - „Überblick“ steht im „…“-Menü nur bei Projekten, an denen Agenten arbeiten (Vorgabe des Servers).
 - Nebenfund: schlägt ein UI-Test fehl, kann `xcodebuild` beim Aufräumen hängen bleiben (hier 16 min, selbst beendet).
+- Build 119 neu archiviert (`release/tf-648eaa28` 455dced7), Nachweis erneut beim Brain. Offen: Freigabe, Upload, Mac-Lauf 53246663193 (noch in der Warteschlange), Merge PR #225.
 
 ## 02.01.2027 – Board und Liste am iPhone: Tastatur, rote Tests (`648EAA28`, f-4b022d58)
 
