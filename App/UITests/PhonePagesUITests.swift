@@ -103,7 +103,8 @@ final class PhonePagesUITests: XCTestCase {
 
         // Empty states: a project without messages and without a target.
         app.tabBars.buttons["Projekte"].tap()
-        app.tabBars.buttons["Projekte"].tap()
+        // The second tap pops to the list; with large text the bar folds away once the list is there.
+        if app.tabBars.buttons["Projekte"].waitForExistence(timeout: 3) { app.tabBars.buttons["Projekte"].tap() }
         openProject(Self.emptyProject)
         XCTAssertTrue(chatTab.waitForExistence(timeout: 20), "tab Chat of the empty project")
         chatTab.tap()
@@ -119,8 +120,13 @@ final class PhonePagesUITests: XCTestCase {
     @MainActor func testTempo() async throws {
         try await help("/appearance/light"); try await help("/size/large")
         for _ in 0..<3 {
-            app.terminate(); app.launch()
-            XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 40), "signed in")
+            // Each measurement starts from a fresh launch: inside a project there is no way to the account menu.
+            try relaunch()
+            app.buttons["accountMenu"].tap()
+            let settings = app.buttons["Einstellungen"]
+            XCTAssertTrue(settings.waitForExistence(timeout: 10))
+            try measure("settings", until: "Darstellung") { settings.tap() }
+            try relaunch()
             app.tabBars.buttons["Projekte"].tap()
             openProject("Todolino")
             let chatTab = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Chat'")).firstMatch
@@ -132,14 +138,12 @@ final class PhonePagesUITests: XCTestCase {
                 let deployTab = app.buttons.matching(NSPredicate(format: "label == 'Deploy'")).firstMatch
                 try measure("deploy", until: "Webseite Test") { deployTab.tap() }
             }
-            app.tabBars.buttons["Projekte"].tap()
-            let menu = app.buttons["accountMenu"]
-            XCTAssertTrue(menu.waitForExistence(timeout: 20))
-            menu.tap()
-            let settings = app.buttons["Einstellungen"]
-            XCTAssertTrue(settings.waitForExistence(timeout: 10))
-            try measure("settings", until: "Darstellung") { settings.tap() }
         }
+    }
+
+    @MainActor private func relaunch() throws {
+        app.terminate(); app.launch()
+        XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 40), "signed in")
     }
 
     @MainActor private func measure(_ name: String, until text: String, _ act: () -> Void) throws {
