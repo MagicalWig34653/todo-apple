@@ -200,6 +200,45 @@ import XCTest
 
     private static let suggestionBar: CGFloat = 50
 
+    /// Pictures of the two states that are only there for a moment or without a server: the first load and offline.
+    func testPicturesOfLoadingAndOffline() async throws {
+        let proxy = try XCTUnwrap(ProcessInfo.processInfo.environment["TODO_UITEST_DELAY_PROXY"], "run through scripts/ui-tests.sh")
+        app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
+        for look in ["light", "dark"] {
+            try await appearance(look)
+            try await control(proxy, ["all": ["delay": 12]])
+            app.launch()
+            let projects = app.tabBars.buttons["Projekte"]
+            XCTAssertTrue(projects.waitForExistence(timeout: 90), "app is up")
+            projects.tap()
+            try await shoot("loading-\(look)")
+            try await control(proxy, [:])
+            let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", projectName)).firstMatch
+            XCTAssertTrue(row.waitForExistence(timeout: 90), "project row")
+            row.tap()
+            let board = app.buttons["project.view.board"]
+            XCTAssertTrue(board.waitForExistence(timeout: 20))
+            board.tap()
+            XCTAssertTrue(app.buttons.matching(identifier: "column.menu").firstMatch.waitForExistence(timeout: 30))
+            try await control(proxy, ["all": ["drop": true]])
+            XCTAssertTrue(app.staticTexts["Offline"].waitForExistence(timeout: 90), "the app says it is offline")
+            try await shoot("offline-board-\(look)")
+            app.buttons["project.view.list"].tap()
+            XCTAssertTrue(app.buttons["Zaun streichen"].firstMatch.waitForExistence(timeout: 20), "the cards stay")
+            try await shoot("offline-list-\(look)")
+            try await control(proxy, [:])
+            app.terminate()
+        }
+        try await appearance("light")
+    }
+
+    private func control(_ proxy: String, _ rules: [String: Any]) async throws {
+        var request = URLRequest(url: try XCTUnwrap(URL(string: proxy + "/__control")))
+        request.httpMethod = "POST"
+        request.httpBody = try JSONSerialization.data(withJSONObject: rules)
+        _ = try await URLSession.shared.data(for: request)
+    }
+
     /// Untouched data with a late, a planned and a running card, for the side-by-side pictures with the web app.
     /// The project stays on the scratch backend so `scripts/pwa-board-shots.mjs` photographs the very same one.
     func testPicturesForTheComparisonWithTheWebApp() async throws {
