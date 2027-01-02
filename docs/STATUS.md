@@ -2,6 +2,13 @@
 
 Hier stehen nur die laufenden Nachträge. Älteres: `docs/archiv/STATUS-bis-2026-12-10.md`. Neue Nachträge oben anfügen.
 
+## 02.01.2027 13:30 – Lauf 53233852097 ausgewertet, zwei Fehler des Zweigs behoben (`90421CDE`, f-ace595f8)
+
+- Lauf nach 12 Gruppen abgebrochen (von Hand, Konto `MagicalWig34653`). Grün u. a. `UI (main)`, `UI (push)`: Bedienungshilfen-Prüfungen und `test3PermissionRegistrationAndSignOut` sind damit keine offenen Fehler mehr.
+- Aus dem Zweig, behoben in `5e98bfcb`: Den Aufgabenkarten am iPhone fehlte beim Wischen „Verschieben“ (`DuePresetsEverywhereUITests`); `testNextWeekPreset` prüfte Datums-Knöpfe, zu denen man im iPhone-Formular erst ziehen muss. **Noch nicht grün belegt** (Simulator belegt, GitHub-Limit).
+- Auch auf `main` rot (Lauf 53203677710): `SidebarAttentionUITests testLight`, `BrainUITests test7_Looks`, `NowBlockUITests`, `Pipeline…UITests`, `QuestionLinkUITests testFailedLookup…`. Neu nur im Zweig-Lauf, noch nicht geklärt: `LogoutUnsentUITests testNothingUnsentSignsOutAtOnce`, `PipelineExecutionUITests testStartHold…` (Server antwortet 410).
+- Offen: nicht gelaufene Gruppen, Merge (erst wenn `main` grün ist), Upload-Tor, TestFlight intern.
+
 ## 02.01.2027 – iPhone „Aufgaben“, „Suche“: `main` mit #215 im Zweig, voller Lauf läuft (`90421CDE`, f-ace595f8)
 
 - `origin/main` (`5f7512d5`) eingearbeitet (`1736c209`); in den Konflikten gelten die Wartezeiten aus #215 mit dem Suchfeld des Zweigs.
