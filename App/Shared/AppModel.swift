@@ -297,6 +297,14 @@ final class AppModel {
         set { selection = newValue.map(SidebarItem.project) }
     }
 
+    /// The project on screen, on its page or its overview; a new task (⌘N) starts in it.
+    var openProjectID: UUID? {
+        switch selection {
+        case .project(let id), .projectCommandCenter(let id): id
+        default: nil
+        }
+    }
+
     var tree: [ProjectNode] { ProjectTree.build(projects) }
 
     func start() async {
