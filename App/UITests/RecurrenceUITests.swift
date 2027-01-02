@@ -92,8 +92,9 @@ final class RecurrenceUITests: XCTestCase {
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 0.3)
         }
         row.tap()
-        if !app.buttons["Fertig"].waitForExistence(timeout: 3) { row.tap() }
-        XCTAssertTrue(element("task.repeat.menu").waitForExistence(timeout: 15), "detail with the repeat row")
+        // Only tap again while the row is still there: a slow Mac may just need longer to open the detail.
+        if !app.buttons["Fertig"].waitForExistence(timeout: 10), row.exists, row.isHittable { row.tap() }
+        XCTAssertTrue(element("task.repeat.menu").waitForExistence(timeout: 60), "detail with the repeat row")
     }
 
     /// Opens a menu of the detail and picks an entry; long menus (day of the month) are scrolled until the entry is there.

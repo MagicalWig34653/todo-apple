@@ -52,7 +52,9 @@ final class AccountSwitchUITests: XCTestCase {
         field.typeText("Annas geheimer Entwurf")
         shot("1-anna-aufgabe-mit-entwurf")
         try api("POST", "v1/me/sessions/revoke-others", as: anna)
-        XCTAssertTrue(loginScreen.waitForExistence(timeout: 90), "the ended session signs the app out")
+        // On failure the picture and the view tree say what the app showed instead.
+        if !loginScreen.waitForExistence(timeout: 90) { shot("fehler-abmelden"); print(app.debugDescription) }
+        XCTAssertTrue(loginScreen.exists, "the ended session signs the app out")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Sitzung ist abgelaufen")).firstMatch.waitForExistence(timeout: 10))
         shot("2-sitzung-abgelaufen")
 

@@ -36,7 +36,7 @@ final class LogoutUnsentUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 10))
         field.typeText(title)
         app.buttons["quickAddSave"].tap()
-        XCTAssertTrue(field.waitForNonExistence(timeout: 20))
+        XCTAssertTrue(field.waitForNonExistence(timeout: 60))
 
         let question = app.alerts.matching(NSPredicate(format: "label CONTAINS %@", "noch nicht gesendet")).firstMatch
         tapSignOut(picture: "menue-hell")

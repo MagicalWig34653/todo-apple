@@ -98,4 +98,7 @@ single = runner.Simulators(1, fake_simctl)
 single.take()
 single.close()
 assert [entry[0] for entry in log] == ["create", "bootstatus"], log
+# A hung call is ended and red; a normal one keeps its exit code.
+assert runner.bounded(["sleep", "30"], dict(os.environ), limit=1) == 124
+assert runner.bounded(["false"], dict(os.environ)) == 1
 print("ok")

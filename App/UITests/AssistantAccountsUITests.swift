@@ -50,7 +50,10 @@ final class AssistantAccountsUITests: XCTestCase {
         XCTAssertEqual(try accountNames(), ["Anna", "Bert"])
         try shot(app, "4-alle")
 
-        app.buttons["settings.assistant.remove.Bert"].tap()
+        // The list is lazy: after scrolling to the add button, Bert's row may be gone above the screen.
+        let removeBert = app.buttons["settings.assistant.remove.Bert"]
+        for _ in 0..<8 where !(removeBert.exists && removeBert.isHittable) { app.swipeDown(velocity: .slow) }
+        removeBert.tap()
         XCTAssertTrue(app.buttons["settings.assistant.remove.Bert"].waitForNonExistence(timeout: 20), "Bert is gone")
         XCTAssertTrue(app.staticTexts["Bert hat keinen Zugang mehr."].waitForExistence(timeout: 5))
         XCTAssertEqual(try accountNames(), ["Anna"])
@@ -78,13 +81,19 @@ final class AssistantAccountsUITests: XCTestCase {
     }
 
     func testLoadingShowsPlaceholderRowsUntilTheAccountsArrive() throws {
-        try setRules(["assistant-access": ["delay": 45]])
+        // Held until the test releases it: on a slow Mac reaching the section can take longer than any fixed delay.
+        try setRules(["assistant-access": ["hold": true, "keepalive": true]])
         let app = openSettings(seed.anna)
         let loading = app.descendants(matching: .any)["settings.assistant.loading"].firstMatch
-        scroll(app, to: loading)
+        // Stop as soon as it is on screen: every further swipe waits for the placeholder's animation to end.
+        // By frame, not `isHittable`: the hit test of the placeholder retries for tens of seconds on a slow Mac.
+        let window = app.windows.firstMatch.frame
+        for _ in 0..<20 where !(loading.exists && loading.frame.midY < window.height * 0.85) { app.swipeUp() }
+        XCTAssertTrue(loading.exists, "the placeholder is shown while loading")
         XCTAssertTrue(app.staticTexts["Assistent"].exists, "the heading is there while loading")
         XCTAssertFalse(app.staticTexts["Noch keine Konten eingetragen."].exists, "not loaded is not empty")
         try shot(app, "7-laden")
+        try setRules([:])
         XCTAssertTrue(app.buttons["settings.assistant.add"].waitForExistence(timeout: 60), "the list replaces the placeholder")
         XCTAssertFalse(loading.exists)
     }
@@ -115,6 +124,7 @@ final class AssistantAccountsUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["TODO_DEBUG_SERVER"] = proxy
         app.launchEnvironment["TODO_DEBUG_TOKEN"] = account.token
+        app.launchEnvironment["TODO_DEBUG_STILL_PLACEHOLDERS"] = "1"
         app.launchArguments += ["-push.primerDismissed", "YES", "-appearance.colorScheme", look == "dunkel" ? "dark" : "light",
                                 "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
         // The first launch after an install answers 401 to its first requests; absorb it.
