@@ -32,7 +32,8 @@ GROUPS = [
     {"group": "pairs", "web": "1",
      "runs": [seeded("PhoneForYouUITests/testForYouReadsLikeThePhoneViewOfTheWebApp", FOR_YOU)]},
     {"group": "for-you", "runs": [
-        seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests", FOR_YOU),
+        seeded("PhoneForYouUITests GeruestUITests TabSwitchUITests PhoneEntryUITests PushNavigationUITests PhoneProjectsUITests",
+               FOR_YOU),
         seeded("SidebarAttentionUITests", "SIDEBAR", each=True)]},
     {"group": "chat", "runs": [seeded("ChatForYouUITests", "FORYOU", each=True),
                                seeded("ChatTabUITests", "CHAT", each=True)]},
@@ -110,6 +111,7 @@ SCREENS = {
     "PhoneCallView": {"phone": "PhoneCallUITests"},
     "PhoneEntry": {"for-you": "PhoneEntryUITests"},
     "PhoneForYou": {"for-you": "PhoneForYouUITests GeruestUITests/testForYouUsesTheNamesOfThePWA"},
+    "PhoneProjects": {"for-you": "PhoneProjectsUITests"},
     "PipelineCard": {"system": "PipelineUITests PipelineExecutionUITests"},
     "PipelineExecutionView": {"system": "PipelineExecutionUITests"},
     "ProjectChatView": {"chat": "ChatTabUITests"},
