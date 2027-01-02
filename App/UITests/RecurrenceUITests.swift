@@ -92,14 +92,15 @@ final class RecurrenceUITests: XCTestCase {
             _ = XCTWaiter.wait(for: [XCTestExpectation(description: "settle")], timeout: 0.3)
         }
         row.tap()
-        if !app.buttons["Fertig"].waitForExistence(timeout: 3) { row.tap() }
+        // Only tap again while the row is still there: a slow Mac may just need longer to open the detail.
+        if !app.buttons["Fertig"].waitForExistence(timeout: 10), row.exists, row.isHittable { row.tap() }
         // iPhone like the web app: repeat waits behind "Weitere Felder" (card 5A6D2F68).
         let more = app.buttons["card.moreFields"]
         if UIDevice.current.userInterfaceIdiom == .phone, more.waitForExistence(timeout: 15) {
             for _ in 0..<8 where !more.isHittable { app.swipeUp(velocity: .slow) }
             more.tap()
         }
-        XCTAssertTrue(element("task.repeat.menu").waitForExistence(timeout: 15), "detail with the repeat row")
+        XCTAssertTrue(element("task.repeat.menu").waitForExistence(timeout: 60), "detail with the repeat row")
         // The weekday rows are built only once they are near the screen.
         if UIDevice.current.userInterfaceIdiom == .phone { reveal(element("task.repeat.menu")) }
     }

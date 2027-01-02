@@ -39,8 +39,8 @@ final class DisclosureStateUITests: XCTestCase {
         XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
         app.tabBars.buttons["Projekte"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        // The list is lazy: a row below the fold does not exist until it is scrolled to.
-        for _ in 0..<12 where !row.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
+        // The list is lazy: a row below the fold does not exist yet.
+        if !row.waitForExistence(timeout: 10) { for _ in 0..<12 where !row.exists { app.swipeUp(velocity: .slow) } }
         XCTAssertTrue(row.exists, "project row")
         // "Hittable" is not enough: the call bar floats over the lower rows and would take the tap.
         for _ in 0..<12 where !row.isHittable || row.frame.maxY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
@@ -93,8 +93,7 @@ final class DisclosureStateUITests: XCTestCase {
         XCTAssertTrue(app.buttons["accountMenu"].waitForExistence(timeout: 30), "signed in")
         app.tabBars.buttons["Projekte"].tap()
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", name)).firstMatch
-        // The list is lazy: a row below the fold does not exist until it is scrolled to.
-        for _ in 0..<12 where !row.waitForExistence(timeout: 2) { app.swipeUp(velocity: .slow) }
+        if !row.waitForExistence(timeout: 10) { for _ in 0..<12 where !row.exists { app.swipeUp(velocity: .slow) } }
         XCTAssertTrue(row.exists, "project row")
         for _ in 0..<12 where !row.isHittable || row.frame.maxY > app.frame.height * 0.7 { app.swipeUp(velocity: .slow) }
         row.tap()
